@@ -2,29 +2,314 @@
 import Layout from '../layouts/Layout.astro';
 import PostList from '../components/PostList.astro';
 import Interactions from '../components/Interactions.astro';
-import {bundle,getRoutes,tags,categories,taxonomyPath,displayDate,type Route} from '../lib/content';
-import {renderContent} from '../../../../packages/render/src/index';
-export function getStaticPaths() { return getRoutes().map(route=>({params:{path:route.path==='/'?undefined:decodeURIComponent(route.path.slice(1))},props:{route}})); }
-const {route} = Astro.props as {route:Route};
+import {
+  bundle,
+  getRoutes,
+  tags,
+  categories,
+  taxonomyPath,
+  displayDate,
+  type Route,
+} from '../lib/content';
+import { renderContent } from '../../../../packages/render/src/index';
+export function getStaticPaths() {
+  return getRoutes().map((route) => ({
+    params: {
+      path:
+        route.path === '/'
+          ? undefined
+          : decodeURIComponent(route.path.slice(1)),
+    },
+    props: { route },
+  }));
+}
+const { route } = Astro.props as { route: Route };
 const content = route.content;
-const rendered = content ? await renderContent(content.format,content.body) : null;
-const archiveYears = [...new Set((route.contents ?? []).map(c=>c.publishedAt.slice(0,4)))];
+const currentPage = route.page ?? 1;
+const totalPages = route.pages ?? 1;
+const rendered = content
+  ? await renderContent(content.format, content.body)
+  : null;
+const archiveYears = [
+  ...new Set((route.contents ?? []).map((c) => c.publishedAt.slice(0, 4))),
+];
 ---
-<Layout title={route.title} description={content?.excerpt || bundle.settings.description} canonical={route.canonical || route.path} redirect={route.type==='redirect'?route.canonical:undefined} noindex={route.type==='search' || route.type==='redirect'} article={content?.kind==='post'} image={content?.cover}>
-  {route.type==='content' && content && rendered ? <div class="article-layout">
-    <article class="article" data-pagefind-body>
-      <header class="article-header"><div class="eyebrow">{content.kind==='post'?content.categories.map(c=><a href={taxonomyPath('categories',c)}>{c}</a>):'随笔之外'}</div><h1 data-pagefind-meta="title">{content.title}</h1><p class="post-meta"><span>{bundle.settings.author}</span><time datetime={content.publishedAt}>{displayDate(content.publishedAt)}</time><span>{Math.max(1,Math.ceil(rendered.text.length/450))} 分钟阅读</span></p></header>
-      {content.cover && <img class="article-cover" src={content.cover} alt="" loading="eager" />}
-      {rendered.toc.length>1 && <details class="mobile-toc"><summary>文章目录</summary><ol>{rendered.toc.map(h=><li class={`depth-${h.depth}`}><a href={`#${h.id}`}>{h.text}</a></li>)}</ol></details>}
-      <div class="prose" set:html={rendered.html} />
-      <footer class="article-footer" data-pagefind-ignore>{content.tags.length>0 && <div class="tag-links">{content.tags.map(tag=><a href={taxonomyPath('tags',tag)}>#{tag}</a>)}</div>}<p>本文作者：{bundle.settings.author}{content.license && <> · {content.license}</>}</p>{content.updatedAt.slice(0,10)!==content.publishedAt.slice(0,10) && <p>更新于 {displayDate(content.updatedAt)}</p>}</footer>
-      <Interactions content={content} />
-    </article>
-    {rendered.toc.length>1 && <aside class="desktop-toc" aria-label="文章目录"><p>本文目录</p><ol>{rendered.toc.map(h=><li class={`depth-${h.depth}`}><a href={`#${h.id}`}>{h.text}</a></li>)}</ol></aside>}
-  </div> : route.type==='home' || route.type==='listing' ? <div class:list={["listing-layout", {"no-sidebar": !categories.length && !tags.length && !bundle.settings.avatar}]}><section class="listing-main"><header class="page-heading"><p class="eyebrow">{route.type==='home'?bundle.settings.description:'按主题阅读'}</p><h1>{route.title}</h1></header>{route.contents?.length ? <PostList posts={route.contents} /> : <div class="empty-state"><h2>还没有公开文章</h2><p>新的记录会在这里与你见面。</p></div>}{(route.pages ?? 0)>1 && <nav class="pagination" aria-label="文章分页">{route.page!>1?<a href={route.page===2?'/':`/page/${route.page!-1}`}>← 上一页</a>:<span/>}<span>{route.page} / {route.pages}</span>{route.page!<route.pages!?<a href={`/page/${route.page!+1}`}>下一页 →</a>:<span/>}</nav>}</section>{(categories.length>0 || tags.length>0 || bundle.settings.avatar) && <aside class="reading-sidebar">{bundle.settings.avatar && <img class="avatar" src={bundle.settings.avatar} alt={bundle.settings.author} />}<p class="sidebar-author">{bundle.settings.author}</p>{categories.length>0 && <><h2>分类</h2><ul>{categories.map(c=><li><a href={taxonomyPath('categories',c)}>{c}</a></li>)}</ul></>}{tags.length>0 && <a href="/tags" class="read-link">浏览所有标签 ↗</a>}</aside>}</div>
-  : route.type==='archives' ? <section class="narrow"><header class="page-heading"><p class="eyebrow">沿时间翻阅</p><h1>归档</h1><p>{route.contents?.length || 0} 篇文章</p></header>{archiveYears.map(year=><section class="archive-year"><h2>{year}</h2><ol>{route.contents!.filter(c=>c.publishedAt.startsWith(year)).map(post=><li><time datetime={post.publishedAt}>{post.publishedAt.slice(5,10)}</time><a href={post.path}>{post.title}</a></li>)}</ol></section>)}{!archiveYears.length && <p class="empty-state">还没有公开文章。</p>}</section>
-  : route.type==='tags' || route.type==='categories' ? <section class="narrow"><header class="page-heading"><h1>{route.title}</h1></header><ul class="taxonomy-list">{(route.type==='tags'?tags:categories).map(name=><li><a href={taxonomyPath(route.type as 'tags'|'categories',name)}>{name}<span>→</span></a></li>)}</ul>{!(route.type==='tags'?tags:categories).length && <p class="empty-state">文章发布后，你可以在这里按主题浏览。</p>}</section>
-  : route.type==='search' ? <section class="narrow"><header class="page-heading"><h1>搜索文章</h1></header><form data-search-form role="search"><label for="search-input">文章标题、正文或技术关键词</label><div class="search-field"><input id="search-input" name="q" type="search" placeholder="例如：ESP32、SQLite、博客" autocomplete="off" required /><button class="primary-button">搜索</button></div></form><p data-search-status role="status">输入关键词开始搜索。</p><ol class="search-results" data-search-results></ol><noscript><p>搜索需要启用 JavaScript。你也可以浏览<a href="/archives">全部文章归档</a>。</p></noscript></section>
-  : route.type==='guestbook' ? <section class="narrow"><header class="page-heading"><h1>留言</h1></header><p>留言板尚未开放。欢迎先看看<a href="/">最近的文章</a>。</p></section>
-  : <section class="narrow"><header class="page-heading"><h1>{route.title}</h1></header><p>请前往<a href={route.canonical}>新的页面</a>。</p></section>}
+
+<Layout
+  title={route.title}
+  description={content?.excerpt || bundle.settings.description}
+  canonical={route.canonical || route.path}
+  redirect={route.type === 'redirect' ? route.canonical : undefined}
+  noindex={route.type === 'search' || route.type === 'redirect'}
+  article={content?.kind === 'post'}
+  image={content?.cover}
+>
+  {
+    route.type === 'content' && content && rendered ? (
+      <div class="article-layout">
+        <article class="article" data-pagefind-body>
+          <header class="article-header">
+            <>
+              <div class="eyebrow">
+                {content.kind === 'post'
+                  ? content.categories.map((c) => (
+                      <a href={taxonomyPath('categories', c)}>{c}</a>
+                    ))
+                  : '随笔之外'}
+              </div>
+              <h1 data-pagefind-meta="title">{content.title}</h1>
+              <p class="post-meta">
+                <>
+                  <span>{bundle.settings.author}</span>
+                  <time datetime={content.publishedAt}>
+                    {displayDate(content.publishedAt)}
+                  </time>
+                  <span>
+                    {Math.max(1, Math.ceil(rendered.text.length / 450))}{' '}
+                    分钟阅读
+                  </span>
+                </>
+              </p>
+            </>
+          </header>
+          {content.cover && (
+            <img
+              class="article-cover"
+              src={content.cover}
+              alt=""
+              loading="eager"
+              referrerpolicy="no-referrer"
+            />
+          )}
+          {rendered.toc.length > 1 && (
+            <details class="mobile-toc">
+              <summary>文章目录</summary>
+              <ol>
+                {rendered.toc.map((h) => (
+                  <li class={`depth-${h.depth}`}>
+                    <a href={`#${h.id}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+          <div class="prose" set:html={rendered.html} />
+          <footer class="article-footer" data-pagefind-ignore>
+            {content.tags.length > 0 && (
+              <div class="tag-links">
+                {content.tags.map((tag) => (
+                  <a href={taxonomyPath('tags', tag)}>#{tag}</a>
+                ))}
+              </div>
+            )}
+            <p>
+              本文作者：{bundle.settings.author}
+              {content.license && <> · {content.license}</>}
+            </p>
+            {content.updatedAt.slice(0, 10) !==
+              content.publishedAt.slice(0, 10) && (
+              <p>更新于 {displayDate(content.updatedAt)}</p>
+            )}
+          </footer>
+          <Interactions content={content} />
+        </article>
+        {rendered.toc.length > 1 && (
+          <aside class="desktop-toc" aria-label="文章目录">
+            <p>本文目录</p>
+            <ol>
+              {rendered.toc.map((h) => (
+                <li class={`depth-${h.depth}`}>
+                  <a href={`#${h.id}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </aside>
+        )}
+      </div>
+    ) : route.type === 'home' || route.type === 'listing' ? (
+      <div
+        class:list={[
+          'listing-layout',
+          {
+            'no-sidebar':
+              !categories.length && !tags.length && !bundle.settings.avatar,
+          },
+        ]}
+      >
+        <section class="listing-main">
+          <header class="page-heading">
+            <>
+              <p class="eyebrow">
+                {route.type === 'home'
+                  ? bundle.settings.description
+                  : '按主题阅读'}
+              </p>
+              <h1>{route.title}</h1>
+            </>
+          </header>
+          {route.contents?.length ? (
+            <PostList posts={route.contents} />
+          ) : (
+            <div class="empty-state">
+              <h2>还没有公开文章</h2>
+              <p>新的记录会在这里与你见面。</p>
+            </div>
+          )}
+          {(route.pages ?? 0) > 1 && (
+            <nav class="pagination" aria-label="文章分页">
+              {currentPage > 1 ? (
+                <a href={route.page === 2 ? '/' : `/page/${currentPage - 1}`}>
+                  ← 上一页
+                </a>
+              ) : (
+                <span />
+              )}
+              <span>
+                {route.page} / {route.pages}
+              </span>
+              {currentPage < totalPages ? (
+                <a href={`/page/${currentPage + 1}`}>下一页 →</a>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )}
+        </section>
+        {(categories.length > 0 ||
+          tags.length > 0 ||
+          bundle.settings.avatar) && (
+          <aside class="reading-sidebar">
+            {bundle.settings.avatar && (
+              <img
+                class="avatar"
+                referrerpolicy="no-referrer"
+                src={bundle.settings.avatar}
+                alt={bundle.settings.author}
+              />
+            )}
+            <p class="sidebar-author">{bundle.settings.author}</p>
+            {categories.length > 0 && (
+              <>
+                <h2>分类</h2>
+                <ul>
+                  {categories.map((c) => (
+                    <li>
+                      <a href={taxonomyPath('categories', c)}>{c}</a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {tags.length > 0 && (
+              <a href="/tags" class="read-link">
+                浏览所有标签 ↗
+              </a>
+            )}
+          </aside>
+        )}
+      </div>
+    ) : route.type === 'archives' ? (
+      <section class="narrow">
+        <header class="page-heading">
+          <>
+            <p class="eyebrow">沿时间翻阅</p>
+            <h1>归档</h1>
+            <p>{route.contents?.length || 0} 篇文章</p>
+          </>
+        </header>
+        {archiveYears.map((year) => (
+          <section class="archive-year">
+            <h2>{year}</h2>
+            <ol>
+              {route
+                .contents!.filter((c) => c.publishedAt.startsWith(year))
+                .map((post) => (
+                  <li>
+                    <time datetime={post.publishedAt}>
+                      {post.publishedAt.slice(5, 10)}
+                    </time>
+                    <a href={post.path}>{post.title}</a>
+                  </li>
+                ))}
+            </ol>
+          </section>
+        ))}
+        {!archiveYears.length && <p class="empty-state">还没有公开文章。</p>}
+      </section>
+    ) : route.type === 'tags' || route.type === 'categories' ? (
+      <section class="narrow">
+        <ul class="taxonomy-list">
+          {(route.type === 'tags' ? tags : categories).map((name) => (
+            <li>
+              <a href={taxonomyPath(route.type as 'tags' | 'categories', name)}>
+                {name}
+                <span>→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        {!(route.type === 'tags' ? tags : categories).length && (
+          <p class="empty-state">文章发布后，你可以在这里按主题浏览。</p>
+        )}
+      </section>
+    ) : route.type === 'search' ? (
+      <section class="narrow">
+        <>
+          <header class="page-heading">
+            <h1>搜索文章</h1>
+          </header>
+          <form data-search-form role="search">
+            <>
+              <label for="search-input">文章标题、正文或技术关键词</label>
+              <div class="search-field">
+                <>
+                  <input
+                    id="search-input"
+                    name="q"
+                    type="search"
+                    placeholder="例如：ESP32、SQLite、博客"
+                    autocomplete="off"
+                    required
+                  />
+                  <button class="primary-button">搜索</button>
+                </>
+              </div>
+            </>
+          </form>
+          <p data-search-status role="status">
+            输入关键词开始搜索。
+          </p>
+          <ol class="search-results" data-search-results />
+          <noscript>
+            <p>
+              搜索需要启用 JavaScript。你也可以浏览
+              <a href="/archives">全部文章归档</a>。
+            </p>
+          </noscript>
+        </>
+      </section>
+    ) : route.type === 'guestbook' ? (
+      <section class="narrow">
+        <>
+          <header class="page-heading">
+            <h1>留言</h1>
+          </header>
+          <p>
+            留言板尚未开放。欢迎先看看<a href="/">最近的文章</a>。
+          </p>
+        </>
+      </section>
+    ) : (
+      <section class="narrow">
+        <>
+          <header class="page-heading">
+            <h1>{route.title}</h1>
+          </header>
+          <p>
+            请前往<a href={route.canonical}>新的页面</a>。
+          </p>
+        </>
+      </section>
+    )
+  }
 </Layout>

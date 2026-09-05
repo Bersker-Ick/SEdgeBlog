@@ -11,9 +11,9 @@
 - POST `/api/admin/contents/:id/withdraw` `{}` → `{releaseId,generation}`。撤回使包含该内容的历史包禁止回滚，并生成清理发布。
 - GET `/api/admin/releases` → `ReleaseSummary[]`；POST `/api/admin/releases/:id/retry` `{}`，POST `/api/admin/releases/:id/rollback` `{}`。结果未知的目标必须先核对，不能盲重试。
 - GET/PUT `/api/admin/settings` → `SiteSettings`。
-- GET `/api/admin/comments?status=pending|approved|hidden` → 评论数组（含 email/status 仅管理）；PATCH `/api/admin/comments/:id` `{status}`；POST `/api/admin/comments/:id/reply` `{body}` → 新评论。
+- GET `/api/admin/comments?status=pending|approved|hidden` → 评论数组（含 email/status 仅管理）；PATCH `/api/admin/comments/:id` `{status}`；POST `/api/admin/comments/:id/reply` `{body,operationId}` → 新评论（保留同操作重试；兼容旧客户端省略 operationId 时不承诺重试去重）。
 - GET `/api/admin/media` → `{id,url,originalUrl,name,mime,size,createdAt}[]`；POST 同路径 multipart `file` → 新媒体（真实 OSS）；不配置时503。
-- GET `/api/admin/export` → 全量私有可移植 JSON 下载；POST `/api/admin/backups` `{}` → `{id,createdAt,size}`；GET `/api/admin/backups` → 列表；GET `/api/admin/backups/:id` → 一致 SQLite 下载。恢复为离线 CLI，避免在线覆写。
+- GET `/api/admin/export` → 全量私有可移植 JSON 下载；POST `/api/admin/backups` `{}` → `{id,createdAt,size,format,mediaCount,releaseCount}`；GET `/api/admin/backups` → 列表；GET `/api/admin/backups/:id` → 含 SQLite、已登记上传图片、最近五次发布包和校验清单的 tar.gz 下载（历史 sqlite 格式仍支持）。列表含 format。恢复为离线 CLI，避免在线覆写。
 
 公共请求以 `X-Visitor-Token` 匿名主体作用域；POST `/api/public/visitor` `{}` 返回 `{token}`（浏览器保存本地，可清除，不是跨设备实名身份）。GET `/api/public/subjects/:id` 返回 `{snapshot,commentEnabled,liked,likeSequence}`；GET `/api/public/subjects/:id/comments?cursor=...` 返回 `{comments,nextCursor}`。GET `/api/public/operations/:operationId` 仅查本主体 → `OperationReceipt`。
 

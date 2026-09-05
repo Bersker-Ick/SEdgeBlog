@@ -6,7 +6,7 @@
 
 使用专用 Direct Upload 测试项目，将准确的项目名称、账户或项目 ID、环境写入服务端目标配置。Cloudflare 配置 `CLOUDFLARE_API_TOKEN`、账户 ID 和生产分支；EdgeOne 配置 `EDGEONE_PAGES_API_TOKEN`、项目 ID 和 `china` 或 `global` 区域。密钥只能由服务端环境或秘密挂载提供。适配器核对既有项目，不会自动创建项目、绑定域名或修改 DNS。
 
-EdgeOne 的预设域名可能要求临时访问令牌。适配器不会保存或返回带令牌地址；若该域名无法直接读取 `release.json`，部署保持待核对，需要配置项目的可公开访问域名后再次核对。
+EdgeOne 的预设测试域名要求临时访问凭据时，适配器通过 `DescribePagesEncipherToken` 获取短期凭据，在服务端内存中放入 `eo_token`、`eo_time` Cookie 后核对产物。凭据不落盘、不进入返回地址。测试域匿名访问可能为 401；此时不代表部署失败，也不能把该地址当作永久公开入口。正式读者访问仍需要可公开访问的项目域名。
 
 ## 发布、未知状态与回滚
 
@@ -14,9 +14,9 @@ EdgeOne 的预设域名可能要求临时访问令牌。适配器不会保存或
 
 `deployArtifact(target, artifactDir, releaseId)` 返回平台部署 ID 与待核对状态。SQLite 调度器必须在调用前提交 `uploading`，调用后持久保存 ID，并通过 `reconcileDeployment` 核对平台状态与公开 `release.json`。进程中断、超时或丢失回执必须阻塞同目标的后续上传。平台查询没有找到部署不表示从未部署，不能直接重试。
 
-已知部署 ID 可持续核对；没有 ID 时，Cloudflare 使用提交消息中的发布 ID，EdgeOne 在最近部署公开文件中核对发布 ID。平台不可查或访问受限时保持未知，交由操作者在对应项目中核对，不能推断失败。调度器还需持久记录代次，禁止旧意图覆盖新意图。
+已知部署 ID 可持续核对；没有 ID 时，Cloudflare 使用提交消息中的发布 ID，EdgeOne 在最近部署公开文件中核对发布 ID。平台不可查或短期鉴权失败时保持未知，交由操作者在对应项目中核对，不能推断失败。`readDeploymentResource(target,path,deploymentId?)` 可供本机验证代理读取指定远端部署，返回净化响应，不返回 Cookie 或签名 URL；浏览器代理应只监听 127.0.0.1，并明确其内容来自远端部署。调度器还需持久记录代次，禁止旧意图覆盖新意图。
 
-回滚先检查撤回清单和目标顺序，再创建新的发布意图，重新上传允许恢复的冻结产物。它不恢复旧数据库、不减少代次。重新上传同一冻结包时使用包原有 `releaseId` 做产物核对，新意图身份由调度器单独保存。
+回滚先检查撤回清单和目标顺序，再将所选历史发布中的正文修订冻结为新的发布包，生成新的 `releaseId` 与递增代次。评论和外观取当前状态，防止恢复已经隐藏的留言。它不恢复旧数据库、不减少代次，也不覆盖作者后来保存的草稿。
 
 ## 撤回与历史清理
 
@@ -26,6 +26,6 @@ EdgeOne 1.6.33 官方 CLI 没有可核实的历史部署删除命令，当前适
 
 ## 平台接口依据
 
-- [Cloudflare Direct Upload CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)：锁定 Wrangler 4.129.0 的 `pages project upload` 上传既有静态目录，短期上传凭据通过子进程环境提供；随后单次 POST 创建部署，避免完整 `pages deploy` 内部的创建重试。
+- [Cloudflare Direct Upload CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)：锁定 Wrangler 4.129.0 的 `pages project upload` 上传既有静态目录，短期上传凭据同时通过 `CF_PAGES_UPLOAD_JWT` 与 `CLOUDFLARE_API_TOKEN` 子进程环境提供（Wrangler 的通用鉴权流程要求后者）；随后单次 POST 创建部署，避免完整 `pages deploy` 内部的创建重试。
 - [Cloudflare deployments API](https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/)：查询、核对与删除指定项目部署。
 - [EdgeOne Makers CLI](https://pages.edgeone.ai/document/edgeone-cli)：Direct Upload、明确 production/preview 环境。2026-09-05 核对 npm `edgeone@1.6.33` 发布包，采用其 `DescribePagesProjects`、`DescribePagesCosTempToken`、`CreatePagesDeployment`、`DescribePagesDeployments` 协议与 COS SDK 上传流程。适配器对创建部署只发送一次，避免 CLI 通用网络重试造成未知部署重复提交。此协议跟随厂商 CLI，升级时需重新进行测试项目验证。

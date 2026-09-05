@@ -1,1 +1,17 @@
-{"name":"@sedge/site","version":"0.1.0","private":true,"type":"module","scripts":{"dev":"astro dev --host 127.0.0.1","build":"node scripts/build.mjs","check":"tsc -p tsconfig.json","preview":"astro preview --host 127.0.0.1"},"dependencies":{"astro":"7.3.1","pagefind":"1.5.2","katex":"0.18.5"}}
+{
+  "name": "@sedge/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "node scripts/build.mjs",
+    "check": "tsc -p tsconfig.json",
+    "preview": "astro preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "astro": "7.3.1",
+    "katex": "0.16.47",
+    "pagefind": "1.5.2"
+  }
+}

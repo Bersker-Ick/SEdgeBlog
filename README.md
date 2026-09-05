@@ -10,9 +10,9 @@
 npm ci
 cp .env.example .env
 # 用密码管理器生成至少 14 位密码，保存为不入库的文件。
-npm run setup -- --username admin --password-file .local/admin-password
+SEDGE_ENV_FILE=.env npm run setup -- --username admin --password-file .local/admin-password
 npm run build -w @sedge/admin
-npm run dev
+SEDGE_ENV_FILE=.env npm run dev
 ```
 
 打开 `http://localhost:3000/admin/` 写作。开发后台可另运行 `npm run dev:admin`。默认空数据库，不生成演示文章或历史评论。
@@ -27,8 +27,11 @@ Cloudflare Pages 与 EdgeOne 使用同一份冻结文件。新图片通过后端
 
 - [接口与数据约定](docs/api-contract.md)
 - [部署与故障处理](docs/deployment.md)
+- [Docker 运行与备份恢复](docs/operations.md)
 - [开源组件](docs/open-source-reuse.md)
 - [输入与迁移记录](docs/input-validation.md)
+- [迁移与切换操作](docs/migration.md)
+- [当前交接与待决事项](docs/codex-handoff.md)
 - [实施进度](progress.md)
 
 ## 验证

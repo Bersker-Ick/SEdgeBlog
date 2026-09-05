@@ -12,7 +12,7 @@
 
 版本锁定在 `tools/preflight/package-lock.json`。准备工具的依赖不自动成为全部生产依赖。
 
-## 下一步优先采用的组件
+## 已集成的组件
 
 | 能力 | 优先方案 | 接入要求 |
 |---|---|---|
@@ -24,7 +24,7 @@
 | 静态搜索 | [Pagefind](https://pagefind.app/docs/) | 对最终发布正文建立索引，界面按新设计实现，验收中文与英文技术词混搜 |
 | OSS 上传 | [ali-oss](https://github.com/ali-sdk/ali-oss) | 后端持有凭据，UUID 对象键、明确新上传前缀、公开域名与后缀映射；浏览器不持有长期 AK |
 
-这里是选型建议，除前三项准备工具外尚未集成。2026-09-05 npm 元数据核对到 `@codemirror/view 6.43.11`、`@codemirror/lang-markdown 6.5.2`、`unified 11.0.5`、`rehype-sanitize 6.0.0`、`katex 0.18.5`、`shiki 4.4.3`，相应软件包声明 MIT。正式安装时一起锁定兼容版本及依赖许可，不仅凭顶层许可推定所有字体、语法、主题或素材都属于同一许可。
+上表组件已集成，准确依赖树由根 `package-lock.json` 固定。KaTeX 选用 `0.16.47`，与 `rehype-katex 7` 的渲染依赖一致；管理端和静态站共用同版 CSS/字体，避免使用准备阶段看到的 `0.18.5` 造成不匹配。其余主要组件包括 `@codemirror/view 6.43.11`、`@codemirror/lang-markdown 6.5.2`、`unified 11.0.5`、`rehype-sanitize 6.0.0`、`shiki 4.4.3`。许可记录见根 `THIRD_PARTY_NOTICES.md`，不能凭顶层包许可推定作者文章和图片的许可。
 
 CodeMirror 的 GitHub 开发仓库已标注迁移到作者的新托管地址；GitHub 的 archive 状态本身不代表 npm 组件停更。使用时依据作者入口与实际 npm 模块。ByteMD 也进行了查阅；目前不将其整套预览器定为前置依赖，编辑和发布需要共用项目自己的正文契约。
 

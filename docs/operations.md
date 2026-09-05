@@ -1,0 +1,124 @@
+# 容器运行与维护
+
+SEdgeBlog 核心在一个 Node.js 进程中提供管理界面、API 和持久发布任务。SQLite、备份及冻结发布产物保存在 `/data` 数据卷。发布构建使用受限 Node 子进程；镜像保留 Astro、Pagefind、tsx 和渲染依赖，不需要 Docker socket。
+
+## 准备配置
+
+以下命令在仓库根目录执行。服务器需要 Docker Engine 与 Compose，管理入口通过 HTTPS 反向代理访问。默认核心端口只绑定宿主机 `127.0.0.1:3000`。
+
+```sh
+mkdir -p .local/deploy
+chmod 700 .local/deploy
+touch .local/deploy/server.env
+printf '[]\n' > .local/deploy/targets.json
+chmod 600 .local/deploy/server.env .local/deploy/targets.json
+```
+
+将服务端配置填入 `server.env`；没有发布目标时保留空数组，后台仍可保存草稿。`targets.json` 的目标结构见 [静态发布与恢复](deployment.md)。连接已有测试项目时填入准确项目身份，生产域名切换另行执行。
+
+| 配置                                                         | 用途                                                                                                  |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `ALLOWED_ORIGINS`                                            | 允许读取公开 API 的完整站点来源，以逗号分隔，例如 `https://blog.example.com,https://core.example.com` |
+| `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`                 | 后端上传图片使用的 OSS 密钥                                                                           |
+| `OSS_BUCKET`、`OSS_ENDPOINT`、`OSS_PREFIX`、`OSS_PUBLIC_URL` | 用户指定的新图片位置和公开访问地址                                                                    |
+| `CLOUDFLARE_API_TOKEN`                                       | Cloudflare 发布目标密钥                                                                               |
+| `EDGEONE_API_TOKEN`                                          | EdgeOne 发布目标密钥，目标配置中显式设置对应 `tokenEnv`                                               |
+
+Compose 将这两个文件作为只读秘密文件挂载，不把内容写入镜像或 Compose 环境清单。容器以 UID/GID `1000:1000` 运行。Linux 服务器上，文件必须允许该 UID 或 GID 读取；Compose 的本地文件秘密挂载保留宿主文件权限，可在确认文件路径后设置：
+
+```sh
+sudo chgrp 1000 .local/deploy/server.env .local/deploy/targets.json
+chmod 640 .local/deploy/server.env .local/deploy/targets.json
+```
+
+不要将密钥文件加入 Git，也不要把包含密钥的配置内容贴进日志。
+
+## 构建、初始化与启动
+
+```sh
+docker compose build core
+docker compose up -d core
+docker compose ps
+curl --fail http://127.0.0.1:3000/health
+```
+
+首次启动会创建空数据库。将至少 14 位管理员密码保存在 `.local/deploy/admin-password` 文件中，设置 `chmod 600`，然后用标准输入传入容器，避免密码出现在命令参数和命令历史中：
+
+```sh
+docker compose exec -T core node --import tsx --input-type=module -e 'import{readFileSync}from"node:fs";process.env.SEDGE_ADMIN_PASSWORD=readFileSync(0,"utf8").trim();process.argv=[process.execPath,"tools/manage.ts","setup","--username","admin"];await import("./tools/manage.ts");' < .local/deploy/admin-password
+```
+
+完成 HTTPS 配置后访问 `https://core.example.com/admin/` 登录。在外观设置中填写博客公开地址和公开 API 地址。生产模式下会话 Cookie 带有 `Secure` 属性，日常管理使用 HTTPS。
+
+`compose.yaml` 默认给核心最多 3 核和 6 GB 内存，适合 4 核 8 GB 单机保留系统余量。首次依赖安装需要网络，后台静态构建不再执行依赖安装。需要改变本地绑定端口时设置 `SEDGE_PORT`，例如 `SEDGE_PORT=3100 docker compose up -d core`，同步修改反代目标。
+
+## HTTPS 入口
+
+可使用已有 Nginx、Caddy 或其他可信反向代理。下面是宿主机 Caddy 的最小配置，将域名替换成已经指向服务器的管理/API 域名：
+
+```caddyfile
+core.example.com {
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}
+```
+
+Caddy 需要从公网接收 80/443 以申请证书并提供 HTTPS。核心 3000 端口继续仅监听宿主回环地址；Compose 的 `TRUST_PROXY=1` 以反代覆盖后的来源地址做限流，不应把核心端口直接暴露公网。若前面另有 CDN，应在反代层配置精确的可信代理网段，不能直接接受任意客户端的 `X-Forwarded-For`。
+
+## 备份与恢复
+
+创建 SQLite 一致性备份：
+
+```sh
+docker compose exec core node --import tsx tools/manage.ts backup
+```
+
+后台备份按钮默认生成完整 `.tar.gz` 归档；CLI 默认仅备份 SQLite。需要完整包时执行：
+
+```sh
+docker compose exec core node --import tsx tools/manage.ts backup --full
+```
+
+完整包包含一致性 SQLite、已在本系统登记的新图片原件、最近 5 个已构建发布包、package.json、依赖锁文件及摘要清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取任何已登记图片失败会使完整备份失败，不会假报完整。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。当前程序不会自动删除备份或发布产物；在确定保留周期前应监控数据卷用量，避免磁盘耗尽。
+
+```sh
+docker compose cp core:/data/backups .local/backups
+```
+
+恢复必须使用新的隔离路径，校验通过后再安排切换：
+
+```sh
+docker compose stop core
+docker compose run --rm core node --import tsx tools/manage.ts restore --source /data/backups/BACKUP_ID.tar.gz --destination /data/restore-candidate
+```
+
+替换 `BACKUP_ID` 为已有备份文件名。完整归档恢复目标是全新目录，SQLite 单文件恢复则使用 `--destination /data/restore-candidate/blog.sqlite`。恢复命令验证摘要、SQLite 完整性及外键，并注销旧会话、清理工作锁、将未知上传留待核对。恢复不会自动重传 OSS、接入云发布目标或切换线上版本。先以 `SEDGE_DISABLE_WORKER=1` 和空发布目标配置启动候选并核对数据；确认后将 Compose 的 `SEDGE_DB` 指向 `/data/restore-candidate/blog.sqlite`、`SEDGE_DATA_DIR` 指向 `/data/restore-candidate`，再 `docker compose up -d core`；保留原数据库以便恢复。不要执行 `docker compose down -v`，它会删除数据卷。
+
+## 更新与排错
+
+更新前先备份。拉取已审核代码后重新构建镜像，再通过 `docker compose up -d core` 替换应用容器；命名数据卷保持不变。默认停止宽限期为 6 分钟，让有限时长的发布子进程结束。若仍被强制终止，上传结果由持久状态核对，不能盲目重复发布。
+
+```sh
+docker compose logs --tail=100 core
+docker compose exec core node -e 'console.log(process.version,process.getuid())'
+```
+
+构建错误详情位于 `/data/releases/` 下产物旁的 `.build.log`，Cloudflare 上传失败可能有已脱敏的 `.cloudflare-upload.log`。这些文件仅供运维查看，不发布到博客。先处理未知部署与历史清理任务，再判断撤回是否完成。
+
+撤回的清理发布成功，仅代表当前站已移除正文。Cloudflare 删除 API 返回成功或随后查询 404，也不能证明历史部署 URL 已停止提供内容：worker 继续按持久记录中的原 URL 检查 `/release.json` 和该冻结包 manifest 中的全部公开文件（包括 Pagefind 索引、原始 HTML 路径及目录别名）；全部返回 404/410 后才将清理任务记为 `deleted`，否则保留 `unknown`。API 记录已消失时仅重复读取验证，不重复删除。原发布 manifest 缺失或校验失败时保持 `unknown`，从备份恢复该清单后再继续核对。持续可访问时应检查对应测试／生产项目的历史部署与平台缓存传播情况，保留原 URL 证据，不通过改数据库状态来宣告完成。
+
+EdgeOne 当前适配器尚无已验证的历史部署删除接口，任务保持 `blocked`。需要在对应项目控制台处理旧部署，并针对原部署域名逐项核对正文已不可读；生产撤回不能只以当前站 404 为完成依据。最近一次双平台验证及尚未闭合的边界见 [持久发布验证记录](evidence/cloud-worker-2026-09-05.md)。
+
+## 本机容器检查
+
+构建镜像后可以运行独立检查：
+
+```sh
+docker build -t sedgeblog:local .
+node tools/docker-smoke.mjs
+```
+
+脚本创建带唯一标签的测试容器和临时卷，验证健康检查、管理页、登录与保存、容器内 Astro/Pagefind 构建及重启后的 SQLite 内容持久化，然后只清理本次测试资源。它不加载云密钥、不部署到云、不修改生产数据库。默认测试当前主机架构；在目标服务器上仍需运行同样的检查。
+
+参考：[Docker Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)、[Node 官方镜像](https://hub.docker.com/_/node)、[Caddy reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)。

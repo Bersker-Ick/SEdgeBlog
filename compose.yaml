@@ -1,0 +1,48 @@
+name: sedgeblog
+services:
+  core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sedgeblog:local
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 6m
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 6g
+    cpus: 3
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      SEDGE_DB: /data/blog.sqlite
+      SEDGE_DATA_DIR: /data
+      SEDGE_ENV_FILE: /run/secrets/server_env
+      SEDGE_TARGETS_FILE: /run/secrets/publish_targets
+      SEDGE_ADMIN_DIR: /app/apps/admin/dist
+      TRUST_PROXY: "1"
+    ports:
+      - "127.0.0.1:${SEDGE_PORT:-3000}:3000"
+    volumes:
+      - blog_data:/data
+    tmpfs:
+      - /tmp:rw,nosuid,size=512m,mode=1777
+    secrets:
+      - server_env
+      - publish_targets
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  blog_data:
+secrets:
+  server_env:
+    file: ${SEDGE_SERVER_ENV_FILE:-.local/deploy/server.env}
+  publish_targets:
+    file: ${SEDGE_TARGETS_CONFIG_FILE:-.local/deploy/targets.json}

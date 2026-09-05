@@ -6,13 +6,22 @@ import { SiteSettingsSchema } from '@sedge/contracts';
 export type Db = Database.Database;
 export const now = () => new Date().toISOString();
 export const uid = () => randomUUID();
-export function openDb(path = process.env.SEDGE_DB || '.local/data/blog.sqlite'): Db {
-  if(path!==':memory:') mkdirSync(dirname(resolve(path)),{recursive:true,mode:0o700});
+export function openDb(
+  path = process.env.SEDGE_DB || '.local/data/blog.sqlite',
+): Db {
+  if (path !== ':memory:')
+    mkdirSync(dirname(resolve(path)), { recursive: true, mode: 0o700 });
   const db = new Database(path);
-  db.pragma('journal_mode = WAL'); db.pragma('synchronous = FULL'); db.pragma('foreign_keys = ON'); db.pragma('busy_timeout = 5000');
-  const version=(db.prepare('select sqlite_version() v').get() as {v:string}).v;
-  const [major,minor,patch]=version.split('.').map(Number);
-  if(major<3||(major===3&&(minor<51||(minor===51&&patch<3)))) throw new Error('SQLite 3.51.3+ required');
+  db.pragma('journal_mode = WAL');
+  db.pragma('synchronous = FULL');
+  db.pragma('foreign_keys = ON');
+  db.pragma('busy_timeout = 5000');
+  const version = (
+    db.prepare('select sqlite_version() v').get() as { v: string }
+  ).v;
+  const [major, minor, patch] = version.split('.').map(Number);
+  if (major < 3 || (major === 3 && (minor < 51 || (minor === 51 && patch < 3))))
+    throw new Error('SQLite 3.51.3+ required');
   db.exec(`
   CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);
@@ -33,13 +42,24 @@ export function openDb(path = process.env.SEDGE_DB || '.local/data/blog.sqlite')
   CREATE TABLE IF NOT EXISTS releases(id TEXT PRIMARY KEY,generation INTEGER NOT NULL UNIQUE,bundle TEXT NOT NULL,created_at TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',error TEXT,revoked INTEGER NOT NULL DEFAULT 0,artifact_dir TEXT,targets TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,release_id TEXT NOT NULL UNIQUE REFERENCES releases(id),state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,lease_owner TEXT,lease_until INTEGER,next_attempt INTEGER NOT NULL DEFAULT 0,error TEXT);
   CREATE TABLE IF NOT EXISTS deployments(id TEXT PRIMARY KEY,release_id TEXT NOT NULL REFERENCES releases(id),target TEXT NOT NULL,generation INTEGER NOT NULL,state TEXT NOT NULL DEFAULT 'queued',provider_id TEXT,url TEXT,error TEXT,lease_owner TEXT,lease_until INTEGER,UNIQUE(release_id,target));
+  CREATE TABLE IF NOT EXISTS cleanup_jobs(id TEXT PRIMARY KEY,deployment_id TEXT NOT NULL UNIQUE REFERENCES deployments(id),release_id TEXT NOT NULL REFERENCES releases(id),target TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'waiting',error TEXT,updated_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS snapshot_dirty(id INTEGER PRIMARY KEY CHECK(id=1),changed_at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS withdrawals(kind TEXT NOT NULL,entity_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(kind,entity_id));
   CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,action TEXT NOT NULL,entity_id TEXT,created_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS backups(id TEXT PRIMARY KEY,path TEXT NOT NULL,created_at TEXT NOT NULL,size INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS worker_lock(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires_at INTEGER NOT NULL);
   `);
-  db.prepare('INSERT OR IGNORE INTO settings VALUES (1,?)').run(JSON.stringify(SiteSettingsSchema.parse({})));
+  db.prepare('INSERT OR IGNORE INTO settings VALUES (1,?)').run(
+    JSON.stringify(SiteSettingsSchema.parse({})),
+  );
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (1,?)').run(now());
   return db;
 }
-export function audit(db:Db,action:string,entityId:string|null=null){db.prepare('INSERT INTO audit VALUES(?,?,?,?)').run(uid(),action,entityId,now());}
+export function audit(db: Db, action: string, entityId: string | null = null) {
+  db.prepare('INSERT INTO audit VALUES(?,?,?,?)').run(
+    uid(),
+    action,
+    entityId,
+    now(),
+  );
+}

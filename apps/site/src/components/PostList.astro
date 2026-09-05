@@ -1,13 +1,35 @@
 ---
-import {displayDate,taxonomyPath} from '../lib/content';
-import type {PublicContent} from '../../../../packages/contracts/src/index';
-const {posts} = Astro.props as {posts:PublicContent[]};
+import { displayDate, taxonomyPath } from '../lib/content';
+import type { PublicContent } from '../../../../packages/contracts/src/index';
+const { posts } = Astro.props as { posts: PublicContent[] };
 ---
+
 <div class="post-list">
-  {posts.map(post=><article class="post-summary">
-    <div class="post-meta"><time datetime={post.publishedAt}>{displayDate(post.publishedAt)}</time>{post.categories[0] && <a href={taxonomyPath('categories',post.categories[0])}>{post.categories[0]}</a>}</div>
-    <h2><a href={post.path}>{post.title}</a></h2>
-    {post.excerpt && <p>{post.excerpt}</p>}
-    <a href={post.path} class="read-link" aria-label={`阅读全文：${post.title}`}>阅读全文 <span aria-hidden="true">↗</span></a>
-  </article>)}
+  {
+    posts.map((post) => (
+      <article class="post-summary">
+        <div class="post-meta">
+          <time datetime={post.publishedAt}>
+            {displayDate(post.publishedAt)}
+          </time>
+          {post.categories[0] && (
+            <a href={taxonomyPath('categories', post.categories[0])}>
+              {post.categories[0]}
+            </a>
+          )}
+        </div>
+        <h2>
+          <a href={post.path}>{post.title}</a>
+        </h2>
+        {post.excerpt && <p>{post.excerpt}</p>}
+        <a
+          href={post.path}
+          class="read-link"
+          aria-label={`阅读全文：${post.title}`}
+        >
+          阅读全文 <span aria-hidden="true">↗</span>
+        </a>
+      </article>
+    ))
+  }
 </div>

@@ -1,57 +1,451 @@
-import { readFile,mkdir } from 'node:fs/promises';
+import { readFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 import { type ContentBundle } from '@sedge/contracts';
-import {buildRelease,deployArtifact,reconcileDeployment,removeDeployment,DeploymentError,type DeploymentTarget} from '@sedge/publisher';
-import { type Db,openDb,uid } from './db.ts';
+import {
+  buildRelease,
+  deployArtifact,
+  reconcileDeployment,
+  removeDeployment,
+  DeploymentError,
+  type DeploymentTarget,
+} from '@sedge/publisher';
+import { type Db, openDb, uid } from './db.ts';
+import { queueRelease } from './content.ts';
 import { loadLocalEnv } from './config.ts';
-export type WorkerHooks={build:typeof buildRelease;deploy:typeof deployArtifact;reconcile:typeof reconcileDeployment};
-const defaults:WorkerHooks={build:buildRelease,deploy:deployArtifact,reconcile:reconcileDeployment};
-type DeploymentRow={id:string;release_id:string;target:string;generation:number;state:string;provider_id:string|null;artifact_dir:string;revoked:number;bundle:string};
-export async function readTargets():Promise<DeploymentTarget[]>{return process.env.SEDGE_TARGETS_FILE?JSON.parse(await readFile(process.env.SEDGE_TARGETS_FILE,'utf8')):[];}
-export function acquireWorker(db:Db,owner:string,ttl=45_000){return db.transaction(()=>{const row=db.prepare('SELECT owner,expires_at FROM worker_lock WHERE id=1').get() as {owner:string;expires_at:number}|undefined;if(row&&row.owner!==owner&&row.expires_at>Date.now())return false;db.prepare('INSERT INTO worker_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at').run(owner,Date.now()+ttl);return true;})();}
-export async function runWorkerOnce(db:Db,options:{owner?:string;targets?:DeploymentTarget[];hooks?:WorkerHooks;dataDir?:string}={}){
- const owner=options.owner||uid(),hooks=options.hooks||defaults;const acquired=acquireWorker(db,owner);if(!acquired)return false;
- let lockLost=false;const heartbeat=setInterval(()=>{try{const changed=db.prepare('UPDATE worker_lock SET expires_at=? WHERE id=1 AND owner=?').run(Date.now()+45000,owner).changes;if(!changed)lockLost=true;}catch{lockLost=true;}},10000);heartbeat.unref();
- const owns=()=>!lockLost&&(db.prepare('SELECT owner FROM worker_lock WHERE id=1').get() as any)?.owner===owner;
- try{
-  const targets=options.targets||await readTargets();const targetMap=new Map(targets.map(t=>[t.id,t]));
-  // A dead uploader may already have reached the provider: never automatically replay it.
-  db.prepare("UPDATE deployments SET state='unknown',error='进程中断后需要核对远端结果',lease_owner=NULL WHERE state='uploading'").run();
-  db.prepare("UPDATE jobs SET state='queued',lease_owner=NULL WHERE state='running'").run();
-  const job=db.prepare("SELECT j.id,j.release_id,j.attempts,r.bundle,r.revoked FROM jobs j JOIN releases r ON r.id=j.release_id WHERE j.state='queued' AND j.next_attempt<=? ORDER BY r.generation LIMIT 1").get(Date.now()) as {id:string;release_id:string;attempts:number;bundle:string;revoked:number}|undefined;
-  if(job){
-   if(job.revoked){db.prepare("UPDATE jobs SET state='cancelled' WHERE id=?").run(job.id);db.prepare("UPDATE releases SET state='failed',error='内容已撤回' WHERE id=?").run(job.release_id);return true;}
-   db.transaction(()=>{db.prepare("UPDATE jobs SET state='running',attempts=attempts+1,lease_owner=?,lease_until=? WHERE id=?").run(owner,Date.now()+45000,job.id);db.prepare("UPDATE releases SET state='building',error=NULL WHERE id=?").run(job.release_id);})();
-   try{const bundle=JSON.parse(job.bundle) as ContentBundle;const directory=resolve(options.dataDir||process.env.SEDGE_DATA_DIR||'.local/data','releases',bundle.releaseId);const result=await hooks.build(bundle,directory);if(!owns())return true;
-    db.transaction(()=>{const revoked=(db.prepare('SELECT revoked FROM releases WHERE id=?').get(bundle.releaseId) as any).revoked;if(revoked){db.prepare("UPDATE releases SET state='failed',error='构建期间内容已撤回' WHERE id=?").run(bundle.releaseId);db.prepare("UPDATE jobs SET state='cancelled' WHERE id=?").run(job.id);return;}
-     db.prepare("UPDATE releases SET state='built',artifact_dir=? WHERE id=?").run(result.directory,bundle.releaseId);db.prepare("UPDATE jobs SET state='succeeded',lease_owner=NULL,error=NULL WHERE id=?").run(job.id);
-     const selected=JSON.parse((db.prepare('SELECT targets FROM releases WHERE id=?').get(bundle.releaseId) as any).targets) as string[];
-     for(const target of selected)db.prepare('INSERT OR IGNORE INTO deployments(id,release_id,target,generation) VALUES(?,?,?,?)').run(uid(),bundle.releaseId,target,bundle.generation);
-    })();
-   }catch(error){if(owns()){const message=error instanceof DeploymentError?error.message:'构建未完成，请查看构建诊断后重试';db.transaction(()=>{db.prepare("UPDATE releases SET state='failed',error=? WHERE id=?").run(message,job.release_id);db.prepare("UPDATE jobs SET state='failed',lease_owner=NULL,error=? WHERE id=?").run(message,job.id);})();}}
-   return true;
-  }
-  const rows=db.prepare("SELECT d.*,r.artifact_dir,r.revoked,r.bundle FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.state IN ('unknown','verifying','queued') ORDER BY d.generation,d.target").all() as DeploymentRow[];
-  const seen=new Set<string>();
-  for(const d of rows){if(seen.has(d.target))continue;seen.add(d.target);const target=targetMap.get(d.target);if(!target){db.prepare("UPDATE deployments SET state='blocked',error='发布目标配置缺失' WHERE id=?").run(d.id);continue;}
-   if(d.state==='unknown'||d.state==='verifying'){
-    const result=await hooks.reconcile(target,d.provider_id,d.release_id);if(!owns())return true;
-    db.prepare('UPDATE deployments SET state=?,provider_id=coalesce(?,provider_id),url=coalesce(?,url),error=? WHERE id=?').run(result.state,result.deploymentId||null,result.url||null,result.error||null,d.id);continue;
-   }
-   if(d.revoked){db.prepare("UPDATE deployments SET state='blocked',error='内容已撤回' WHERE id=?").run(d.id);continue;}
-   // Do not upload a newer release while an earlier intent is still building or its cloud result is unresolved.
-   const earlier=db.prepare("SELECT id,targets FROM releases WHERE generation<? AND state IN ('queued','building') AND revoked=0").all(d.generation) as {id:string;targets:string}[];
-   if(earlier.some(r=>(JSON.parse(r.targets) as string[]).includes(d.target)))continue;
-   if(db.prepare("SELECT id FROM deployments WHERE target=? AND generation<? AND state IN ('unknown','uploading','verifying')").get(d.target,d.generation))continue;
-   if(db.prepare("SELECT id FROM deployments WHERE target=? AND generation>? AND state='succeeded'").get(d.target,d.generation)){db.prepare("UPDATE deployments SET state='superseded' WHERE id=?").run(d.id);continue;}
-   db.prepare("UPDATE deployments SET state='uploading',lease_owner=?,lease_until=? WHERE id=?").run(owner,Date.now()+45000,d.id);
-   try{const result=await hooks.deploy(target,d.artifact_dir,d.release_id);if(!owns())return true;db.prepare('UPDATE deployments SET state=?,provider_id=?,url=?,lease_owner=NULL WHERE id=?').run(result.state,result.deploymentId,result.url,d.id);}
-   catch(error){if(owns()){const uncertain=error instanceof DeploymentError?error.uncertain:true;db.prepare('UPDATE deployments SET state=?,error=?,lease_owner=NULL WHERE id=?').run(uncertain?'unknown':'failed',error instanceof DeploymentError?error.message:'平台响应尚未确认',d.id);}}
-   return true;
-  }
-  return false;
- }finally{clearInterval(heartbeat);if(owns())db.prepare('DELETE FROM worker_lock WHERE id=1 AND owner=?').run(owner);}
+export type WorkerHooks = {
+  build: typeof buildRelease;
+  deploy: typeof deployArtifact;
+  reconcile: typeof reconcileDeployment;
+  remove?: typeof removeDeployment;
+};
+const defaults: WorkerHooks = {
+  build: buildRelease,
+  deploy: deployArtifact,
+  reconcile: reconcileDeployment,
+  remove: removeDeployment,
+};
+type DeploymentRow = {
+  id: string;
+  release_id: string;
+  target: string;
+  generation: number;
+  state: string;
+  provider_id: string | null;
+  artifact_dir: string;
+  revoked: number;
+  bundle: string;
+};
+export async function readTargets(): Promise<DeploymentTarget[]> {
+  return process.env.SEDGE_TARGETS_FILE
+    ? JSON.parse(await readFile(process.env.SEDGE_TARGETS_FILE, 'utf8'))
+    : [];
 }
-export function startWorker(db:Db){let stopped=false;let running=false;const owner=uid();let ticks=0;const tick=async()=>{if(stopped||running)return;running=true;try{await runWorkerOnce(db,{owner});if(++ticks%720===0){db.prepare('DELETE FROM rate_limits WHERE expires_at<?').run(Date.now());db.prepare('DELETE FROM sessions WHERE expires_at<?').run(new Date().toISOString());}}catch(error){console.error(JSON.stringify({event:'worker_error',kind:error instanceof Error?error.name:'Unknown'}));}finally{running=false;}};const timer=setInterval(tick,5000);void tick();return async()=>{stopped=true;clearInterval(timer);while(running)await new Promise(r=>setTimeout(r,100));};}
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){loadLocalEnv();const db=openDb();const stop=startWorker(db);for(const signal of ['SIGTERM','SIGINT'] as const)process.on(signal,async()=>{await stop();db.close();process.exit(0);});}
+export function acquireWorker(db: Db, owner: string, ttl = 45_000) {
+  return db.transaction(() => {
+    const row = db
+      .prepare('SELECT owner,expires_at FROM worker_lock WHERE id=1')
+      .get() as { owner: string; expires_at: number } | undefined;
+    if (row && row.owner !== owner && row.expires_at > Date.now()) return false;
+    db.prepare(
+      'INSERT INTO worker_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at',
+    ).run(owner, Date.now() + ttl);
+    return true;
+  })();
+}
+export async function runWorkerOnce(
+  db: Db,
+  options: {
+    owner?: string;
+    targets?: DeploymentTarget[];
+    hooks?: WorkerHooks;
+    dataDir?: string;
+  } = {},
+) {
+  const owner = options.owner || uid(),
+    hooks = options.hooks || defaults;
+  const acquired = acquireWorker(db, owner);
+  if (!acquired) return false;
+  let lockLost = false;
+  const heartbeat = setInterval(() => {
+    try {
+      const changed = db
+        .prepare('UPDATE worker_lock SET expires_at=? WHERE id=1 AND owner=?')
+        .run(Date.now() + 45000, owner).changes;
+      if (!changed) lockLost = true;
+    } catch {
+      lockLost = true;
+    }
+  }, 10000);
+  heartbeat.unref();
+  const owns = () =>
+    !lockLost &&
+    (db.prepare('SELECT owner FROM worker_lock WHERE id=1').get() as any)
+      ?.owner === owner;
+  try {
+    const targets = options.targets || (await readTargets());
+    const targetMap = new Map(targets.map((t) => [t.id, t]));
+    // A dead uploader may already have reached the provider: never automatically replay it.
+    db.prepare(
+      "UPDATE deployments SET state='unknown',error='进程中断后需要核对远端结果',lease_owner=NULL WHERE state='uploading'",
+    ).run();
+    db.prepare(
+      "UPDATE jobs SET state='queued',lease_owner=NULL WHERE state='running'",
+    ).run();
+    const job = db
+      .prepare(
+        "SELECT j.id,j.release_id,j.attempts,r.bundle,r.revoked FROM jobs j JOIN releases r ON r.id=j.release_id WHERE j.state='queued' AND j.next_attempt<=? ORDER BY r.generation LIMIT 1",
+      )
+      .get(Date.now()) as
+      | {
+          id: string;
+          release_id: string;
+          attempts: number;
+          bundle: string;
+          revoked: number;
+        }
+      | undefined;
+    if (job) {
+      if (job.revoked) {
+        db.prepare("UPDATE jobs SET state='cancelled' WHERE id=?").run(job.id);
+        db.prepare(
+          "UPDATE releases SET state='failed',error='内容已撤回' WHERE id=?",
+        ).run(job.release_id);
+        return true;
+      }
+      db.transaction(() => {
+        db.prepare(
+          "UPDATE jobs SET state='running',attempts=attempts+1,lease_owner=?,lease_until=? WHERE id=?",
+        ).run(owner, Date.now() + 45000, job.id);
+        db.prepare(
+          "UPDATE releases SET state='building',error=NULL WHERE id=?",
+        ).run(job.release_id);
+      })();
+      try {
+        const bundle = JSON.parse(job.bundle) as ContentBundle;
+        const directory = resolve(
+          options.dataDir || process.env.SEDGE_DATA_DIR || '.local/data',
+          'releases',
+          bundle.releaseId,
+        );
+        const result = await hooks.build(bundle, directory);
+        if (!owns()) return true;
+        db.transaction(() => {
+          const revoked = (
+            db
+              .prepare('SELECT revoked FROM releases WHERE id=?')
+              .get(bundle.releaseId) as any
+          ).revoked;
+          if (revoked) {
+            db.prepare(
+              "UPDATE releases SET state='failed',error='构建期间内容已撤回' WHERE id=?",
+            ).run(bundle.releaseId);
+            db.prepare("UPDATE jobs SET state='cancelled' WHERE id=?").run(
+              job.id,
+            );
+            return;
+          }
+          db.prepare(
+            "UPDATE releases SET state='built',artifact_dir=? WHERE id=?",
+          ).run(result.directory, bundle.releaseId);
+          db.prepare(
+            "UPDATE jobs SET state='succeeded',lease_owner=NULL,error=NULL WHERE id=?",
+          ).run(job.id);
+          const selected = JSON.parse(
+            (
+              db
+                .prepare('SELECT targets FROM releases WHERE id=?')
+                .get(bundle.releaseId) as any
+            ).targets,
+          ) as string[];
+          for (const target of selected)
+            db.prepare(
+              'INSERT OR IGNORE INTO deployments(id,release_id,target,generation) VALUES(?,?,?,?)',
+            ).run(uid(), bundle.releaseId, target, bundle.generation);
+        })();
+      } catch (error) {
+        if (owns()) {
+          const message =
+            error instanceof DeploymentError
+              ? error.message
+              : '构建未完成，请查看构建诊断后重试';
+          db.transaction(() => {
+            db.prepare(
+              "UPDATE releases SET state='failed',error=? WHERE id=?",
+            ).run(message, job.release_id);
+            db.prepare(
+              "UPDATE jobs SET state='failed',lease_owner=NULL,error=? WHERE id=?",
+            ).run(message, job.id);
+          })();
+        }
+      }
+      return true;
+    }
+    const rows = db
+      .prepare(
+        "SELECT d.*,r.artifact_dir,r.revoked,r.bundle FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.state IN ('unknown','verifying','queued') ORDER BY CASE WHEN d.state IN ('unknown','verifying') THEN 0 ELSE 1 END,d.generation,d.target",
+      )
+      .all() as DeploymentRow[];
+    const seen = new Set<string>();
+    for (const d of rows) {
+      if (seen.has(d.target)) continue;
+      seen.add(d.target);
+      const target = targetMap.get(d.target);
+      if (!target) {
+        db.prepare(
+          "UPDATE deployments SET error='发布目标配置缺失，等待恢复配置' WHERE id=?",
+        ).run(d.id);
+        continue;
+      }
+      if (d.state === 'unknown' || d.state === 'verifying') {
+        const result = await hooks.reconcile(
+          target,
+          d.provider_id,
+          d.release_id,
+        );
+        if (!owns()) return true;
+        db.prepare(
+          'UPDATE deployments SET state=?,provider_id=coalesce(?,provider_id),url=coalesce(?,url),error=? WHERE id=?',
+        ).run(
+          result.state,
+          result.deploymentId || null,
+          result.url || null,
+          result.error || null,
+          d.id,
+        );
+        continue;
+      }
+      if (d.revoked) {
+        db.prepare(
+          "UPDATE deployments SET state='blocked',error='内容已撤回' WHERE id=?",
+        ).run(d.id);
+        continue;
+      }
+      // Do not upload a newer release while an earlier intent is still building or its cloud result is unresolved.
+      const earlier = db
+        .prepare(
+          "SELECT id,targets FROM releases WHERE generation<? AND state IN ('queued','building') AND revoked=0",
+        )
+        .all(d.generation) as { id: string; targets: string }[];
+      if (
+        earlier.some((r) =>
+          (JSON.parse(r.targets) as string[]).includes(d.target),
+        )
+      )
+        continue;
+      if (
+        db
+          .prepare(
+            "SELECT id FROM deployments WHERE target=? AND id!=? AND state IN ('unknown','uploading','verifying')",
+          )
+          .get(d.target, d.id)
+      )
+        continue;
+      if (
+        db
+          .prepare(
+            "SELECT id FROM deployments WHERE target=? AND generation>? AND state='succeeded'",
+          )
+          .get(d.target, d.generation)
+      ) {
+        db.prepare("UPDATE deployments SET state='superseded' WHERE id=?").run(
+          d.id,
+        );
+        continue;
+      }
+      db.prepare(
+        "UPDATE deployments SET state='uploading',lease_owner=?,lease_until=? WHERE id=?",
+      ).run(owner, Date.now() + 45000, d.id);
+      try {
+        const result = await hooks.deploy(target, d.artifact_dir, d.release_id);
+        if (!owns()) return true;
+        db.prepare(
+          'UPDATE deployments SET state=?,provider_id=?,url=?,lease_owner=NULL WHERE id=?',
+        ).run(result.state, result.deploymentId, result.url, d.id);
+      } catch (error) {
+        if (owns()) {
+          const uncertain =
+            error instanceof DeploymentError ? error.uncertain : true;
+          db.prepare(
+            'UPDATE deployments SET state=?,error=?,lease_owner=NULL WHERE id=?',
+          ).run(
+            uncertain ? 'unknown' : 'failed',
+            error instanceof DeploymentError
+              ? error.message
+              : '平台响应尚未确认',
+            d.id,
+          );
+        }
+      }
+      return true;
+    }
+    // Cleanup requires both provider removal and loss of access to the historical content URL.
+    const cleanups = db
+      .prepare(
+        `SELECT c.*,d.provider_id,d.url,d.generation,d.state as deployment_state,r.bundle,r.artifact_dir FROM cleanup_jobs c JOIN deployments d ON d.id=c.deployment_id JOIN releases r ON r.id=c.release_id WHERE c.state IN ('waiting','unknown') ORDER BY c.updated_at`,
+      )
+      .all() as any[];
+    for (const cleanup of cleanups) {
+      const target = targetMap.get(cleanup.target);
+      if (!target) continue;
+      if (!cleanup.provider_id) {
+        db.prepare(
+          'UPDATE cleanup_jobs SET error=?,updated_at=? WHERE id=?',
+        ).run(
+          '先核对原发布身份，再清理历史副本',
+          new Date().toISOString(),
+          cleanup.id,
+        );
+        continue;
+      }
+      const current = db
+        .prepare(
+          `SELECT d.id FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.target=? AND d.generation>? AND d.state='succeeded' AND r.revoked=0 ORDER BY d.generation DESC LIMIT 1`,
+        )
+        .get(cleanup.target, cleanup.generation);
+      if (!current) continue;
+      const paths = new Set<string>();
+      if (target.provider === 'cloudflare-pages') {
+        try {
+          if (!cleanup.artifact_dir) throw Error('Missing artifact manifest');
+          const manifest = JSON.parse(
+            await readFile(`${cleanup.artifact_dir}.manifest.json`, 'utf8'),
+          );
+          const digest = (value: string) =>
+            createHash('sha256').update(value).digest('hex');
+          if (
+            manifest.schemaVersion !== 1 ||
+            manifest.releaseId !== cleanup.release_id ||
+            manifest.generation !== cleanup.generation ||
+            manifest.bundleSha256 !== digest(cleanup.bundle) ||
+            !Array.isArray(manifest.files) ||
+            !manifest.files.length ||
+            manifest.sha256 !== digest(JSON.stringify(manifest.files))
+          )
+            throw Error('Invalid artifact manifest');
+          for (const file of manifest.files) {
+            if (
+              typeof file.path !== 'string' ||
+              !file.path ||
+              file.path.startsWith('/') ||
+              file.path.includes('\\') ||
+              file.path
+                .split('/')
+                .some((part: string) => !part || part === '..' || part === '.')
+            )
+              throw Error('Invalid artifact path');
+            const path =
+              '/' + file.path.split('/').map(encodeURIComponent).join('/');
+            paths.add(path);
+            if (path.endsWith('/index.html')) {
+              const directory = path.slice(0, -'index.html'.length);
+              paths.add(directory);
+              paths.add(directory.replace(/\/$/, '') || '/');
+            }
+          }
+        } catch {
+          db.prepare(
+            'UPDATE cleanup_jobs SET state=?,error=?,updated_at=? WHERE id=?',
+          ).run(
+            'unknown',
+            '原发布文件清单缺失或校验失败，请从备份恢复该清单后重试清理',
+            new Date().toISOString(),
+            cleanup.id,
+          );
+          continue;
+        }
+      }
+      const result = await (hooks.remove || removeDeployment)(
+        target,
+        cleanup.provider_id,
+        cleanup.release_id,
+        {
+          url: cleanup.url,
+          paths: [...paths],
+        },
+      );
+      if (!owns()) return true;
+      db.prepare(
+        'UPDATE cleanup_jobs SET state=?,error=?,updated_at=? WHERE id=?',
+      ).run(
+        result.state,
+        result.error || null,
+        new Date().toISOString(),
+        cleanup.id,
+      );
+      return true;
+    }
+    const dirty = db
+      .prepare('SELECT changed_at FROM snapshot_dirty WHERE id=1')
+      .get() as { changed_at: number } | undefined;
+    if (
+      dirty &&
+      Date.now() - dirty.changed_at >
+        Number(process.env.SNAPSHOT_INTERVAL_SECONDS || 900) * 1000
+    ) {
+      queueRelease(
+        db,
+        [],
+        targets.map((t) => t.id),
+      );
+      return true;
+    }
+    return false;
+  } finally {
+    clearInterval(heartbeat);
+    if (owns())
+      db.prepare('DELETE FROM worker_lock WHERE id=1 AND owner=?').run(owner);
+  }
+}
+export function startWorker(db: Db) {
+  let stopped = false;
+  let running = false;
+  const owner = uid();
+  let ticks = 0;
+  const tick = async () => {
+    if (stopped || running) return;
+    running = true;
+    try {
+      await runWorkerOnce(db, { owner });
+      if (++ticks % 720 === 0) {
+        db.prepare('DELETE FROM rate_limits WHERE expires_at<?').run(
+          Date.now(),
+        );
+        db.prepare('DELETE FROM sessions WHERE expires_at<?').run(
+          new Date().toISOString(),
+        );
+      }
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: 'worker_error',
+          kind: error instanceof Error ? error.name : 'Unknown',
+        }),
+      );
+    } finally {
+      running = false;
+    }
+  };
+  const timer = setInterval(tick, 5000);
+  void tick();
+  return async () => {
+    stopped = true;
+    clearInterval(timer);
+    while (running) await new Promise((r) => setTimeout(r, 100));
+  };
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  loadLocalEnv();
+  const db = openDb();
+  const stop = startWorker(db);
+  for (const signal of ['SIGTERM', 'SIGINT'] as const)
+    process.on(signal, async () => {
+      await stop();
+      db.close();
+      process.exit(0);
+    });
+}

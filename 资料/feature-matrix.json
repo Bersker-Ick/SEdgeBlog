@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "design_version": "0.3",
+  "audited_at": "2026-09-05",
+  "site": "https://www.sorkai.com",
+  "upstream_repository": "hcjike/halo-theme-dream2.0-plus",
+  "upstream_ref": "0241d2158201a02f58e50e6886f5a532d0383bd4",
+  "installed_theme_version": null,
+  "visual_browser_audit_completed": false,
+  "implementation_status": "design_only",
+  "notes": [
+    "P0 为建议首发范围，不证明现站已启用。",
+    "上游能力与现站观察必须区分。",
+    "任何生产写入、导入、DNS 切换须另行授权。"
+  ],
+  "features": [
+    {
+      "id": "home",
+      "name": "首页列表与分页",
+      "evidence_level": "observed",
+      "sources": "W01",
+      "delivery": "static",
+      "priority": "P0",
+      "proposal": "保留现有内容布局；分页普通链接",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "article",
+      "name": "正文与多级标题",
+      "evidence_level": "observed",
+      "sources": "W02,W03,W04",
+      "delivery": "static",
+      "priority": "P0",
+      "proposal": "兼容旧格式，构建正文与目录",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "media",
+      "name": "必要图片",
+      "evidence_level": "observed",
+      "sources": "W02,W03,W04",
+      "delivery": "static-media",
+      "priority": "P0",
+      "proposal": "媒体清点与镜像，必要变体独立交付",
+      "core_offline": "无需核心；外部非必要媒体另列"
+    },
+    {
+      "id": "legacy-url",
+      "name": "历史数字和英文路径",
+      "evidence_level": "observed",
+      "sources": "W02,W03,W04",
+      "delivery": "static-routing",
+      "priority": "P0",
+      "proposal": "保留路径与稳定来源映射",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "search",
+      "name": "搜索入口",
+      "evidence_level": "observed-interface-only",
+      "sources": "W01",
+      "delivery": "browser-local",
+      "priority": "P0",
+      "proposal": "Pagefind API + 自定义界面",
+      "core_offline": "可搜索已发布内容；需 JS"
+    },
+    {
+      "id": "comments",
+      "name": "评论区域",
+      "evidence_level": "observed-interface-only",
+      "sources": "W02,W03,W04",
+      "delivery": "static+core",
+      "priority": "P0",
+      "proposal": "静态已审核快照，API 更新与写入",
+      "core_offline": "只读快照；提交不假成功"
+    },
+    {
+      "id": "like",
+      "name": "点赞入口与数值",
+      "evidence_level": "observed-interface-only",
+      "sources": "W02,W03,W04",
+      "delivery": "static+core",
+      "priority": "P0",
+      "proposal": "数据库目标状态去重",
+      "core_offline": "显示快照，未确认状态回退"
+    },
+    {
+      "id": "donate",
+      "name": "赞赏提示",
+      "evidence_level": "observed-interface-only",
+      "sources": "W02,W03,W04",
+      "delivery": "browser-local",
+      "priority": "P0",
+      "proposal": "使用确认的公开赞赏素材",
+      "core_offline": "不依赖核心"
+    },
+    {
+      "id": "copyright",
+      "name": "文章许可与相邻文章",
+      "evidence_level": "observed",
+      "sources": "W02,W03,W04",
+      "delivery": "static",
+      "priority": "P0",
+      "proposal": "逐文保留许可和来源",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "footer",
+      "name": "公告页脚与备案入口",
+      "evidence_level": "observed",
+      "sources": "W01",
+      "delivery": "static",
+      "priority": "P0",
+      "proposal": "保留公开配置，不把占位 0 当实际统计",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "layout",
+      "name": "列布局、背景与横幅",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D01,R04",
+      "delivery": "static+browser",
+      "priority": "P0-config-dependent",
+      "proposal": "参照实际配置，不假定三栏默认",
+      "core_offline": "静态可见，有海报兜底"
+    },
+    {
+      "id": "dark",
+      "name": "亮暗模式",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D01",
+      "delivery": "browser-local",
+      "priority": "P0",
+      "proposal": "CSS 基础与偏好增强",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "toc",
+      "name": "目录滚动高亮",
+      "evidence_level": "upstream-code-site-config-unknown",
+      "sources": "R05",
+      "delivery": "static+browser",
+      "priority": "P0",
+      "proposal": "目录静态，高亮可选",
+      "core_offline": "无需核心"
+    },
+    {
+      "id": "copy",
+      "name": "代码高亮与复制",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D02,D03,R05",
+      "delivery": "build+browser",
+      "priority": "P0",
+      "proposal": "构建高亮，小脚本复制",
+      "core_offline": "代码始终可选择"
+    },
+    {
+      "id": "lightbox",
+      "name": "图片查看",
+      "evidence_level": "upstream-code-site-config-unknown",
+      "sources": "R05",
+      "delivery": "browser-local",
+      "priority": "P0",
+      "proposal": "渐进增强，不依赖旧整包脚本",
+      "core_offline": "图片普通链接可用"
+    },
+    {
+      "id": "links",
+      "name": "友链",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D03",
+      "delivery": "static+core-admin",
+      "priority": "P1-if-used",
+      "proposal": "实际启用时迁移管理数据",
+      "core_offline": "快照仍可读"
+    },
+    {
+      "id": "photos",
+      "name": "图库",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D03",
+      "delivery": "static+browser",
+      "priority": "P1-if-used",
+      "proposal": "实际启用时增加模型与页面",
+      "core_offline": "镜像图仍可读"
+    },
+    {
+      "id": "moments",
+      "name": "瞬间",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D03",
+      "delivery": "static+core",
+      "priority": "P1-if-used",
+      "proposal": "正文静态，互动依核心",
+      "core_offline": "已发布内容可读"
+    },
+    {
+      "id": "guestbook",
+      "name": "留言板",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "R02",
+      "delivery": "static+core",
+      "priority": "P1-if-used",
+      "proposal": "评论模型复用，不新建第二评论库",
+      "core_offline": "历史快照可读"
+    },
+    {
+      "id": "feed-aggregation",
+      "name": "RSS 订阅聚合",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "R02,D03",
+      "delivery": "core-job+static",
+      "priority": "P1-if-used",
+      "proposal": "定时取源与快照，超时保留旧结果",
+      "core_offline": "历史快照可读"
+    },
+    {
+      "id": "math",
+      "name": "公式",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "D03",
+      "delivery": "build",
+      "priority": "P1-if-used",
+      "proposal": "先确认现站与旧内容语法",
+      "core_offline": "已生成内容可读"
+    },
+    {
+      "id": "pjax",
+      "name": "旧 PJAX 实现",
+      "evidence_level": "upstream-supported-site-config-unknown",
+      "sources": "R05,R06",
+      "delivery": "not-ported",
+      "priority": "defer",
+      "proposal": "首版普通导航，后续有需求再设计",
+      "core_offline": "普通导航仍可用"
+    }
+  ]
+}

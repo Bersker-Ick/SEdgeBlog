@@ -1,0 +1,24 @@
+import { createApp } from 'vue';
+import { createRouter, createWebHistory } from 'vue-router';
+import App from './App.vue';
+const ContentList=()=>import('./views/ContentList.vue');
+const Editor=()=>import('./views/Editor.vue');
+const Comments=()=>import('./views/Comments.vue');
+const Media=()=>import('./views/Media.vue');
+const Settings=()=>import('./views/Settings.vue');
+const Releases=()=>import('./views/Releases.vue');
+const Backups=()=>import('./views/Backups.vue');
+import './style.css';
+const router=createRouter({history:createWebHistory('/admin/'),routes:[
+  {path:'/',redirect:'/posts'},
+  {path:'/posts',component:ContentList,props:{kind:'post'}},
+  {path:'/pages',component:ContentList,props:{kind:'page'}},
+  {path:'/posts/new',component:Editor,props:{kind:'post'}},
+  {path:'/pages/new',component:Editor,props:{kind:'page'}},
+  {path:'/posts/:id',component:Editor,props:route=>({kind:'post',id:route.params.id})},
+  {path:'/pages/:id',component:Editor,props:route=>({kind:'page',id:route.params.id})},
+  {path:'/comments',component:Comments}, {path:'/media',component:Media},
+  {path:'/settings',component:Settings}, {path:'/releases',component:Releases},
+  {path:'/backups',component:Backups}, {path:'/:pathMatch(.*)*',redirect:'/posts'}
+],scrollBehavior:()=>({top:0})});
+createApp(App).use(router).mount('#app');

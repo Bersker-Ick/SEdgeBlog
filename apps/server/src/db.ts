@@ -1,0 +1,45 @@
+import Database from 'better-sqlite3';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { SiteSettingsSchema } from '@sedge/contracts';
+export type Db = Database.Database;
+export const now = () => new Date().toISOString();
+export const uid = () => randomUUID();
+export function openDb(path = process.env.SEDGE_DB || '.local/data/blog.sqlite'): Db {
+  if(path!==':memory:') mkdirSync(dirname(resolve(path)),{recursive:true,mode:0o700});
+  const db = new Database(path);
+  db.pragma('journal_mode = WAL'); db.pragma('synchronous = FULL'); db.pragma('foreign_keys = ON'); db.pragma('busy_timeout = 5000');
+  const version=(db.prepare('select sqlite_version() v').get() as {v:string}).v;
+  const [major,minor,patch]=version.split('.').map(Number);
+  if(major<3||(major===3&&(minor<51||(minor===51&&patch<3)))) throw new Error('SQLite 3.51.3+ required');
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS admins(username TEXT PRIMARY KEY,password_hash TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,username TEXT NOT NULL,csrf TEXT NOT NULL,expires_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS visitors(token_hash TEXT PRIMARY KEY,expires_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS contents(id TEXT PRIMARY KEY,path TEXT NOT NULL UNIQUE,revision INTEGER NOT NULL,selected_revision INTEGER,withdrawn INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,source_key TEXT UNIQUE,source_hash TEXT,import_revision INTEGER);
+  CREATE TABLE IF NOT EXISTS import_sources(source_key TEXT PRIMARY KEY,filename TEXT NOT NULL,sha256 TEXT NOT NULL,payload BLOB NOT NULL,imported_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS revisions(content_id TEXT NOT NULL REFERENCES contents(id),revision INTEGER NOT NULL,value TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(content_id,revision));
+  CREATE TABLE IF NOT EXISTS redirects(path TEXT PRIMARY KEY,destination TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS comments(id TEXT PRIMARY KEY,subject_id TEXT NOT NULL REFERENCES contents(id),parent_id TEXT REFERENCES comments(id),actor TEXT NOT NULL,name TEXT NOT NULL,email TEXT NOT NULL,website TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','approved','hidden')),is_admin INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS comments_subject ON comments(subject_id,status,created_at,id);
+  CREATE TABLE IF NOT EXISTS operations(actor TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(actor,operation_id));
+  CREATE TABLE IF NOT EXISTS reactions(subject_id TEXT NOT NULL REFERENCES contents(id),actor TEXT NOT NULL,liked INTEGER NOT NULL,sequence INTEGER NOT NULL,PRIMARY KEY(subject_id,actor));
+  CREATE TABLE IF NOT EXISTS views(subject_id TEXT NOT NULL REFERENCES contents(id),actor TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(subject_id,actor,day));
+  CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,object_key TEXT NOT NULL UNIQUE,url TEXT NOT NULL,original_url TEXT NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,created_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS releases(id TEXT PRIMARY KEY,generation INTEGER NOT NULL UNIQUE,bundle TEXT NOT NULL,created_at TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',error TEXT,revoked INTEGER NOT NULL DEFAULT 0,artifact_dir TEXT,targets TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,release_id TEXT NOT NULL UNIQUE REFERENCES releases(id),state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,lease_owner TEXT,lease_until INTEGER,next_attempt INTEGER NOT NULL DEFAULT 0,error TEXT);
+  CREATE TABLE IF NOT EXISTS deployments(id TEXT PRIMARY KEY,release_id TEXT NOT NULL REFERENCES releases(id),target TEXT NOT NULL,generation INTEGER NOT NULL,state TEXT NOT NULL DEFAULT 'queued',provider_id TEXT,url TEXT,error TEXT,lease_owner TEXT,lease_until INTEGER,UNIQUE(release_id,target));
+  CREATE TABLE IF NOT EXISTS withdrawals(kind TEXT NOT NULL,entity_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(kind,entity_id));
+  CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,action TEXT NOT NULL,entity_id TEXT,created_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS backups(id TEXT PRIMARY KEY,path TEXT NOT NULL,created_at TEXT NOT NULL,size INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS worker_lock(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires_at INTEGER NOT NULL);
+  `);
+  db.prepare('INSERT OR IGNORE INTO settings VALUES (1,?)').run(JSON.stringify(SiteSettingsSchema.parse({})));
+  db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (1,?)').run(now());
+  return db;
+}
+export function audit(db:Db,action:string,entityId:string|null=null){db.prepare('INSERT INTO audit VALUES(?,?,?,?)').run(uid(),action,entityId,now());}

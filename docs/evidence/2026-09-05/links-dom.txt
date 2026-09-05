@@ -1,0 +1,109 @@
+- banner:
+  - text: 
+  - link "Sorkai":
+    - /url: /
+  - navigation:
+    - link "首页":
+      - /url: /
+    - link "高级工具":
+      - /url: https://www.sorkai.com/
+    - generic: 
+    - link "友链":
+      - /url: /links
+    - link "瞬间":
+      - /url: https://www.sorkai.com/moments
+    - link "留言":
+      - /url: /ly
+  - textbox "搜索内容..."
+  - button "搜索":
+    - generic: 
+  - text: 
+  - img "Anonymous User"
+- text: _
+- heading "链接 - Sorkai的小伙伴们" [level=1]
+- heading "小伙伴们" [level=3]
+- list:
+  - link "我已经无敌了！":
+    - /url: https://blog.skihome.xyz
+    - img "Sakitami的集装箱"
+    - generic: Sakitami的集装箱
+    - generic: 我已经无敌了！
+  - link "心有猛虎，细嗅蔷薇":
+    - /url: https://blog.say521.cn/
+    - img "Mystery博客"
+    - generic: Mystery博客
+    - generic: 心有猛虎，细嗅蔷薇
+  - link "迷失的人迷失了，相逢的人会再相逢":
+    - /url: https://wanghongfeng.cn/
+    - img "王洪峰’Blog"
+    - generic: 王洪峰’Blog
+    - generic: 迷失的人迷失了，相逢的人会再相逢
+  - link "一个小角落 一个小角落 他还没有自我介绍呢":
+    - /url: https://blogs.mingxuan.xyz/
+    - img "一个小角落"
+    - generic: 一个小角落
+    - generic: 他还没有自我介绍呢
+  - link "分享生活，交流技术。":
+    - /url: https://www.jixing.one/
+    - img "极星网–博客论坛"
+    - generic: 极星网–博客论坛
+    - generic: 分享生活，交流技术。
+  - link "是Yy鸭~":
+    - /url: https://blog.isyyo.com/
+    - img "Wer Blog"
+    - generic: Wer Blog
+    - generic: 是Yy鸭~
+  - link "一个终身学习者的自留地。":
+    - /url: https://yczheng.top
+    - img "Yunc小站"
+    - generic: Yunc小站
+    - generic: 一个终身学习者的自留地。
+  - link "泰的化粪池":
+    - /url: https://www.tai233.top/
+    - img "化粪池"
+    - generic: 化粪池
+    - generic: 泰的化粪池
+- separator
+- heading "本站友链信息" [level=3]
+- list:
+  - listitem: 名称：Sorkai
+  - text: 地址：
+  - link "https://www.sorkai.com":
+    - /url: https://www.sorkai.com
+  - text: 图标：
+  - link "https://jsd.kai233.top/web/3RVidO.th.jpg":
+    - /url: https://jsd.kai233.top/web/3RVidO.th.jpg
+  - listitem: 描述：要有最朴实的生活和最遥远的梦想，即使明天天寒地冻、山高水远、路远马亡。
+- heading "评论" [level=3]
+- complementary: 
+- complementary
+- generic: 
+- text: 
+- generic: 
+- contentinfo:
+  - list:
+    - link "Sorkai":
+      - /url: /
+    - text: © 2016-2026
+    - link "Sorkai":
+      - /url: /
+    - text: Powered by
+    - link "Halo":
+      - /url: https://halo.run/
+    - text: "&"
+    - link "Dream2.0 Plus":
+      - /url: https://github.com/hcjike/halo-theme-dream2.0-plus
+      - text: Dream2 Plus
+    - link "津ICP备2021000853号-5":
+      - /url: https://beian.miit.gov.cn/#/Integrated/index
+      - img "备案"
+      - text: 津ICP备2021000853号-5
+    - link "津公网安备12011402001230":
+      - /url: https://beian.mps.gov.cn/#/query/webSearch?code=12011402001230
+      - img "公网安备"
+      - text: 津公网安备12011402001230
+    - generic: 建站3824天10时46分33秒
+    - generic: 
+    - text: 22987访客
+    - generic: 
+    - text: 27892访问

@@ -1,0 +1,9 @@
+.git
+**/node_modules
+.local
+资料/补充
+**/.env
+**/.env.*
+**/*.log
+.DS_Store
+

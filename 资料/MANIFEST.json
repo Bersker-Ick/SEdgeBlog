@@ -1,0 +1,37 @@
+{
+  "version": "0.3",
+  "files": {
+    "AGENTS.md": {
+      "bytes": 7548,
+      "sha256": "863a3e32e248ca3bcd0996df9decb90c7651b2e588d02e6f932ada1ad3f1169c"
+    },
+    "ARCHITECTURE.md": {
+      "bytes": 30831,
+      "sha256": "92f98bc24b19a92c18863b5f193c5b37152ed8e50abe5f9618a4cfe6314e8677"
+    },
+    "DREAM_PORTING.md": {
+      "bytes": 12506,
+      "sha256": "cb0b1bfb44ce3efbdf2b329a846a1b42f50537671931c3029ddc04a0d0cab0e3"
+    },
+    "EVIDENCE.md": {
+      "bytes": 5183,
+      "sha256": "0db8d7614d62cbf5c2604175a48a6508fd398b5b37775165d9f3e755974a25ec"
+    },
+    "HALO_MIGRATION.md": {
+      "bytes": 8387,
+      "sha256": "df7ceffa03aa6d97ff39cc16fa29fd9f496c00233eb1aedf301cb3b1199e6a10"
+    },
+    "README.md": {
+      "bytes": 2226,
+      "sha256": "8c1afe09a8fb71b0257d2d2ae5e440617840da29edea6614b3b46d5cce76bbfd"
+    },
+    "TASKS.md": {
+      "bytes": 4920,
+      "sha256": "ebf9fd80b8a6876bb710fb712c80ecd3d6306b07b4fb8d4334f2412e66f140f1"
+    },
+    "feature-matrix.json": {
+      "bytes": 7521,
+      "sha256": "50d3bd80ed37d0b9c90e8ee62bcb19b8e5fb9e2be935325ef0db257e7650681c"
+    }
+  }
+}

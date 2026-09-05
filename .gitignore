@@ -1,0 +1,15 @@
+# Local imports can contain drafts and credentials.
+/资料/补充/
+.local/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.DS_Store
+*.log
+
+
+.astro/
+*.tsbuildinfo
+coverage/

@@ -1,0 +1,98 @@
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import remarkRehype from 'remark-rehype';
+import rehypeRaw from 'rehype-raw';
+import rehypeParse from 'rehype-parse';
+import rehypeSanitize, { defaultSchema, type Options as SanitizeOptions } from 'rehype-sanitize';
+import rehypeKatex from 'rehype-katex';
+import rehypeStringify from 'rehype-stringify';
+import { toText } from 'hast-util-to-text';
+import { visit } from 'unist-util-visit';
+import { bundledLanguages, codeToHtml } from 'shiki';
+import type { Element, Root } from 'hast';
+
+export interface RenderResult { html:string; toc:{id:string;text:string;depth:number}[]; text:string; warnings:string[] }
+
+// Untrusted HTML is sanitized BEFORE trusted math/highlight renderers add their markup.
+const schema:SanitizeOptions = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), 'details', 'summary', 'figure', 'figcaption', 'mark', 'kbd', 'sub', 'sup', 'video', 'audio', 'source'],
+  attributes: {
+    ...defaultSchema.attributes,
+    '*': ['title', 'lang', 'id'],
+    a: ['href', 'title'],
+    code: [['className', /^language-[\w+-]+$/, 'math-inline', 'math-display']],
+    div: [['className', 'math-display', 'math-inline']],
+    span: [['className', 'math-display', 'math-inline']],
+    img: ['src', 'alt', 'title', 'width', 'height'],
+    th: ['align', 'colSpan', 'rowSpan'], td: ['align', 'colSpan', 'rowSpan'],
+    ol: ['start'], input: ['type', 'checked', 'disabled'],
+    video: ['src', 'controls', 'poster', 'width', 'height'], audio: ['src', 'controls'], source: ['src', 'type'],
+  },
+  protocols: { ...defaultSchema.protocols, href:['http','https','mailto'], src:['http','https'], poster:['http','https'] },
+};
+
+export async function renderContent(format:'markdown'|'html', body:string):Promise<RenderResult> {
+  const result:RenderResult = {html:'', toc:[], text:'', warnings:[]};
+  if (format !== 'markdown' && format !== 'html') throw new Error('不支持的正文格式');
+  const processor = unified();
+  if (format === 'markdown') processor.use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype, {allowDangerousHtml:true}).use(rehypeRaw);
+  else processor.use(rehypeParse, {fragment:true});
+
+  processor.use(() => (tree:Root) => {
+    const unsupported = new Set<string>();
+    visit(tree, 'element', (node:Element) => {
+      if (!schema.tagNames!.includes(node.tagName) && !['script','style'].includes(node.tagName)) unsupported.add(node.tagName);
+    });
+    if (unsupported.size) result.warnings.push(`已移除不支持的 HTML 元素：${[...unsupported].join('、')}`);
+  });
+  processor.use(rehypeSanitize, schema).use(() => (tree:Root) => {
+    result.text = toText(tree as Root);
+    const ids = new Map<string,number>();
+    const anchors = new Map<string,string>();
+    visit(tree, 'element', (node:Element) => {
+      if (/^h[1-6]$/.test(node.tagName)) {
+        const text = toText(node);
+        const base = `content-${text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-|-$/g,'') || 'section'}`;
+        const occurrence = (ids.get(base) ?? 0) + 1; ids.set(base,occurrence);
+        const id = occurrence === 1 ? base : `${base}-${occurrence}`;
+        if(node.properties.id) anchors.set(String(node.properties.id).replace(/^user-content-/,''),id);
+        node.properties.id = id;
+        result.toc.push({id,text,depth:Number(node.tagName[1])});
+      }
+      if (node.tagName === 'a' && /^https?:\/\//.test(String(node.properties.href ?? ''))) node.properties.rel = ['noopener','noreferrer'];
+      if (node.tagName === 'img') { node.properties.loading = 'lazy'; node.properties.decoding = 'async'; }
+      if (node.tagName === 'video' || node.tagName === 'audio') { node.properties.controls = true; node.properties.preload = 'metadata'; }
+      if(node.properties.id && !/^h[1-6]$/.test(node.tagName)) anchors.set(String(node.properties.id).replace(/^user-content-/,''),String(node.properties.id));
+    });
+    visit(tree,'element',(node:Element)=>{
+      const href=String(node.properties.href ?? '');
+      if(node.tagName==='a' && href.startsWith('#')) {
+        let target=href.slice(1);try{target=decodeURIComponent(target);}catch{}
+        if(anchors.has(target))node.properties.href=`#${anchors.get(target)}`;
+      }
+    });
+  }).use(rehypeKatex, {strict:'warn', trust:false, maxExpand:1000, maxSize:20}).use(() => async (tree:Root) => {
+    const blocks:{node:Element; code:Element}[] = [];
+    visit(tree,'element',(node:Element) => {
+      if (node.tagName === 'pre' && node.children.length === 1 && node.children[0]?.type === 'element' && node.children[0].tagName === 'code') blocks.push({node,code:node.children[0]});
+    });
+    for (const {node,code} of blocks) {
+      const requested = (code.properties.className as string[]|undefined)?.find(c=>c.startsWith('language-'))?.slice(9) ?? 'text';
+      const lang = requested in bundledLanguages ? requested : 'text';
+      if (lang !== requested && requested !== 'text' && requested !== 'plaintext') result.warnings.push(`代码语言 ${requested} 以纯文本展示`);
+      const html = await codeToHtml(toText(code), {lang, themes:{light:'github-light',dark:'github-dark'},defaultColor:'light'});
+      const parsed = unified().use(rehypeParse,{fragment:true}).parse(html) as Root;
+      const highlighted = parsed.children.find(n=>n.type==='element') as Element;
+      node.properties = highlighted.properties; node.children = highlighted.children;
+      node.properties.tabIndex = 0;
+      node.properties['data-language'] = requested;
+    }
+  }).use(rehypeStringify);
+  const file = await processor.process(body);
+  result.html = String(file);
+  result.warnings.push(...file.messages.map(m=>m.reason));
+  return result;
+}

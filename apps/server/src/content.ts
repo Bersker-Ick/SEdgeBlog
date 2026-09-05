@@ -1,0 +1,54 @@
+import { ContentInputSchema,SiteSettingsSchema,type AdminContent,type ContentBundle,type ContentInput,type PublicContent,type PublicComment,type Snapshot } from '@sedge/contracts';
+import { type Db,now,uid,audit } from './db.ts';
+import { fail } from './errors.ts';
+export type ContentRow={id:string;path:string;revision:number;selected_revision:number|null;withdrawn:number;updated_at:string;source_key:string|null;source_hash:string|null;import_revision:number|null};
+export const settings=(db:Db)=>SiteSettingsSchema.parse(JSON.parse((db.prepare('SELECT value FROM settings WHERE id=1').get() as {value:string}).value));
+export function rowOf(db:Db,id:string):ContentRow{const row=db.prepare('SELECT * FROM contents WHERE id=?').get(id) as ContentRow|undefined;return row||fail(404,'NOT_FOUND','内容不存在');}
+export function revisionOf(db:Db,id:string,revision:number):ContentInput{const row=db.prepare('SELECT value FROM revisions WHERE content_id=? AND revision=?').get(id,revision) as {value:string}|undefined;return row?JSON.parse(row.value):fail(404,'REVISION_NOT_FOUND','文章修订不存在');}
+export function getContent(db:Db,id:string):AdminContent{const row=rowOf(db,id);return{id,revision:row.revision,publishedRevision:row.selected_revision,withdrawn:!!row.withdrawn,updatedAt:row.updated_at,content:revisionOf(db,id,row.revision)};}
+function checkPath(db:Db,path:string,id?:string){
+  if(['/', '/archives','/tags','/categories','/search','/404'].includes(path)||/^\/(page|index)\//.test(path))fail(409,'RESERVED_PATH','该地址已由站点导航使用');
+  if(db.prepare('SELECT id FROM contents WHERE path=? AND id!=?').get(path,id||''))fail(409,'PATH_CONFLICT','该地址已被其他内容使用');
+  const redirect=db.prepare('SELECT destination FROM redirects WHERE path=?').get(path) as {destination:string}|undefined;
+  if(redirect)fail(409,'PATH_CONFLICT','该地址已用于历史跳转，请选用其他地址');
+}
+export function saveContent(db:Db,raw:unknown,id?:string):AdminContent{
+  const input=ContentInputSchema.parse(raw); const {baseRevision,...clean}=input;
+  return db.transaction(()=>{const stamp=now();checkPath(db,input.path,id);
+    if(id){const row=rowOf(db,id);if(baseRevision!==row.revision)fail(409,'REVISION_CONFLICT','文章已在其他窗口修改，请重新载入后合并');
+      // A route is an immutable public identifier until explicitly migrated, never move old selected content with a draft edit.
+      if(row.selected_revision!==null&&input.path!==row.path)fail(409,'PUBLISHED_PATH_LOCKED','已发布内容需保留原地址；请新建页面并配置迁移跳转');
+      db.prepare('UPDATE contents SET path=?,revision=revision+1,updated_at=? WHERE id=?').run(input.path,stamp,id);
+      db.prepare('INSERT INTO revisions VALUES(?,?,?,?)').run(id,row.revision+1,JSON.stringify(clean),stamp);
+    }else{id=uid();db.prepare('INSERT INTO contents(id,path,revision,updated_at) VALUES(?,?,1,?)').run(id,input.path,stamp);db.prepare('INSERT INTO revisions VALUES(?,1,?,?)').run(id,JSON.stringify(clean),stamp);}
+    audit(db,'content.save',id);return getContent(db,id);
+  })();
+}
+export function publicComments(db:Db,id:string):PublicComment[]{
+  const rows=db.prepare(`SELECT id,subject_id,parent_id,name,website,body,created_at,is_admin FROM comments WHERE subject_id=? AND status='approved' ORDER BY created_at,id`).all(id) as {id:string;subject_id:string;parent_id:string|null;name:string;website:string;body:string;created_at:string;is_admin:number}[];
+  const approved=new Set(rows.map(r=>r.id));
+  return rows.map(r=>({id:r.id,subjectId:r.subject_id,parentId:r.parent_id&&approved.has(r.parent_id)?r.parent_id:null,name:r.name,website:r.website,body:r.body,createdAt:r.created_at,isAdmin:!!r.is_admin}));
+}
+export function snapshot(db:Db,id:string):Snapshot{return{comments:publicComments(db,id),likes:Number((db.prepare('SELECT count(*) n FROM reactions WHERE subject_id=? AND liked=1').get(id) as {n:number}).n),views:Number((db.prepare('SELECT count(*) n FROM views WHERE subject_id=?').get(id) as {n:number}).n),generatedAt:now()};}
+export function publicSubject(db:Db,id:string){const row=rowOf(db,id);if(row.withdrawn||row.selected_revision===null)fail(404,'NOT_FOUND','内容暂不可访问');return revisionOf(db,id,row.selected_revision);}
+export function queueRelease(db:Db,selections:{id:string;revision:number}[],targets:string[]):{releaseId:string;generation:number}{
+  return db.transaction(()=>{
+    if(new Set(selections.map(s=>s.id)).size!==selections.length)fail(400,'DUPLICATE_SELECTION','同一文章只能选择一个修订');
+    for(const selection of selections){const row=rowOf(db,selection.id);const content=revisionOf(db,row.id,selection.revision);if(row.withdrawn)fail(409,'WITHDRAWN','撤回内容不能再次发布，请新建内容');if(content.publishedAt&&Date.parse(content.publishedAt)>Date.now())fail(409,'FUTURE_DATE','发布时间尚未到达，请调整后再发布');db.prepare('UPDATE contents SET selected_revision=? WHERE id=?').run(selection.revision,row.id);}
+    const releaseId=uid(); const generation=(db.prepare('SELECT coalesce(max(generation),0)+1 n FROM releases').get() as {n:number}).n;const stamp=now();
+    const contents:PublicContent[]=(db.prepare('SELECT * FROM contents WHERE selected_revision IS NOT NULL AND withdrawn=0').all() as ContentRow[]).map(row=>{const content=revisionOf(db,row.id,row.selected_revision!);const created=(db.prepare('SELECT created_at FROM revisions WHERE content_id=? AND revision=?').get(row.id,row.selected_revision) as {created_at:string}).created_at;return{...content,id:row.id,revision:row.selected_revision!,publishedAt:content.publishedAt||created,updatedAt:created,snapshot:snapshot(db,row.id)};});
+    const bundle:ContentBundle={schemaVersion:1,releaseId,generation,generatedAt:stamp,settings:settings(db),contents,redirects:(db.prepare('SELECT path as "from",destination as "to" FROM redirects').all() as {from:string;to:string}[])};
+    db.prepare('INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,?,?,?,?)').run(releaseId,generation,JSON.stringify(bundle),stamp,JSON.stringify(targets));db.prepare('INSERT INTO jobs(id,release_id) VALUES(?,?)').run(uid(),releaseId);audit(db,'release.queue',releaseId);return{releaseId,generation};
+  })();
+}
+export function invalidateReleases(db:Db,kind:'content'|'comment',entityId:string){
+  db.prepare('INSERT OR IGNORE INTO withdrawals VALUES(?,?,?)').run(kind,entityId,now());
+  const rows=db.prepare('SELECT id,bundle FROM releases WHERE revoked=0').all() as {id:string;bundle:string}[];
+  for(const row of rows){const bundle=JSON.parse(row.bundle) as ContentBundle;const contains=bundle.contents.some(c=>kind==='content'?c.id===entityId:c.snapshot.comments.some(x=>x.id===entityId));if(contains){db.prepare('UPDATE releases SET revoked=1 WHERE id=?').run(row.id);db.prepare("UPDATE deployments SET state='blocked',error='内容已撤回，禁止继续部署' WHERE release_id=? AND state='queued'").run(row.id);}}
+}
+export function withdrawContent(db:Db,id:string,targets:string[]){return db.transaction(()=>{rowOf(db,id);db.prepare('UPDATE contents SET withdrawn=1,selected_revision=NULL WHERE id=?').run(id);invalidateReleases(db,'content',id);audit(db,'content.withdraw',id);return queueRelease(db,[],targets);})();}
+export function rollback(db:Db,releaseId:string,targets:string[]){return db.transaction(()=>{const row=db.prepare('SELECT bundle,revoked FROM releases WHERE id=?').get(releaseId) as {bundle:string;revoked:number}|undefined;if(!row)fail(404,'NOT_FOUND','发布记录不存在');if(row.revoked)fail(409,'REVOKED_RELEASE','此版本包含已撤回内容，不能回滚');const old=JSON.parse(row.bundle) as ContentBundle;
+  for(const content of old.contents){if(rowOf(db,content.id).withdrawn)fail(409,'REVOKED_RELEASE','此版本包含已撤回内容，不能回滚');}
+  // New generation, same content revisions; refresh comments/settings so hidden data can never be resurrected.
+  db.prepare('UPDATE contents SET selected_revision=NULL').run();return queueRelease(db,old.contents.map(c=>({id:c.id,revision:c.revision})),targets);
+})();}

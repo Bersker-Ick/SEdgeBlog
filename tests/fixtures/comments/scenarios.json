@@ -1,0 +1,34 @@
+{
+  "fixtureVersion": 1,
+  "dataOrigin": "synthetic",
+  "usage": "test-only",
+  "productionImportAllowed": false,
+  "subjects": [
+    { "id": "fixture-article-code", "kind": "post" },
+    { "id": "fixture-article-math", "kind": "post" },
+    { "id": "fixture-guestbook", "kind": "page" },
+    { "id": "fixture-empty-post", "kind": "post" }
+  ],
+  "comments": [
+    { "id": "fixture-comment-1", "subjectId": "fixture-article-code", "parentId": null, "status": "approved", "author": "测试读者甲", "body": "代码块能否保留缩进？我想直接复制到终端。", "createdAt": "2026-01-02T08:00:00Z" },
+    { "id": "fixture-comment-2", "subjectId": "fixture-article-code", "parentId": "fixture-comment-1", "status": "approved", "author": "测试管理员", "isAdministrator": true, "body": "可以，复制结果应保留原来的空格和换行。", "createdAt": "2026-01-02T08:05:00Z" },
+    { "id": "fixture-comment-3", "subjectId": "fixture-article-code", "parentId": "fixture-comment-2", "status": "pending", "author": "测试读者甲", "privateEmail": "reader-a@example.invalid", "body": "补充测试：换行和中文标点都应保留。", "createdAt": "2026-01-02T08:10:00Z" },
+    { "id": "fixture-comment-4", "subjectId": "fixture-article-math", "parentId": null, "status": "approved", "author": "测试读者乙", "body": "手机上的长公式应在自己的区域内滚动，不要把整页撑宽。", "createdAt": "2026-01-03T09:00:00Z" },
+    { "id": "fixture-comment-5", "subjectId": "fixture-guestbook", "parentId": null, "status": "approved", "author": "测试访客", "body": "留言板测试：中文、emoji 🌱、多行内容。\n第二行用于检查换行显示。", "createdAt": "2026-01-04T09:00:00Z" },
+    { "id": "fixture-comment-6", "subjectId": "fixture-guestbook", "parentId": "fixture-comment-5", "status": "approved", "author": "测试管理员", "isAdministrator": true, "body": "已收到这条测试留言。", "createdAt": "2026-01-04T09:05:00Z" },
+    { "id": "fixture-comment-7", "subjectId": "fixture-guestbook", "parentId": null, "status": "hidden", "author": "测试隐藏访客", "body": "这条内容已撤回，不应进入公开 HTML 或快照。", "createdAt": "2026-01-04T09:10:00Z" },
+    { "id": "fixture-comment-8", "subjectId": "fixture-guestbook", "parentId": null, "status": "pending", "author": "测试待审核访客", "privateEmail": "pending@example.invalid", "body": "待审核留言，仅提交者与管理员能够读取对应状态。", "createdAt": "2026-01-04T09:15:00Z" }
+  ],
+  "scenarios": [
+    { "id": "same-operation-retry", "subjectId": "fixture-empty-post", "request": { "operationId": "fixture-op-1", "actorId": "fixture-actor-a", "body": "重复提交测试" }, "repeat": 3, "expected": { "insertedComments": 1, "sameResultId": true } },
+    { "id": "same-operation-different-body", "subjectId": "fixture-empty-post", "operationId": "fixture-op-2", "bodies": ["原始正文", "修改后的正文"], "expected": { "secondStatus": 409, "originalUnchanged": true } },
+    { "id": "response-lost-after-commit", "subjectId": "fixture-empty-post", "fault": "drop-response-after-database-commit", "expected": { "retrySameOperationId": true, "insertedComments": 1 } },
+    { "id": "restart-after-commit", "subjectId": "fixture-guestbook", "fault": "stop-worker-after-transaction-before-notification", "expected": { "commentRetained": true, "durableTaskResumes": true } },
+    { "id": "pending-comment-ownership", "subjectId": "fixture-guestbook", "commentId": "fixture-comment-8", "expected": { "publiclyVisible": false, "otherAnonymousActorCanRead": false, "ownerCanReadStatus": true } },
+    { "id": "cross-subject-reply", "subjectId": "fixture-article-math", "parentId": "fixture-comment-1", "expected": { "accepted": false, "insertedComments": 0 } },
+    { "id": "withdraw-public-comment", "subjectId": "fixture-guestbook", "commentId": "fixture-comment-5", "expected": { "liveApiBodyRemoved": true, "staticWithdrawalScheduled": true, "oldReleaseCannotRepublishBody": true, "replyPresentationDoesNotRevealParentBody": true } },
+    { "id": "unsafe-comment-markup", "subjectId": "fixture-empty-post", "body": "<img src=x onerror=alert(1)><script>alert(2)</script>[链接](javascript:alert(3))", "expected": { "scriptExecution": false, "eventAttributesInOutput": false, "javascriptUrlInOutput": false } },
+    { "id": "offline-input-preserved", "subjectId": "fixture-empty-post", "fault": "core-unreachable", "expected": { "reportedSaved": false, "inputPreserved": true, "staticArticleVisible": true } },
+    { "id": "deleted-or-closed-subject", "subjectId": "fixture-empty-post", "fault": "subject-closed-before-submit", "expected": { "accepted": false, "insertedComments": 0 } }
+  ]
+}

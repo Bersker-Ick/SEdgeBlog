@@ -1,0 +1,17 @@
+{
+  "name": "sedgeblog-preflight",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local input inspection and explicitly invoked OSS smoke test",
+  "scripts": {
+    "inventory": "node inventory.mjs",
+    "oss-smoke": "node oss-smoke.mjs",
+    "validate-fixtures": "node validate-fixtures.mjs"
+  },
+  "dependencies": {
+    "ali-oss": "6.23.0",
+    "gray-matter": "4.0.3",
+    "parse5": "8.0.1"
+  }
+}

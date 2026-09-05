@@ -1,0 +1,108 @@
+- banner:
+  - text: 
+  - link "Sorkai":
+    - /url: /
+  - navigation:
+    - link "首页":
+      - /url: /
+    - link "高级工具":
+      - /url: https://www.sorkai.com/
+    - generic: 
+    - link "友链":
+      - /url: /links
+    - link "瞬间":
+      - /url: https://www.sorkai.com/moments
+    - link "留言":
+      - /url: /ly
+  - textbox "搜索内容..."
+  - button "搜索":
+    - generic: 
+  - text: 
+  - img "Anonymous User"
+- text: _
+- heading "留言" [level=1]
+- list:
+  - generic: 
+  - text: 2025-12-06
+  - text: /
+  - generic: 
+  - text: "214"
+  - text: /
+  - generic: 
+  - text: "2"
+  - text: /
+  - generic: 
+  - text: "0"
+  - text: /
+  - generic: 
+  - text: 小于1分钟
+- separator
+- paragraph: 可以留言反馈各种问题
+- heading "评论" [level=3]
+- textbox:
+  - paragraph: 编写评论
+- list:
+  - button "粗体"
+  - button "斜体"
+  - button "下划线"
+  - button "删除线"
+  - button "代码"
+  - button "引用"
+  - button "代码块"
+  - button "选择表情"
+- textbox "昵称"
+- textbox "电子邮件"
+- textbox "网站"
+- link "（或登录账号）":
+  - /url: /login?redirect_uri=%2Fly%23comment-content-halo-run-SinglePage-fd632d1a-d49e-463f-a7dd-51ab4e98ec9f
+- img "captcha"
+- textbox "请输入验证码"
+- button "提交评论": 提交评论
+- generic: 2 条评论
+- generic: "114514"
+- time: 8 个月前
+- paragraph: "114514"
+- button "点赞":
+  - generic: "0"
+- button "显示回复":
+  - generic: "0"
+- img "Q"
+- generic: Q
+- time: 8 个月前
+- paragraph: 音乐解锁工具对我帮助很大，谢谢您
+- button "点赞":
+  - generic: "0"
+- button "显示回复":
+  - generic: "0"
+- complementary: 
+- complementary
+- generic: 
+- text: 
+- generic: 
+- contentinfo:
+  - list:
+    - link "Sorkai":
+      - /url: /
+    - text: © 2016-2026
+    - link "Sorkai":
+      - /url: /
+    - text: Powered by
+    - link "Halo":
+      - /url: https://halo.run/
+    - text: "&"
+    - link "Dream2.0 Plus":
+      - /url: https://github.com/hcjike/halo-theme-dream2.0-plus
+      - text: Dream2 Plus
+    - link "津ICP备2021000853号-5":
+      - /url: https://beian.miit.gov.cn/#/Integrated/index
+      - img "备案"
+      - text: 津ICP备2021000853号-5
+    - link "津公网安备12011402001230":
+      - /url: https://beian.mps.gov.cn/#/query/webSearch?code=12011402001230
+      - img "公网安备"
+      - text: 津公网安备12011402001230
+    - generic: 建站3824天10时46分35秒
+    - generic: 
+    - text: 22987访客
+    - generic: 
+    - text: 27894访问

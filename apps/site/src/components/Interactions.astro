@@ -1,0 +1,33 @@
+---
+import {bundle,displayDate} from '../lib/content';
+import type {PublicContent} from '../../../../packages/contracts/src/index';
+const {content} = Astro.props as {content:PublicContent};
+const {snapshot} = content;
+---
+<section class="interactions" data-interactions data-subject={content.id} data-api={bundle.settings.apiUrl} data-comments-enabled={String(content.commentEnabled)} aria-labelledby="comments-heading" data-pagefind-ignore>
+  <div class="interaction-bar"><button type="button" class="like-button" data-like disabled aria-pressed="false">♡ 喜欢 <span data-likes>{snapshot.likes}</span></button><span><span data-views>{snapshot.views}</span> 次阅读</span><button type="button" data-share>分享文章 ↗</button></div>
+  <h2 id="comments-heading">留言 <span class="subtle" data-comment-count>{snapshot.comments.length || ''}</span></h2>
+  <p class="snapshot-note" data-connection role="status">以下留言更新于 {displayDate(snapshot.generatedAt)}。</p>
+  <ol class="comments" data-comment-list>
+    {snapshot.comments.map(comment=><li class="comment" data-comment-id={comment.id}>
+      <div class="comment-meta"><strong>{/^https?:\/\//.test(comment.website)?<a href={comment.website} rel="nofollow ugc noopener noreferrer">{comment.name}</a>:comment.name}</strong>{comment.isAdmin && <span>博主</span>}<time datetime={comment.createdAt}>{displayDate(comment.createdAt)}</time></div>
+      {comment.parentId && <p class="reply-context">回复 {snapshot.comments.find(c=>c.id===comment.parentId)?.name || '较早的留言'}</p>}
+      <p class="comment-body">{comment.body}</p>
+      {content.commentEnabled && <button type="button" class="text-button reply-button" data-reply={comment.id} data-name={comment.name}>回复</button>}
+    </li>)}
+  </ol>
+  {!snapshot.comments.length && <p data-no-comments class="subtle">还没有留言。</p>}
+  <button type="button" data-more hidden>加载更多留言</button>
+  {content.commentEnabled && bundle.settings.apiUrl ? <form data-comment-form>
+    <h3>写下你的想法</h3>
+    <p data-reply-label hidden><span></span> <button type="button" data-cancel-reply class="text-button">取消回复</button></p>
+    <div class="form-row"><label>昵称<input name="name" autocomplete="nickname" maxlength="80" required /></label><label>邮箱 <span class="subtle">（不公开）</span><input type="email" name="email" autocomplete="email" maxlength="254" required /></label></div>
+    <label>网站 <span class="subtle">（选填）</span><input type="url" name="website" autocomplete="url" placeholder="https://" maxlength="2000" /></label>
+    <label class="honeypot" aria-hidden="true">请留空<input name="honeypot" tabindex="-1" autocomplete="off" /></label>
+    <label>留言<textarea name="body" rows="5" maxlength="5000" required placeholder="分享经验，或留下一个问题。"></textarea></label>
+    <input type="hidden" name="parentId" value="" />
+    <div class="submit-row"><button type="submit" class="primary-button" disabled>提交留言</button><p data-submit-status role="status" aria-live="polite">留言审核后公开。</p></div>
+    <noscript><p>发送留言需要启用 JavaScript；已公开的留言仍可阅读。</p></noscript>
+  </form> : <p class="subtle">此页暂未开放新留言。</p>}
+</section>
+<script src="../scripts/interactions.ts"></script>

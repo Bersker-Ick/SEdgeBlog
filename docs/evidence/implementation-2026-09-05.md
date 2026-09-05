@@ -13,6 +13,7 @@
 | 实际数据恢复 | 本机完整归档恢复后为 35 条内容（34 份导出与新留言页）、34 份保存原件、0 条合成评论 |
 | Docker | 非 root、只读根文件系统、构建、登录保存、完整备份恢复及重启持久通过，见 [容器记录](docker-2026-09-05.md) |
 | 云部署 | 同包双发及真实持久 worker 的首发、修订、回滚、当前站撤回通过，见 [云端记录](cloud-worker-2026-09-05.md) |
+| GitHub CI | 实现提交 `ad4bb88` 的 [Validate 运行](https://github.com/Sorkai/SEdgeBlog/actions/runs/33979686552) 成功 |
 
 Cloudflare 既有固定部署的浏览器正文、公式、Pagefind 技术词搜索和禁用 JavaScript 后正文阅读通过。EdgeOne 通过仅监听本机的代理读取指定云端部署，代理没有本地 HTML 替代；禁用脚本后正文与公式可读。该平台临时域需要短期 Cookie，并注入一个平台提示脚本，因此上送文件相同不意味着所有交付 HTML 原始字节相同。后续该旧 EdgeOne 部署进入 Invalid 状态，搜索浏览器复验未完成；本机 Pagefind 与 Cloudflare 搜索已有实测证据。
 

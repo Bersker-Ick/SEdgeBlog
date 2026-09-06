@@ -50,4 +50,4 @@
 
 线上业务验收尚未执行：正式服务器权限/socket/TLS/域名配置，COS/AWS 专用凭据、OSS 历史媒体交付、SMTP、AI、私有异地备份、实体 Passkey/输入法/辅助设备仍按原操作指南验收。当前容器未连接 ClamAV 时附件保持不可用；本轮媒体定向回归曾使用本机 ClamAV/ffprobe 验证合成输入，不代表正式服务已配置。历史失效媒体不自动换域名，生产内容导入、域名切换与旧站下线仍需对应授权。
 
-GitHub 提交及两项 CI 结果见 `progress.md`。
+实现提交 `d8b20d0` 已推送私有 origin/main；[GitHub Validate 34050804893](https://github.com/Sorkai/SEdgeBlog/actions/runs/34050804893) 的 validate 与 container 均成功。Linux 回归 392 项通过，1 项实际 ClamAV/ffprobe 音频流程因缺少环境跳过；该项已在本机执行通过，本机总计 393 项无跳过。核心镜像内 158 份运行源码与提交内容摘要一致。后续文档提交只补交付记录，不改变这份代码或验收对象。

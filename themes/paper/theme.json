@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "sedge.paper",
+  "name": "Paper",
+  "version": "1.0.0",
+  "themeApi": "^1.0.0",
+  "runtimeProfile": "astro-static-v1",
+  "entry": "./src/theme.ts",
+  "settings": "./settings.schema.json",
+  "settingsSchemaVersion": 1,
+  "license": "MIT",
+  "description": "暖白纸色与舒展的文章排版。",
+  "author": "SEdgeBlog",
+  "screenshot": "./screenshot.jpg"
+}

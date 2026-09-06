@@ -1,0 +1,11 @@
+---
+import LikeButton from './LikeButton.astro';
+import Comments from './Comments.astro';
+import type { ThemeInteractionSubject } from '../../../contracts/src/index';
+const { subject } = Astro.props as { subject: ThemeInteractionSubject };
+---
+
+<div class="interactions-group" data-pagefind-ignore>
+  <LikeButton subject={subject} />
+  <Comments subject={subject} />
+</div>

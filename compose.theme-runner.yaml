@@ -1,0 +1,14 @@
+# Use with compose.yaml after starting the host runner; see docs/theme-builder.md.
+services:
+  core:
+    environment:
+      SEDGE_THEME_RUNNER_SOCKET: /run/theme-runner/runner.sock
+      SEDGE_PREVIEW_HOST: 0.0.0.0
+      SEDGE_PREVIEW_PORT: '4340'
+    ports:
+      - '127.0.0.1:${SEDGE_PREVIEW_PORT:-4340}:4340'
+    volumes:
+      - type: bind
+        source: ${SEDGE_THEME_RUNNER_DIR:?Set the host runner socket directory}
+        target: /run/theme-runner
+        read_only: true

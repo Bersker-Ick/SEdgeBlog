@@ -37,6 +37,9 @@ import { uploadMedia } from './media.ts';
 import { createFullBackup } from './archive.ts';
 import { createBackup, exportData } from './backup.ts';
 import { deploymentTargets } from './config.ts';
+import { registerThemeRoutes } from './theme-routes.ts';
+import { isThemePreviewOrigin } from './themes.ts';
+import { ThemeError } from '@sedge/theme-tools';
 const cookieName = 'sedge_session';
 const SelectionSchema = z.object({
   selections: z
@@ -95,12 +98,14 @@ export function createApp(db: Db) {
   app.use('/api/*', async (c, next) => {
     if (c.req.method !== 'GET' && c.req.method !== 'OPTIONS') {
       const origin = c.req.header('origin');
-      if (origin && !origins().has(origin))
+      if (origin && (isThemePreviewOrigin(origin) || !origins().has(origin)))
         fail(403, 'ORIGIN_DENIED', '当前来源不允许此操作');
     }
     await next();
   });
   app.onError((err, c) => {
+    if (err instanceof ThemeError)
+      return c.json({ error: { code: err.code, message: err.message } }, 400);
     if (err instanceof AppError)
       return c.json(
         {
@@ -192,6 +197,7 @@ export function createApp(db: Db) {
     await next();
   });
   app.get('/api/admin/session', (c) => c.json({ data: c.get('session') }));
+  registerThemeRoutes(app, db);
   app.get('/api/admin/contents', (c) =>
     c.json({
       data: (
@@ -270,7 +276,7 @@ export function createApp(db: Db) {
       data: (
         db
           .prepare(
-            'SELECT id,generation,created_at,state,error,revoked FROM releases ORDER BY generation DESC LIMIT 100',
+            'SELECT id,generation,created_at,state,error,revoked,bundle FROM releases ORDER BY generation DESC LIMIT 100',
           )
           .all() as any[]
       ).map((r) => ({
@@ -280,6 +286,7 @@ export function createApp(db: Db) {
         state: r.state,
         error: r.error,
         revoked: !!r.revoked,
+        theme: JSON.parse(r.bundle).theme || null,
         deployments: db
           .prepare(
             'SELECT id,target,state,url,error FROM deployments WHERE release_id=? ORDER BY target',

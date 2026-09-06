@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import {
   SiteSettingsSchema,
+  ThemeSnapshotSchema,
   ContentInputSchema,
   PathSchema,
   normalizePath,
@@ -25,11 +26,12 @@ export function readBundle(): ContentBundle {
     };
   const raw = JSON.parse(readFileSync(path, 'utf8')) as ContentBundle;
   if (
-    raw.schemaVersion !== 1 ||
+    (raw.schemaVersion !== 1 && raw.schemaVersion !== 2) ||
     !Array.isArray(raw.contents) ||
     !Array.isArray(raw.redirects)
   )
     throw new Error('无效的公开内容包');
+  if (raw.schemaVersion === 2) ThemeSnapshotSchema.parse(raw.theme);
   const settings = SiteSettingsSchema.parse(raw.settings);
   const seen = new Set<string>();
   const contents = raw.contents.map((content) => {

@@ -92,7 +92,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 </script>
 <template>
   <header class="page-header">
-    <h1>外观与设置</h1>
+    <h1>站点设置</h1>
     <div class="actions">
       <span v-if="dirty" class="muted">尚未保存</span
       ><button @click="save" :disabled="busy || !settings">
@@ -147,21 +147,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         </div>
       </section>
       <section class="form-section">
-        <h2>阅读外观</h2>
+        <h2>文章列表</h2>
         <div class="form-grid">
           <label
-            >强调色
-            <div class="color-control">
-              <input
-                type="color"
-                v-model="settings.accent"
-                aria-label="选择强调色"
-              /><input
-                v-model="settings.accent"
-                pattern="#[0-9a-fA-F]{6}"
-                aria-label="强调色十六进制值"
-              /></div></label
-          ><label
             >每页文章数<input
               v-model.number="settings.pageSize"
               type="number"

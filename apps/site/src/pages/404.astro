@@ -1,15 +1,10 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import Document from '../layouts/Layout.astro';
+import { Layout, NotFound } from 'virtual:sedge-theme';
+import { pageModel } from '../lib/page-model';
+const page = await pageModel();
 ---
 
-<Layout title="页面未找到" noindex={true}
-  ><section class="narrow not-found">
-    <p class="eyebrow">404</p><h1>这页暂时找不到了</h1><p>
-      链接可能已经更改，试试搜索文章，或回到首页继续阅读。
-    </p><div class="actions">
-      <a class="primary-button" href="/search">搜索文章</a><a href="/"
-        >返回首页 →</a
-      >
-    </div>
-  </section></Layout
+<Document page={page}
+  ><Layout page={page}><NotFound page={page} /></Layout></Document
 >

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "sedge.column",
+  "name": "Column",
+  "version": "1.0.0",
+  "themeApi": "^1.0.0",
+  "runtimeProfile": "astro-static-v1",
+  "entry": "./src/theme.ts",
+  "settings": "./settings.schema.json",
+  "settingsSchemaVersion": 1,
+  "license": "MIT",
+  "description": "侧栏导航与专注阅读的单栏杂志排版。",
+  "author": "SEdgeBlog",
+  "screenshot": "./screenshot.jpg"
+}

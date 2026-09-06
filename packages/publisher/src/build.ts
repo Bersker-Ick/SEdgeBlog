@@ -15,6 +15,14 @@ import { resolve, join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import type { ContentBundle } from '../../contracts/src/index.ts';
+import { readThemePackage, ThemeError } from '../../theme-tools/src/index.ts';
+import { requestIsolatedBuild } from '../../theme-tools/src/runner-client.ts';
+import {
+  executeSiteBuild,
+  collectArtifact,
+  validateArtifactFiles,
+  writeArtifactFiles,
+} from '../../theme-tools/src/build.ts';
 export const repositoryRoot = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../..',
@@ -26,6 +34,7 @@ export interface ArtifactManifest {
   bundleSha256: string;
   files: { path: string; bytes: number; sha256: string }[];
   sha256: string;
+  theme?: { packageDigest: string; runtimeDigest: string };
 }
 export interface BuiltArtifact {
   directory: string;
@@ -238,51 +247,26 @@ export async function buildRelease(
         throw error;
     }
   }
+  if (bundle.schemaVersion !== 2)
+    throw new DeploymentError(
+      'LEGACY_RUNTIME_REQUIRED',
+      '旧版发布只能复用已保存且校验通过的产物；精确重建需要恢复原版本构建环境',
+    );
   await mkdir(dirname(directory), { recursive: true });
   const work = await mkdtemp(join(dirname(directory), '.build-'));
   try {
-    await mkdir(join(work, 'apps'), { recursive: true });
-    await cp(join(repositoryRoot, 'apps/site'), join(work, 'apps/site'), {
-      recursive: true,
-      filter: (source) =>
-        !['node_modules', 'dist', '.astro', '.local'].includes(
-          source.split('/').at(-1)!,
-        ),
-    });
-    await mkdir(join(work, 'packages'), { recursive: true });
-    for (const name of ['contracts', 'render'])
-      await cp(
-        join(repositoryRoot, 'packages', name),
-        join(work, 'packages', name),
-        { recursive: true },
-      );
-    await symlink(
-      join(repositoryRoot, 'node_modules'),
-      join(work, 'node_modules'),
-      'dir',
-    );
-    const bundleFile = join(work, 'bundle.json');
-    await writeFile(bundleFile, source, { mode: 0o600 });
-    const dist = join(work, 'output');
-    const result = await runProcess(
-      [join(work, 'apps/site/scripts/build.mjs')],
-      join(work, 'apps/site'),
-      safeEnvironment({
-        HOME: work,
-        SEDGE_BUNDLE_PATH: bundleFile,
-        SEDGE_OUTPUT_DIR: dist,
-      }),
-      300_000,
-      `${directory}.build.log`,
-    );
-    const logPath = `${directory}.build.log`;
-    if (result.code !== 0)
-      throw new DeploymentError(
-        'BUILD_FAILED',
-        '静态构建失败，请检查构建诊断日志',
-        false,
-        logPath,
-      );
+    let dist: string;
+    if (process.env.SEDGE_THEME_BUILD_MODE === 'trusted-local') {
+      const theme = readThemePackage(bundle.theme.packageDigest);
+      const result = await executeSiteBuild(bundle, theme.directory, work);
+      await writeFile(`${directory}.build.log`, result.log, { mode: 0o600 });
+      dist = result.directory;
+      validateArtifactFiles(await collectArtifact(dist), bundle);
+    } else {
+      const files = await requestIsolatedBuild(bundle);
+      dist = join(work, 'output');
+      await writeArtifactFiles(files, dist);
+    }
     await writeFile(
       join(dist, 'release.json'),
       JSON.stringify({
@@ -292,16 +276,15 @@ export async function buildRelease(
       }),
     );
     const files = await inventory(dist);
-    if (
-      !files.some((f) => f.path === 'index.html') ||
-      !files.some((f) => f.path.startsWith('pagefind/'))
-    )
-      throw new DeploymentError('INCOMPLETE_BUILD', '静态首页或搜索索引缺失');
     const manifest: ArtifactManifest = {
       schemaVersion: 1,
       releaseId: bundle.releaseId,
       generation: bundle.generation,
-      bundleSha256: sha256(source),
+      bundleSha256: sourceHash,
+      theme: {
+        packageDigest: bundle.theme.packageDigest,
+        runtimeDigest: bundle.theme.runtimeDigest,
+      },
       files,
       sha256: sha256(JSON.stringify(files)),
     };
@@ -312,6 +295,20 @@ export async function buildRelease(
     await rename(dist, directory);
     await rename(pending, `${directory}.manifest.json`);
     return { directory, manifest };
+  } catch (error) {
+    if (error instanceof ThemeError) {
+      if ('buildLog' in error)
+        await writeFile(`${directory}.build.log`, String(error.buildLog), {
+          mode: 0o600,
+        });
+      throw new DeploymentError(
+        error.code,
+        error.message,
+        false,
+        'buildLog' in error ? `${directory}.build.log` : undefined,
+      );
+    }
+    throw error;
   } finally {
     await rm(work, { recursive: true, force: true });
   }

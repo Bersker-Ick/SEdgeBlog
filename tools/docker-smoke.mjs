@@ -100,12 +100,15 @@ try {
  import {openDb} from './apps/server/src/db.ts';
  import {buildRelease} from './packages/publisher/src/index.ts';
  import {SiteSettingsSchema} from './packages/contracts/src/index.ts';
+ import {publishingTheme} from './apps/server/src/themes.ts';
  import {randomUUID} from 'node:crypto';
  import {access} from 'node:fs/promises';
  const password=randomUUID()+randomUUID();process.env.SEDGE_ADMIN_PASSWORD=password;process.argv=[process.execPath,'tools/manage.ts','setup','--username','smoke'];const print=console.log;console.log=()=>{};try{await import('./tools/manage.ts');}finally{console.log=print;delete process.env.SEDGE_ADMIN_PASSWORD;}
  const origin='http://127.0.0.1:3000';const login=await fetch(origin+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({username:'smoke',password})});if(!login.ok)throw new Error('login_failed');const csrf=(await login.json()).data.csrfToken;const cookie=login.headers.getSetCookie().map(x=>x.split(';')[0]).join('; ');
  const saved=await fetch(origin+'/api/admin/contents',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,Cookie:cookie,'x-csrf-token':csrf},body:JSON.stringify({title:'Docker 发布验证',path:'/docker-smoke',body:'容器内静态正文与公式：$a^2+b^2=c^2$',publishedAt:'2026-09-05T00:00:00.000Z'})});if(saved.status!==201)throw new Error('save_failed');
- const item=(await saved.json()).data;const stamp='2026-09-05T00:00:00.000Z';const bundle={schemaVersion:1,releaseId:'docker-smoke',generation:1,generatedAt:stamp,settings:SiteSettingsSchema.parse({apiUrl:''}),contents:[{...item.content,id:item.id,revision:item.revision,publishedAt:stamp,updatedAt:stamp,snapshot:{comments:[],likes:0,views:0,generatedAt:stamp}}],redirects:[]};const built=await buildRelease(bundle,'/data/releases/docker-smoke');
+ // This smoke verifies core image packaging with explicit trusted local rendering; isolated runner is verified separately.
+ process.env.SEDGE_THEME_BUILD_MODE='trusted-local';const themeDb=openDb();const theme=publishingTheme(themeDb);themeDb.close();
+ const item=(await saved.json()).data;const stamp='2026-09-05T00:00:00.000Z';const bundle={schemaVersion:2,theme,releaseId:'docker-smoke',generation:1,generatedAt:stamp,settings:SiteSettingsSchema.parse({apiUrl:''}),contents:[{...item.content,id:item.id,revision:item.revision,publishedAt:stamp,updatedAt:stamp,snapshot:{comments:[],likes:0,views:0,generatedAt:stamp}}],redirects:[]};const built=await buildRelease(bundle,'/data/releases/docker-smoke');
  let privateInputPresent=false;for(const path of ['/app/.local','/app/资料','/app/.git'])try{await access(path);privateInputPresent=true;}catch{}
  const db2=openDb();const sqlite=db2.prepare('select sqlite_version() version').get().version;db2.close();console.log(JSON.stringify({uid:process.getuid(),node:process.version,sqlite,files:built.manifest.files.length,privateInputPresent}));
  `,
@@ -182,6 +185,7 @@ try {
       ...checks,
       restartPersistence: true,
       fullBackupRestore: true,
+      themeBuildMode: 'trusted-local',
     }),
   );
 } catch (error) {

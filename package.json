@@ -15,13 +15,18 @@
     "dev:admin": "npm run dev -w @sedge/admin",
     "dev:site": "npm run dev -w @sedge/site",
     "build": "npm run build -w @sedge/admin && npm run build -w @sedge/site",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && npm run check -w @sedge/theme-sdk",
     "test": "tsx --test tests/*.test.ts",
     "setup": "tsx tools/manage.ts setup",
     "backup": "tsx tools/manage.ts backup",
     "restore": "tsx tools/manage.ts restore",
     "import:halo": "tsx tools/import-halo.ts",
-    "worker": "tsx apps/server/src/worker.ts"
+    "worker": "tsx apps/server/src/worker.ts",
+    "theme": "tsx tools/theme.ts",
+    "create-theme": "tsx tools/create-theme.ts",
+    "theme:dev": "tsx tools/theme.ts dev",
+    "theme:runner": "tsx tools/theme-runner.ts",
+    "theme:bootstrap": "tsx tools/theme-bootstrap.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",

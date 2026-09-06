@@ -1,4 +1,6 @@
-const themeButton = document.querySelector<HTMLButtonElement>('#theme-toggle');
+const themeButton = document.querySelector<HTMLButtonElement>(
+  '[data-color-mode-toggle]',
+);
 themeButton?.addEventListener('click', () => {
   const isDark = document.documentElement.dataset.theme
     ? document.documentElement.dataset.theme === 'dark'
@@ -10,7 +12,7 @@ themeButton?.addEventListener('click', () => {
     theme === 'dark' ? '切换为亮色模式' : '切换为暗色模式',
   );
   try {
-    localStorage.setItem('sedge-theme', theme);
+    localStorage.setItem('sedge-color-mode', theme);
   } catch {}
 });
 document

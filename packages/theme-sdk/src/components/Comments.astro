@@ -1,7 +1,8 @@
 ---
-import { bundle, displayDate } from '../lib/content';
-import type { PublicContent } from '../../../../packages/contracts/src/index';
-const { content } = Astro.props as { content: PublicContent };
+import { displayDate } from '../utils';
+import type { ThemeInteractionSubject } from '../../../contracts/src/index';
+const { subject } = Astro.props as { subject: ThemeInteractionSubject };
+const { content, apiUrl, readOnly } = subject;
 const { snapshot } = content;
 const isWebsite = (value: string) => /^https?:\/\//.test(value);
 ---
@@ -10,25 +11,13 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
   class="interactions"
   data-interactions
   data-subject={content.id}
-  data-api={bundle.settings.apiUrl}
+  data-api={apiUrl}
+  data-read-only={String(readOnly)}
   data-comments-enabled={String(content.commentEnabled)}
-  aria-labelledby="comments-heading"
+  aria-label={`${content.title}的留言`}
   data-pagefind-ignore
 >
-  <div class="interaction-bar">
-    <button
-      type="button"
-      class="like-button"
-      data-like
-      disabled
-      aria-pressed="false"
-      >♡ 喜欢 <span data-likes>{snapshot.likes}</span></button
-    ><span><span data-views>{snapshot.views}</span> 次阅读</span><button
-      type="button"
-      data-share>分享文章 ↗</button
-    >
-  </div>
-  <h2 id="comments-heading">
+  <h2>
     留言 <span class="subtle" data-comment-count
       >{snapshot.comments.length || ''}</span
     >
@@ -67,7 +56,7 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
             </p>
           )}
           <p class="comment-body">{comment.body}</p>
-          {content.commentEnabled && (
+          {content.commentEnabled && !readOnly && (
             <button
               type="button"
               class="text-button reply-button"
@@ -90,7 +79,7 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
   }
   <button type="button" data-more hidden>加载更多留言</button>
   {
-    content.commentEnabled && bundle.settings.apiUrl ? (
+    content.commentEnabled && apiUrl && !readOnly ? (
       <form data-comment-form>
         <h3>写下你的想法</h3>
         <p data-reply-label hidden>
@@ -168,7 +157,9 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
         </noscript>
       </form>
     ) : (
-      <p class="subtle">此页暂未开放新留言。</p>
+      <p class="subtle">
+        {readOnly ? '预览中仅展示已公开留言。' : '此页暂未开放新留言。'}
+      </p>
     )
   }
 </section>

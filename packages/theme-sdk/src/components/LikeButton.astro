@@ -1,0 +1,31 @@
+---
+import type { ThemeInteractionSubject } from '../../../contracts/src/index';
+const { subject } = Astro.props as { subject: ThemeInteractionSubject };
+const { content, apiUrl, readOnly } = subject;
+---
+
+<section
+  class="like-panel"
+  data-interactions
+  data-subject={content.id}
+  data-api={apiUrl}
+  data-read-only={String(readOnly)}
+  aria-label={`${content.title}的喜欢与阅读统计`}
+  data-pagefind-ignore
+>
+  <div class="interaction-bar">
+    <button
+      type="button"
+      class="like-button"
+      data-like
+      disabled
+      aria-pressed="false"
+      >♡ 喜欢 <span data-likes>{content.snapshot.likes}</span></button
+    >
+    <span><span data-views>{content.snapshot.views}</span> 次阅读</span>
+    <button type="button" data-share>分享文章 ↗</button>
+  </div>
+  <p class="snapshot-note" data-connection role="status"></p>
+  <button type="button" data-reconnect hidden>重新连接</button>
+</section>
+<script src="../scripts/interactions.ts"></script>

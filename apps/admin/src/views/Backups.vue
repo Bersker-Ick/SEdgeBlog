@@ -9,6 +9,12 @@ interface Backup {
   format?: 'tar.gz' | 'sqlite';
   mediaCount?: number;
   releaseCount?: number;
+  themeCount?: number;
+  runtimeRecovery?: {
+    required: string[];
+    preservedDescriptors: string[];
+    imagesIncluded: boolean;
+  };
 }
 const items = ref<Backup[]>([]),
   busy = ref(false),
@@ -33,6 +39,14 @@ async function create() {
     const backup = await send<Backup>('/admin/backups', 'POST');
     items.value.unshift(backup);
     message.value = '备份已创建，可以下载保存。';
+    if (
+      backup.runtimeRecovery?.required.some(
+        (digest) =>
+          !backup.runtimeRecovery!.preservedDescriptors.includes(digest),
+      )
+    )
+      message.value +=
+        ' 部分主题构建环境尚未登记保留记录，请按恢复说明另存构建环境。';
   } catch (e) {
     error.value = e;
   } finally {
@@ -109,18 +123,23 @@ onMounted(load);
       </table>
     </div>
     <details class="settings-section">
-      <summary>关于恢复与图片</summary>
+      <summary>恢复网站</summary>
       <p>
         恢复需在服务器停止写入后由管理员执行。恢复命令与校验步骤见项目的运维说明。
       </p>
       <p>
-        完整备份包包含数据库、本系统上传的图片及最近的发布包。旧文章引用的外部图片仍依赖原来源；历史数据库备份不包含图片文件。
+        完整备份包包含数据库、本系统上传的图片、主题包及配置、构建源码与最近的发布包。旧文章引用的外部图片仍依赖原来源；历史数据库备份不包含图片文件。
+      </p>
+      <p>
+        主题构建环境镜像需由服务器管理员按版本单独保留，恢复时先加载对应环境，再重新构建网站。具体操作见项目的主题构建与恢复说明。
       </p>
     </details>
   </section>
   <section class="form-section">
     <h2>通用数据导出</h2>
-    <p>下载文章原稿、修订、留言、媒体记录与站点设置，便于迁移或自行保存。</p>
+    <p>
+      下载文章原稿、修订、留言、媒体记录、站点设置与主题配置，便于迁移或自行保存。主题源码和图片文件请使用站点备份。
+    </p>
     <button @click="exportData" :disabled="busy">下载 JSON 数据</button>
   </section>
 </template>

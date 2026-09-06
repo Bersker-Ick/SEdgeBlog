@@ -14,6 +14,7 @@ import {
 import { type Db, openDb, uid } from './db.ts';
 import { queueRelease } from './content.ts';
 import { loadLocalEnv } from './config.ts';
+import { runThemePreviewJob } from './theme-previews.ts';
 export type WorkerHooks = {
   build: typeof buildRelease;
   deploy: typeof deployArtifact;
@@ -92,6 +93,9 @@ export async function runWorkerOnce(
     ).run();
     db.prepare(
       "UPDATE jobs SET state='queued',lease_owner=NULL WHERE state='running'",
+    ).run();
+    db.prepare(
+      "UPDATE theme_previews SET state='queued' WHERE state='building'",
     ).run();
     const job = db
       .prepare(
@@ -182,6 +186,14 @@ export async function runWorkerOnce(
       }
       return true;
     }
+    if (
+      await runThemePreviewJob(db, {
+        build: hooks.build,
+        dataDir: options.dataDir,
+        owns,
+      })
+    )
+      return true;
     const rows = db
       .prepare(
         "SELECT d.*,r.artifact_dir,r.revoked,r.bundle FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.state IN ('unknown','verifying','queued') ORDER BY CASE WHEN d.state IN ('unknown','verifying') THEN 0 ELSE 1 END,d.generation,d.target",
@@ -409,6 +421,12 @@ export function startWorker(db: Db) {
     try {
       await runWorkerOnce(db, { owner });
       if (++ticks % 720 === 0) {
+        db.prepare('DELETE FROM theme_preview_tickets WHERE expires_at<?').run(
+          new Date().toISOString(),
+        );
+        db.prepare('DELETE FROM theme_preview_sessions WHERE expires_at<?').run(
+          new Date().toISOString(),
+        );
         db.prepare('DELETE FROM rate_limits WHERE expires_at<?').run(
           Date.now(),
         );

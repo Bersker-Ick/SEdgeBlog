@@ -104,8 +104,9 @@ onMounted(bootstrap);
         >
         <RouterLink to="/comments">留言审核</RouterLink
         ><RouterLink to="/media">媒体</RouterLink>
+        <RouterLink to="/themes">主题与外观</RouterLink>
         <RouterLink to="/releases">发布记录</RouterLink
-        ><RouterLink to="/settings">外观与设置</RouterLink>
+        ><RouterLink to="/settings">站点设置</RouterLink>
         <RouterLink to="/backups">备份与导出</RouterLink>
       </nav>
       <div class="account">

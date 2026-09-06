@@ -2,7 +2,7 @@ import type {
   CommentInputSchema,
   PublicComment,
   OperationReceipt,
-} from '../../../../packages/contracts/src/index';
+} from '../../../contracts/src/index';
 import type { z } from 'zod';
 type CommentInput = z.infer<typeof CommentInputSchema>;
 type LikeRequest = { operationId: string; liked: boolean; sequence: number };
@@ -16,28 +16,102 @@ class RequestError extends Error {
   }
 }
 
+class StorageError extends Error {}
+// All components on this page share one persisted visitor identity per API origin.
+// Keep the in-flight promise too: Likes and Comments may initialize concurrently.
+const visitors = new Map<
+  string,
+  { token: string | null; pending: Promise<string> | null }
+>();
+const pageViews = new Map<string, Promise<{ views: number }>>();
+async function apiRequest<T>(
+  api: string,
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  visitor?: string,
+): Promise<T> {
+  const response = await fetch(`${api}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(visitor ? { 'X-Visitor-Token': visitor } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    signal: AbortSignal.timeout(15000),
+  });
+  const payload = await response.json();
+  if (!response.ok)
+    throw new RequestError(
+      response.status,
+      payload.error?.code || 'REQUEST_FAILED',
+      payload.error?.message || '请求未能完成',
+    );
+  return payload.data as T;
+}
+async function getVisitor(api: string): Promise<string> {
+  const tokenKey = `sedge-visitor:${api}`;
+  let identity = visitors.get(api);
+  if (!identity) {
+    let token: string | null;
+    try {
+      token = localStorage.getItem(tokenKey);
+    } catch {
+      throw new StorageError('storage');
+    }
+    identity = { token, pending: null };
+    visitors.set(api, identity);
+  }
+  if (identity.token) return identity.token;
+  if (identity.pending) return identity.pending;
+  const current = identity;
+  current.pending = (async () => {
+    const data = await apiRequest<{ token: string }>(
+      api,
+      '/api/public/visitor',
+      'POST',
+      {},
+    );
+    if (!data.token || typeof data.token !== 'string')
+      throw new Error('Invalid visitor response');
+    try {
+      localStorage.setItem(tokenKey, data.token);
+    } catch {
+      throw new StorageError('storage');
+    }
+    current.token = data.token;
+    return data.token;
+  })();
+  try {
+    return await current.pending;
+  } finally {
+    current.pending = null;
+  }
+}
 for (const root of document.querySelectorAll<HTMLElement>(
   '[data-interactions]',
-))
+)) {
+  if (root.dataset.sdkInitialized === 'true') continue;
+  root.dataset.sdkInitialized = 'true';
   void initialize(root);
+}
 async function initialize(root: HTMLElement) {
+  // Preview is a snapshot: do not create visitors, record views, or issue any requests.
+  if (root.dataset.readOnly === 'true') return;
   const api = (root.dataset.api ?? '').replace(/\/$/, ''),
     subject = root.dataset.subject!;
   const connection = root.querySelector<HTMLElement>('[data-connection]')!,
     form = root.querySelector<HTMLFormElement>('[data-comment-form]');
-  const like = root.querySelector<HTMLButtonElement>('[data-like]')!,
-    likes = root.querySelector<HTMLElement>('[data-likes]')!,
-    views = root.querySelector<HTMLElement>('[data-views]')!;
-  const list = root.querySelector<HTMLOListElement>('[data-comment-list]')!,
-    more = root.querySelector<HTMLButtonElement>('[data-more]')!;
+  const like = root.querySelector<HTMLButtonElement>('[data-like]'),
+    likes = root.querySelector<HTMLElement>('[data-likes]'),
+    views = root.querySelector<HTMLElement>('[data-views]');
+  const list = root.querySelector<HTMLOListElement>('[data-comment-list]'),
+    more = root.querySelector<HTMLButtonElement>('[data-more]');
   const status = root.querySelector<HTMLElement>('[data-submit-status]');
   const reconnect = root.querySelector<HTMLButtonElement>('[data-reconnect]')!;
   reconnect.addEventListener('click', () => location.reload());
-  const prefix = `sedge:${api}:${subject}`,
-    tokenKey = `sedge-visitor:${api}`;
-  let token: string | null = null,
-    visitorPromise: Promise<string> | null = null,
-    pending: CommentInput | null = null,
+  const prefix = `sedge:${api}:${subject}`;
+  let pending: CommentInput | null = null,
     pendingLike: LikeRequest | null = null,
     liked = false,
     sequence = 0,
@@ -73,7 +147,6 @@ async function initialize(root: HTMLElement) {
       return null;
     }
   };
-  token = read(tokenKey);
   let latestReceipt = parse<OperationReceipt>(read(`${prefix}:receipt`));
   const receiptMessage = (receipt: OperationReceipt) =>
     receipt.status === 'approved'
@@ -85,51 +158,15 @@ async function initialize(root: HTMLElement) {
     path: string,
     method = 'GET',
     body?: unknown,
-    anonymous = false,
   ): Promise<T> {
-    const visitor = anonymous ? null : await getVisitor();
-    const response = await fetch(`${api}${path}`, {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(visitor ? { 'X-Visitor-Token': visitor } : {}),
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(15000),
-    });
-    const payload = await response.json();
-    if (!response.ok)
-      throw new RequestError(
-        response.status,
-        payload.error?.code || 'REQUEST_FAILED',
-        payload.error?.message || '请求未能完成',
-      );
-    return payload.data as T;
-  }
-  async function getVisitor(): Promise<string> {
-    if (token) return token;
-    if (visitorPromise) return visitorPromise;
-    visitorPromise = (async () => {
-      const data = await request<{ token: string }>(
-        '/api/public/visitor',
-        'POST',
-        {},
-        true,
-      );
-      try {
-        localStorage.setItem(tokenKey, data.token);
-      } catch {
-        storageAvailable = false;
-        throw new Error('storage');
-      }
-      token = data.token;
-      return data.token;
-    })();
+    let visitor: string;
     try {
-      return await visitorPromise;
-    } finally {
-      visitorPromise = null;
+      visitor = await getVisitor(api);
+    } catch (error) {
+      if (error instanceof StorageError) storageAvailable = false;
+      throw error;
     }
+    return apiRequest<T>(api, path, method, body, visitor);
   }
   const subjectPath = `/api/public/subjects/${encodeURIComponent(subject)}`;
   function setLocked(locked: boolean) {
@@ -283,6 +320,7 @@ async function initialize(root: HTMLElement) {
     });
   }
   function renderComments(comments: PublicComment[], append: boolean) {
+    if (!list) return;
     if (!append) list.replaceChildren();
     for (const comment of comments) {
       if (
@@ -345,6 +383,7 @@ async function initialize(root: HTMLElement) {
       String(list.children.length || '');
   }
   async function loadComments(append: boolean) {
+    if (!list || !more) return;
     const data = await request<{
       comments: PublicComment[];
       nextCursor: string | null;
@@ -355,7 +394,7 @@ async function initialize(root: HTMLElement) {
     cursor = data.nextCursor;
     more.hidden = !cursor;
   }
-  more.addEventListener('click', async () => {
+  more?.addEventListener('click', async () => {
     more.disabled = true;
     try {
       await loadComments(true);
@@ -366,9 +405,10 @@ async function initialize(root: HTMLElement) {
     }
   });
   pendingLike = parse<LikeRequest>(read(`${prefix}:like`));
-  like.addEventListener('click', async () => {
+  like?.addEventListener('click', async () => {
     like.disabled = true;
     try {
+      if (!storageAvailable) throw new StorageError('storage');
       if (!pendingLike) {
         const candidate = {
           operationId: crypto.randomUUID(),
@@ -385,13 +425,15 @@ async function initialize(root: HTMLElement) {
       }>(`${subjectPath}/like`, 'PUT', pendingLike);
       liked = data.liked;
       sequence = data.sequence;
-      likes.textContent = String(data.likes);
+      if (likes) likes.textContent = String(data.likes);
       like.setAttribute('aria-pressed', String(liked));
       pendingLike = null;
       remove(`${prefix}:like`);
       connection.textContent = '';
     } catch {
-      connection.textContent = '喜欢状态尚未确认，再次点击会重试同一次操作。';
+      connection.textContent = storageAvailable
+        ? '喜欢状态尚未确认，再次点击会重试同一次操作。'
+        : '浏览器未允许保存互动记录。请允许本地存储后重新连接。';
     } finally {
       like.disabled = false;
     }
@@ -407,10 +449,12 @@ async function initialize(root: HTMLElement) {
     }>(subjectPath);
     liked = data.liked;
     sequence = data.likeSequence;
-    likes.textContent = String(data.snapshot.likes);
-    views.textContent = String(data.snapshot.views);
-    like.setAttribute('aria-pressed', String(liked));
-    like.disabled = false;
+    if (likes) likes.textContent = String(data.snapshot.likes);
+    if (views) views.textContent = String(data.snapshot.views);
+    if (like) {
+      like.setAttribute('aria-pressed', String(liked));
+      like.disabled = false;
+    }
     if (!data.commentEnabled && form) {
       form.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = true;
       status!.textContent = '博主已关闭此页的新留言。';
@@ -431,13 +475,21 @@ async function initialize(root: HTMLElement) {
             status.textContent = '上次留言已收到，审核状态暂时无法更新。';
         });
     }
-    request<{ views: number }>(`${subjectPath}/view`, 'POST', {})
+    const viewKey = `${api}${subjectPath}`;
+    let view = pageViews.get(viewKey);
+    if (!view) {
+      view = request<{ views: number }>(`${subjectPath}/view`, 'POST', {});
+      pageViews.set(viewKey, view);
+    }
+    view
       .then((data) => {
-        views.textContent = String(data.views);
+        if (views) views.textContent = String(data.views);
       })
       .catch(() => {});
   } catch {
-    connection.textContent = `暂时无法更新留言与统计。${snapshotMessage ?? ''} 已显示的内容仍可阅读。`;
+    connection.textContent = storageAvailable
+      ? `暂时无法更新${list ? '留言' : '统计'}。${snapshotMessage ?? ''} 已显示的内容仍可阅读。`
+      : '浏览器未允许保存互动记录。请允许本地存储后重新连接；已显示的内容仍可阅读。';
     reconnect.hidden = false;
     if (latestReceipt && status && !pending && !busy)
       status.textContent = '上次留言已收到，审核状态暂时无法更新。';

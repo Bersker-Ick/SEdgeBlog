@@ -1,5 +1,7 @@
 import { z } from 'zod';
-export const SCHEMA_VERSION = 1 as const;
+import type { ThemeSnapshot } from './themes.ts';
+export * from './themes.ts';
+export const SCHEMA_VERSION = 2 as const;
 export const normalizePath = (path: string) =>
   path === '/' ? '/' : path.replace(/\/+$/, '');
 export const taxonomyPath = (type: 'tags' | 'categories', name: string) =>
@@ -17,7 +19,8 @@ export const PathSchema = z
   .max(400)
   .regex(/^\/(?:[\p{L}\p{N}_~-]+\/?)*$/u)
   .refine(
-    (p) => !/^\/(api|admin|_astro|pagefind|release\.json)(\/|$)/.test(p),
+    (p) =>
+      !/^\/(api|admin|_astro|_themes|pagefind|release\.json)(\/|$)/.test(p),
     '路径为系统保留',
   )
   .transform(normalizePath);
@@ -98,15 +101,20 @@ export interface PublicContent extends Omit<ContentInput, 'baseRevision'> {
   updatedAt: string;
   snapshot: Snapshot;
 }
-export interface ContentBundle {
-  schemaVersion: 1;
+interface ContentBundleBase {
   releaseId: string;
   generation: number;
   generatedAt: string;
   settings: SiteSettings;
   contents: PublicContent[];
   redirects: { from: string; to: string }[];
+  preview?: boolean;
 }
+export type ContentBundle = ContentBundleBase &
+  (
+    | { schemaVersion: 1; theme?: never }
+    | { schemaVersion: 2; theme: ThemeSnapshot }
+  );
 export const CommentInputSchema = z.object({
   operationId: z.string().uuid(),
   name: z.string().trim().min(1).max(80),

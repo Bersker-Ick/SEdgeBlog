@@ -11,6 +11,7 @@
     "types": ["node"],
     "allowImportingTsExtensions": true
   },
+  "exclude": ["packages/theme-sdk/src/scripts/**"],
   "include": [
     "packages/**/*.ts",
     "apps/server/**/*.ts",

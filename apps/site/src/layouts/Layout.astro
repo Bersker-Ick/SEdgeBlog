@@ -1,22 +1,30 @@
 ---
-import { bundle } from '../lib/content';
-import '../styles/global.css';
+import type { ThemePageModel } from '../../../../packages/contracts/src/index';
+import { Enhancements } from '@sedge/theme-sdk';
+import '@sedge/theme-sdk/styles.css';
 import 'katex/dist/katex.min.css';
-const {
-  title,
-  description = bundle.settings.description,
-  canonical = Astro.url.pathname,
-  noindex = false,
-  redirect,
-} = Astro.props;
-const settings = bundle.settings;
+const { page, redirect } = Astro.props as {
+  page: ThemePageModel;
+  redirect?: string;
+};
+const settings = page.site;
 const pageTitle =
-  Astro.url.pathname === '/' ? settings.title : `${title} · ${settings.title}`;
-const canonicalUrl = new URL(canonical, settings.siteUrl).href;
+  page.path === '/' ? settings.title : `${page.title} · ${settings.title}`;
+const description = page.content?.excerpt || settings.description;
+const canonicalUrl = page.canonical;
+const noindex =
+  page.preview ||
+  page.kind === 'search' ||
+  page.kind === 'notFound' ||
+  !!redirect;
 ---
 
 <!doctype html>
-<html lang="zh-CN" style={`--site-accent:${settings.accent}`}>
+<html
+  lang="zh-CN"
+  style={`--site-accent:${settings.accent}`}
+  data-site-theme={page.theme?.id ?? 'sedge.paper'}
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -36,18 +44,20 @@ const canonicalUrl = new URL(canonical, settings.siteUrl).href;
     <meta property="og:url" content={canonicalUrl} />
     <meta
       property="og:type"
-      content={Astro.props.article ? 'article' : 'website'}
+      content={page.kind === 'article' ? 'article' : 'website'}
     />
     {
-      Astro.props.image && (
-        <meta property="og:image" content={Astro.props.image} />
+      page.content?.cover && (
+        <meta property="og:image" content={page.content?.cover} />
       )
     }
     {noindex && <meta name="robots" content="noindex,follow" />}
     {redirect && <meta http-equiv="refresh" content={`0;url=${redirect}`} />}
     <script is:inline>
       try {
-        const theme = localStorage.getItem('sedge-theme');
+        const theme =
+          localStorage.getItem('sedge-color-mode') ||
+          localStorage.getItem('sedge-theme');
         if (theme === 'dark' || theme === 'light')
           document.documentElement.dataset.theme = theme;
       } catch {}
@@ -55,72 +65,7 @@ const canonicalUrl = new URL(canonical, settings.siteUrl).href;
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
-    <header class="site-header">
-      <a class="wordmark" href="/"
-        >{settings.title}<span class="wordmark-dot" aria-hidden="true">.</span
-        ></a
-      >
-      <nav aria-label="主导航">
-        {
-          settings.navigation.map((item) => (
-            <a
-              href={item.href}
-              aria-current={
-                Astro.url.pathname.replace(/\/$/, '') ===
-                item.href.replace(/\/$/, '')
-                  ? 'page'
-                  : undefined
-              }
-            >
-              {item.label}
-            </a>
-          ))
-        }
-      </nav>
-      <div class="header-tools">
-        <a href="/search" class="icon-button" aria-label="搜索文章"
-          ><svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-            ><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"
-            ></path></svg
-          ></a
-        ><button
-          id="theme-toggle"
-          class="icon-button"
-          aria-label="切换亮暗模式"
-          title="切换亮暗模式"
-          ><svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-            ><path d="M20 13a8 8 0 0 1-9-9A8.5 8.5 0 1 0 20 13Z"></path></svg
-          ></button
-        >
-      </div>
-    </header>
-    <main id="main"><slot /></main>
-    <footer class="site-footer">
-      <p>{settings.footer}</p><div>
-        <a href="/rss.xml">RSS</a><a href="/archives">归档</a><a
-          href="#top"
-          data-back-top>回到顶部 ↑</a
-        >
-      </div>
-    </footer>
-    <dialog id="image-viewer" aria-label="查看图片">
-      <button class="viewer-close" autofocus>关闭 ×</button><img alt="" /><p>
-      </p>
-    </dialog>
-    <script src="../scripts/enhancements.ts"></script>
+    <slot />
+    <Enhancements />
   </body>
 </html>

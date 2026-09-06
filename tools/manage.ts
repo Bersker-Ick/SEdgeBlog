@@ -83,6 +83,11 @@ if (command === 'setup') {
   if ((db.pragma('foreign_key_check') as any[]).length)
     throw new Error('Foreign keys check failed');
   db.prepare('DELETE FROM sessions').run();
+  db.prepare('DELETE FROM theme_preview_sessions').run();
+  db.prepare('DELETE FROM theme_preview_tickets').run();
+  db.prepare(
+    "UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'",
+  ).run();
   db.prepare('DELETE FROM worker_lock').run();
   db.prepare(
     "UPDATE deployments SET state='unknown',error='恢复后需要核对远端结果' WHERE state IN ('uploading','verifying')",

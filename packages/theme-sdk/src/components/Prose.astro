@@ -1,0 +1,5 @@
+---
+const { html = '' } = Astro.props as { html: string };
+---
+
+<div class="prose" set:html={html} />

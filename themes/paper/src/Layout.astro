@@ -1,0 +1,67 @@
+---
+import { ColorModeToggle } from '@sedge/theme-sdk';
+import type { ThemePageModel } from '@sedge/theme-sdk';
+import './theme.css';
+const { page } = Astro.props as { page: ThemePageModel };
+const accent =
+  typeof page.options.accent === 'string' &&
+  /^#[0-9a-fA-F]{6}$/.test(page.options.accent)
+    ? page.options.accent
+    : page.site.accent;
+const width =
+  typeof page.options.readingWidth === 'number'
+    ? Math.max(600, Math.min(880, page.options.readingWidth))
+    : 760;
+---
+
+<div
+  class="paper-theme"
+  style={`--theme-accent:${accent};--reading-width:${width}px`}
+>
+  <header class="site-header">
+    <a class="wordmark" href="/"
+      >{page.site.title}<span class="wordmark-dot" aria-hidden="true">.</span
+      ></a
+    >
+    <nav aria-label="主导航">
+      {
+        page.site.navigation.map((item) => (
+          <a
+            href={item.href}
+            aria-current={
+              page.path.replace(/\/$/, '') === item.href.replace(/\/$/, '')
+                ? 'page'
+                : undefined
+            }
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="header-tools">
+      <a href="/search" class="icon-button" aria-label="搜索文章"
+        ><svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+          ><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"
+          ></path></svg
+        ></a
+      ><ColorModeToggle />
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="site-footer">
+    <p>{page.site.footer}</p><div>
+      <a href="/rss.xml">RSS</a><a href="/archives">归档</a><a
+        href="#top"
+        data-back-top>回到顶部 ↑</a
+      >
+    </div>
+  </footer>
+</div>

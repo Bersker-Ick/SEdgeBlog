@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+ARG NODE_IMAGE=node:24.20.0-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json tsconfig.json ./
+COPY apps/admin/package.json ./apps/admin/package.json
+COPY apps/site/package.json ./apps/site/package.json
+COPY apps/server/package.json ./apps/server/package.json
+COPY packages/contracts/package.json ./packages/contracts/package.json
+COPY packages/render/package.json ./packages/render/package.json
+COPY packages/publisher/package.json ./packages/publisher/package.json
+COPY packages/theme-sdk/package.json ./packages/theme-sdk/package.json
+COPY packages/theme-tools/package.json ./packages/theme-tools/package.json
+RUN npm ci --include=dev --no-audit --no-fund
+COPY apps/site/src ./apps/site/src
+COPY apps/site/public ./apps/site/public
+COPY apps/site/scripts ./apps/site/scripts
+COPY apps/site/astro.config.mjs apps/site/tsconfig.json ./apps/site/
+COPY packages/contracts/src ./packages/contracts/src
+COPY packages/render/src ./packages/render/src
+COPY packages/theme-sdk/src ./packages/theme-sdk/src
+COPY packages/theme-sdk/tsconfig.json ./packages/theme-sdk/
+COPY packages/theme-tools/src ./packages/theme-tools/src
+COPY tools/theme-runner-entry.ts ./tools/
+
+FROM ${NODE_IMAGE} AS runner
+WORKDIR /app
+COPY --from=build /app /app
+ENV NODE_ENV=production ASTRO_TELEMETRY_DISABLED=1 HOME=/work TMPDIR=/tmp
+USER 1000:1000
+LABEL org.sedge.theme-runtime="astro-static-v1"
+ENTRYPOINT ["node", "--import", "tsx", "tools/theme-runner-entry.ts"]

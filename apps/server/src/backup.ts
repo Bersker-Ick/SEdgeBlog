@@ -64,5 +64,12 @@ export function exportData(db: Db) {
       encoding: 'base64',
     })),
     withdrawals: db.prepare('SELECT * FROM withdrawals').all(),
+    themes: db
+      .prepare(
+        'SELECT package_digest,theme_id,version,manifest,settings_schema,installed_at,builtin,enabled FROM themes',
+      )
+      .all(),
+    themeConfigs: db.prepare('SELECT * FROM theme_configs').all(),
+    themeState: db.prepare('SELECT * FROM theme_state').get() || null,
   }))();
 }

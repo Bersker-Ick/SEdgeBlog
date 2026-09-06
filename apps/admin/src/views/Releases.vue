@@ -5,9 +5,15 @@ import type {
   ReleaseSummary,
   DeploymentState,
 } from '../../../../packages/contracts/src/index';
+import type {
+  ThemeSnapshot,
+  ThemeState,
+} from '../../../../packages/contracts/src/themes';
 import { api, send, dateText, session } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
-const items = ref<ReleaseSummary[]>([]),
+type ReleaseItem = ReleaseSummary & { theme?: ThemeSnapshot | null };
+const themeNames = ref<Record<string, string>>({});
+const items = ref<ReleaseItem[]>([]),
   loading = ref(false),
   busy = ref<string | null>(null),
   error = ref<unknown>(null),
@@ -23,7 +29,7 @@ const deploymentLabels: Record<DeploymentState, string> = {
   superseded: '已被后续发布替代',
   blocked: '等待前序发布完成',
 };
-function status(item: ReleaseSummary) {
+function status(item: ReleaseItem) {
   if (item.state === 'failed') return '构建失败';
   if (item.state === 'queued') return '排队中';
   if (item.state === 'building') return '正在生成页面';
@@ -55,11 +61,11 @@ async function load(silent = false) {
     loading.value = false;
   }
 }
-async function action(item: ReleaseSummary, kind: 'retry' | 'rollback') {
+async function action(item: ReleaseItem, kind: 'retry' | 'rollback') {
   if (
     kind === 'rollback' &&
     !(await confirmAction(
-      '恢复这次发布的文章版本？系统会创建新的发布任务，当前草稿、设置与互动仍会保留。',
+      '恢复这次发布的文章版本？系统会创建新的发布任务，当前外观、草稿、设置与互动仍会保留。',
     ))
   )
     return;
@@ -81,6 +87,13 @@ async function action(item: ReleaseSummary, kind: 'retry' | 'rollback') {
 }
 onMounted(() => {
   void load();
+  void api<ThemeState>('/admin/themes')
+    .then((state) => {
+      themeNames.value = Object.fromEntries(
+        state.themes.map((theme) => [theme.packageDigest, theme.manifest.name]),
+      );
+    })
+    .catch(() => {});
   timer = setInterval(() => {
     if (!document.hidden && !busy.value && session.value) void load(true);
   }, 5000);
@@ -113,6 +126,10 @@ onBeforeUnmount(() => clearInterval(timer));
         </div>
         <span class="status">{{ status(item) }}</span>
       </div>
+      <p v-if="item.theme" class="muted">
+        外观：{{ themeNames[item.theme.packageDigest] || '历史主题' }}
+        {{ item.theme.version }}
+      </p>
       <p v-if="item.revoked" class="muted">
         此版本含已申请撤回的内容，不能用作恢复版本。
       </p>
@@ -162,7 +179,7 @@ onBeforeUnmount(() => clearInterval(timer));
           @click="action(item, 'rollback')"
           :disabled="busy !== null"
         >
-          恢复此版本
+          恢复文章版本
         </button>
       </div>
       <details class="release-details">
@@ -170,6 +187,15 @@ onBeforeUnmount(() => clearInterval(timer));
         <p>
           发布标识：<code>{{ item.id }}</code>
         </p>
+        <template v-if="item.theme"
+          ><p>
+            主题标识：<code>{{ item.theme.id }}</code>
+          </p>
+          <p>
+            主题包摘要：<code>{{ item.theme.packageDigest }}</code>
+          </p>
+          <p>外观配置版本：{{ item.theme.configRevision }}</p></template
+        >
         <pre v-if="item.error">{{ item.error }}</pre>
         <div v-for="deployment in item.deployments" :key="deployment.id">
           <p>

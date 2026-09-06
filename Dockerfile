@@ -10,6 +10,8 @@ COPY apps/server/package.json ./apps/server/package.json
 COPY packages/contracts/package.json ./packages/contracts/package.json
 COPY packages/render/package.json ./packages/render/package.json
 COPY packages/publisher/package.json ./packages/publisher/package.json
+COPY packages/theme-sdk/package.json ./packages/theme-sdk/package.json
+COPY packages/theme-tools/package.json ./packages/theme-tools/package.json
 # tsx, Astro, Pagefind and renderer tooling are needed by the running publishing worker.
 RUN npm ci --include=dev --no-audit --no-fund
 COPY apps/admin/src ./apps/admin/src
@@ -22,6 +24,11 @@ COPY apps/server/src ./apps/server/src
 COPY packages/contracts/src ./packages/contracts/src
 COPY packages/render/src ./packages/render/src
 COPY packages/publisher/src ./packages/publisher/src
+COPY packages/theme-sdk ./packages/theme-sdk
+COPY packages/theme-tools ./packages/theme-tools
+COPY themes ./themes
+COPY tools/theme-runner-entry.ts tools/theme-runner.ts ./tools/
+COPY Dockerfile.theme-builder ./Dockerfile.theme-builder
 COPY tools/manage.ts tools/import-halo.ts ./tools/
 RUN npm run build -w @sedge/admin
 

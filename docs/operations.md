@@ -1,6 +1,6 @@
 # 容器运行与维护
 
-SEdgeBlog 核心在一个 Node.js 进程中提供管理界面、API 和持久发布任务。SQLite、备份及冻结发布产物保存在 `/data` 数据卷。发布构建使用受限 Node 子进程；镜像保留 Astro、Pagefind、tsx 和渲染依赖，不需要 Docker socket。
+SEdgeBlog 核心在一个 Node.js 进程中提供管理界面、API 和持久发布任务。SQLite、备份及冻结发布产物保存在 `/data` 数据卷。主题构建交给独立 runner，由固定 Docker 镜像在无网络、只读、非 root 的一次性容器中执行。核心仅访问受鉴权的构建协议，不挂载 Docker socket。配置与镜像保存见 [主题构建器](theme-builder.md)。
 
 ## 准备配置
 
@@ -37,7 +37,9 @@ chmod 640 .local/deploy/server.env .local/deploy/targets.json
 
 ```sh
 docker compose build core
-docker compose up -d core
+# 完成 theme-builder.md 中的宿主 runner 配置后启用主题构建与预览。
+export SEDGE_THEME_RUNNER_DIR=/srv/sedgeblog/runner
+docker compose -f compose.yaml -f compose.theme-runner.yaml up -d core
 docker compose ps
 curl --fail http://127.0.0.1:3000/health
 ```
@@ -48,9 +50,9 @@ curl --fail http://127.0.0.1:3000/health
 docker compose exec -T core node --import tsx --input-type=module -e 'import{readFileSync}from"node:fs";process.env.SEDGE_ADMIN_PASSWORD=readFileSync(0,"utf8").trim();process.argv=[process.execPath,"tools/manage.ts","setup","--username","admin"];await import("./tools/manage.ts");' < .local/deploy/admin-password
 ```
 
-完成 HTTPS 配置后访问 `https://core.example.com/admin/` 登录。在外观设置中填写博客公开地址和公开 API 地址。生产模式下会话 Cookie 带有 `Secure` 属性，日常管理使用 HTTPS。
+完成 HTTPS 配置后访问 `https://core.example.com/admin/` 登录。在网站设置中填写博客公开地址和公开 API 地址，在“主题”中选择外观、保存配置并生成预览。生产模式下会话 Cookie 带有 `Secure` 属性，日常管理使用 HTTPS。
 
-`compose.yaml` 默认给核心最多 3 核和 6 GB 内存，适合 4 核 8 GB 单机保留系统余量。首次依赖安装需要网络，后台静态构建不再执行依赖安装。需要改变本地绑定端口时设置 `SEDGE_PORT`，例如 `SEDGE_PORT=3100 docker compose up -d core`，同步修改反代目标。
+`compose.yaml` 默认给核心最多 3 核和 6 GB 内存，适合 4 核 8 GB 单机保留系统余量。首次依赖安装需要网络，后台静态构建不再执行依赖安装；runner 单次最多 2 核、1.5 GB 内存，核心与构建器同时运行时需给总内存留出余量。后续重建核心仍使用上面的两个 Compose 文件，避免丢失 runner 挂载。需要改变本地绑定端口时设置 `SEDGE_PORT`，例如 `SEDGE_PORT=3100 docker compose up -d core`，同步修改反代目标。
 
 ## HTTPS 入口
 
@@ -80,11 +82,13 @@ docker compose exec core node --import tsx tools/manage.ts backup
 docker compose exec core node --import tsx tools/manage.ts backup --full
 ```
 
-完整包包含一致性 SQLite、已在本系统登记的新图片原件、最近 5 个已构建发布包、package.json、依赖锁文件及摘要清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取任何已登记图片失败会使完整备份失败，不会假报完整。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。当前程序不会自动删除备份或发布产物；在确定保留周期前应监控数据卷用量，避免磁盘耗尽。
+完整包包含一致性 SQLite、已在本系统登记的新图片原件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取任何已登记图片失败会使完整备份失败，不会假报完整。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。当前程序不会自动删除备份或发布产物；在确定保留周期前应监控数据卷用量，避免磁盘耗尽。
 
 ```sh
 docker compose cp core:/data/backups .local/backups
 ```
+
+主题运行环境镜像单独保存一次，再与数据备份一同异地保留。完整包内的环境描述不等于 Docker 镜像；`runtimeRecovery.imagesIncluded` 为 `false`。使用 [构建器文档](theme-builder.md) 的 `preserve` 保存 `image.tar` 与 `descriptor.json`，恢复后按冻结摘要加载对应镜像。缺少旧产物且没有对应运行环境时，系统会明确拒绝历史重建。SQLite 单文件备份不携带主题包、图片和产物，恢复主题站点优先使用完整包。
 
 恢复必须使用新的隔离路径，校验通过后再安排切换：
 
@@ -93,18 +97,18 @@ docker compose stop core
 docker compose run --rm core node --import tsx tools/manage.ts restore --source /data/backups/BACKUP_ID.tar.gz --destination /data/restore-candidate
 ```
 
-替换 `BACKUP_ID` 为已有备份文件名。完整归档恢复目标是全新目录，SQLite 单文件恢复则使用 `--destination /data/restore-candidate/blog.sqlite`。恢复命令验证摘要、SQLite 完整性及外键，并注销旧会话、清理工作锁、将未知上传留待核对。恢复不会自动重传 OSS、接入云发布目标或切换线上版本。先以 `SEDGE_DISABLE_WORKER=1` 和空发布目标配置启动候选并核对数据；确认后将 Compose 的 `SEDGE_DB` 指向 `/data/restore-candidate/blog.sqlite`、`SEDGE_DATA_DIR` 指向 `/data/restore-candidate`，再 `docker compose up -d core`；保留原数据库以便恢复。不要执行 `docker compose down -v`，它会删除数据卷。
+替换 `BACKUP_ID` 为已有备份文件名。完整归档恢复目标是全新目录，SQLite 单文件恢复则使用 `--destination /data/restore-candidate/blog.sqlite`。恢复命令验证摘要、SQLite 完整性及外键，并注销旧管理和预览会话、使旧预览失效、校验主题原件、清理工作锁、将未知上传留待核对。恢复不会自动重传 OSS、接入云发布目标或切换线上版本。先以 `SEDGE_DISABLE_WORKER=1` 和空发布目标配置启动候选并核对数据；确认后将 Compose 的 `SEDGE_DB` 指向 `/data/restore-candidate/blog.sqlite`、`SEDGE_DATA_DIR` 指向 `/data/restore-candidate`，再 `docker compose -f compose.yaml -f compose.theme-runner.yaml up -d core`；保留原数据库以便恢复。不要执行 `docker compose down -v`，它会删除数据卷。
 
 ## 更新与排错
 
-更新前先备份。拉取已审核代码后重新构建镜像，再通过 `docker compose up -d core` 替换应用容器；命名数据卷保持不变。默认停止宽限期为 6 分钟，让有限时长的发布子进程结束。若仍被强制终止，上传结果由持久状态核对，不能盲目重复发布。
+更新前先备份。拉取已审核代码后重新构建镜像，再通过 `docker compose -f compose.yaml -f compose.theme-runner.yaml up -d core` 替换应用容器；命名数据卷保持不变。默认停止宽限期为 6 分钟，让有限时长的发布构建结束。若仍被强制终止，上传结果由持久状态核对，不能盲目重复发布。
 
 ```sh
 docker compose logs --tail=100 core
 docker compose exec core node -e 'console.log(process.version,process.getuid())'
 ```
 
-构建错误详情位于 `/data/releases/` 下产物旁的 `.build.log`，Cloudflare 上传失败可能有已脱敏的 `.cloudflare-upload.log`。这些文件仅供运维查看，不发布到博客。先处理未知部署与历史清理任务，再判断撤回是否完成。
+主题容器的详细构建日志位于宿主 runner 的 `SEDGE_THEME_RUNNER_LOG_DIR`（默认 `.local/theme-runner/logs`）；核心记录可恢复的错误码。开发模式本地构建错误详情位于产物旁的 `.build.log`，Cloudflare 上传失败可能有已脱敏的 `.cloudflare-upload.log`。这些文件仅供运维查看，不发布到博客。先处理未知部署与历史清理任务，再判断撤回是否完成。
 
 撤回的清理发布成功，仅代表当前站已移除正文。Cloudflare 删除 API 返回成功或随后查询 404，也不能证明历史部署 URL 已停止提供内容：worker 继续按持久记录中的原 URL 检查 `/release.json` 和该冻结包 manifest 中的全部公开文件（包括 Pagefind 索引、原始 HTML 路径及目录别名）；全部返回 404/410 后才将清理任务记为 `deleted`，否则保留 `unknown`。API 记录已消失时仅重复读取验证，不重复删除。原发布 manifest 缺失或校验失败时保持 `unknown`，从备份恢复该清单后再继续核对。持续可访问时应检查对应测试／生产项目的历史部署与平台缓存传播情况，保留原 URL 证据，不通过改数据库状态来宣告完成。
 
@@ -119,6 +123,6 @@ docker build -t sedgeblog:local .
 node tools/docker-smoke.mjs
 ```
 
-脚本创建带唯一标签的测试容器和临时卷，验证健康检查、管理页、登录与保存、容器内 Astro/Pagefind 构建及重启后的 SQLite 内容持久化，然后只清理本次测试资源。它不加载云密钥、不部署到云、不修改生产数据库。默认测试当前主机架构；在目标服务器上仍需运行同样的检查。
+脚本创建带唯一标签的测试容器和临时卷，验证健康检查、管理页、登录与保存、显式 `trusted-local` 模式的镜像打包构建、完整备份恢复及重启后的 SQLite 内容持久化，然后只清理本次测试资源。它不加载云密钥、不部署到云、不修改生产数据库。此检查只覆盖核心镜像，不能替代独立 runner 的隔离构建验收。默认测试当前主机架构；在目标服务器上仍需运行同样的检查。
 
 参考：[Docker Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)、[Node 官方镜像](https://hub.docker.com/_/node)、[Caddy reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)。

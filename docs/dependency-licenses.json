@@ -1088,6 +1088,12 @@
       "location": "node_modules/@types/node"
     },
     {
+      "name": "@types/semver",
+      "version": "7.8.0",
+      "license": "MIT",
+      "location": "node_modules/@types/semver"
+    },
+    {
       "name": "@types/unist",
       "version": "3.0.3",
       "license": "MIT",
@@ -1836,6 +1842,12 @@
       "version": "6.5.0",
       "license": "MIT",
       "location": "node_modules/fdir"
+    },
+    {
+      "name": "fflate",
+      "version": "0.8.3",
+      "license": "MIT",
+      "location": "node_modules/fflate"
     },
     {
       "name": "find-proc",
@@ -2996,6 +3008,12 @@
       "location": "node_modules/parse5"
     },
     {
+      "name": "parse5-sax-parser",
+      "version": "8.0.0",
+      "license": "MIT",
+      "location": "node_modules/parse5-sax-parser"
+    },
+    {
       "name": "path-browserify",
       "version": "1.0.1",
       "license": "MIT",
@@ -4023,6 +4041,12 @@
       "version": "2.0.4",
       "license": "MIT",
       "location": "node_modules/zwitch"
+    },
+    {
+      "name": "semver",
+      "version": "7.8.5",
+      "license": "ISC",
+      "location": "packages/theme-tools/node_modules/semver"
     }
   ]
 }

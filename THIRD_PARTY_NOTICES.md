@@ -1,7 +1,11 @@
 # 第三方组件与来源
 
-项目通过 npm 依赖复用 Astro、Vue、Hono、CodeMirror、unified/remark/rehype、KaTeX、Shiki、Pagefind、ali-oss、better-sqlite3、Wrangler 和 COS SDK 等组件。精确版本及包声明许可证保存在 [依赖清单](docs/dependency-licenses.json)，依赖树由 `package-lock.json` 固定。各包随附的 LICENSE、NOTICE、版权与字体／语法授权仍然适用；发布源代码、容器或重新分发其文件时应保留这些文件。
+项目通过 npm 依赖复用 Astro、Vue、Hono、CodeMirror、unified/remark/rehype、KaTeX、Shiki、Pagefind、ali-oss、better-sqlite3、Wrangler 和 COS SDK 等组件。依赖树及准确版本由 `package-lock.json` 固定，已有组件的包声明许可证记录在[依赖清单](docs/dependency-licenses.json)。各包随附的 LICENSE、NOTICE、版权与字体／语法授权仍然适用；发布源代码、容器或重新分发其文件时应保留这些文件。
+
+主题归档与兼容性检查新增 `fflate 0.8.3`（MIT）、`parse5-sax-parser 8.0.0`（MIT）和 `semver 7.8.5`（ISC），由 `packages/theme-tools/package.json` 锁定。它们分别处理 ZIP、HTML token 检查与版本范围；分发主题开发工具或构建镜像时保留依赖包的许可文件。Astro、Pagefind、KaTeX 等构建依赖继续由宿主/SDK 提供，不复制到内置主题源码包中。
 
 Dream `1.22.7` 是界面和功能设计的参考，本项目没有复制其主题模板、整包脚本或壁纸。原始设计材料保存在 `资料/`，引用和上游版本证据见 [开源复用说明](docs/open-source-reuse.md)。博客文章、图片与用户资料的许可由各自作者决定，不随软件依赖许可证变化。
 
-本文件记录第三方来源，不替项目所有者为自有代码选择开源许可证。仓库目前为私有仓库；公开发布及自有代码许可尚待所有者决定。
+Paper 与 Column 的模板和样式由本项目编写，各自主题包声明 MIT 并附有[Paper 许可](themes/paper/LICENSE)和[Column 许可](themes/column/LICENSE)。该声明适用于对应主题包，不把整套核心、SDK、博客文章或图片改为 MIT。
+
+本文件记录组件来源及已存在的主题包许可，不改变仓库整体许可。仓库目前为私有仓库；公开发布及其余自有代码许可仍由项目所有者决定。

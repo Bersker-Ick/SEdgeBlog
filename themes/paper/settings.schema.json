@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "accent": {
+      "type": "string",
+      "title": "强调色",
+      "default": "#236957",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "x-ui": "color"
+    },
+    "showToc": {
+      "type": "boolean",
+      "title": "显示文章目录",
+      "default": true
+    },
+    "readingWidth": {
+      "type": "number",
+      "title": "正文宽度",
+      "default": 760,
+      "minimum": 600,
+      "maximum": 880,
+      "x-ui": "range"
+    }
+  }
+}

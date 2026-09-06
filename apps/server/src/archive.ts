@@ -18,6 +18,8 @@ import { type Db, uid, now, audit, openDb } from './db.ts';
 import { ossClient } from './media.ts';
 import { verifyArtifact } from '@sedge/publisher';
 import { fail } from './errors.ts';
+import { readThemePackage, runtimeDigest } from '@sedge/theme-tools';
+import { themeRoot } from './themes.ts';
 export interface ArchiveManifest {
   schemaVersion: 1;
   id: string;
@@ -25,6 +27,7 @@ export interface ArchiveManifest {
   files: { path: string; sha256: string; size: number }[];
   mediaCount: number;
   releaseCount: number;
+  themeCount?: number;
   secretsIncluded: false;
 }
 const digest = (bytes: Buffer) =>
@@ -105,6 +108,100 @@ export async function createFullBackup(
     await mkdir(join(stage, 'code'));
     for (const name of ['package.json', 'package-lock.json'])
       await cp(resolve(name), join(stage, 'code', name));
+    const themeRows = snapshot
+      .prepare('SELECT package_digest FROM themes')
+      .all() as { package_digest: string }[];
+    const runtimeRefs = new Set<string>();
+    for (const row of snapshot.prepare('SELECT bundle FROM releases').all() as {
+      bundle: string;
+    }[]) {
+      const theme = JSON.parse(row.bundle).theme;
+      if (theme?.runtimeDigest) runtimeRefs.add(theme.runtimeDigest);
+    }
+    const themeState = snapshot
+      .prepare('SELECT published_snapshot FROM theme_state WHERE id=1')
+      .get() as { published_snapshot: string | null } | undefined;
+    if (themeState?.published_snapshot)
+      runtimeRefs.add(JSON.parse(themeState.published_snapshot).runtimeDigest);
+    await mkdir(join(stage, 'themes'));
+    for (const theme of themeRows) {
+      const pkg = readThemePackage(theme.package_digest, themeRoot(db));
+      await cp(pkg.directory, join(stage, 'themes', theme.package_digest), {
+        recursive: true,
+      });
+      await cp(
+        join(themeRoot(db), `${theme.package_digest}.sedge-theme.zip`),
+        join(stage, 'themes', `${theme.package_digest}.sedge-theme.zip`),
+      );
+    }
+    const preservedRuntimes: string[] = [];
+    if (themeRows.length) {
+      // Preserve current build source and lock data; immutable runtime images are kept once in the operator's runtime store.
+      for (const name of [
+        'tsconfig.json',
+        'apps/admin/package.json',
+        'apps/server/package.json',
+        'apps/site',
+        'packages/contracts',
+        'packages/render',
+        'packages/theme-sdk',
+        'packages/theme-tools',
+        'packages/publisher',
+        'themes',
+        'tools/theme-runner-entry.ts',
+        'tools/theme-runner.ts',
+        'Dockerfile.theme-builder',
+      ]) {
+        await mkdir(dirname(join(stage, 'code', name)), { recursive: true });
+        await cp(resolve(name), join(stage, 'code', name), {
+          recursive: true,
+          filter: (path) =>
+            ![
+              'node_modules',
+              'dist',
+              '.astro',
+              '.local',
+              '.sedge',
+              '.sedge-toolchain',
+            ].includes(path.split('/').at(-1)!),
+        });
+      }
+      await writeFile(
+        join(stage, 'code', 'runtime.json'),
+        JSON.stringify({
+          currentRuntimeDigest: runtimeDigest(),
+          requiredRuntimeDigests: [...runtimeRefs],
+          imageStore: 'separately-preserved',
+        }),
+      );
+      for (const digest of runtimeRefs) {
+        if (!/^[a-f0-9]{64}$/.test(digest))
+          throw Error('Invalid runtime reference');
+        if (!process.env.SEDGE_THEME_RUNTIME_STORE) continue;
+        let descriptor: Buffer;
+        try {
+          descriptor = await readFile(
+            resolve(
+              process.env.SEDGE_THEME_RUNTIME_STORE,
+              digest,
+              'descriptor.json',
+            ),
+          );
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+          throw error;
+        }
+        const record = JSON.parse(descriptor.toString('utf8'));
+        if (record.runtimeDigest !== digest)
+          throw Error('Runtime descriptor mismatch');
+        await mkdir(join(stage, 'code', 'runtimes'), { recursive: true });
+        await writeFile(
+          join(stage, 'code', 'runtimes', `${digest}.json`),
+          descriptor,
+        );
+        preservedRuntimes.push(digest);
+      }
+    }
     for (const release of releases) {
       await verifyArtifact(release.artifact_dir, release.id);
       await cp(release.artifact_dir, join(stage, 'releases', release.id), {
@@ -125,6 +222,12 @@ export async function createFullBackup(
         .prepare('SELECT id,object_key,url,original_url,mime,name FROM media')
         .all(),
       releases: releases.map((r) => r.id),
+      themes: themeRows.map((r) => r.package_digest),
+      runtimeRecovery: {
+        required: [...runtimeRefs],
+        preservedDescriptors: preservedRuntimes,
+        imagesIncluded: false,
+      },
       externalMediaPolicy:
         '旧文章外部媒体保持原地址；本包仅包含本系统上传且登记的原件。外部资源迁移清单另行保存。',
       requiredSecrets: [
@@ -148,6 +251,7 @@ export async function createFullBackup(
       files: await filesAt(stage),
       mediaCount: media.length,
       releaseCount: releases.length,
+      themeCount: themeRows.length,
       secretsIncluded: false,
     };
     await writeFile(
@@ -168,6 +272,7 @@ export async function createFullBackup(
         'media',
         'releases',
         'code',
+        'themes',
         'metadata.json',
         'manifest.json',
       ],
@@ -195,6 +300,12 @@ export async function createFullBackup(
       format: 'tar.gz',
       mediaCount: media.length,
       releaseCount: releases.length,
+      themeCount: themeRows.length,
+      runtimeRecovery: {
+        required: [...runtimeRefs],
+        preservedDescriptors: preservedRuntimes,
+        imagesIncluded: false,
+      },
     };
   } finally {
     snapshot?.close();
@@ -266,6 +377,16 @@ export async function restoreFullBackup(source: string, destination: string) {
       )
         throw Error('Restored database failed integrity checks');
       db.prepare('DELETE FROM sessions').run();
+      db.prepare('DELETE FROM theme_preview_sessions').run();
+      db.prepare('DELETE FROM theme_preview_tickets').run();
+      db.prepare(
+        "UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'",
+      ).run();
+      const restoredThemes = db
+        .prepare('SELECT package_digest FROM themes')
+        .all() as { package_digest: string }[];
+      for (const theme of restoredThemes)
+        readThemePackage(theme.package_digest, join(stage, 'themes'));
       db.prepare('DELETE FROM worker_lock').run();
       db.prepare(
         "UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE state='running'",
@@ -318,6 +439,7 @@ export async function restoreFullBackup(source: string, destination: string) {
       directory: destination,
       mediaCount: manifest.mediaCount,
       releaseCount: manifest.releaseCount,
+      themeCount: manifest.themeCount || 0,
     };
   } finally {
     if (!restored) await rm(stage, { recursive: true, force: true });

@@ -6,6 +6,7 @@ const Editor = () => import('./views/Editor.vue');
 const Comments = () => import('./views/Comments.vue');
 const Media = () => import('./views/Media.vue');
 const Settings = () => import('./views/Settings.vue');
+const Themes = () => import('./views/Themes.vue');
 const Releases = () => import('./views/Releases.vue');
 const Backups = () => import('./views/Backups.vue');
 import './style.css';
@@ -30,6 +31,7 @@ const router = createRouter({
     { path: '/comments', component: Comments },
     { path: '/media', component: Media },
     { path: '/settings', component: Settings },
+    { path: '/themes', component: Themes },
     { path: '/releases', component: Releases },
     { path: '/backups', component: Backups },
     { path: '/:pathMatch(.*)*', redirect: '/posts' },

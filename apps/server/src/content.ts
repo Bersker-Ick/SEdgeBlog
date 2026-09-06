@@ -8,9 +8,11 @@ import {
   type PublicContent,
   type PublicComment,
   type Snapshot,
+  type ThemeSnapshot,
 } from '@sedge/contracts';
 import { type Db, now, uid, audit } from './db.ts';
 import { fail } from './errors.ts';
+import { publishingTheme } from './themes.ts';
 export type ContentRow = {
   id: string;
   path: string;
@@ -61,7 +63,8 @@ function checkPath(db: Db, path: string, id?: string) {
     ['/', '/archives', '/tags', '/categories', '/search', '/404'].includes(
       path,
     ) ||
-    /^\/(page|index)\//.test(path)
+    /^\/(page|index)\//.test(path) ||
+    /^\/_themes(?:\/|$)/.test(path)
   )
     fail(409, 'RESERVED_PATH', '该地址已由站点导航使用');
   if (
@@ -184,104 +187,130 @@ export function publicSubject(db: Db, id: string) {
     fail(404, 'NOT_FOUND', '内容暂不可访问');
   return revisionOf(db, id, row.selected_revision);
 }
-export function queueRelease(
+export type ContentSelection = { id: string; revision: number };
+export function selectedContent(
   db: Db,
-  selections: { id: string; revision: number }[],
-  targets: string[],
-): { releaseId: string; generation: number } {
-  return db.transaction(() => {
-    if (new Set(selections.map((s) => s.id)).size !== selections.length)
-      fail(400, 'DUPLICATE_SELECTION', '同一文章只能选择一个修订');
-    for (const selection of selections) {
-      const row = rowOf(db, selection.id);
-      const content = revisionOf(db, row.id, selection.revision);
-      if (row.withdrawn)
-        fail(409, 'WITHDRAWN', '撤回内容不能再次发布，请新建内容');
-      if (content.publishedAt && Date.parse(content.publishedAt) > Date.now())
-        fail(409, 'FUTURE_DATE', '发布时间尚未到达，请调整后再发布');
-      db.prepare('UPDATE contents SET selected_revision=? WHERE id=?').run(
-        selection.revision,
-        row.id,
-      );
-    }
-    const releaseId = uid();
-    const generation = (
+  selections: ContentSelection[] = [],
+): PublicContent[] {
+  if (new Set(selections.map((s) => s.id)).size !== selections.length)
+    fail(400, 'DUPLICATE_SELECTION', '同一文章只能选择一个修订');
+  const selected = new Map<string, number>();
+  const rows = db
+    .prepare(
+      'SELECT * FROM contents WHERE withdrawn=0 AND selected_revision IS NOT NULL',
+    )
+    .all() as ContentRow[];
+  for (const row of rows) selected.set(row.id, row.selected_revision!);
+  for (const selection of selections) {
+    const row = rowOf(db, selection.id);
+    if (row.withdrawn)
+      fail(409, 'WITHDRAWN', '撤回内容不能再次发布，请新建内容');
+    selected.set(row.id, selection.revision);
+  }
+  return [...selected].map(([id, revision]) => {
+    const content = revisionOf(db, id, revision);
+    if (content.publishedAt && Date.parse(content.publishedAt) > Date.now())
+      fail(409, 'FUTURE_DATE', '发布时间尚未到达，请调整后再发布');
+    checkPath(db, content.path, id);
+    const created = (
+      db
+        .prepare(
+          'SELECT created_at FROM revisions WHERE content_id=? AND revision=?',
+        )
+        .get(id, revision) as { created_at: string }
+    ).created_at;
+    return {
+      ...content,
+      id,
+      revision,
+      publishedAt: content.publishedAt || created,
+      updatedAt: created,
+      snapshot: snapshot(db, id),
+    };
+  });
+}
+export function makeContentBundle(
+  db: Db,
+  selections: ContentSelection[],
+  theme: ThemeSnapshot,
+  identity: { releaseId: string; generation: number; generatedAt: string },
+): ContentBundle {
+  const bundle: ContentBundle = {
+    schemaVersion: 2,
+    ...identity,
+    theme,
+    settings: settings(db),
+    contents: selectedContent(db, selections),
+    redirects: db
+      .prepare('SELECT path as "from",destination as "to" FROM redirects')
+      .all() as { from: string; to: string }[],
+  };
+  try {
+    validatePublicPaths(
+      bundle.contents,
+      bundle.redirects,
+      bundle.settings.pageSize,
+    );
+  } catch {
+    fail(
+      409,
+      'PATH_CONFLICT',
+      '所选内容与站点导航、分类或标签地址冲突，请修改后重试',
+    );
+  }
+  return bundle;
+}
+export function releaseIdentity(db: Db) {
+  return {
+    releaseId: uid(),
+    generation: (
       db
         .prepare('SELECT coalesce(max(generation),0)+1 n FROM releases')
         .get() as { n: number }
-    ).n;
-    const stamp = now();
-    const contents: PublicContent[] = (
-      db
-        .prepare(
-          'SELECT * FROM contents WHERE selected_revision IS NOT NULL AND withdrawn=0',
-        )
-        .all() as ContentRow[]
-    ).map((row) => {
-      const content = revisionOf(db, row.id, row.selected_revision!);
-      const created = (
-        db
-          .prepare(
-            'SELECT created_at FROM revisions WHERE content_id=? AND revision=?',
-          )
-          .get(row.id, row.selected_revision) as { created_at: string }
-      ).created_at;
-      return {
-        ...content,
-        id: row.id,
-        revision: row.selected_revision!,
-        publishedAt: content.publishedAt || created,
-        updatedAt: created,
-        snapshot: snapshot(db, row.id),
-      };
-    });
-    const paths = new Set<string>();
-    for (const content of contents) {
-      if (paths.has(content.path))
-        fail(409, 'PATH_CONFLICT', '所选修订的公开地址重复，请检查后重试');
-      checkPath(db, content.path, content.id);
-      paths.add(content.path);
-    }
-    const bundle: ContentBundle = {
-      schemaVersion: 1,
-      releaseId,
-      generation,
-      generatedAt: stamp,
-      settings: settings(db),
-      contents,
-      redirects: db
-        .prepare('SELECT path as "from",destination as "to" FROM redirects')
-        .all() as { from: string; to: string }[],
-    };
-    try {
-      validatePublicPaths(
-        bundle.contents,
-        bundle.redirects,
-        bundle.settings.pageSize,
-      );
-    } catch {
-      fail(
-        409,
-        'PATH_CONFLICT',
-        '所选内容与站点导航、分类或标签地址冲突，请修改后重试',
-      );
-    }
+    ).n,
+    generatedAt: now(),
+  };
+}
+export function persistRelease(
+  db: Db,
+  bundle: ContentBundle,
+  targets: string[],
+) {
+  for (const content of bundle.contents)
+    db.prepare('UPDATE contents SET selected_revision=? WHERE id=?').run(
+      content.revision,
+      content.id,
+    );
+  db.prepare(
+    'INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,?,?,?,?)',
+  ).run(
+    bundle.releaseId,
+    bundle.generation,
+    JSON.stringify(bundle),
+    bundle.generatedAt,
+    JSON.stringify(targets),
+  );
+  db.prepare('INSERT INTO jobs(id,release_id) VALUES(?,?)').run(
+    uid(),
+    bundle.releaseId,
+  );
+  audit(db, 'release.queue', bundle.releaseId);
+  return { releaseId: bundle.releaseId, generation: bundle.generation };
+}
+export function queueRelease(
+  db: Db,
+  selections: ContentSelection[],
+  targets: string[],
+): { releaseId: string; generation: number } {
+  return db.transaction(() => {
+    const bundle = makeContentBundle(
+      db,
+      selections,
+      publishingTheme(db),
+      releaseIdentity(db),
+    );
     db.prepare('DELETE FROM snapshot_dirty').run();
-    db.prepare(
-      'INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,?,?,?,?)',
-    ).run(
-      releaseId,
-      generation,
-      JSON.stringify(bundle),
-      stamp,
-      JSON.stringify(targets),
-    );
-    db.prepare('INSERT INTO jobs(id,release_id) VALUES(?,?)').run(
-      uid(),
-      releaseId,
-    );
-    audit(db, 'release.queue', releaseId);
-    return { releaseId, generation };
+    return persistRelease(db, bundle, targets);
   })();
 }
 export function invalidateReleases(

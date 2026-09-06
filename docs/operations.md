@@ -4,14 +4,16 @@ SEdgeBlog 核心在一个 Node.js 进程中提供管理界面、API 和持久发
 
 ## 准备配置
 
-以下命令在仓库根目录执行。服务器需要 Docker Engine 与 Compose，管理入口通过 HTTPS 反向代理访问。默认核心端口只绑定宿主机 `127.0.0.1:3000`。
+以下命令在仓库根目录执行。服务器需要 Node.js 24（与当前固定运行环境一致，见[主题构建器](theme-builder.md)）、Docker Engine 与 Compose；Node.js 用于下面的初始化命令和宿主 runner。管理入口通过 HTTPS 反向代理访问。默认核心端口只绑定宿主机 `127.0.0.1:3000`。
 
 ```sh
 mkdir -p .local/deploy
 chmod 700 .local/deploy
 touch .local/deploy/server.env
-printf '[]\n' > .local/deploy/targets.json
+node -e 'require("node:fs").writeFileSync(".local/deploy/targets.json","[]\n",{mode:0o600,flag:"wx"})'
 chmod 600 .local/deploy/server.env .local/deploy/targets.json
+# 仅首次初始化；wx 防止覆盖已有密钥环。已有密钥环应从独立安全备份恢复。
+node --input-type=module -e 'import{randomBytes}from"node:crypto";import{writeFileSync}from"node:fs";writeFileSync(".local/deploy/security-keyring.json",JSON.stringify({active:"key-1",keys:{"key-1":randomBytes(32).toString("base64")}}),{mode:0o600,flag:"wx"});'
 ```
 
 将服务端配置填入 `server.env`；没有发布目标时保留空数组，后台仍可保存草稿。`targets.json` 的目标结构见 [静态发布与恢复](deployment.md)。连接已有测试项目时填入准确项目身份，生产域名切换另行执行。
@@ -24,11 +26,13 @@ chmod 600 .local/deploy/server.env .local/deploy/targets.json
 | `CLOUDFLARE_API_TOKEN`                                       | Cloudflare 发布目标密钥                                                                               |
 | `EDGEONE_API_TOKEN`                                          | EdgeOne 发布目标密钥，目标配置中显式设置对应 `tokenEnv`                                               |
 
-Compose 将这两个文件作为只读秘密文件挂载，不把内容写入镜像或 Compose 环境清单。容器以 UID/GID `1000:1000` 运行。Linux 服务器上，文件必须允许该 UID 或 GID 读取；Compose 的本地文件秘密挂载保留宿主文件权限，可在确认文件路径后设置：
+在 `server.env` 中同时填写 `SEDGE_AUTH_ORIGINS=https://core.example.com` 和 `SEDGE_AUTH_RP_ID=core.example.com`，替换为实际管理域名；`ALLOWED_ORIGINS` 必须包含该管理来源及博客来源。生产模式缺少认证来源时拒绝登录。Compose 已将独立认证密钥环挂载到 `/run/secrets/security_keyring`，不应在 `server.env` 里覆盖其路径。密钥环需单独异地保管，详见[账号安全运维](security-operations.md)。
+
+Compose 将这三个文件作为只读秘密文件挂载，不把内容写入镜像或 Compose 环境清单。容器以 UID/GID `1000:1000` 运行。Linux 服务器上，文件必须允许该 UID 或 GID 读取；Compose 的本地文件秘密挂载保留宿主文件权限，可在确认文件路径后设置：
 
 ```sh
-sudo chgrp 1000 .local/deploy/server.env .local/deploy/targets.json
-chmod 640 .local/deploy/server.env .local/deploy/targets.json
+sudo chgrp 1000 .local/deploy/server.env .local/deploy/targets.json .local/deploy/security-keyring.json
+chmod 640 .local/deploy/server.env .local/deploy/targets.json .local/deploy/security-keyring.json
 ```
 
 不要将密钥文件加入 Git，也不要把包含密钥的配置内容贴进日志。
@@ -82,7 +86,7 @@ docker compose exec core node --import tsx tools/manage.ts backup
 docker compose exec core node --import tsx tools/manage.ts backup --full
 ```
 
-完整包包含一致性 SQLite、已在本系统登记的新图片原件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取任何已登记图片失败会使完整备份失败，不会假报完整。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。当前程序不会自动删除备份或发布产物；在确定保留周期前应监控数据卷用量，避免磁盘耗尽。
+完整包包含一致性 SQLite、已在本系统登记的新图片原件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取任何已登记图片失败会使完整备份失败，不会假报完整。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。自动备份可按保留数量清理其自身创建且摘要一致的归档；手动备份、旧发布产物和异地副本不随此策略删除。按[日常维护与私有异地备份](operations-configuration.md)配置保留量与磁盘告警，避免磁盘耗尽。
 
 ```sh
 docker compose cp core:/data/backups .local/backups

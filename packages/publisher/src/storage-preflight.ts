@@ -146,7 +146,7 @@ export function capacityReportsForFiles(
       });
     if (target.provider === 'cloudflare-pages' && stage === 'artifact') {
       const mediaFiles = files.filter((file) =>
-        /^_media\/.*\.(mp3|m4a|ogg|wav|mp4|webm)$/.test(file.path),
+        /^_media\/.*\.(mp3|m4a|ogg|oga|opus|wav|mp4|webm)$/.test(file.path),
       );
       if (mediaFiles.length)
         issues.push({

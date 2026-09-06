@@ -1,4 +1,5 @@
-import { isBundledMediaReference, isBundledMediaUrl } from './storage.ts';
+import { isBundledMediaReference } from './storage.ts';
+import { isPublicHttpUrl } from './urls.ts';
 export * from './storage.ts';
 import type { BundledAssetFile } from './storage.ts';
 export * from './assets.ts';
@@ -52,7 +53,7 @@ export const SafeUrl = z
   .string()
   .max(2000)
   .refine(
-    (v) => !v || isBundledMediaReference(v) || /^https?:\/\//.test(v),
+    (v) => !v || isBundledMediaReference(v) || isPublicHttpUrl(v),
     '仅支持 HTTP(S) 地址',
   );
 export const ContentInputSchema = z
@@ -93,7 +94,11 @@ const navigationSchema: z.ZodType<NavigationItem> = z.lazy(() =>
     href: z
       .string()
       .max(500)
-      .refine((v) => /^\/(?!\/)/.test(v) || /^https?:\/\//.test(v)),
+      .refine(
+        (v) =>
+          (/^\/(?!\/)/.test(v) && !/[\u0000-\u0020\u007f\\]/.test(v)) ||
+          isPublicHttpUrl(v),
+      ),
     icon: z
       .string()
       .max(60)
@@ -134,10 +139,20 @@ const siteSettingsObject = z.object({
   title: z.string().min(1).max(100).default('Sorkai'),
   description: z.string().max(400).default('记录技术，分享探索。'),
   author: z.string().max(100).default('Sorkai'),
-  siteUrl: z.string().url().default('http://localhost:4321'),
+  siteUrl: z
+    .string()
+    .max(2000)
+    .refine(isPublicHttpUrl, '请输入不含账号密码的 HTTP(S) 地址')
+    .default('http://localhost:4321'),
   apiUrl: z
     .string()
-    .refine((v) => !v || isBundledMediaUrl(v) || /^https?:\/\//.test(v))
+    .max(2000)
+    .refine((v) => {
+      if (!v) return true;
+      if (!isPublicHttpUrl(v)) return false;
+      const url = new URL(v);
+      return !url.search && !url.hash;
+    }, '请输入不含账号密码、查询参数或片段的 HTTP(S) API 地址')
     .default('http://localhost:3000'),
   accent: z
     .string()

@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。最新 Dream 1.1.0 主题升级完成359项回归、真实文章阅读与隔离构建恢复验收，见[Dream 迁移指南](dream-migration.md)和[主题升级证据](evidence/dream-upgrade-2026-09-06.md)。此前发布前检查完成9类问题修复、333项回归、核心容器与隔离构建恢复验收，详情见[发布前检查](evidence/preflight-2026-09-06.md)，GitHub状态见 `progress.md`。多存储操作见[存储指南](storage-operations.md)，分层证据见[多存储验收](evidence/multi-storage-2026-09-06.md)。之前五项进阶能力操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。最新全项目本地审查已完成修复、393项回归、核心容器和隔离构建恢复验收，详见[全项目本地审查](evidence/full-review-2026-09-06.md)。本轮没有进行线上业务验收。此前 Dream 1.1.0 主题升级完成359项回归、真实文章阅读与隔离构建恢复验收，见[Dream 迁移指南](dream-migration.md)和[主题升级证据](evidence/dream-upgrade-2026-09-06.md)。此前发布前检查完成9类问题修复、333项回归、核心容器与隔离构建恢复验收，详情见[发布前检查](evidence/preflight-2026-09-06.md)，GitHub状态见 `progress.md`。多存储操作见[存储指南](storage-operations.md)，分层证据见[多存储验收](evidence/multi-storage-2026-09-06.md)。之前五项进阶能力操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 
@@ -25,9 +25,9 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 - 前台预览：`http://localhost:4327/` 保留原外观；Dream 1.1.0 本地阅读预览 `http://localhost:4382/`（4381保留旧版），包含本机 31 条公开内容，没有上传到生产域名。
 - 后台：`http://localhost:3000/admin/`。用户名 `admin`，密码只保存在 `.local/admin-password`；访问说明在 `.local/admin-access.md`。
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
-- 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0 与 Dream 1.0.0/1.1.0 已安装；Dream 1.1.0 已保存现站摄影封面与备案配置，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
+- 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0/1.1.1 与 Dream 1.0.0/1.1.0 已安装；Dream 1.1.0 已保存现站摄影封面与备案配置，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
 - 本机独立 runner：`http://127.0.0.1:4371`，秘密配置 `.local/theme-runner.env`，启动命令 `node --env-file=.local/theme-runner.env --import tsx tools/theme-runner.ts serve`。Docker Desktop 需运行，核心与 runner 各保留一个进程。预览使用每任务独立的 `http://{id}.localhost:4340` 主机。
-- 当前 builder 为 `sedgeblog-theme-builder:dream-20260906-final`，配置内使用固定 image ID，环境摘要 `661cb2dda1f4c0721bb44a81d85c74ef5ef5a0b10598b1b97651ea0d6444f355`，Linux/arm64、Node 24.20.0。新镜像已实际检查身份并保存到 `.local/theme-runtimes/<runtimeDigest>/`；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。此前核心镜像 `sedgeblog:preflight-20260906` 不含本轮升级；当前本机 Node 核心3000与runner4371已更新，容器部署应从当前源码重新构建核心镜像。
+- 当前 builder 为 `sedgeblog-theme-builder:review-20260906`，配置内使用固定 image ID，环境摘要 `bc0125fc7da4a314c7f3ce63659c9a17954148b747bffbd4d1666703db492308`，Linux/arm64、Node 24.20.0。新镜像已实际检查身份并保存到 `.local/theme-runtimes/<runtimeDigest>/`；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。本轮核心镜像 `sedgeblog:review-20260906` 已完成非root、只读根、认证、重启与恢复验收；本机 Node 核心3000与runner4371已更新。镜像固定 ID 见全项目审查证据。
 - 独立主题起步包 `.local/exports/sedge-theme-starter-extensions-20260906.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
 - 数据库和冻结产物：`.local/data/`。`.local/preview-bundle.json` 是本地预览输入。
 - 云测试项目配置：`.local/targets.json`，密钥：`.local/cloud.env`。不要把这份目标配置直接连到真实文章数据库后启动自动发布。
@@ -69,7 +69,7 @@ npm run theme -- check themes/column
 npm run theme -- check themes/dream
 ```
 
-GitHub Actions 运行类型检查、全量回归和管理端构建，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
+GitHub Actions 运行类型检查、全量回归、管理端构建，以及独立的核心 Docker 构建/smoke，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
 
 任何继续开发先核对 Git 分支与未提交改动，保护私有输入。不要重置数据库、覆盖原稿、强推、切换 DNS、删除原站、修改 OSS Bucket 策略，或将合成 fixture 当成历史数据导入。
 
@@ -81,6 +81,6 @@ GitHub Actions 运行类型检查、全量回归和管理端构建，不持有�
 
 素材使用受保护原件与不可变派生版本，操作和扫描配置见[素材运维](asset-operations.md)。当前媒体域附件响应缺少nosniff，音视频/PDF仍不可交付，不能据图片上传成功判断附件已可用。编辑器无损切换支持范围见[编辑器支持矩阵](editor-support-matrix.md)。实体Passkey、输入法和辅助设备仍需对应设备验收。隔离数据和验收证据在 `.local/advanced-e2e/`，隔离服务已停止。
 
-## 多存储后续方案
+## 多存储设计来源
 
-用户已要求先调研OSS之外支持COS、标准S3和本地随Pages/Makers发布。方案见[多存储设计](multi-storage-design.md)，本轮尚未实施。须同时考虑平台单文件/数量/共享空间以及当前构建ZIP96MiB、展开160MiB、15000文件预算；保留旧OSS链接，不自动变更现有存储。新增功能方向不等于已切换默认位置或授权批量迁移历史媒体。
+[多存储设计](multi-storage-design.md)是已实施能力的设计来源；当前行为与验收以[存储指南](storage-operations.md)和上文为准。新增策略不会自动切换默认位置或批量迁移历史媒体。

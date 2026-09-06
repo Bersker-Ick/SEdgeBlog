@@ -241,7 +241,9 @@ export async function renderContent(
             ?.find((c) => c.startsWith('language-'))
             ?.slice(9) ?? 'text';
         const normalized = requested === 'dos' ? 'bat' : requested;
-        const lang = normalized in bundledLanguages ? normalized : 'text';
+        const lang = Object.hasOwn(bundledLanguages, normalized)
+          ? normalized
+          : 'text';
         if (
           lang === 'text' &&
           requested !== 'text' &&

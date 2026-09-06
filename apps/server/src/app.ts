@@ -130,6 +130,30 @@ export function createApp(db: Db) {
     }),
   );
   app.use(
+    '/api/auth/*',
+    bodyLimit({
+      maxSize: 65536,
+      onError: (c) =>
+        c.json(
+          { error: { code: 'TOO_LARGE', message: '验证请求过大，请重新开始' } },
+          413,
+        ),
+    }),
+  );
+  app.use(
+    '/api/admin/security/*',
+    bodyLimit({
+      maxSize: 65536,
+      onError: (c) =>
+        c.json(
+          { error: { code: 'TOO_LARGE', message: '验证请求过大，请重新开始' } },
+          413,
+        ),
+    }),
+  );
+  // Specific small-body limits must precede the upload-size buffer: chunked
+  // requests are consumed by each bodyLimit middleware before routing.
+  app.use(
     '/api/*',
     bodyLimit({
       maxSize: 16 * 1024 * 1024,
@@ -613,9 +637,17 @@ export function createApp(db: Db) {
     );
     return c.json(exportData(db));
   });
-  app.post('/api/admin/backups', async (c) =>
-    c.json({ data: await createFullBackup(db) }, 201),
-  );
+  app.post('/api/admin/backups', async (c) => {
+    const session = c.get('session') as Session;
+    const owns = () => {
+      authorize(db, requestActor(db, session), 'backup.manage');
+      return true;
+    };
+    return c.json(
+      { data: await createFullBackup(db, undefined, { owns }) },
+      201,
+    );
+  });
   app.get('/api/admin/backups', (c) =>
     c.json({
       data: (
@@ -641,6 +673,8 @@ export function createApp(db: Db) {
     } catch {
       fail(404, 'BACKUP_MISSING', '备份文件已不可用，请重新创建备份');
     }
+    authorize(db, requestActor(db, c.get('session')), 'backup.manage');
+    requireStepUp(db, c.get('session'));
     c.header(
       'Content-Disposition',
       `attachment; filename="${c.req.param('id')}.${row.path.endsWith('.tar.gz') ? 'tar.gz' : 'sqlite'}"`,

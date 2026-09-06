@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isPublicHttpUrl } from './urls.ts';
 export const StorageDriverSchema = z.enum(['oss', 'cos', 's3', 'local-bundle']);
 export type StorageDriver = z.infer<typeof StorageDriverSchema>;
 export const StorageRoleSchema = z.enum(['owner', 'admin', 'editor', 'author']);
@@ -107,7 +108,7 @@ export interface DeploymentCapacityReport {
 }
 
 export const isBundledMediaUrl = (value: string) =>
-  /^\/_media\/[a-f0-9-]{36}\/(?:pdf\/)?[a-f0-9-]{36}\.(?:png|jpe?g|gif|webp|avif|mp3|m4a|ogg|wav|mp4|webm|pdf)$/.test(
+  /^\/_media\/[a-f0-9-]{36}\/(?:pdf\/)?[a-f0-9-]{36}\.(?:png|jpe?g|gif|webp|avif|mp3|m4a|ogg|oga|opus|wav|mp4|webm|pdf)$/.test(
     value,
   );
 /** Resolve only this site's reserved media namespace. Query/fragment stay in authored URLs. */
@@ -140,6 +141,6 @@ export const MediaUrlSchema = z
   .string()
   .max(2000)
   .refine(
-    (value) => isBundledMediaReference(value) || /^https?:\/\//.test(value),
+    (value) => isBundledMediaReference(value) || isPublicHttpUrl(value),
     '请输入媒体地址',
   );

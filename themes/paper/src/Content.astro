@@ -12,12 +12,16 @@ import {
   taxonomyPath,
 } from '@sedge/theme-sdk';
 import type { ThemePageModel } from '@sedge/theme-sdk';
+import { calendarDateKey } from './dates';
 const { page } = Astro.props as { page: ThemePageModel };
 const content = page.content;
 const tags = page.tags.map((t) => t.name),
   categories = page.categories.map((t) => t.name);
+const archiveDates = new Map(
+  page.items.map((c) => [c.id, calendarDateKey(c.publishedAt)]),
+);
 const archiveYears = [
-  ...new Set(page.items.map((c) => c.publishedAt.slice(0, 4))),
+  ...new Set([...archiveDates.values()].map((date) => date.slice(0, 4))),
 ];
 ---
 
@@ -92,8 +96,8 @@ const archiveYears = [
               ?.name || page.site.author}
             {content.license && <> · {content.license}</>}
           </p>
-          {content.updatedAt.slice(0, 10) !==
-            content.publishedAt.slice(0, 10) && (
+          {calendarDateKey(content.updatedAt) !==
+            calendarDateKey(content.publishedAt) && (
             <p>更新于 {displayDate(content.updatedAt)}</p>
           )}
         </footer>
@@ -205,11 +209,11 @@ const archiveYears = [
           <h2>{year}</h2>
           <ol>
             {page.items
-              .filter((c) => c.publishedAt.startsWith(year))
+              .filter((c) => archiveDates.get(c.id)!.startsWith(year))
               .map((post) => (
                 <li>
                   <time datetime={post.publishedAt}>
-                    {post.publishedAt.slice(5, 10)}
+                    {archiveDates.get(post.id)!.slice(5, 10)}
                   </time>
                   <a href={post.path}>{post.title}</a>
                 </li>

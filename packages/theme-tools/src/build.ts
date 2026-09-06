@@ -205,7 +205,7 @@ export async function collectArtifact(
       if (stat.isDirectory()) await walk(full);
       else {
         if (
-          /(^|\/)(\.env(?:\..*)?|\.git|node_modules|.*\.(?:sqlite|db|pem|key))$/i.test(
+          /(^|\/)(?:\.git|node_modules)(?:\/|$)|(^|\/)(?:\.env(?:\..*)?|.*\.(?:sqlite|db|pem|key))$/i.test(
             name,
           )
         )
@@ -262,7 +262,13 @@ export function validateArtifactFiles(
   for (const name of files.keys())
     if (
       /^_media(?:\/|$)/i.test(name) ||
-      ['_headers', 'edgeone.json'].includes(name.toLowerCase())
+      [
+        '_headers',
+        '_redirects',
+        '_worker.js',
+        '_routes.json',
+        'edgeone.json',
+      ].includes(name.toLowerCase())
     )
       fail(
         'THEME_OUTPUT_RESERVED',

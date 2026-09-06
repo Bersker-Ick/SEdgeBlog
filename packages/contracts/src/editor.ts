@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { ContentFeaturesSchema, ContentKindSchema } from './extensions.ts';
+import { MediaUrlSchema } from './storage.ts';
 const templateMetadata = z
   .object({
     title: z.string().max(240).optional(),
     excerpt: z.string().max(1000).optional(),
     tags: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
     categories: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
-    cover: z.string().url().or(z.literal('')).optional(),
+    cover: MediaUrlSchema.or(z.literal('')).optional(),
     commentEnabled: z.boolean().optional(),
     license: z.string().max(200).optional(),
     features: ContentFeaturesSchema.optional(),

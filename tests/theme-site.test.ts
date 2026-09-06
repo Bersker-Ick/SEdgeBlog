@@ -63,6 +63,12 @@ test('both theme packages build every public page from an external directory wit
       path: `/archives/${250 + i}`,
       title: `主题测试文章 ${i}`,
     }));
+    // UTC crosses a day and year here, while both timestamps share a Shanghai day.
+    fixture.contents[0].publishedAt = '2026-12-31T18:00:00.000Z';
+    fixture.contents[0].updatedAt = '2027-01-01T01:00:00.000Z';
+    fixture.contents[0].excerpt = `https://example.invalid/${'long-url-segment'.repeat(20)}`;
+    fixture.contents[1].publishedAt = '2026-09-05T14:00:00.000Z';
+    fixture.contents[1].updatedAt = '2026-09-05T18:00:00.000Z';
     fixture.contents.push({
       ...structuredClone(original.contents[0]),
       id: 'theme-page',
@@ -146,6 +152,11 @@ test('both theme packages build every public page from an external directory wit
         'utf8',
       );
       assert.match(article, /class="katex"/);
+      assert.doesNotMatch(article, /<p>更新于/);
+      assert.match(
+        await readFile(join(output, 'archives/251/index.html'), 'utf8'),
+        /<p>更新于 2026年9月6日<\/p>/,
+      );
       assert.equal((article.match(/data-like(?:\s|=|>)/g) ?? []).length, 1);
       assert.equal(
         (article.match(/data-comment-list(?:\s|=|>)/g) ?? []).length,
@@ -211,6 +222,21 @@ test('both theme packages build every public page from an external directory wit
         /url=\/archives\/250/,
       );
       const home = await readFile(join(output, 'index.html'), 'utf8');
+      const archives = await readFile(
+        join(output, 'archives/index.html'),
+        'utf8',
+      );
+      assert.match(archives, /<h2>2027<\/h2>/);
+      assert.match(
+        archives,
+        /datetime="2026-12-31T18:00:00.000Z">\s*01-01\s*<\/time>/,
+      );
+      if (name === 'column') {
+        assert.match(
+          home,
+          /datetime="2026-12-31T18:00:00.000Z">\s*2027-01-01\s*<\/time>/,
+        );
+      }
       rendered.push(home);
       assert.match(
         home,

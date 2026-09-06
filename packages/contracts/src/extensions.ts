@@ -1,5 +1,6 @@
 import { MediaUrlSchema } from './storage.ts';
 import { z } from 'zod';
+import { isPublicHttpUrl } from './urls.ts';
 
 export const ContentKindSchema = z.enum([
   'post',
@@ -21,17 +22,10 @@ export type PluginId = z.infer<typeof PluginIdSchema>;
 export const PublicUrlSchema = z
   .string()
   .max(2000)
-  .refine((value) => {
-    if (!value) return true;
-    try {
-      const u = new URL(value);
-      return (
-        ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password
-      );
-    } catch {
-      return false;
-    }
-  }, '请输入不含账号密码的 HTTP(S) 地址');
+  .refine(
+    (value) => !value || isPublicHttpUrl(value),
+    '请输入不含账号密码的 HTTP(S) 地址',
+  );
 export const AuthorSchema = z.object({
   id: z.string().min(1).max(80),
   name: z.string().min(1).max(100),

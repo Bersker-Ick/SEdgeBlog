@@ -25,6 +25,7 @@ import {
   requirePlugin,
   pluginState,
   invalidateExtensionPreviews,
+  assertSecureAiEndpoint,
 } from './extensions.ts';
 import { feedOf, parseFeed } from './extension-feeds.ts';
 import { publicRequest, type PublicRequester } from './extension-network.ts';
@@ -250,6 +251,7 @@ export function queueSummary(
   if (!actor) fail(403, 'TASK_ACTOR_REQUIRED', '请重新确认生成摘要的操作账号');
   const plugin = requirePlugin(db, 'ai', true),
     row = rowOf(db, id);
+  assertSecureAiEndpoint(plugin.settings.endpoint);
   if (row.withdrawn) fail(409, 'WITHDRAWN', '撤回内容不能生成摘要');
   const content = revisionOf(db, id, revision);
   if (content.kind !== 'post') fail(400, 'AI_POST_ONLY', '请为文章生成摘要');
@@ -605,6 +607,7 @@ export async function runExtensionJob(
     } else if (job.kind === 'ai.summarize') {
       let generated = job.result ? JSON.parse(job.result) : null;
       if (!generated) {
+        assertSecureAiEndpoint(payload.endpoint);
         const content = payload.content as ContentInput;
         const response = await (hooks.request || publicRequest)(
           payload.endpoint,

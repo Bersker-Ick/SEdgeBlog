@@ -11,6 +11,7 @@ async function harness(
   exposed: string,
   role: string,
   props: Record<string, unknown> = {},
+  store = new Map<string, string>(),
 ) {
   const path = new URL(`../src/${file}.vue`, import.meta.url);
   const source = (await readFile(path, 'utf8')).match(
@@ -35,7 +36,8 @@ async function harness(
   });
   const writes: { path: string; method: string; body: any }[] = [],
     reads: string[] = [];
-  const store = new Map<string, string>();
+  const reactiveProps = vue.reactive(props);
+  let storageFailure = false;
   let failWrite: Error | undefined;
   const api = async (path: string) => {
     reads.push(path);
@@ -81,14 +83,21 @@ async function harness(
                 : name.endsWith('.vue')
                   ? {}
                   : require(name),
-      defineProps: () => vue.reactive(props),
+      defineProps: () => reactiveProps,
       crypto,
       console,
       setTimeout,
       clearTimeout,
       localStorage: {
+        get length() {
+          return store.size;
+        },
+        key: (index: number) => [...store.keys()][index] ?? null,
         getItem: (key: string) => store.get(key) || null,
-        setItem: (key: string, value: string) => store.set(key, value),
+        setItem: (key: string, value: string) => {
+          if (storageFailure) throw new Error('storage unavailable');
+          store.set(key, value);
+        },
         removeItem: (key: string) => store.delete(key),
       },
     }),
@@ -97,10 +106,15 @@ async function harness(
   return {
     state: exports,
     session,
+    props: reactiveProps,
+    store,
     writes,
     reads,
     fail: (value?: Error) => {
       failWrite = value;
+    },
+    failStorage: () => {
+      storageFailure = true;
     },
     close: () => scope.stop(),
   };
@@ -177,6 +191,119 @@ test('schedule uses writer-visible targets, retries the same operation and sends
     h.session.value.role = 'author';
     await h.state.action('create');
     assert.equal(h.writes.length, 2);
+  } finally {
+    h.close();
+  }
+});
+
+test('定时发布未知结果保持原日期、修订和目标，刷新后以同一操作核对', async () => {
+  const id = crypto.randomUUID();
+  const h = await harness(
+    'components/SchedulePublish',
+    'load,action,scheduledAt,publishReason,selected,pending',
+    'admin',
+    { contentId: id, revision: 4 },
+  );
+  let restored: Awaited<ReturnType<typeof harness>> | undefined;
+  try {
+    await h.state.load();
+    h.state.scheduledAt.value = new Date(Date.now() + 3600000).toISOString();
+    h.state.publishReason.value = '已确认发布内容';
+    h.fail(new Error('response lost after commit'));
+    await h.state.action('create');
+    const first = JSON.parse(JSON.stringify(h.writes[0]));
+    h.state.scheduledAt.value = new Date(Date.now() + 7200000).toISOString();
+    h.state.selected.value.push('another-target');
+    h.props.revision = 9;
+    await h.state.action('create');
+    assert.deepEqual(JSON.parse(JSON.stringify(h.writes[1])), first);
+    assert.equal(h.store.size, 1);
+    h.close();
+    restored = await harness(
+      'components/SchedulePublish',
+      'load,action,scheduledAt,pending',
+      'admin',
+      { contentId: id, revision: 10 },
+      h.store,
+    );
+    await restored.state.load();
+    assert.ok(restored.state.pending.value);
+    // A restored receipt must still be checked when the originally selected time
+    // has passed; creating a new request would be a different publication.
+    restored.state.scheduledAt.value = '';
+    await restored.state.action('create');
+    assert.deepEqual(JSON.parse(JSON.stringify(restored.writes[0])), first);
+    assert.equal(h.store.size, 0);
+  } finally {
+    h.close();
+    restored?.close();
+  }
+});
+
+test('重排发布计划的未知结果恢复原计划地址，并按账号和内容隔离', async () => {
+  const id = crypto.randomUUID(),
+    scheduleId = crypto.randomUUID();
+  const h = await harness(
+    'components/SchedulePublish',
+    'load,action,scheduledAt,pending',
+    'admin',
+    { contentId: id, revision: 4 },
+  );
+  const instances: Awaited<ReturnType<typeof harness>>[] = [h];
+  try {
+    await h.state.load();
+    h.state.scheduledAt.value = new Date(Date.now() + 3600000).toISOString();
+    h.fail(new Error('response lost'));
+    await h.state.action('reschedule', { id: scheduleId, revision: 3 });
+    const first = JSON.parse(JSON.stringify(h.writes[0]));
+    const other = await harness(
+      'components/SchedulePublish',
+      'load,pending',
+      'admin',
+      { contentId: crypto.randomUUID(), revision: 4 },
+      h.store,
+    );
+    instances.push(other);
+    await other.state.load();
+    assert.equal(other.state.pending.value, null);
+    const restored = await harness(
+      'components/SchedulePublish',
+      'load,action,pending',
+      'admin',
+      { contentId: id, revision: 5 },
+      h.store,
+    );
+    instances.push(restored);
+    restored.session.value.accountId = 'different-account';
+    await restored.state.load();
+    assert.equal(restored.state.pending.value, null);
+    restored.session.value.accountId = 'test-account';
+    await restored.state.load();
+    assert.equal(restored.state.pending.value.scheduleId, scheduleId);
+    await restored.state.action('reschedule');
+    assert.equal(restored.writes[0].path, first.path);
+    assert.equal(restored.writes[0].body.operationId, first.body.operationId);
+    assert.equal(restored.writes[0].body.baseRevision, 3);
+    assert.equal(h.store.size, 0);
+  } finally {
+    instances.forEach((item) => item.close());
+  }
+});
+
+test('无法持久保存待核对计划时不向服务器创建发布计划', async () => {
+  const h = await harness(
+    'components/SchedulePublish',
+    'load,action,scheduledAt,error',
+    'admin',
+    { contentId: crypto.randomUUID(), revision: 4 },
+  );
+  try {
+    await h.state.load();
+    h.state.scheduledAt.value = new Date(Date.now() + 3600000).toISOString();
+    h.failStorage();
+    await h.state.action('create');
+    assert.equal(h.writes.length, 0);
+    assert.match(h.state.error.value.message, /浏览器无法保存待核对的计划/);
   } finally {
     h.close();
   }

@@ -70,10 +70,21 @@ export function createPublicRequester(
 ): PublicRequester {
   return async (input, options = {}) => {
     let url = new URL(input);
+    const authenticated = Object.keys(options.headers || {}).some((name) =>
+      ['authorization', 'proxy-authorization', 'cookie'].includes(
+        name.toLowerCase(),
+      ),
+    );
     const started = Date.now();
     const timeout = Math.min(options.timeoutMs || 15000, 30000),
       maxBytes = Math.min(options.maxBytes || 2 * 1024 * 1024, 4 * 1024 * 1024);
     for (let hop = 0; hop <= Math.min(options.redirects ?? 3, 3); hop++) {
+      if (authenticated && url.protocol !== 'https:')
+        throw new AppError(
+          400,
+          'HTTPS_REQUIRED',
+          '包含身份凭据的请求必须使用 HTTPS',
+        );
       if (
         !['http:', 'https:'].includes(url.protocol) ||
         url.username ||
@@ -177,8 +188,9 @@ export function createPublicRequester(
         request.end(options.body);
       });
       if (![301, 302, 303, 307, 308].includes(response.status)) return response;
-      // Authenticated API writes are never redirected or replayed.
+      // Credentials never cross redirect boundaries; API writes are never replayed.
       if (
+        authenticated ||
         options.method === 'POST' ||
         !response.headers.location ||
         hop === Math.min(options.redirects ?? 3, 3)

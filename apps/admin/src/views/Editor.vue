@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { confirmAction } from '../confirmation';
+import { clearPageLoadFailure } from '../page-loading';
 import {
   ref,
   computed,
@@ -43,12 +44,22 @@ import SchedulePublish from '../components/SchedulePublish.vue';
 import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
 import type { WritingTemplate } from '../../../../packages/contracts/src/editor';
 import type { AssetItem } from '../../../../packages/contracts/src/assets';
-const CodeEditor = defineAsyncComponent(
-  () => import('../components/CodeEditor.vue'),
-);
-const VisualEditor = defineAsyncComponent(
-  () => import('../components/VisualEditor.vue'),
-);
+const CodeEditor = defineAsyncComponent({
+  loader: () => import('../components/CodeEditor.vue'),
+  errorComponent: { render: () => null },
+  onError(_cause, _retry, fail) {
+    editorLoadFailed('source');
+    fail();
+  },
+});
+const VisualEditor = defineAsyncComponent({
+  loader: () => import('../components/VisualEditor.vue'),
+  errorComponent: { render: () => null },
+  onError(_cause, _retry, fail) {
+    editorLoadFailed('visual');
+    fail();
+  },
+});
 const TemplatePicker = defineAsyncComponent(
   () => import('../components/TemplatePicker.vue'),
 );
@@ -123,6 +134,7 @@ const chosenRevision = ref(0),
 const editorMode = ref<'source' | 'visual'>(props.id ? 'source' : 'visual'),
   composing = ref(false),
   editorSwitching = ref(false),
+  editorLoadError = ref(''),
   showTemplates = ref(false),
   showAssets = ref(false);
 const templateUse = ref<{
@@ -130,6 +142,19 @@ const templateUse = ref<{
   templateRevision: number;
 } | null>(null);
 let selectedSourcePosition: number | undefined;
+function editorLoadFailed(mode: 'source' | 'visual') {
+  clearPageLoadFailure();
+  editorSwitching.value = false;
+  editorLoadError.value =
+    '编辑器文件暂时无法加载，草稿仍保留。可先保存或下载草稿，再重新加载页面。';
+  // An older tab may reference a chunk removed by an application update.
+  // Return to its already loaded source editor without reloading the document.
+  if (mode === 'visual') editorMode.value = 'source';
+}
+function reloadEditorPage() {
+  persistRecovery();
+  window.location.reload();
+}
 function editorReady() {
   for (const task of uploads.value) editor.value?.track(task.anchor);
   if (selectedSourcePosition !== undefined) {
@@ -149,6 +174,7 @@ async function switchEditor(mode: 'source' | 'visual', position?: number) {
   )
     return;
   if (mode === editorMode.value) return;
+  editorLoadError.value = '';
   for (const task of uploads.value) {
     const bookmark = editor.value?.exportInsertion(task.anchor);
     editor.value?.release(task.anchor);
@@ -752,6 +778,7 @@ async function load() {
   pendingReview.value = null;
   editorMode.value = id ? 'source' : 'visual';
   editorSwitching.value = false;
+  editorLoadError.value = '';
   composing.value = false;
   showTemplates.value = false;
   showAssets.value = false;
@@ -1047,8 +1074,14 @@ async function insert(item: MediaItem) {
   showMedia.value = false;
   await nextTick();
   if (mediaAnchor) {
-    editor.value?.insertAt(mediaAnchor, imageText(item, content.value.format));
+    const inserted = editor.value?.insertAt(
+      mediaAnchor,
+      imageText(item, content.value.format),
+    );
+    editor.value?.release(mediaAnchor);
     mediaAnchor = undefined;
+    if (!inserted)
+      message.value = '原插入位置已改变，请在正文中选择位置后重新选择图片';
   } else editor.value?.insert(imageText(item, content.value.format));
 }
 
@@ -1490,6 +1523,13 @@ onBeforeUnmount(() => {
             预览
           </button>
         </div>
+      </div>
+      <div v-if="editorLoadError" class="notice" role="alert">
+        <p>{{ editorLoadError }}</p>
+        <button type="button" @click="downloadContentDraft">
+          下载完整草稿
+        </button>
+        <button type="button" @click="reloadEditorPage">重新加载页面</button>
       </div>
       <p
         v-if="

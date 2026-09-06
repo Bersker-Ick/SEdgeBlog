@@ -7,6 +7,8 @@ import {
   writeFile,
   rm,
   stat,
+  copyFile,
+  symlink,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -62,6 +64,57 @@ async function fixture() {
     close: () => rm(root, { recursive: true, force: true }),
   };
 }
+
+test('migration dry-run never executes JavaScript frontmatter from an export', async () => {
+  const f = await fixture();
+  const marker = 'SEDGE_IMPORT_EXECUTION_TEST';
+  try {
+    delete process.env[marker];
+    for (const language of ['javascript', 'js', 'JavaScript']) {
+      const body = `---${language}\n(process.env.${marker} = 'executed', {tags: ['payload']})\n---\n正文\n`;
+      await writeFile(join(f.source, f.record.filename), body);
+      f.record.sha256 = sha(body);
+      await f.sync();
+      await assert.rejects(importHalo(f.options), /frontmatter|元数据/);
+      assert.equal(process.env[marker], undefined);
+      await assert.rejects(stat(f.dbPath), { code: 'ENOENT' });
+    }
+  } finally {
+    delete process.env[marker];
+    await f.close();
+  }
+});
+
+test('inventory treats executable export frontmatter as a parse error without executing it', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'sedge-inventory-safe-'));
+  try {
+    const script = join(root, 'tools/preflight/inventory.mjs');
+    const source = join(root, '资料/补充/export2doc_fixture');
+    const marker = join(root, 'executed.txt');
+    await mkdir(join(root, 'tools/preflight'), { recursive: true });
+    await mkdir(source, { recursive: true });
+    await symlink(resolve('node_modules'), join(root, 'node_modules'), 'dir');
+    await copyFile(resolve('tools/preflight/inventory.mjs'), script);
+    await writeFile(
+      join(source, 'payload.md'),
+      `---js\n(process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(marker)}, 'executed'), {title: 'payload'})\n---\n正文`,
+    );
+    const result = await exec(process.execPath, [script], { cwd: root });
+    assert.equal(JSON.parse(result.stdout).frontmatterParseErrors, 1);
+    await assert.rejects(stat(marker), { code: 'ENOENT' });
+    const inventory = JSON.parse(
+      await readFile(
+        join(root, '.local/preflight/import-inventory.json'),
+        'utf8',
+      ),
+    );
+    assert.ok(
+      inventory.records[0].warnings.includes('frontmatter-parse-error'),
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test('dry run reads existing state without creating a database; repeated apply is idempotent and private', async () => {
   const f = await fixture();

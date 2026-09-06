@@ -727,3 +727,11 @@
   font-size: 12px;
   margin-bottom: 6px;
 }
+
+/* User-authored URLs and long titles must fit the reading column. */
+.column-theme {
+  overflow-wrap: anywhere;
+}
+.column-posts > li > div {
+  min-width: 0;
+}

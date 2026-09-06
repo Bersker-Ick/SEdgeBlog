@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
+import { reportPageLoadFailure, clearPageLoadFailure } from './page-loading';
 const ContentList = () => import('./views/ContentList.vue');
 const Editor = () => import('./views/Editor.vue');
 const Comments = () => import('./views/Comments.vue');
@@ -65,4 +66,11 @@ const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 });
+// A previously opened tab can still refer to chunks from the previous release.
+// Leave its current page intact and let the user save before reloading.
+router.onError(reportPageLoadFailure);
+router.afterEach((_to, _from, failure) => {
+  if (!failure) clearPageLoadFailure();
+});
+window.addEventListener('vite:preloadError', reportPageLoadFailure);
 createApp(App).use(router).mount('#app');

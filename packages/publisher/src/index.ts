@@ -381,10 +381,13 @@ async function cfDeploy(
     (t.environment === 'production'
       ? project.production_branch
       : 'sedge-preview');
-  if (t.environment === 'preview' && branch === project.production_branch)
+  if (
+    (t.environment === 'preview' && branch === project.production_branch) ||
+    (t.environment === 'production' && branch !== project.production_branch)
+  )
     throw new DeploymentError(
       'ENVIRONMENT_MISMATCH',
-      '预览分支不能使用生产分支',
+      '发布分支与所选生产或预览环境不一致',
     );
   const uploadToken = await cf(t, '/upload-token');
   if (typeof uploadToken.jwt !== 'string')

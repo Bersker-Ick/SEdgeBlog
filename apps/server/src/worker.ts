@@ -73,6 +73,51 @@ export function acquireWorker(db: Db, owner: string, ttl = 45_000) {
     return true;
   })();
 }
+// A target ID is only a local label. Persist the cloud identity independently
+// of editable configuration so a pending upload or historical cleanup cannot
+// silently move to another project, account, branch, or environment.
+function targetIdentity(target: DeploymentTarget) {
+  return JSON.stringify([
+    target.provider,
+    target.accountId ?? null,
+    target.projectName,
+    target.projectId ?? null,
+    target.environment,
+    target.branch ?? null,
+    target.region ?? 'china',
+    target.projectUrl ?? null,
+  ]);
+}
+function deploymentTargetMatches(
+  db: Db,
+  deploymentId: string,
+  releaseId: string,
+  target: DeploymentTarget,
+  allowInitialBinding = false,
+) {
+  const bound = db
+    .prepare(
+      'SELECT target_snapshot FROM deployment_target_bindings WHERE deployment_id=?',
+    )
+    .get(deploymentId) as { target_snapshot: string } | undefined;
+  const preflight =
+    bound ||
+    (db
+      .prepare(
+        'SELECT target_snapshot FROM deployment_preflights WHERE release_id=? AND target_id=?',
+      )
+      .get(releaseId, target.id) as { target_snapshot: string } | undefined);
+  const snapshot = preflight ? JSON.parse(preflight.target_snapshot) : null;
+  // Current configuration cannot prove where an earlier external write went.
+  // Only a first, unsent deployment may acquire a new identity binding.
+  if (!snapshot && !allowInitialBinding) return false;
+  if (snapshot && targetIdentity(snapshot) !== targetIdentity(target))
+    return false;
+  db.prepare(
+    'INSERT OR IGNORE INTO deployment_target_bindings VALUES(?,?)',
+  ).run(deploymentId, JSON.stringify(snapshot || target));
+  return true;
+}
 export async function runWorkerOnce(
   db: Db,
   options: {
@@ -85,6 +130,12 @@ export async function runWorkerOnce(
 ) {
   if (!backgroundTasksReady(db)) return false;
   initReleaseCapacity(db);
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS deployment_target_bindings(deployment_id TEXT PRIMARY KEY REFERENCES deployments(id),target_snapshot TEXT NOT NULL)',
+  );
+  db.exec(
+    `INSERT OR IGNORE INTO deployment_target_bindings(deployment_id,target_snapshot) SELECT d.id,p.target_snapshot FROM deployments d JOIN deployment_preflights p ON p.release_id=d.release_id AND p.target_id=d.target WHERE p.target_snapshot!='null'`,
+  );
   const owner = options.owner || uid(),
     hooks = options.hooks || defaults;
   const acquired = acquireWorker(db, owner);
@@ -289,6 +340,22 @@ export async function runWorkerOnce(
         ).run(d.id);
         continue;
       }
+      if (
+        d.state !== 'blocked' &&
+        !deploymentTargetMatches(
+          db,
+          d.id,
+          d.release_id,
+          target,
+          d.state === 'queued' && !d.provider_id,
+        )
+      ) {
+        db.prepare('UPDATE deployments SET error=? WHERE id=?').run(
+          '发布目标身份已改变或历史快照缺失，请从备份恢复原目标快照与配置后再核对；新项目请使用新的目标名称',
+          d.id,
+        );
+        continue;
+      }
       if (d.state === 'unknown' || d.state === 'verifying') {
         const result = await hooks.reconcile(
           target,
@@ -373,6 +440,25 @@ export async function runWorkerOnce(
         seen.delete(d.target);
         continue;
       }
+      const currentDeployment = db
+        .prepare('SELECT state,provider_id FROM deployments WHERE id=?')
+        .get(d.id) as { state: string; provider_id: string | null };
+      if (
+        !deploymentTargetMatches(
+          db,
+          d.id,
+          d.release_id,
+          target,
+          currentDeployment.state === 'queued' &&
+            !currentDeployment.provider_id,
+        )
+      ) {
+        db.prepare('UPDATE deployments SET error=? WHERE id=?').run(
+          '发布目标身份已改变或历史快照缺失，请从备份恢复原目标快照与配置后再核对；新项目请使用新的目标名称',
+          d.id,
+        );
+        continue;
+      }
       db.prepare(
         "UPDATE deployments SET state='uploading',lease_owner=?,lease_until=? WHERE id=?",
       ).run(owner, Date.now() + 45000, d.id);
@@ -409,6 +495,23 @@ export async function runWorkerOnce(
     for (const cleanup of cleanups) {
       const target = targetMap.get(cleanup.target);
       if (!target) continue;
+      if (
+        !deploymentTargetMatches(
+          db,
+          cleanup.deployment_id,
+          cleanup.release_id,
+          target,
+        )
+      ) {
+        db.prepare(
+          'UPDATE cleanup_jobs SET error=?,updated_at=? WHERE id=?',
+        ).run(
+          '历史发布目标身份已改变或快照缺失，请从备份恢复原目标快照与配置后再清理',
+          new Date().toISOString(),
+          cleanup.id,
+        );
+        continue;
+      }
       if (!cleanup.provider_id) {
         db.prepare(
           'UPDATE cleanup_jobs SET error=?,updated_at=? WHERE id=?',

@@ -24,6 +24,7 @@ services:
       SEDGE_ENV_FILE: /run/secrets/server_env
       SEDGE_TARGETS_FILE: /run/secrets/publish_targets
       SEDGE_ADMIN_DIR: /app/apps/admin/dist
+      SEDGE_SECURITY_KEYRING_FILE: /run/secrets/security_keyring
       SEDGE_STORAGE_SECRETS_FILE: /storage-secrets/credentials.json
       TRUST_PROXY: '1'
     ports:
@@ -36,6 +37,7 @@ services:
     secrets:
       - server_env
       - publish_targets
+      - security_keyring
     logging:
       driver: json-file
       options:
@@ -49,3 +51,5 @@ secrets:
     file: ${SEDGE_SERVER_ENV_FILE:-.local/deploy/server.env}
   publish_targets:
     file: ${SEDGE_TARGETS_CONFIG_FILE:-.local/deploy/targets.json}
+  security_keyring:
+    file: ${SEDGE_SECURITY_KEYRING_FILE:-.local/deploy/security-keyring.json}

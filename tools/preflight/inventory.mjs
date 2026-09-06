@@ -3,6 +3,12 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import matter from 'gray-matter';
+// Untrusted exported metadata must never select gray-matter's eval engine.
+const frontmatterOptions = {
+  engines: {
+    javascript: () => { throw new Error('Executable frontmatter is not supported'); },
+  },
+};
 import { parseFragment, parse } from 'parse5';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -30,7 +36,7 @@ for (const filename of files) {
     try {
       let parsed;
       try {
-        parsed = matter(text);
+        parsed = matter(text, frontmatterOptions);
       } catch {
         // The observed exporter writes an unquoted title ending in `?:`.
         // Recover only that scalar in memory; preserve original bytes and record it.
@@ -38,7 +44,7 @@ for (const filename of files) {
         const title = header && /^title:\s*(.+:\s*)$/m.exec(header[1]);
         if (!title || /^['"]/.test(title[1])) throw new Error('Unsupported malformed frontmatter');
         const repairedHeader = header[1].replace(title[0], `title: ${JSON.stringify(title[1].trim())}`);
-        parsed = matter(text.replace(header[1], repairedHeader));
+        parsed = matter(text.replace(header[1], repairedHeader), frontmatterOptions);
         record.warnings.push('unquoted-colon-title-recovered-in-memory');
       }
       content = parsed.content;

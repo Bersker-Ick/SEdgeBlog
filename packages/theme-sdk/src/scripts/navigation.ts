@@ -40,6 +40,11 @@ async function navigate(url: URL, pop = false, position?: number[]) {
       new URL(response.url).origin !== location.origin
     )
       throw new Error('navigation');
+    const destination = new URL(response.url);
+    // Fetch omits the request fragment. Preserve it when a trailing-slash or
+    // historical HTTP redirect resolves to the final public document.
+    if (!destination.hash) destination.hash = url.hash;
+    if (forbidden(destination.pathname)) throw new Error('destination');
     const next = new DOMParser().parseFromString(
       await response.text(),
       'text/html',
@@ -49,6 +54,7 @@ async function navigate(url: URL, pop = false, position?: number[]) {
     if (
       !currentShell ||
       !nextShell ||
+      next.querySelector('meta[http-equiv="refresh" i]') ||
       next.documentElement.dataset.sedgeRelease !==
         document.documentElement.dataset.sedgeRelease ||
       next.documentElement.dataset.sedgePreview !== 'false'
@@ -71,7 +77,7 @@ async function navigate(url: URL, pop = false, position?: number[]) {
     if (
       [...next.querySelectorAll<HTMLScriptElement>('script')]
         .filter(executable)
-        .some((s) => !existingScripts.has(scriptKey(s, url.href)))
+        .some((s) => !existingScripts.has(scriptKey(s, destination.href)))
     )
       throw new Error('new-script');
     if (abort.signal.aborted) return;
@@ -79,7 +85,7 @@ async function navigate(url: URL, pop = false, position?: number[]) {
     for (const link of next.querySelectorAll<HTMLLinkElement>(
       'link[rel="stylesheet"]',
     )) {
-      const href = new URL(link.getAttribute('href')!, url.href).href;
+      const href = new URL(link.getAttribute('href')!, destination.href).href;
       if (
         ![
           ...document.querySelectorAll<HTMLLinkElement>(
@@ -138,14 +144,16 @@ async function navigate(url: URL, pop = false, position?: number[]) {
         .forEach((n) => document.head.append(n.cloneNode(true)));
     }
     document.documentElement.lang = next.documentElement.lang;
-    if (!pop) history.pushState({ scroll: [0, 0] }, '', url.href);
+    if (!pop) history.pushState({ scroll: [0, 0] }, '', destination.href);
+    else if (destination.href !== location.href)
+      history.replaceState(history.state, '', destination.href);
     mountPage();
     document.dispatchEvent(
       new CustomEvent('sedge:pageview', {
         detail: { navigationId: crypto.randomUUID() },
       }),
     );
-    scrollToDestination(url, position);
+    scrollToDestination(destination, position);
     const main = document.querySelector<HTMLElement>('main');
     main?.setAttribute('tabindex', '-1');
     main?.focus({ preventScroll: true });

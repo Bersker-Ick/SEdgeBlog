@@ -12,6 +12,16 @@ import {
   type ContentRow,
 } from '../apps/server/src/content.ts';
 
+// Exported articles are data, including during a dry run. gray-matter's default
+// JavaScript engine evaluates frontmatter with the importing process's access.
+const frontmatterOptions = {
+  engines: {
+    javascript: () => {
+      throw new Error('Executable frontmatter is not supported');
+    },
+  },
+};
+
 interface ImportOptions {
   inventoryPath: string;
   apply?: boolean;
@@ -85,7 +95,7 @@ export async function importHalo(
     if (record.format === 'markdown') {
       let parsed;
       try {
-        parsed = matter(body);
+        parsed = matter(body, frontmatterOptions);
       } catch {
         const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(body);
         const title = header && /^title:\s*(.+:\s*)$/m.exec(header[1]);
@@ -99,6 +109,7 @@ export async function importHalo(
               `title: ${JSON.stringify(title[1].trim())}`,
             ),
           ),
+          frontmatterOptions,
         );
       }
       body = parsed.content;

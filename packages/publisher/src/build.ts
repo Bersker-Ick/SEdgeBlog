@@ -150,7 +150,7 @@ export async function inventory(directory: string) {
       else if (entry.isFile()) {
         const name = relative(directory, full).split('\\').join('/');
         if (
-          /(^|\/)(\.env(?:\..*)?|\.git|node_modules|.*\.(?:sqlite|db|pem|key))$/i.test(
+          /(^|\/)(?:\.git|node_modules)(?:\/|$)|(^|\/)(?:\.env(?:\..*)?|.*\.(?:sqlite|db|pem|key))$/i.test(
             name,
           )
         )

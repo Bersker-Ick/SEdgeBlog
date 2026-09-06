@@ -129,6 +129,14 @@ export function configuredPlugin(
     );
   return true;
 }
+export function assertSecureAiEndpoint(endpoint: string) {
+  if (new URL(endpoint).protocol !== 'https:')
+    fail(
+      400,
+      'AI_HTTPS_REQUIRED',
+      '摘要服务地址必须使用 HTTPS，以保护凭据和文章内容',
+    );
+}
 export function listPlugins(db: Db): PluginState[] {
   ensureExtensions(db);
   return (db.prepare('SELECT * FROM plugins ORDER BY id').all() as any[]).map(
@@ -178,6 +186,8 @@ export function updatePlugin(
     const before = pluginState(db, id);
     if (before.revision !== input.baseRevision)
       fail(409, 'REVISION_CONFLICT', '配置已改变，请重新读取后保存');
+    if (id === 'ai' && input.settings.endpoint)
+      assertSecureAiEndpoint(input.settings.endpoint);
     if (
       id === 'mail' &&
       input.settings.from &&

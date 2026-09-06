@@ -204,6 +204,11 @@ test('扩展静态构建：三主题集合、模板容器、分页、搜索与�
       assert.match(home, /data-sedge-persist="music"/);
       assert.match(home, /data-subscription/);
       assert.match(home, /确认后才接收文章更新/);
+      const photos = await readFile(join(out, 'photos/index.html'), 'utf8');
+      assert.match(
+        photos,
+        /<a[^>]*href="\/photos\/one"[^>]*aria-label="查看相册观察"/,
+      );
       const page = await readFile(
         join(out, article.path, 'index.html'),
         'utf8',

@@ -26,7 +26,7 @@ const source = (
 ).match(/<script setup lang="ts">([\s\S]*?)<\/script>/)![1];
 const code = ts.transpileModule(
   source +
-    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision,uploadStoragePolicyId});`,
+    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision,uploadStoragePolicyId,toggleMedia,insert,message,CodeEditor,VisualEditor,editorMode,editorSwitching,editorLoadError,switchEditor});`,
   {
     compilerOptions: {
       target: ts.ScriptTarget.ES2023,
@@ -116,6 +116,7 @@ async function harness(
     afterSend?: (result: any) => Promise<void>;
     upload?: (file: File, options: any) => Promise<any>;
     publish?: (request: unknown) => Promise<unknown>;
+    componentError?: string;
   } = {};
   const exports: any = {};
   const api = async (path: string) => {
@@ -195,7 +196,16 @@ async function harness(
                         },
                       }
                     : name.endsWith('.vue')
-                      ? {}
+                      ? (() => {
+                          if (
+                            hook.componentError &&
+                            name.endsWith(hook.componentError)
+                          )
+                            throw Error(
+                              'Failed to fetch dynamically imported module',
+                            );
+                          return {};
+                        })()
                       : require(name),
       defineProps: () => props,
       localStorage: local,
@@ -657,6 +667,82 @@ test('单篇发布按角色限制并提交选中修订的覆盖审核原因', as
     assert.equal(requests.length, 1);
     assert.equal(requests[0].reason, '已复查本次修正');
     assert.equal(requests[0].selections[0].revision, c.revision);
+  } finally {
+    h.close();
+    await f.close();
+  }
+});
+
+test('媒体库插入位置失效时保留正文并说明重新选择位置，释放旧锚点', async () => {
+  const f = await fixture();
+  const c = saveContent(f.db, post());
+  const h = await harness(f.db, c.id);
+  try {
+    const anchor = { from: 2, to: 2, mode: 'source', valid: false };
+    const released: unknown[] = [];
+    h.state.editor.value = {
+      capture: () => anchor,
+      insertAt: () => false,
+      release: (value: unknown) => released.push(value),
+    };
+    h.state.toggleMedia();
+    await h.state.insert({
+      url: 'https://images.example/review.png',
+      name: '图片',
+    });
+    assert.equal(h.state.content.value.body, c.content.body);
+    assert.match(h.state.message.value, /原插入位置已改变/);
+    assert.deepEqual(released, [anchor]);
+  } finally {
+    h.close();
+    await f.close();
+  }
+});
+
+test('旧标签页的可视化代码包失效时退出切换锁，返回源码且草稿仍可保存', async () => {
+  const f = await fixture();
+  const c = saveContent(f.db, post());
+  const h = await harness(f.db, c.id);
+  try {
+    h.state.content.value.body = '不可丢失的最新草稿';
+    await h.state.switchEditor('visual');
+    assert.equal(h.state.editorSwitching.value, true);
+    h.hook.componentError = 'VisualEditor.vue';
+    await assert.rejects(
+      h.state.VisualEditor.__asyncLoader(),
+      /dynamically imported module/,
+    );
+    assert.equal(h.state.editorSwitching.value, false);
+    assert.equal(h.state.editorMode.value, 'source');
+    assert.equal(h.state.content.value.body, '不可丢失的最新草稿');
+    assert.match(h.state.editorLoadError.value, /草稿仍保留/);
+    await h.state.save(false);
+    assert.equal(getContent(f.db, c.id).content.body, '不可丢失的最新草稿');
+  } finally {
+    h.close();
+    await f.close();
+  }
+});
+
+test('源码代码包失效时保留模型并释放保存锁，不要求加载编辑器才能保存草稿', async () => {
+  const f = await fixture();
+  const c = saveContent(f.db, post());
+  const h = await harness(f.db, c.id);
+  try {
+    h.state.content.value.body = '源码加载失败前的恢复副本';
+    h.state.editorSwitching.value = true;
+    h.hook.componentError = 'CodeEditor.vue';
+    await assert.rejects(
+      h.state.CodeEditor.__asyncLoader(),
+      /dynamically imported module/,
+    );
+    assert.equal(h.state.editorSwitching.value, false);
+    assert.match(h.state.editorLoadError.value, /重新加载页面/);
+    await h.state.save(false);
+    assert.equal(
+      getContent(f.db, c.id).content.body,
+      '源码加载失败前的恢复副本',
+    );
   } finally {
     h.close();
     await f.close();

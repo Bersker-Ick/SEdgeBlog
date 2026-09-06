@@ -56,8 +56,13 @@ self.addEventListener('fetch',event=>{
        if(version.ok) {const current=await version.json();if(current.preview||current.releaseId!==RELEASE){await caches.delete(CACHE);return fetch(request,{cache:'no-store'});}}
      }catch{}
    }
-   try {const response=await fetch(request,{cache:'no-store'});if(response.ok&&(!response.redirected||response.url===cacheUrl)){const cache=await caches.open(CACHE);await cache.put(cacheUrl,response.clone());}else {const cache=await caches.open(CACHE);await cache.delete(cacheUrl);}return response;}
-   catch {const cache=await caches.open(CACHE);const cached=await cache.match(cacheUrl,{ignoreSearch:false});if(cached)return cached;return new Response('离线时还无法打开此页。请恢复网络后重试。',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});}
+   let response;
+   try {response=await fetch(request,{cache:'no-store'});}
+   catch {try {const cache=await caches.open(CACHE);const cached=await cache.match(cacheUrl,{ignoreSearch:false});if(cached)return cached;}catch{}return new Response('离线时还无法打开此页。请恢复网络后重试。',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});}
+   // A quota or storage-access error must never turn a successful network read
+   // into stale content or an offline error.
+   try {const cache=await caches.open(CACHE);if(response.ok&&(!response.redirected||response.url===cacheUrl))await cache.put(cacheUrl,response.clone());else await cache.delete(cacheUrl);}catch{}
+   return response;
  })());
 });\n`,
   );

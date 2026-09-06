@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "sedge.paper",
   "name": "Paper",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "themeApi": "^1.0.0",
   "runtimeProfile": "astro-static-v1",
   "entry": "./src/theme.ts",

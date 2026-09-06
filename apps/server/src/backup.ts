@@ -20,6 +20,7 @@ export async function createBackup(
   const directory = resolve(root, 'backups');
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const path = join(directory, `${id}.sqlite`);
+  await writeFile(path, '', { flag: 'wx', mode: 0o600 });
   await db.backup(path);
   const snapshot = new Database(path);
   try {

@@ -101,7 +101,14 @@ test('来源穿越、符号链接、摘要变化与目标冲突拒绝进入发�
   }
 });
 test('主题不能占用媒体命名空间或平台响应头配置', () => {
-  for (const name of ['_media/x.jpg', '_headers', 'edgeone.json'])
+  for (const name of [
+    '_media/x.jpg',
+    '_headers',
+    '_redirects',
+    '_worker.js',
+    '_routes.json',
+    'edgeone.json',
+  ])
     assert.throws(
       () =>
         validateArtifactFiles(

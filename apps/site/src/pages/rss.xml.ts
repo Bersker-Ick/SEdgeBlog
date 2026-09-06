@@ -9,7 +9,7 @@ export function GET() {
     )
     .join('');
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(settings.title)}</title><link>${xml(settings.siteUrl)}</link><description>${xml(settings.description)}</description><language>zh-CN</language>${entries}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${xml(settings.title)}</title><link>${xml(settings.siteUrl)}</link><description>${xml(settings.description)}</description><language>${xml(settings.locale || 'zh-CN')}</language>${entries}</channel></rss>`,
     { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } },
   );
 }

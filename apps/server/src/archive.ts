@@ -95,6 +95,8 @@ export async function createFullBackup(
   const stage = await mkdtemp(join(directory, '.backup-'));
   const destination = join(directory, id + '.tar.gz');
   let snapshot: Database.Database | undefined;
+  let ownsArchive = false,
+    committed = false;
   try {
     checkOwnership();
     await db.backup(join(stage, 'blog.sqlite'));
@@ -321,6 +323,7 @@ export async function createFullBackup(
       JSON.stringify(manifest, null, 2),
       { mode: 0o600 },
     );
+    await writeFile(destination + '.partial', '', { flag: 'wx', mode: 0o600 });
     await create(
       {
         gzip: true,
@@ -341,6 +344,7 @@ export async function createFullBackup(
       ],
     );
     await rename(destination + '.partial', destination);
+    ownsArchive = true;
     await chmod(destination, 0o600);
     const size = (await stat(destination)).size;
     const sha256 = await fileDigest(destination);
@@ -350,13 +354,16 @@ export async function createFullBackup(
       { mode: 0o600 },
     );
     if (options.owns && !options.owns()) throw Error('Backup ownership lost');
-    db.prepare('INSERT INTO backups VALUES(?,?,?,?)').run(
-      id,
-      destination,
-      stamp,
-      size,
-    );
-    audit(db, 'backup.full', id);
+    db.transaction(() => {
+      db.prepare('INSERT INTO backups VALUES(?,?,?,?)').run(
+        id,
+        destination,
+        stamp,
+        size,
+      );
+      audit(db, 'backup.full', id);
+    })();
+    committed = true;
     return {
       id,
       createdAt: stamp,
@@ -375,6 +382,10 @@ export async function createFullBackup(
     snapshot?.close();
     await rm(stage, { recursive: true, force: true });
     await rm(destination + '.partial', { force: true });
+    if (ownsArchive && !committed) {
+      await rm(destination, { force: true });
+      await rm(destination + '.json', { force: true });
+    }
   }
 }
 export async function restoreFullBackup(source: string, destination: string) {

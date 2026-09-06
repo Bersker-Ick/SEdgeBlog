@@ -22,6 +22,7 @@ import {
 } from '@sedge/theme-tools';
 import { type Db, now, audit } from './db.ts';
 import { fail } from './errors.ts';
+import { authorize, type AccountActor } from './authorization.ts';
 
 export const dataRoot = (db: Db) =>
   resolve(
@@ -416,10 +417,13 @@ export async function installTheme(
   db: Db,
   bytes: Uint8Array,
   trustedBy: string,
+  actor?: AccountActor,
 ): Promise<InstalledTheme> {
+  if (actor) authorize(db, actor, 'settings.manage');
   ensureThemes(db);
   const pkg = await installThemeArchive(bytes, themeRoot(db));
   return db.transaction(() => {
+    if (actor) authorize(db, actor, 'settings.manage');
     register(db, pkg, false, trustedBy);
     db.prepare(
       'UPDATE themes SET enabled=1,trusted_by=? WHERE package_digest=?',

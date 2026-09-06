@@ -289,7 +289,11 @@ export async function validateAssetType(
     'application/ogg': 'audio/ogg',
     'image/apng': 'image/png',
   };
-  if (!found || (equivalent[found.mime] || found.mime) !== type.canonical)
+  const detectedMime = found?.mime.split(';', 1)[0].trim();
+  if (
+    !detectedMime ||
+    (equivalent[detectedMime] || detectedMime) !== type.canonical
+  )
     fail(
       400,
       'ASSET_SIGNATURE',

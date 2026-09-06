@@ -26,6 +26,11 @@ import {
 type AdminApp = Hono<any>;
 const revision = z.number().int().nonnegative();
 export function registerThemeRoutes(app: AdminApp, db: Db) {
+  const guard = (c: any) => {
+    const actor = requestActor(db, c.get('session'));
+    authorize(db, actor, 'settings.manage');
+    return actor;
+  };
   app.get('/api/admin/themes', (c) =>
     c.json({ data: getThemeState(db, c.req.url) }),
   );
@@ -43,6 +48,7 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
           db,
           new Uint8Array(await file.arrayBuffer()),
           c.get('session').username,
+          guard(c),
         ),
       },
       201,

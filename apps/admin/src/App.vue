@@ -6,6 +6,7 @@ import Login from './components/Login.vue';
 import ErrorMessage from './components/ErrorMessage.vue';
 import ConfirmDialog from './components/ConfirmDialog.vue';
 import { confirmAction } from './confirmation';
+import { pageLoadFailed } from './page-loading';
 const router = useRouter(),
   route = useRoute();
 const loading = ref(true),
@@ -51,6 +52,9 @@ async function logout() {
   }
 }
 onMounted(bootstrap);
+function reloadWorkspace() {
+  window.location.reload();
+}
 </script>
 <template>
   <ConfirmDialog />
@@ -146,6 +150,10 @@ onMounted(bootstrap);
       </div>
     </aside>
     <main id="main" tabindex="-1">
+      <div v-if="pageLoadFailed" class="notice" role="alert">
+        <p>页面暂时无法打开。请先保存当前修改，再重新加载页面。</p>
+        <button type="button" @click="reloadWorkspace">重新加载页面</button>
+      </div>
       <ErrorMessage v-if="session" :error="error" /><RouterView />
     </main>
   </div>

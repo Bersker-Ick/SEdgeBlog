@@ -192,8 +192,14 @@ onMounted(async () => {
       return;
     }
     adapter = result;
+    // Mounting Milkdown is asynchronous. Recovery/template changes and access
+    // changes received before it resolves must apply before the editor is ready.
+    adapter.applyDocument({ body: props.modelValue, format: 'markdown' });
+    adapter.setDisabled(!!props.disabled);
     emit('ready');
   } catch (cause) {
+    adapter?.destroy();
+    adapter = undefined;
     error.value =
       cause instanceof Error
         ? cause.message

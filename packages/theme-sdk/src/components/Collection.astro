@@ -103,7 +103,7 @@ const groups = [
         {page.items.map((c) => (
           <li>
             {(c.cover || c.features?.photos[0]?.url) && (
-              <a href={c.path}>
+              <a href={c.path} aria-label={`查看${c.title}`}>
                 <img
                   src={c.cover || c.features?.photos[0]?.url}
                   alt={c.features?.photos[0]?.alt || ''}

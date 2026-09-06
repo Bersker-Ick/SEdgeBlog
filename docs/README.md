@@ -1,0 +1,36 @@
+# 文档导航
+
+第一次使用从[项目说明](../README.md)开始；准备上线按[发布准备](release-readiness.md)执行。
+
+## 站长与写作者
+
+| 要做的事                         | 文档                                                                                                |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 写文章、恢复草稿、定时发布       | [写作与维护](writing-operations.md)、[编辑格式支持](editor-support-matrix.md)                       |
+| 管理图片与附件                   | [媒体管理](media-management.md)、[素材处理](asset-operations.md)、[存储位置](storage-operations.md) |
+| 设置登录方式、恢复账号、协同投稿 | [进阶操作](advanced-operations.md)、[账号安全](security-operations.md)                              |
+| 更换主题、沿用 Dream 配置        | [Dream 迁移](dream-migration.md)                                                                    |
+| 使用友链、相册、订阅和 AI        | [扩展功能](extensions-operations.md)                                                                |
+
+## 部署与运维
+
+| 要做的事                         | 文档                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| 准备服务器、检查上线条件         | [发布准备](release-readiness.md)                                               |
+| 安装核心、HTTPS、升级与恢复      | [容器运行](operations.md)                                                      |
+| 配置隔离构建、预览、保存镜像     | [主题构建服务](theme-builder.md)                                               |
+| 配置发布目标、处理未知部署与撤回 | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
+| 配置定时任务与独立私有备份       | [日常运维配置](operations-configuration.md)                                    |
+| 导入旧文章、核对媒体、安排切换   | [迁移步骤](migration.md)、[输入记录](input-validation.md)                      |
+
+## 开发与协作
+
+- [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
+- [项目代理约定](../AGENTS.md)：授权、协作边界及不可破坏的规则。
+- [界面设计规则](../DESIGN.md)、[主题开发](theme-development.md)、[主题 SDK](../packages/theme-sdk/README.md)。
+- 共享契约：[API](api-contract.md)、[主题](theme-implementation-contract.md)、[写作与维护](writing-operations-contract.md)、[进阶能力](advanced-implementation-contract.md)、[多存储](multi-storage-implementation-contract.md)、[Dream 升级](dream-upgrade-contract.md)。
+- [开源复用](open-source-reuse.md)、[第三方声明](../THIRD_PARTY_NOTICES.md)与[锁定依赖许可清单](dependency-licenses.json)。
+
+## 交接与历史
+
+[当前交接](codex-handoff.md)、[当前计划](../task_plan.md)、[当前发现](../findings.md)及[执行进度](../progress.md)用于继续工作。[验收证据](evidence/)保留各轮实际执行结果；[历史归档](archive/)保留当时的计划、假设和过程；[原始设计资料](../资料/README.md)按来源原样留存。设计提案和历史测试数字不代表当前运行或生产状态。

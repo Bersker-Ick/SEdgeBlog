@@ -22,9 +22,9 @@ node --input-type=module -e 'import{randomBytes}from"node:crypto";import{writeFi
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `ALLOWED_ORIGINS`                                            | 允许读取公开 API 的完整站点来源，以逗号分隔，例如 `https://blog.example.com,https://core.example.com` |
 | `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`                 | 后端上传图片使用的 OSS 密钥                                                                           |
-| `OSS_BUCKET`、`OSS_ENDPOINT`、`OSS_PREFIX`、`OSS_PUBLIC_URL` | 用户指定的新图片位置和公开访问地址                                                                    |
+| `OSS_BUCKET`、`OSS_ENDPOINT`、`OSS_PREFIX`、`OSS_PUBLIC_URL` | 兼容原 OSS 位置及公开地址；其他存储位置在后台配置，见[存储指南](storage-operations.md)                |
 | `CLOUDFLARE_API_TOKEN`                                       | Cloudflare 发布目标密钥                                                                               |
-| `EDGEONE_API_TOKEN`                                          | EdgeOne 发布目标密钥，目标配置中显式设置对应 `tokenEnv`                                               |
+| `EDGEONE_PAGES_API_TOKEN`                                    | EdgeOne 发布目标默认密钥变量；使用其他变量名时在目标配置中设置对应 `tokenEnv`                         |
 
 在 `server.env` 中同时填写 `SEDGE_AUTH_ORIGINS=https://core.example.com` 和 `SEDGE_AUTH_RP_ID=core.example.com`，替换为实际管理域名；`ALLOWED_ORIGINS` 必须包含该管理来源及博客来源。生产模式缺少认证来源时拒绝登录。Compose 已将独立认证密钥环挂载到 `/run/secrets/security_keyring`，不应在 `server.env` 里覆盖其路径。密钥环需单独异地保管，详见[账号安全运维](security-operations.md)。
 
@@ -35,14 +35,16 @@ sudo chgrp 1000 .local/deploy/server.env .local/deploy/targets.json .local/deplo
 chmod 640 .local/deploy/server.env .local/deploy/targets.json .local/deploy/security-keyring.json
 ```
 
-不要将密钥文件加入 Git，也不要把包含密钥的配置内容贴进日志。
+不要将密钥文件加入 Git，也不要把包含密钥的配置内容贴进日志。多存储加密凭据保存在独立 `storage_credentials` 卷的 `/storage-secrets/credentials.json`，不在 `/data` 或完整备份中；与认证密钥环一起单独安全保管，恢复后按[存储指南](storage-operations.md)重新核对策略。
+
+如需上传音视频或 PDF，另按[素材处理配置](asset-operations.md)准备 ClamAV 病毒库并只读挂载到 `/var/lib/clamav`。镜像包含扫描命令，但默认 Compose 不提供病毒库；仅安装命令不能完成附件扫描。生产素材域的响应头也需按该指南检查。
 
 ## 构建、初始化与启动
 
 ```sh
 docker compose build core
 # 完成 theme-builder.md 中的宿主 runner 配置后启用主题构建与预览。
-export SEDGE_THEME_RUNNER_DIR=/srv/sedgeblog/runner
+export SEDGE_THEME_RUNNER_DIR=/run/sedge-theme-runner
 docker compose -f compose.yaml -f compose.theme-runner.yaml up -d core
 docker compose ps
 curl --fail http://127.0.0.1:3000/health
@@ -56,7 +58,7 @@ docker compose exec -T core node --import tsx --input-type=module -e 'import{rea
 
 完成 HTTPS 配置后访问 `https://core.example.com/admin/` 登录。在网站设置中填写博客公开地址和公开 API 地址，在“主题”中选择外观、保存配置并生成预览。生产模式下会话 Cookie 带有 `Secure` 属性，日常管理使用 HTTPS。
 
-`compose.yaml` 默认给核心最多 3 核和 6 GB 内存，适合 4 核 8 GB 单机保留系统余量。首次依赖安装需要网络，后台静态构建不再执行依赖安装；runner 单次最多 2 核、1.5 GB 内存，核心与构建器同时运行时需给总内存留出余量。后续重建核心仍使用上面的两个 Compose 文件，避免丢失 runner 挂载。需要改变本地绑定端口时设置 `SEDGE_PORT`，例如 `SEDGE_PORT=3100 docker compose up -d core`，同步修改反代目标。
+`compose.yaml` 默认给核心最多 3 核和 6 GB 内存；runner 单次最多 2 核、1.5 GB 内存。4 核 8 GB 单机部署时应同时计算核心、构建器、扫描器及系统占用，再按实测调整预算。首次依赖安装需要网络，后台静态构建不再执行依赖安装。后续重建核心仍使用上面的两个 Compose 文件，避免丢失 runner 挂载。需要改变本地绑定端口时设置 `SEDGE_PORT`，例如 `SEDGE_PORT=3100 docker compose -f compose.yaml -f compose.theme-runner.yaml up -d core`，同步修改反代目标。
 
 ## HTTPS 入口
 
@@ -86,7 +88,7 @@ docker compose exec core node --import tsx tools/manage.ts backup
 docker compose exec core node --import tsx tools/manage.ts backup --full
 ```
 
-完整包包含一致性 SQLite、已在本系统登记的新图片原件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取任何已登记图片失败会使完整备份失败，不会假报完整。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。自动备份可按保留数量清理其自身创建且摘要一致的归档；手动备份、旧发布产物和异地副本不随此策略删除。按[日常维护与私有异地备份](operations-configuration.md)配置保留量与磁盘告警，避免磁盘耗尽。
+完整包包含一致性 SQLite、本系统登记的素材原件与派生文件、旧版媒体登记所需文件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取必需文件失败或摘要不符会使完整备份失败。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。自动备份可按保留数量清理其自身创建且摘要一致的归档；手动备份、旧发布产物和异地副本不随此策略删除。按[日常维护与私有异地备份](operations-configuration.md)配置保留量与磁盘告警，避免磁盘耗尽。
 
 ```sh
 docker compose cp core:/data/backups .local/backups
@@ -101,7 +103,17 @@ docker compose stop core
 docker compose run --rm core node --import tsx tools/manage.ts restore --source /data/backups/BACKUP_ID.tar.gz --destination /data/restore-candidate
 ```
 
-替换 `BACKUP_ID` 为已有备份文件名。完整归档恢复目标是全新目录，SQLite 单文件恢复则使用 `--destination /data/restore-candidate/blog.sqlite`。恢复命令验证摘要、SQLite 完整性及外键，并注销旧管理和预览会话、使旧预览失效、校验主题原件、清理工作锁、将未知上传留待核对。恢复不会自动重传 OSS、接入云发布目标或切换线上版本。先以 `SEDGE_DISABLE_WORKER=1` 和空发布目标配置启动候选并核对数据；确认后将 Compose 的 `SEDGE_DB` 指向 `/data/restore-candidate/blog.sqlite`、`SEDGE_DATA_DIR` 指向 `/data/restore-candidate`，再 `docker compose -f compose.yaml -f compose.theme-runner.yaml up -d core`；保留原数据库以便恢复。不要执行 `docker compose down -v`，它会删除数据卷。
+替换 `BACKUP_ID` 为已有备份文件名。完整归档恢复目标是全新目录，SQLite 单文件恢复则使用 `--destination /data/restore-candidate/blog.sqlite`；如果包含素材登记，还必须提供匹配的 `--assets-source`，见[素材恢复](asset-operations.md)。恢复命令验证摘要、SQLite 完整性及外键，并注销旧会话、使旧预览失效、校验主题原件、清理工作锁、将未知上传留待核对。
+
+恢复候选默认处于安全检查锁定状态，不能直接登录或启动任务。由服务器所有者核对备份来源、独立密钥环、有效所有者和保留的登录方式后，执行以下离线确认；`OWNER` 替换为候选数据库中的所有者用户名：
+
+```sh
+docker compose run --rm core node --import tsx tools/recover-account.ts --database /data/restore-candidate/blog.sqlite --owner OWNER --local-owner-access --confirm-restore
+```
+
+然后使用本地 Compose 覆盖文件，将 `SEDGE_DB` 设为 `/data/restore-candidate/blog.sqlite`、`SEDGE_DATA_DIR` 设为 `/data/restore-candidate`、`SEDGE_DISABLE_WORKER` 设为 `1`，并将发布目标秘密文件换为空数组的候选配置。命令必须同时带上该覆盖文件与原有 runner 覆盖文件。核对内容、素材、主题和旧任务状态后再安排候选切换；外部存储策略、定时任务和自动备份按各自指南重新启用。详细解锁与撤销规则见[账号安全运维](security-operations.md)。
+
+恢复不会自动重传素材或切换线上版本。保留原数据库、原秘密配置和对应 builder 镜像以便回退；不要执行 `docker compose down -v`，它会删除数据卷和独立存储凭据卷。
 
 ## 更新与排错
 

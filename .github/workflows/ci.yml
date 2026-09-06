@@ -25,9 +25,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm test
-      - run: npm run build -w @sedge/admin
+      - run: npm run verify
 
   container:
     runs-on: ubuntu-24.04

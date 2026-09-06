@@ -1,6 +1,8 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。最新全项目本地审查已完成修复、393项回归、核心容器和隔离构建恢复验收，详见[全项目本地审查](evidence/full-review-2026-09-06.md)。本轮没有进行线上业务验收。此前 Dream 1.1.0 主题升级完成359项回归、真实文章阅读与隔离构建恢复验收，见[Dream 迁移指南](dream-migration.md)和[主题升级证据](evidence/dream-upgrade-2026-09-06.md)。此前发布前检查完成9类问题修复、333项回归、核心容器与隔离构建恢复验收，详情见[发布前检查](evidence/preflight-2026-09-06.md)，GitHub状态见 `progress.md`。多存储操作见[存储指南](storage-operations.md)，分层证据见[多存储验收](evidence/multi-storage-2026-09-06.md)。之前五项进阶能力操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-06。私有仓库 `Sorkai/SEdgeBlog`，当前协作分支 `main`。本轮整理仓库、忽略规则、文档入口和协作指南，执行结果见[仓库整理验证](evidence/repository-preparation-2026-09-06.md)及 [progress.md](../progress.md)。发布顺序和未闭合条件统一见[发布准备](release-readiness.md)，开发命令见[协作指南](../CONTRIBUTING.md)。
+
+最近一轮业务代码审查完成本地修复、393 项回归、核心容器和隔离构建恢复，见[全项目本地审查](evidence/full-review-2026-09-06.md)。更早记录保留在[证据目录](evidence/)和[历史进度](archive/progress-2026-09-06.md)。生产核心、域名、DNS 和旧 Halo 服务未据本轮操作切换；线上业务验收仍需单独执行。
 
 ## 当前可使用的部分
 
@@ -22,6 +24,8 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 
 ## 本机入口与私有文件
 
+以下为上轮交接保留的本机路径、端口与镜像快照，本轮整理没有重启这些服务。继续操作前核对实际进程、健康状态、配置和镜像身份。
+
 - 前台预览：`http://localhost:4327/` 保留原外观；Dream 1.1.0 本地阅读预览 `http://localhost:4382/`（4381保留旧版），包含本机 31 条公开内容，没有上传到生产域名。
 - 后台：`http://localhost:3000/admin/`。用户名 `admin`，密码只保存在 `.local/admin-password`；访问说明在 `.local/admin-access.md`。
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
@@ -34,12 +38,7 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 - OSS 原始配置和文章导出：`资料/补充/`，不进入 Git、镜像、静态站点。
 - 隔离互动、媒体和恢复测试数据在 `.local/fixture-api/`，合成双云流程在 `.local/cloud-worker-proof/`，主题联调与恢复证据在 `.local/theme-final-e2e/`，都不是生产迁移结果。扩展隔离证据在 `.local/extensions-e2e/`；验收临时服务在交付前停止，保留常用 3000、4327、4371 和 Dream 阅读预览 4381/4382。
 
-本机预览端口是当前开发进程。重新打开项目后可以按 [README](../README.md) 启动核心，静态预览需要先构建：
-
-```sh
-SEDGE_BUNDLE_PATH="$PWD/.local/preview-bundle.json" npm run build -w @sedge/site
-npm run preview -w @sedge/site -- --port 4327
-```
+重新打开项目后按 [README](../README.md) 启动核心。现有预览端口不保证仍有进程；静态宿主手工构建步骤见[站点开发说明](../apps/site/README.md)。v2 快照必须提供匹配其主题 ID/版本的 `SEDGE_THEME_DIR`，不要将开发直构目录视为已完成随站媒体组装和容量校验的发布包。正式主题预览通过后台和独立 runner 生成。
 
 本地预览包是固定快照；后台新保存内容需重新选择发布并构建，已有预览目录不会仅因保存草稿而变化。
 

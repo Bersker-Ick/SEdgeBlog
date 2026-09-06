@@ -4,12 +4,19 @@
 
 ## 本地运行
 
-需要 Node.js 24.16+（24 LTS）、npm 与本机持久磁盘。
+需要 Node.js 24.16+（24 LTS）、npm 与本机持久磁盘。以下步骤用于新环境；已有数据沿用原配置，不要重复初始化。
+
+配置样例中的 OSS 桶和媒体域名是占位值，请按自己的存储配置填写；认证密钥环与多因素设置见[账号安全](docs/security-operations.md)。
 
 ```sh
 npm ci
+mkdir -p .local
+chmod 700 .local
 cp .env.example .env
-# 用密码管理器生成至少 14 位密码，保存为不入库的文件。
+chmod 600 .env
+# 用密码管理器生成至少 14 位密码，保存到 .local/admin-password。
+# 文件创建后限制读取权限。
+chmod 600 .local/admin-password
 SEDGE_ENV_FILE=.env npm run setup -- --username admin --password-file .local/admin-password
 npm run build -w @sedge/admin
 SEDGE_ENV_FILE=.env npm run dev
@@ -45,6 +52,8 @@ AI 摘要先生成草稿，邮件订阅需读者确认后才发送新文章通�
 
 ## 文档
 
+从[文档导航](docs/README.md)查找操作说明；上线按[发布准备](docs/release-readiness.md)执行，协作开发见[贡献指南](CONTRIBUTING.md)。
+
 - [接口与数据约定](docs/api-contract.md)
 - [部署与故障处理](docs/deployment.md)
 - [Docker 运行与备份恢复](docs/operations.md)
@@ -58,9 +67,7 @@ AI 摘要先生成草稿，邮件订阅需读者确认后才发送新文章通�
 ## 验证
 
 ```sh
-npm run check
-npm test
-npm run build -w @sedge/admin
+npm run verify
 ```
 
 测试使用隔离数据库与明确的合成 fixture；不向现站提交互动。完整备份与生产接入步骤在部署文档中记录。

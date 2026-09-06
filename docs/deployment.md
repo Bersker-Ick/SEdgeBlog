@@ -6,7 +6,42 @@
 
 使用专用 Direct Upload 测试项目，将准确的项目名称、账户或项目 ID、环境写入服务端目标配置。Cloudflare 配置 `CLOUDFLARE_API_TOKEN`、账户 ID 和生产分支；EdgeOne 配置 `EDGEONE_PAGES_API_TOKEN`、项目 ID 和 `china` 或 `global` 区域。密钥只能由服务端环境或秘密挂载提供。适配器核对既有项目，不会自动创建项目、绑定域名或修改 DNS。
 
+`SEDGE_TARGETS_FILE` 指向一个 JSON 数组文件。没有云目标时使用 `[]`；Compose 默认从 `.local/deploy/targets.json` 挂载。以下是两个测试目标的结构示例，使用前替换项目身份：
+
+```json
+[
+  {
+    "id": "cloudflare-preview",
+    "provider": "cloudflare-pages",
+    "projectName": "sedgeblog-test",
+    "accountId": "00000000000000000000000000000000",
+    "environment": "preview",
+    "branch": "sedge-preview",
+    "tokenEnv": "CLOUDFLARE_API_TOKEN"
+  },
+  {
+    "id": "edgeone-preview",
+    "provider": "edgeone",
+    "projectName": "sedgeblog-test",
+    "projectId": "replace-with-project-id",
+    "environment": "preview",
+    "region": "china",
+    "tokenEnv": "EDGEONE_PAGES_API_TOKEN"
+  }
+]
+```
+
+每个 `id` 应唯一且稳定，发布计划和记录用它识别目标。Cloudflare `accountId` 必须是实际账户的 32 位小写十六进制 ID；项目名只使用小写字母、数字和连字符。预览 `branch` 必须区别于平台生产分支；生产目标使用 `environment: "production"`，并将 `branch` 设置为平台实际生产分支，或省略以读取该项目的生产分支。不要将 Git 仓库当前分支直接视为平台生产分支。
+
+EdgeOne `projectId` 用于额外核对同名项目身份，`region` 应与项目所属区域一致。可选 `projectUrl` 用于指定读者访问域名，须已在对应项目配置并提供 HTTPS；省略时使用平台项目域名。`tokenEnv` 只填写环境变量名；省略时默认分别读取 `CLOUDFLARE_API_TOKEN` 与 `EDGEONE_PAGES_API_TOKEN`。JSON 不保存密钥。
+
+配置文件在 worker 读取时生效，因此先完成项目身份核对，再把它连接到可发布内容的核心实例。测试目标和生产目标分别保存，生产切换按[迁移指南](migration.md)执行。
+
 EdgeOne 的预设测试域名要求临时访问凭据时，适配器通过 `DescribePagesEncipherToken` 获取短期凭据，在服务端内存中放入 `eo_token`、`eo_time` Cookie 后核对产物。凭据不落盘、不进入返回地址。测试域匿名访问可能为 401；此时不代表部署失败，也不能把该地址当作永久公开入口。正式读者访问仍需要可公开访问的项目域名。
+
+## 随站素材与容量
+
+新素材可保存在 OSS、COS、S3 或随站本地位置，旧链接保持原样。选择本地位置的素材由发布器按冻结引用复制到产物，并加入 MIME、下载及缓存响应头规则。所有选定目标完成容量预检后才开始上传：硬超限需调整内容，警告需有发布权限的成员确认当前产物；重新修改内容或目标后要重新核对。具体预算、音视频读取差异和恢复操作见[随站素材与发布容量](multi-storage-publishing.md)。
 
 ## 发布、未知状态与回滚
 

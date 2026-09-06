@@ -1,18 +1,51 @@
-# Local imports can contain drafts and credentials.
+# 私有输入与本机运行状态：不要用 git add -f 绕过。
 /资料/补充/
 .local/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 数据库及其事务文件；完整备份与镜像归档统一放 .local/。
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# 依赖、可重建输出与工具缓存。
 node_modules/
 dist/
-.DS_Store
+.astro/
+.sedge/
+*.sedge-theme.zip
+*.tsbuildinfo
+.cache/
+.npm/
+.pnpm-store/
+.yarn/
+.turbo/
+.vite/
+coverage/
+playwright-report/
+test-results/
 *.log
 
+# 操作系统和编辑器临时文件；共享编辑器配置仍可正常入库。
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
 
-.astro/
-*.tsbuildinfo
-coverage/
-
-# Theme CLI build cache and packaged outputs.
-.sedge/
+# 备份只在私有路径保管。
+backups/
+.backups/
+*.bak
+*.backup

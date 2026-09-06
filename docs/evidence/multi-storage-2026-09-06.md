@@ -1,6 +1,6 @@
 # 多存储实施验收
 
-2026-09-06，基于 main `a3c9582` 开发。操作说明见[存储配置与恢复](../storage-operations.md)，冻结接口见[实施契约](../multi-storage-implementation-contract.md)。
+2026-09-06，基于 main `a3c9582` 开发，实现提交 `1728886` 已推送；[GitHub Validate 34040116316](https://github.com/Sorkai/SEdgeBlog/actions/runs/34040116316) 全部通过。操作说明见[存储配置与恢复](../storage-operations.md)，冻结接口见[实施契约](../multi-storage-implementation-contract.md)。
 
 ## 实现范围
 

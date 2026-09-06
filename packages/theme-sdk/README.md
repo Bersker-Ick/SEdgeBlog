@@ -8,6 +8,7 @@ import { Prose, Interactions } from '@sedge/theme-sdk';
 import type { ThemePageModel } from '@sedge/theme-sdk';
 const { page } = Astro.props as { page: ThemePageModel };
 ---
+
 <article data-pagefind-body>
   <h1 data-pagefind-meta="title">{page.title}</h1>
   <Prose html={page.bodyHtml} />
@@ -33,3 +34,27 @@ const { page } = Astro.props as { page: ThemePageModel };
 正式页面先持久化访客令牌。留言提交前保存完整 operation 和原始字段，未知结果先查询回执，仅在明确不存在时发送同一 operation；喜欢使用原 operation 和 sequence 重试，避免把已成功的操作反转。浏览器存储不可用时禁止无法恢复的提交；已确认收到的留言不会再次发送。
 
 验证命令：`npm run check -w @sedge/theme-sdk`；组件协议测试为 `tests/theme-sdk.test.ts`，站点集成测试为 `tests/theme-site.test.ts` 和 `tests/render-site.test.ts`。独立主题的创建、打包及构建配置见[主题开发指南](../../docs/theme-development.md)与[主题构建服务](../../docs/theme-builder.md)。
+
+## 页面生命周期与扩展集合
+
+主题的自定义浏览器增强使用 `registerPageMount((signal) => cleanup)`。回调在首次加载和每次局部导航后执行；把窗口级监听绑定到 `signal`，返回函数中清理定时器或观察器。宿主替换页面前发出 `sedge:unmount`，完成后发出 `sedge:mount`。SDK 的搜索、图片查看、目录、复制与互动已使用该周期。不要手动重复初始化 SDK 互动组件；同一浏览会话的相同公开资源只记录一次浏览。
+
+局部导航只接受同源公开 HTML、相同冻结发布及已经加载的可执行脚本；新脚本、不同发布、失败响应会触发整页导航。新样式加载完成后才替换正文。导航状态和旧锚点可前进、后退；音乐播放器位于替换区域之外，只在用户按播放后继续播放。持续播放依赖站点启用局部导航；整页导航、刷新、切换发布与关闭页面会停止播放。
+
+`Collection` 根据 `page.collection` 展示友链、瞬间、相册或订阅动态；`ContentExtras` 展示作者、摘要、转载、照片与按内容设置启用的分享/支持入口。`Aggregates` 的 recent/random/popular/comments/stats/categories 栏目只读取冻结的公开数据。`page.contentReferences` 只含主题选项中引用的公开 UUID（最多100项），可用于横幅文章选择；缺失或撤回的引用不应生成假内容。
+
+## 离线阅读
+
+PWA 由宿主在公开构建时生成，主题不注册自己的 Service Worker。缓存按发布编号隔离，只允许产物清单中的同源公开文件；API、后台、预览、带查询参数的请求不缓存。导航优先访问网络，404不会回退到旧内容；检测到新发布会删除旧缓存。联网后可以刷新以取得新版本，预览不注册或写入持久缓存。
+
+已断网的浏览器副本无法远程抹除。撤回后，在线导航查询发布版本并删除旧缓存；仍离线的设备可保留旧副本，直到恢复网络并重新导航或刷新。这是离线缓存的边界，不能把服务器撤回描述为已经删除所有读者设备上的内容。
+
+## 语言与邮件订阅
+
+内容语言支持独立 `lang`、`hreflang`、作者和语言版本切换；站点阅读界面保持中文。这不是整套英文界面的本地化，主题作者可依据 `page.site.locale` 自行提供界面文案。
+
+`Navigation` 支持三级菜单；`CategoryTree` 展示父子分类，父分类列表包含后代分类的文章。`ShareCode` 在构建期生成二维码，不请求第三方二维码服务。
+
+`Subscription page={page}` 适合放在页脚，只在冻结快照包含 `subscription` 能力时展示。服务端仅为已启用且已配置的邮件功能发布此能力。读者提交后仍须通过邮件确认，确认后才接收通知。表单提交前在当前标签页会话存储中保存完整操作，未知结果保留原邮箱和操作编号供重试；预览不读取该记录也不发请求。该记录不进入静态产物。确认和退订使用核心提供的一次性链接页面。
+
+扩展集合、分类父子聚合、PWA 与预览隔离验证见 `tests/extensions-site.test.ts`；挂载去重与订阅未知结果测试见 `tests/theme-sdk.test.ts`。

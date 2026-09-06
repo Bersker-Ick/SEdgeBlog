@@ -17,22 +17,22 @@
 
 ## 主题、配置与整站预览
 
-下表中的路径均位于 `/api/admin` 下，沿用管理会话、CSRF 和 JSON 响应封装。配置只允许 schema 声明的字符串、数字和布尔值，不接受额外字段。
+下表中的路径均位于 `/api/admin` 下，沿用管理会话、CSRF 和 JSON 响应封装。配置只允许 schema 声明的标量、对象和数组，不接受额外字段；递归深度、字段数量、数组长度和总大小均受限，见[主题开发说明](theme-development.md)。
 
-| 方法与路径 | 请求 | 返回 |
-| --- | --- | --- |
-| GET `/themes` | — | `ThemeState` |
-| POST `/themes/install` | multipart `file`（`.sedge-theme.zip`）、`trusted=true` | `InstalledTheme`，201 |
-| PUT `/themes/selection` | `{packageDigest,baseRevision}` | `ThemeState` |
-| PUT `/themes/:digest/config` | `{baseRevision,options}` | `InstalledTheme` |
-| POST `/themes/:digest/copy-config` | `{fromDigest,baseRevision}` | `{theme:InstalledTheme,resetFields:string[]}` |
-| DELETE `/themes/:digest` | — | `{disabled:true}` |
-| POST `/themes/restore` | `{releaseId,baseRevision}` | `ThemeState` |
-| GET `/themes/:digest/screenshot` | — | PNG/JPEG 图片，无 JSON 封装；无截图时 404 |
-| POST `/theme-previews` | `{packageDigest,configRevision,selectionRevision,selections?:[{id,revision}]}` | `ThemePreview`，202 |
-| GET `/theme-previews/:id` | — | `ThemePreview` |
-| POST `/theme-previews/:id/access` | `{}` | `{url,expiresAt}` |
-| POST `/theme-previews/:id/publish` | `{targets?:string[]}` | `{releaseId,generation}`，202 |
+| 方法与路径                         | 请求                                                                           | 返回                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------- |
+| GET `/themes`                      | —                                                                              | `ThemeState`                                   |
+| POST `/themes/install`             | multipart `file`（`.sedge-theme.zip`）、`trusted=true`                         | `InstalledTheme`，201                          |
+| PUT `/themes/selection`            | `{packageDigest,baseRevision}`                                                 | `ThemeState`                                   |
+| PUT `/themes/:digest/config`       | `{baseRevision,options}`                                                       | `InstalledTheme`                               |
+| POST `/themes/:digest/copy-config` | `{fromDigest,baseRevision}`                                                    | `{theme:InstalledTheme,resetFields:string[]}`  |
+| DELETE `/themes/:digest`           | —                                                                              | `{disabled:true}`                              |
+| POST `/themes/restore`             | `{releaseId,baseRevision}`                                                     | `ThemeState`                                   |
+| GET `/themes/:digest/screenshot`   | —                                                                              | PNG/JPEG/WebP 图片，无 JSON 封装；无截图时 404 |
+| POST `/theme-previews`             | `{packageDigest,configRevision,selectionRevision,selections?:[{id,revision}]}` | `ThemePreview`，202                            |
+| GET `/theme-previews/:id`          | —                                                                              | `ThemePreview`                                 |
+| POST `/theme-previews/:id/access`  | `{}`                                                                           | `{url,expiresAt}`                              |
+| POST `/theme-previews/:id/publish` | `{targets?:string[]}`                                                          | `{releaseId,generation}`，202                  |
 
 `ThemeState` 包含主题清单 `themes`、外观草稿选择 `selectedDigest/selectionRevision`、按目标记录的 `current`、历史主题快照 `history` 和 `previewAvailable`。`current` 只列各目标最近确认成功的发布；失败、排队或未知状态见发布记录，不能用外观草稿选择代替线上状态。
 
@@ -60,7 +60,48 @@ POST `/api/public/subjects/:id/comments` 发送 `CommentInput`；首次201，重
 
 发布器边界：从数据库取冻结 `ContentBundle`；`buildRelease(bundle,outputDir)` → `{directory,manifest}`。`deployArtifact(target,artifactDir,releaseId)` → `{deploymentId,url}`；`reconcileDeployment(target,deploymentId,releaseId)` → `{state,url?}`。任何未知上传不得自动再发；由核心持久调度与每目标阻塞保证顺序。详情以发布器导出类型为准。
 
-
 构建任务使用冻结包对应的主题和运行环境，经独立 runner 生成并核对产物；没有可用构建服务时返回失败，不自动使用另一主题。内部产物 manifest 记录主题包及运行环境摘要，站点主题资源位于 `/_themes/<packageDigest>/`。v1 发布可复用已保存并校验通过的产物；当前发布器对缺失产物返回 `LEGACY_RUNTIME_REQUIRED`，精确重建需恢复原构建环境。配置和开发命令见[主题构建服务](theme-builder.md)与[主题开发](theme-development.md)。
 
 完整备份保留主题包、配置、源码及运行环境引用；构建镜像在独立运行环境仓库保留，不能仅凭博客备份中的镜像描述重建。恢复会清除后台/预览会话及一次性票据，既有预览标为过期并要求重新生成。离线恢复和镜像保留步骤见[运行与备份恢复](operations.md)及[主题构建服务](theme-builder.md)。
+
+## 内容扩展与订阅任务
+
+扩展类型以 [extensions.ts](../packages/contracts/src/extensions.ts) 为准，配置步骤见[内容扩展维护](extensions-operations.md)。下表管理路径均以 `/api/admin` 为前缀，沿用会话 Cookie、写操作 CSRF 和 `{data:...}` 封装。
+
+| 方法与路径                                           | 请求                               | 返回                                                           |
+| ---------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
+| GET `/plugins`                                       | —                                  | `PluginState[]`                                                |
+| PUT `/plugins/:id`                                   | `{baseRevision,enabled,settings}`  | `PluginState`；修订冲突 409                                    |
+| GET `/contents?kind=post\|page\|link\|moment\|album` | 可省略 `kind`                      | `AdminContent[]`                                               |
+| GET `/feeds`                                         | —                                  | `FeedSource[]`                                                 |
+| POST `/feeds`                                        | `{title,url,enabled}`              | `FeedSource`，201                                              |
+| PUT `/feeds/:id`                                     | `{baseRevision,title,url,enabled}` | `FeedSource`；修订冲突 409                                     |
+| DELETE `/feeds/:id`                                  | —                                  | `{ok:true}`                                                    |
+| POST `/feeds/:id/refresh`                            | `{}`                               | `{jobId}`，202；复用同源尚未结束的抓取                         |
+| POST `/contents/:id/summarize`                       | `{revision}`                       | `{jobId}`，202                                                 |
+| GET `/extension-jobs`                                | —                                  | 最近 200 项 `ExtensionJob[]`                                   |
+| GET `/extension-jobs/:id`                            | —                                  | `ExtensionJob` 加 `result`                                     |
+| POST `/extension-jobs/:id/retry`                     | `{}`                               | `{jobId}`，202                                                 |
+| GET `/subscribers`                                   | —                                  | 最近 1,000 项 `{id,maskedEmail,state,createdAt,confirmedAt}[]` |
+
+`PluginState` 提供 `id/name/description/version/enabled/revision/settings/capabilities/configured`。当前 ID 为 `links/moments/photos/feeds/ai/mail/music`，不是任意第三方 ID。配置可保存为未配齐状态；需要服务凭据的任务在 `configured:false` 时返回 503 `PLUGIN_UNCONFIGURED`。停用后相关写入及新任务返回 409 `PLUGIN_DISABLED`，已有数据仍可在后台读取。
+
+`link/moment/album` 沿用内容保存、不可变修订、选定发布和撤回接口；互动仍使用内容 UUID。友链必须有 `features.link.url`，相册至少有一张 `features.photos` 图片。普通整站发布过滤停用插件内容，显式选择停用功能的修订则拒绝请求。订阅源删除或配置变化会使现存私有预览过期。
+
+`ExtensionJob` 包含 `id/pluginId/kind/state/attempts/createdAt/error` 与可选 `contentId`。状态为 `queued/running/succeeded/failed/unknown`。重试仅接受 `failed` 且 `attempts<3`，其余返回 409 `JOB_NOT_RETRYABLE`；`unknown` 不允许再次发送。任务列表不返回载荷、邮箱、令牌或服务密钥。详情的 `result` 仅对 AI 返回 `{summary,sourceRevision,draftRevision?}`，其他任务为 `null`。
+
+摘要请求冻结指定文章修订。同一文章修订和插件配置修订重复请求返回原任务。成功写入新草稿及 `draftRevision`，不自动发布；期间发生编辑冲突时任务失败、保留 `summary/sourceRevision` 供取回，当前草稿保持原状。
+
+公开订阅不要求访客令牌，但受来源检查、IP/邮箱限流和蜜罐字段约束：
+
+| 方法与完整路径                                        | 请求                                                   | 返回                                          |
+| ----------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------- |
+| POST `/api/public/subscriptions`                      | `{email,operationId,honeypot?}`；`operationId` 为 UUID | `{data:{message}}`，202，通用已接收说明       |
+| GET `/api/public/subscriptions/confirm?token=...`     | 邮件中的 43 字符随机令牌                               | HTML 确认表单，不改变订阅状态                 |
+| POST `/api/public/subscriptions/confirm`              | JSON 或表单 `{token}`                                  | JSON 为 `{data:{message}}`；表单提交返回 HTML |
+| GET `/api/public/subscriptions/unsubscribe?token=...` | 邮件中的随机令牌                                       | HTML 退订确认表单，不改变订阅状态             |
+| POST `/api/public/subscriptions/unsubscribe`          | JSON 或表单 `{token}`                                  | JSON 为 `{data:{message}}`；表单提交返回 HTML |
+
+订阅状态为 `pending/confirmed/unsubscribed`，`confirmedAt` 可为 `null`。相同订阅操作不会重复排队，公开响应不透露邮箱是否已有记录。未确认邮箱收到确认邮件，已确认邮箱的主动申请收到管理订阅邮件（`mail.manage`），可用来恢复过期或已撤销的退订入口；管理邮件发送本身不改变订阅状态。确认和退订 POST 消费一次性令牌，重复、过期或恢复前的令牌返回 400 `SUBSCRIPTION_TOKEN_INVALID`。退订在邮件功能停用时仍可执行；新确认要求邮件功能启用。恢复会撤销全部订阅令牌，将未完成邮件任务转为 `unknown`，并把备份内所有发布和文章记入通知基线，避免恢复后重新生成旧通知；订阅状态保留。
+
+v2 发布包新增可选 `extensions:{schemaVersion:1,plugins,capabilities,collections?,feeds,music}`。`plugins` 只包含公开 ID、版本和配置修订；集合设置、RSS 条目与音乐列表都是冻结数据，不带邮件或 AI 私有配置。集合默认路径为 `/links`、`/moments`、`/photos`、`/friends`，支持匹配模板页面作为容器及分页。启用集合所需能力必须出现在主题清单中，否则排队前返回 `THEME_CAPABILITY_REQUIRED`；发布主题绑定的运行环境与当前环境不同则返回 `THEME_RUNTIME_UPGRADE_REQUIRED`，须通过新预览更新已发布外观。历史发布包和缺少扩展字段的 v1/v2 包保持不变。

@@ -1,6 +1,9 @@
 ---
 import {
   Prose,
+  Collection,
+  CategoryTree,
+  ContentExtras,
   PostList,
   Interactions,
   Pagination,
@@ -19,10 +22,12 @@ const archiveYears = [
 ---
 
 {
-  (page.kind === 'article' ||
-    page.kind === 'page' ||
-    page.kind === 'guestbook') &&
-  content ? (
+  page.collection ? (
+    <Collection page={page} />
+  ) : (page.kind === 'article' ||
+      page.kind === 'page' ||
+      page.kind === 'guestbook') &&
+    content ? (
     <div class="article-layout">
       <article class="article" data-pagefind-body>
         <header class="article-header">
@@ -37,7 +42,11 @@ const archiveYears = [
             <h1 data-pagefind-meta="title">{content.title}</h1>
             <p class="post-meta">
               <>
-                <span>{page.site.author}</span>
+                <span>
+                  {page.site.authors?.find(
+                    (a) => a.id === content.features?.authorId,
+                  )?.name || page.site.author}
+                </span>
                 <time datetime={content.publishedAt}>
                   {displayDate(content.publishedAt)}
                 </time>
@@ -67,6 +76,7 @@ const archiveYears = [
             </ol>
           </details>
         )}
+        <ContentExtras page={page} />
         <Prose html={page.bodyHtml} />
         <footer class="article-footer" data-pagefind-ignore>
           {content.tags.length > 0 && (
@@ -77,7 +87,9 @@ const archiveYears = [
             </div>
           )}
           <p>
-            本文作者：{page.site.author}
+            本文作者：
+            {page.site.authors?.find((a) => a.id === content.features?.authorId)
+              ?.name || page.site.author}
             {content.license && <> · {content.license}</>}
           </p>
           {content.updatedAt.slice(0, 10) !==
@@ -145,6 +157,18 @@ const archiveYears = [
                 )}
               </div>
               <div>
+                {post.cover && post.features?.thumbnail !== 'none' && (
+                  <img
+                    class="post-cover"
+                    src={post.cover}
+                    alt=""
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                  />
+                )}
+                {post.features?.pinned && (
+                  <span class="pinned-label">置顶</span>
+                )}
                 <h2>
                   <a href={post.path}>{post.title}</a>
                 </h2>
@@ -206,16 +230,20 @@ const archiveYears = [
       <header class="page-heading">
         <h1>{page.title}</h1>
       </header>
-      <ul class="taxonomy-list">
-        {(page.taxonomy === 'tags' ? tags : categories).map((name) => (
-          <li>
-            <a href={taxonomyPath(page.taxonomy!, name)}>
-              {name}
-              <span>→</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {page.taxonomy === 'categories' ? (
+        <CategoryTree categories={page.aggregates?.categories ?? []} />
+      ) : (
+        <ul class="taxonomy-list">
+          {(page.taxonomy === 'tags' ? tags : categories).map((name) => (
+            <li>
+              <a href={taxonomyPath(page.taxonomy!, name)}>
+                {name}
+                <span>→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {!(page.taxonomy === 'tags' ? tags : categories).length && (
         <p class="empty-state">文章发布后，你可以在这里按主题浏览。</p>
       )}

@@ -113,6 +113,7 @@ async function controller(
   storage: Map<string, string>,
   fetcher: typeof fetch,
   denyStorage = false,
+  lifecycle?: { roots: Element[]; listeners: Map<string, () => void> },
 ) {
   const source = await readFile(
     resolve('packages/theme-sdk/src/scripts/interactions.ts'),
@@ -126,7 +127,10 @@ async function controller(
     exports: {},
     document: {
       querySelectorAll() {
-        return [];
+        return lifecycle?.roots ?? [];
+      },
+      addEventListener(name: string, listener: () => void) {
+        lifecycle?.listeners.set(name, listener);
       },
       createElement() {
         return new Element();
@@ -419,6 +423,166 @@ test('SDK：访客身份无法持久化时，独立组件均不发送喜欢、�
       '独立组件提交的合成留言',
     );
   } finally {
+    await f.close();
+  }
+});
+
+test('SDK：局部导航重新挂载组件共享访客和浏览回执，重复mount不重复绑定', async () => {
+  const f = await fixture();
+  try {
+    const state = {
+      roots: [] as Element[],
+      listeners: new Map<string, () => void>(),
+    };
+    await controller(new Map(), f.fetcher, false, state);
+    const first = controls('likes', f.post.id);
+    state.roots = [first];
+    state.listeners.get('sedge:mount')!();
+    for (let n = 0; n < 50 && first.querySelector('[data-like]')!.disabled; n++)
+      await settle();
+    assert.equal(first.querySelector('[data-like]')!.disabled, false);
+    const second = controls('likes', f.post.id);
+    state.roots = [second];
+    state.listeners.get('sedge:mount')!();
+    state.listeners.get('sedge:mount')!();
+    for (
+      let n = 0;
+      n < 50 && second.querySelector('[data-like]')!.disabled;
+      n++
+    )
+      await settle();
+    await second.querySelector('[data-like]')!.fire('click');
+    assert.equal(
+      f.requests.filter((r) => r.url.endsWith('/visitor')).length,
+      1,
+    );
+    assert.equal(f.requests.filter((r) => r.url.endsWith('/view')).length, 1);
+    assert.equal(
+      f.requests.filter((r) => r.method === 'PUT' && r.url.endsWith('/like'))
+        .length,
+      1,
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+async function subscriptionController(
+  root: Element,
+  storage: Map<string, string>,
+  fetcher: typeof fetch,
+) {
+  const source = await readFile(
+    resolve('packages/theme-sdk/src/scripts/subscription.ts'),
+    'utf8',
+  );
+  runInNewContext(
+    ts.transpile(source, {
+      target: ts.ScriptTarget.ES2023,
+      module: ts.ModuleKind.CommonJS,
+    }),
+    {
+      exports: {},
+      require: () => ({
+        registerPageMount: (mount: any) => mount(new AbortController().signal),
+      }),
+      document: { querySelectorAll: () => [root] },
+      sessionStorage: {
+        getItem: (key: string) => storage.get(key) || null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+        removeItem: (key: string) => storage.delete(key),
+      },
+      crypto: { randomUUID },
+      fetch: fetcher,
+      AbortSignal,
+    },
+  );
+}
+function subscriptionControls(preview = false) {
+  const root = new Element(),
+    form = new Form(),
+    status = new Element();
+  root.dataset = { api: 'https://sdk.test', readOnly: String(preview) };
+  form.queries.set('button', form.queries.get('[type=submit]')!);
+  root.queries.set('form', form);
+  root.queries.set('[data-subscription-status]', status);
+  return { root, form, status };
+}
+test('订阅SDK：未知结果重载后原操作重试只保留一条订阅和确认任务，预览不读写', async () => {
+  const f = await fixture();
+  const variables = [
+    'SEDGE_SMTP_HOST',
+    'SEDGE_SMTP_PORT',
+    'SEDGE_SMTP_USER',
+    'SEDGE_SMTP_PASSWORD',
+  ];
+  const previous = variables.map((key) => process.env[key]);
+  try {
+    process.env.SEDGE_SMTP_HOST = 'smtp.example.invalid';
+    process.env.SEDGE_SMTP_PORT = '465';
+    delete process.env.SEDGE_SMTP_USER;
+    delete process.env.SEDGE_SMTP_PASSWORD;
+    const { updatePlugin } = await import('../apps/server/src/extensions.ts');
+    updatePlugin(f.db, 'mail', {
+      baseRevision: 1,
+      enabled: true,
+      settings: { from: 'test@example.invalid' },
+    });
+    const storage = new Map<string, string>(),
+      first = subscriptionControls();
+    let lose = true;
+    const transport = (async (url: any, init: any) => {
+      const response = await f.fetcher(url, init);
+      if (lose) {
+        lose = false;
+        throw Error('Synthetic lost response');
+      }
+      return response;
+    }) as typeof fetch;
+    await subscriptionController(first.root, storage, transport);
+    await first.form.fire('submit');
+    assert.match(first.status.textContent, /无法确认结果/);
+    assert.equal(first.form.fields.get('email')!.readOnly, true);
+    const second = subscriptionControls();
+    await subscriptionController(second.root, storage, f.fetcher);
+    assert.equal(second.form.fields.get('email')!.readOnly, true);
+    await second.form.fire('submit');
+    assert.match(second.status.textContent, /请求已收到/);
+    const requests = f.requests.filter((r) => r.url.endsWith('/subscriptions'));
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].body, requests[1].body);
+    assert.equal(
+      (f.db.prepare('SELECT COUNT(*) n FROM subscribers').get() as any).n,
+      1,
+    );
+    assert.equal(
+      (
+        f.db
+          .prepare(
+            "SELECT COUNT(*) n FROM extension_jobs WHERE kind='mail.confirm'",
+          )
+          .get() as any
+      ).n,
+      1,
+    );
+    const preview = subscriptionControls(true);
+    await subscriptionController(
+      preview.root,
+      new Proxy(storage, {
+        get() {
+          throw Error('preview storage access');
+        },
+      }),
+      (async () => {
+        throw Error('preview network');
+      }) as typeof fetch,
+    );
+    assert.equal(preview.form.listeners.size, 0);
+  } finally {
+    variables.forEach((key, index) => {
+      if (previous[index] === undefined) delete process.env[key];
+      else process.env[key] = previous[index];
+    });
     await f.close();
   }
 });

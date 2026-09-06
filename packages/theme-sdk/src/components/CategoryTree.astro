@@ -1,0 +1,36 @@
+---
+import type { ThemePageModel } from '../../../contracts/src/index';
+type Category = NonNullable<ThemePageModel['aggregates']>['categories'][number];
+const {
+  categories,
+  parent,
+  visited = [],
+} = Astro.props as {
+  categories: Category[];
+  parent?: string;
+  visited?: string[];
+};
+const visible = categories.filter(
+  (c) => (c.parent || undefined) === parent && !visited.includes(c.name),
+);
+---
+
+<ul class="sdk-category-tree">
+  {
+    visible.map((category) => (
+      <li>
+        <a href={category.href}>
+          {category.name}
+          <span>{category.count}</span>
+        </a>
+        {categories.some((c) => c.parent === category.name) && (
+          <Astro.self
+            categories={categories}
+            parent={category.name}
+            visited={[...visited, category.name]}
+          />
+        )}
+      </li>
+    ))
+  }
+</ul>

@@ -1,0 +1,148 @@
+---
+import {
+  Subscription,
+  ColorModeToggle,
+  Navigation,
+  Aggregates,
+} from '@sedge/theme-sdk';
+import type { ThemePageModel } from '@sedge/theme-sdk';
+import './theme.css';
+const { page } = Astro.props as { page: ThemePageModel };
+const object = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+const color = (value: unknown, fallback: string) =>
+  typeof value === 'string' && /^#[a-fA-F0-9]{6}$/.test(value)
+    ? value
+    : fallback;
+const safeUrl = (value: unknown) => {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  try {
+    const url = new URL(value, page.site.siteUrl);
+    return ['https:', 'http:'].includes(url.protocol) &&
+      !url.username &&
+      !url.password
+      ? url.href
+      : '';
+  } catch {
+    return '';
+  }
+};
+const background = object(page.options.background);
+const image = safeUrl(background.image);
+const social = (Array.isArray(page.options.social) ? page.options.social : [])
+  .map(object)
+  .filter((s) => s.label && safeUrl(s.url));
+const allPosts = page.contentReferences ?? [];
+const banners = (
+  Array.isArray(page.options.banners) ? page.options.banners : []
+)
+  .map(object)
+  .map((b) => {
+    const content = allPosts.find((c) => c.id === b.contentId);
+    return {
+      title: content?.title || String(b.title || ''),
+      url: content?.path || safeUrl(b.url),
+      image: content?.cover || safeUrl(b.image),
+    };
+  })
+  .filter((b) => b.title && b.url);
+const sidebar = Array.isArray(page.options.sidebar)
+  ? page.options.sidebar.filter((s): s is string => typeof s === 'string')
+  : ['recent', 'popular', 'comments', 'stats'];
+---
+
+<div
+  class="dream-theme"
+  style={`--theme-accent:${color(page.options.accent, '#386a86')};--reading-width:${typeof page.options.readingWidth === 'number' ? Math.max(600, Math.min(880, page.options.readingWidth)) : 760}px;--dream-light:${color(background.light, '#f2f4f5')};--dream-dark:${color(background.dark, '#171b20')};${image ? `background-image:url(${JSON.stringify(image)})` : ''}`}
+>
+  <header class="dream-header">
+    <a class="dream-brand" href="/">{page.site.title}</a><nav
+      aria-label="主导航"
+    >
+      <Navigation items={page.site.navigation} path={page.path} />
+    </nav><div class="dream-tools">
+      <a href="/search">搜索</a><ColorModeToggle />
+    </div>
+  </header>
+  <div class="dream-columns">
+    <aside class="dream-left">
+      <section class="dream-profile">
+        {
+          page.site.avatar && (
+            <img
+              src={page.site.avatar}
+              alt={page.site.author}
+              referrerpolicy="no-referrer"
+            />
+          )
+        }<p class="dream-author">{page.site.author}</p><p>
+          {page.site.description}
+        </p>{
+          social.length > 0 && (
+            <nav aria-label="社交链接">
+              {social.map((s) => (
+                <a
+                  href={safeUrl(s.url)}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {String(s.label)} ↗
+                </a>
+              ))}
+            </nav>
+          )
+        }<a href="/rss.xml">订阅 RSS</a>
+      </section><Aggregates page={page} sections={['categories', 'random']} />
+    </aside>
+    <div class="dream-center">
+      {
+        page.kind === 'home' && banners.length > 0 && (
+          <section class="dream-banner" aria-label="精选内容" data-carousel>
+            <div class="dream-slides">
+              {banners.map((banner, index) => (
+                <a
+                  href={banner.url}
+                  data-slide
+                  aria-hidden={index > 0 ? 'true' : undefined}
+                  hidden={index > 0}
+                >
+                  {banner.image && (
+                    <img
+                      src={banner.image}
+                      alt=""
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      referrerpolicy="no-referrer"
+                    />
+                  )}
+                  <span>{banner.title}</span>
+                </a>
+              ))}
+            </div>
+            {banners.length > 1 && (
+              <div class="dream-carousel-controls">
+                <button type="button" data-slide-previous aria-label="上一张">
+                  ←
+                </button>
+                <span data-slide-count>1 / {banners.length}</span>
+                <button type="button" data-slide-next aria-label="下一张">
+                  →
+                </button>
+              </div>
+            )}
+          </section>
+        )
+      }
+      <main id="main"><slot /></main>
+    </div>
+    <aside class="dream-right">
+      <Aggregates page={page} sections={sidebar} />
+    </aside>
+  </div><Subscription page={page} /><footer class="dream-footer">
+    <p>{page.site.footer}</p><a href="/archives">归档</a><a
+      href="#top"
+      data-back-top>回到顶部 ↑</a
+    >
+  </footer>
+</div>

@@ -1,3 +1,4 @@
+import { resetExtensionsAfterRestore } from './extensions.ts';
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import {
@@ -377,6 +378,7 @@ export async function restoreFullBackup(source: string, destination: string) {
       )
         throw Error('Restored database failed integrity checks');
       db.prepare('DELETE FROM sessions').run();
+      resetExtensionsAfterRestore(db);
       db.prepare('DELETE FROM theme_preview_sessions').run();
       db.prepare('DELETE FROM theme_preview_tickets').run();
       db.prepare(

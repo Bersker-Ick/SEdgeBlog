@@ -11,6 +11,9 @@ import {
 import { useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import {
   ContentInputSchema,
+  ContentFeaturesSchema,
+  type PluginState,
+  type ExtensionJob,
   type ContentInput,
   type AdminContent,
 } from '../../../../packages/contracts/src/index';
@@ -19,6 +22,8 @@ import CodeEditor from '../components/CodeEditor.vue';
 import Preview from '../components/Preview.vue';
 import MediaPicker, { type MediaItem } from '../components/MediaPicker.vue';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import ContentFeaturesEditor from '../components/ContentFeatures.vue';
+import { contentMeta } from '../content-meta';
 interface Revision {
   revision: number;
   createdAt: string;
@@ -27,14 +32,17 @@ interface Revision {
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
-const props = defineProps<{ kind: 'post' | 'page'; id?: string }>(),
+const props = defineProps<{ kind: ContentInput['kind']; id?: string }>(),
   router = useRouter();
 const empty = (): ContentInput => ({
   title: '',
-  path:
-    props.kind === 'post'
-      ? `/archives/${Date.now().toString(36)}`
-      : `/pages/${Date.now().toString(36)}`,
+  path: `/${contentMeta[props.kind].prefix}/${Date.now().toString(36)}`,
+  features: {
+    ...ContentFeaturesSchema.parse({}),
+    ...(props.kind === 'link'
+      ? { link: { url: '', group: '朋友', logo: '' } }
+      : {}),
+  },
   kind: props.kind,
   format: 'markdown',
   body: '',
@@ -65,7 +73,70 @@ const chosenRevision = ref(0),
 let allowNavigation = false,
   skipNextLoad = false,
   loadVersion = 0;
-const section = computed(() => (props.kind === 'post' ? 'posts' : 'pages'));
+const meta = computed(() => contentMeta[props.kind]);
+const section = computed(() => meta.value.section);
+const plugins = ref<PluginState[]>([]),
+  aiJob = ref<ExtensionJob | null>(null),
+  aiRevision = ref(0);
+const pluginDisabled = computed(
+  () =>
+    !!meta.value.plugin &&
+    !plugins.value.find((x) => x.id === meta.value.plugin)?.enabled,
+);
+const ai = computed(() => plugins.value.find((x) => x.id === 'ai'));
+let aiTimer: ReturnType<typeof setTimeout> | undefined;
+async function pollAi() {
+  if (!aiJob.value || !['queued', 'running'].includes(aiJob.value.state))
+    return;
+  const jobId = aiJob.value.id;
+  try {
+    const jobs = await api<ExtensionJob[]>('/admin/extension-jobs');
+    if (aiJob.value?.id !== jobId) return;
+    aiJob.value = jobs.find((x) => x.id === jobId) || aiJob.value;
+  } catch (e) {
+    error.value = e;
+    return;
+  }
+  if (aiJob.value && ['queued', 'running'].includes(aiJob.value.state))
+    aiTimer = setTimeout(pollAi, 4000);
+}
+async function summarize() {
+  if (
+    !record.value ||
+    dirty.value ||
+    busy.value ||
+    !ai.value?.enabled ||
+    !ai.value.configured
+  )
+    return;
+  busy.value = true;
+  error.value = null;
+  message.value = '';
+  try {
+    const revision = record.value.revision;
+    const result = await send<{ jobId: string }>(
+      `/admin/contents/${record.value.id}/summarize`,
+      'POST',
+      { revision },
+    );
+    aiRevision.value = revision;
+    aiJob.value = {
+      id: result.jobId,
+      pluginId: 'ai',
+      kind: 'summarize',
+      state: 'queued',
+      attempts: 0,
+      createdAt: new Date().toISOString(),
+      error: null,
+      contentId: record.value.id,
+    };
+    void pollAi();
+  } catch (e) {
+    error.value = e;
+  } finally {
+    busy.value = false;
+  }
+}
 const dirty = computed(
   () => ready.value && JSON.stringify(content.value) !== baseline.value,
 );
@@ -121,6 +192,15 @@ async function load() {
   message.value = '';
   historical.value = null;
   createUnknown.value = false;
+  aiJob.value = null;
+  clearTimeout(aiTimer);
+  void api<PluginState[]>('/admin/plugins')
+    .then((value) => {
+      if (version === loadVersion) plugins.value = value;
+    })
+    .catch((e) => {
+      if (version === loadVersion) error.value = e;
+    });
   try {
     const [loaded, history] = id
       ? await Promise.all([
@@ -133,6 +213,12 @@ async function load() {
     content.value = loaded
       ? { ...clone(loaded.content), baseRevision: loaded.revision }
       : empty();
+    content.value.features = {
+      ...ContentFeaturesSchema.parse({}),
+      ...content.value.features,
+    };
+    if (props.kind === 'link' && !content.value.features.link)
+      content.value.features.link = { url: '', group: '朋友', logo: '' };
     chosenRevision.value = loaded?.revision || 0;
     revisions.value = history;
     syncTaxonomy();
@@ -145,7 +231,7 @@ async function load() {
   }
 }
 async function save() {
-  if (busy.value || createUnknown.value) return;
+  if (busy.value || createUnknown.value || pluginDisabled.value) return;
   fieldErrors.value = {};
   const result = ContentInputSchema.safeParse(content.value);
   if (!result.success) {
@@ -161,7 +247,11 @@ async function save() {
     };
     for (const issue of result.error.issues) {
       const field = String(issue.path[0]);
-      fieldErrors.value[field] = names[field] || '请检查此项内容。';
+      fieldErrors.value[field] =
+        names[field] ||
+        (field === 'features'
+          ? `请检查${issue.path.slice(1).join(' · ')}：${issue.message}`
+          : '请检查此项内容。');
     }
     error.value = new ApiFailure(
       400,
@@ -174,20 +264,32 @@ async function save() {
   busy.value = true;
   error.value = null;
   message.value = '';
-  const submitted = clone(result.data);
+  const submitted = clone(result.data),
+    localAtSubmission = JSON.stringify(content.value);
   try {
     const saved = await send<AdminContent>(
       record.value ? `/admin/contents/${record.value.id}` : '/admin/contents',
       record.value ? 'PUT' : 'POST',
       submitted,
     );
-    const wasNew = !record.value;
+    const wasNew = !record.value,
+      changedDuringSave = JSON.stringify(content.value) !== localAtSubmission;
     record.value = saved;
-    content.value = { ...clone(saved.content), baseRevision: saved.revision };
-    syncTaxonomy();
-    baseline.value = JSON.stringify(content.value);
+    const savedDraft = {
+      ...clone(saved.content),
+      baseRevision: saved.revision,
+    };
+    if (changedDuringSave)
+      content.value = { ...content.value, baseRevision: saved.revision };
+    else {
+      content.value = savedDraft;
+      syncTaxonomy();
+    }
+    baseline.value = JSON.stringify(savedDraft);
     chosenRevision.value = saved.revision;
-    message.value = '草稿已保存';
+    message.value = changedDuringSave
+      ? '提交时的草稿已保存，之后添加的内容仍未保存。'
+      : '草稿已保存';
     if (wasNew) {
       skipNextLoad = true;
       allowNavigation = true;
@@ -204,7 +306,13 @@ async function save() {
   }
 }
 async function publish() {
-  if (busy.value || !ready.value || !record.value || record.value.withdrawn)
+  if (
+    busy.value ||
+    !ready.value ||
+    !record.value ||
+    record.value.withdrawn ||
+    pluginDisabled.value
+  )
     return;
   const detail = dirty.value ? '当前未保存的修改不会包含在本次发布中。' : '';
   if (!(await confirmAction(`发布选中的已保存版本？${detail}`))) return;
@@ -256,6 +364,12 @@ async function restore(revision: Revision) {
     ...clone(revision.content),
     baseRevision: record.value!.revision,
   };
+  content.value.features = {
+    ...ContentFeaturesSchema.parse({}),
+    ...content.value.features,
+  };
+  if (props.kind === 'link' && !content.value.features.link)
+    content.value.features.link = { url: '', group: '朋友', logo: '' };
   syncTaxonomy();
   historical.value = null;
   message.value = '已载入历史内容，保存后会创建新版本。';
@@ -281,6 +395,26 @@ async function insert(item: MediaItem) {
   showMedia.value = false;
   await nextTick();
   editor.value?.insert(text);
+}
+function chooseTemplate(template: string) {
+  if (props.kind !== 'page') return;
+  const path = (
+    {
+      guestbook: '/ly',
+      links: '/links',
+      moments: '/moments',
+      photos: '/photos',
+      feeds: '/friends',
+    } as Record<string, string>
+  )[template];
+  if (path) content.value.path = path;
+}
+function downloadContentDraft() {
+  downloadLocal(
+    `${content.value.title || '未命名'}-草稿.json`,
+    JSON.stringify(content.value, null, 2),
+    'application/json',
+  );
 }
 function downloadDraft() {
   downloadLocal(
@@ -322,6 +456,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   loadVersion++;
+  clearTimeout(aiTimer);
   window.removeEventListener('beforeunload', beforeUnload);
   window.removeEventListener('keydown', shortcut);
 });
@@ -330,29 +465,31 @@ onBeforeUnmount(() => {
   <header class="page-header editor-header">
     <div>
       <RouterLink class="back-link" :to="`/${section}`"
-        >← {{ kind === 'post' ? '文章' : '独立页面' }}</RouterLink
+        >← {{ meta.title }}</RouterLink
       >
       <h1>
-        {{
-          record
-            ? '编辑' + (kind === 'post' ? '文章' : '页面')
-            : kind === 'post'
-              ? '写文章'
-              : '新建页面'
-        }}
+        {{ record ? '编辑' + meta.singular : meta.create }}
       </h1>
     </div>
     <div class="actions">
       <span class="save-state" role="status">{{
         busy ? '正在处理…' : dirty ? '尚未保存' : record ? '已保存' : ''
       }}</span
-      ><button @click="save" :disabled="busy || !ready || createUnknown">
+      ><button
+        @click="save"
+        :disabled="busy || !ready || createUnknown || pluginDisabled"
+      >
         保存草稿</button
       ><button
         class="primary"
         @click="publish"
         :disabled="
-          busy || !ready || !record || record.withdrawn || !chosenRevision
+          busy ||
+          !ready ||
+          !record ||
+          record.withdrawn ||
+          !chosenRevision ||
+          pluginDisabled
         "
       >
         发布已保存版本
@@ -360,6 +497,12 @@ onBeforeUnmount(() => {
     </div>
   </header>
   <ErrorMessage :error="error" />
+  <p v-if="pluginDisabled" class="notice">
+    {{ meta.title }}功能已停用，现有草稿保留。<RouterLink
+      :to="`/plugins?plugin=${meta.plugin}`"
+      >启用功能</RouterLink
+    >后可继续保存和发布。
+  </p>
   <p v-if="message" class="notice" role="status">
     {{ message }}
     <RouterLink v-if="message.includes('发布')" to="/releases"
@@ -371,18 +514,18 @@ onBeforeUnmount(() => {
     class="notice"
   >
     <p>
-      服务器已有更新，你的编辑仍保留在这里。先下载当前正文，再读取最新版本进行合并。
+      服务器已有更新，你的编辑仍保留在这里。先下载完整草稿，再读取最新版本进行合并。
     </p>
     <div class="actions">
-      <button @click="downloadDraft">下载当前正文</button
+      <button @click="downloadContentDraft">下载完整草稿</button
       ><button @click="reload">读取最新版本</button>
     </div>
   </div>
   <div v-if="createUnknown" class="notice">
     <p>
-      新建请求的结果尚未核对。请先下载当前正文，到内容列表查找刚才的草稿，避免重复创建。
+      新建请求的结果尚未核对。请先下载完整草稿，到内容列表查找刚才的草稿，避免重复创建。
     </p>
-    <button @click="downloadDraft">下载当前正文</button
+    <button @click="downloadContentDraft">下载完整草稿</button
     ><RouterLink :to="`/${section}`">核对内容列表</RouterLink>
   </div>
   <p v-if="loading" role="status">正在读取内容…</p>
@@ -391,12 +534,28 @@ onBeforeUnmount(() => {
     ><p v-if="record?.withdrawn" class="notice">
       这篇内容已申请撤回，可继续保存草稿；如需重新公开，请新建内容。
     </p>
-    <fieldset class="editor-fields" :disabled="busy">
+    <fieldset class="editor-fields" :disabled="busy || pluginDisabled">
       <label class="title-field"
-        >标题<input
+        >{{
+          kind === 'link'
+            ? '网站名称'
+            : kind === 'album'
+              ? '相册名称'
+              : kind === 'moment'
+                ? '瞬间标题'
+                : '标题'
+        }}<input
           v-model="content.title"
           maxlength="240"
-          placeholder="给这篇内容起个标题"
+          :placeholder="
+            kind === 'link'
+              ? '朋友的网站叫什么'
+              : kind === 'album'
+                ? '为这组照片取个名字'
+                : kind === 'moment'
+                  ? '用一句话记下此刻'
+                  : '给这篇内容起个标题'
+          "
           :aria-invalid="!!fieldErrors.title"
           :aria-describedby="fieldErrors.title ? 'title-error' : undefined"
         /><small
@@ -406,6 +565,13 @@ onBeforeUnmount(() => {
           >{{ fieldErrors.title }}</small
         ></label
       >
+      <ContentFeaturesEditor
+        v-if="content.features"
+        v-model="content.features"
+        :kind="kind"
+        @template="chooseTemplate"
+        :disabled="busy || pluginDisabled"
+      />
       <div class="field-row">
         <label class="grow"
           >公开路径<input
@@ -433,7 +599,21 @@ onBeforeUnmount(() => {
       <div class="editor-tools">
         <button type="button" @click="showMedia = !showMedia">
           {{ showMedia ? '收起媒体' : '插入图片' }}</button
-        ><button type="button" @click="downloadDraft">下载正文</button>
+        ><button type="button" @click="downloadDraft">下载正文</button
+        ><button
+          v-if="kind === 'post'"
+          type="button"
+          :disabled="
+            !record ||
+            dirty ||
+            !ai?.enabled ||
+            !ai.configured ||
+            (!!aiJob && ['queued', 'running'].includes(aiJob.state))
+          "
+          @click="summarize"
+        >
+          生成阅读摘要
+        </button>
         <div class="mobile-tabs" aria-label="编辑视图">
           <button
             type="button"
@@ -450,11 +630,50 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
+      <p
+        v-if="kind === 'post' && (!ai?.enabled || !ai.configured)"
+        class="muted"
+      >
+        <RouterLink to="/plugins?plugin=ai">配置 AI 摘要</RouterLink
+        >后，可为已保存的正文生成摘要。
+      </p>
+      <p v-if="aiJob" class="notice" role="status">
+        {{
+          aiJob.state === 'succeeded'
+            ? '摘要已保存为新草稿。读取最新版本后查看，尚未发布。'
+            : aiJob.state === 'failed'
+              ? '摘要未能生成，可在任务记录查看原因。'
+              : '正在为已保存的第 ' +
+                aiRevision +
+                ' 版生成摘要；期间可继续编辑，结果不会覆盖后续修订。'
+        }}
+        <button
+          v-if="aiJob.state === 'succeeded'"
+          type="button"
+          @click="reload"
+        >
+          读取最新版本</button
+        ><RouterLink to="/plugins?tab=jobs&plugin=ai">查看摘要任务</RouterLink>
+      </p>
       <MediaPicker v-if="showMedia" selectable @select="insert" />
-      <div :class="['editor-grid', `show-${mobilePanel}`]">
+      <div
+        :class="[
+          'editor-grid',
+          `show-${mobilePanel}`,
+          { 'compact-editor': kind === 'moment' || kind === 'link' },
+        ]"
+      >
         <section class="source-panel">
           <div class="panel-heading">
-            <span>正文</span
+            <span>{{
+              kind === 'link'
+                ? '网站介绍'
+                : kind === 'album'
+                  ? '相册介绍'
+                  : kind === 'moment'
+                    ? '此刻想说'
+                    : '正文'
+            }}</span
             ><span class="muted"
               >{{ content.body.length.toLocaleString() }} 字符</span
             >
@@ -473,7 +692,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <details class="settings-section">
-        <summary>文章信息</summary>
+        <summary>内容信息</summary>
         <div class="form-grid">
           <label class="full-width"
             >摘要<textarea

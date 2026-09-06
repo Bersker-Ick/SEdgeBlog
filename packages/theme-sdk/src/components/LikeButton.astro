@@ -23,7 +23,13 @@ const { content, apiUrl, readOnly } = subject;
       >♡ 喜欢 <span data-likes>{content.snapshot.likes}</span></button
     >
     <span><span data-views>{content.snapshot.views}</span> 次阅读</span>
-    <button type="button" data-share>分享文章 ↗</button>
+    {
+      content.features?.share !== false && (
+        <button type="button" data-share>
+          分享 ↗
+        </button>
+      )
+    }
   </div>
   <p class="snapshot-note" data-connection role="status"></p>
   <button type="button" data-reconnect hidden>重新连接</button>

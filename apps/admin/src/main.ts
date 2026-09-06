@@ -9,6 +9,8 @@ const Settings = () => import('./views/Settings.vue');
 const Themes = () => import('./views/Themes.vue');
 const Releases = () => import('./views/Releases.vue');
 const Backups = () => import('./views/Backups.vue');
+const Feeds = () => import('./views/Feeds.vue');
+const Plugins = () => import('./views/Plugins.vue');
 import './style.css';
 const router = createRouter({
   history: createWebHistory('/admin/'),
@@ -28,6 +30,25 @@ const router = createRouter({
       component: Editor,
       props: (route) => ({ kind: 'page', id: route.params.id }),
     },
+    ...(['link', 'moment', 'album'] as const).flatMap((kind) => {
+      const section = { link: 'links', moment: 'moments', album: 'albums' }[
+        kind
+      ];
+      return [
+        { path: `/${section}`, component: ContentList, props: { kind } },
+        { path: `/${section}/new`, component: Editor, props: { kind } },
+        {
+          path: `/${section}/:id`,
+          component: Editor,
+          props: (route: { params: Record<string, unknown> }) => ({
+            kind,
+            id: route.params.id,
+          }),
+        },
+      ];
+    }),
+    { path: '/feeds', component: Feeds },
+    { path: '/plugins', component: Plugins },
     { path: '/comments', component: Comments },
     { path: '/media', component: Media },
     { path: '/settings', component: Settings },

@@ -26,6 +26,7 @@ import {
 } from '../packages/theme-tools/src/build.ts';
 import {
   SiteSettingsSchema,
+  PublishedExtensionsSchema,
   type ContentBundle,
 } from '../packages/contracts/src/index.ts';
 import type { ThemePackage } from '../packages/contracts/src/themes.ts';
@@ -130,6 +131,9 @@ export async function developmentBundle(
     generation: 1,
     generatedAt: date,
     preview: true,
+    ...(source?.extensions
+      ? { extensions: PublishedExtensionsSchema.parse(source.extensions) }
+      : {}),
     settings: SiteSettingsSchema.parse({
       ...(source?.settings ?? {}),
       title: source?.settings?.title ?? '主题开发',

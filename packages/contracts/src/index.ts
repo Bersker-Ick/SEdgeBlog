@@ -1,5 +1,14 @@
 import { z } from 'zod';
 import type { ThemeSnapshot } from './themes.ts';
+import {
+  ContentKindSchema,
+  ContentFeaturesSchema,
+  AuthorSchema,
+  type NavigationItem,
+  type PublishedExtensions,
+  type TaxonomyDefinition,
+} from './extensions.ts';
+export * from './extensions.ts';
 export * from './themes.ts';
 export const SCHEMA_VERSION = 2 as const;
 export const normalizePath = (path: string) =>
@@ -28,23 +37,82 @@ export const SafeUrl = z
   .string()
   .max(2000)
   .refine((v) => !v || /^https?:\/\//.test(v), '仅支持 HTTP(S) 地址');
-export const ContentInputSchema = z.object({
-  title: z.string().trim().min(1).max(240),
-  path: PathSchema,
-  kind: z.enum(['post', 'page']).default('post'),
-  format: z.enum(['markdown', 'html']).default('markdown'),
-  body: z.string().max(2_000_000),
-  excerpt: z.string().max(1000).default(''),
-  tags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
-  categories: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
-  cover: SafeUrl.default(''),
-  publishedAt: z.string().datetime().nullable().default(null),
-  commentEnabled: z.boolean().default(true),
-  license: z.string().max(200).default('CC BY-NC-SA 4.0'),
-  baseRevision: z.number().int().nonnegative().optional(),
-});
+export const ContentInputSchema = z
+  .object({
+    title: z.string().trim().min(1).max(240),
+    path: PathSchema,
+    kind: ContentKindSchema.default('post'),
+    features: ContentFeaturesSchema.optional(),
+    format: z.enum(['markdown', 'html']).default('markdown'),
+    body: z.string().max(2_000_000),
+    excerpt: z.string().max(1000).default(''),
+    tags: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+    categories: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
+    cover: SafeUrl.default(''),
+    publishedAt: z.string().datetime().nullable().default(null),
+    commentEnabled: z.boolean().default(true),
+    license: z.string().max(200).default('CC BY-NC-SA 4.0'),
+    baseRevision: z.number().int().nonnegative().optional(),
+  })
+  .superRefine((content, ctx) => {
+    if (content.kind === 'link' && !content.features?.link?.url)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['features', 'link', 'url'],
+        message: '友链需要有效网址',
+      });
+    if (content.features?.sourceName && !content.features.sourceUrl)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['features', 'sourceUrl'],
+        message: '转载来源需要原文链接',
+      });
+  });
 export type ContentInput = z.infer<typeof ContentInputSchema>;
-export const SiteSettingsSchema = z.object({
+const navigationSchema: z.ZodType<NavigationItem> = z.lazy(() =>
+  z.object({
+    label: z.string().min(1).max(30),
+    href: z
+      .string()
+      .max(500)
+      .refine((v) => /^\/(?!\/)/.test(v) || /^https?:\/\//.test(v)),
+    icon: z
+      .string()
+      .max(60)
+      .regex(/^[a-zA-Z0-9_-]*$/)
+      .optional(),
+    newTab: z.boolean().optional(),
+    children: z.array(navigationSchema).max(20).optional(),
+  }),
+);
+const siteSettingsObject = z.object({
+  locale: z.enum(['zh-CN', 'en']).optional(),
+  authors: z.array(AuthorSchema).max(50).optional(),
+  categoryDefinitions: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(60),
+        parent: z.string().max(60).optional(),
+        description: z.string().max(500).optional(),
+        color: z
+          .string()
+          .regex(/^#[a-fA-F0-9]{6}$/)
+          .optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
+  enhancements: z
+    .object({
+      navigation: z.boolean().default(false),
+      pwa: z.boolean().default(false),
+      codeFold: z.boolean().default(false),
+      imageFold: z.boolean().default(false),
+      safeLinks: z.boolean().default(false),
+      safeLinkDomains: z.array(z.string().max(253)).max(100).default([]),
+      donateImages: z.array(SafeUrl).max(4).default([]),
+    })
+    .optional(),
   title: z.string().min(1).max(100).default('Sorkai'),
   description: z.string().max(400).default('记录技术，分享探索。'),
   author: z.string().max(100).default('Sorkai'),
@@ -59,16 +127,8 @@ export const SiteSettingsSchema = z.object({
     .default('#236957'),
   avatar: SafeUrl.default(''),
   navigation: z
-    .array(
-      z.object({
-        label: z.string().min(1).max(30),
-        href: z
-          .string()
-          .max(500)
-          .refine((v) => /^\/(?!\/)/.test(v) || /^https?:\/\//.test(v)),
-      }),
-    )
-    .max(12)
+    .array(navigationSchema)
+    .max(30)
     .default([
       { label: '文章', href: '/' },
       { label: '归档', href: '/archives' },
@@ -77,6 +137,64 @@ export const SiteSettingsSchema = z.object({
   footer: z.string().max(500).default('记录与分享'),
   pageSize: z.number().int().min(5).max(30).default(10),
 });
+export const SiteSettingsSchema = z
+  .preprocess((input, ctx) => {
+    if (!input || typeof input !== 'object') return input;
+    const navigation = (input as Record<string, unknown>).navigation;
+    let count = 0;
+    const visit = (items: unknown, depth: number): boolean => {
+      if (!Array.isArray(items)) return true;
+      if (depth > 3 || (count += items.length) > 100) return false;
+      return items.every(
+        (item) =>
+          !item ||
+          typeof item !== 'object' ||
+          visit((item as Record<string, unknown>).children, depth + 1),
+      );
+    };
+    if (!visit(navigation, 1)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['navigation'],
+        message: '菜单最多三层、共100项',
+      });
+      return z.NEVER;
+    }
+    return input;
+  }, siteSettingsObject)
+  .superRefine((settings, ctx) => {
+    const authors = settings.authors ?? [];
+    if (new Set(authors.map((a) => a.id)).size !== authors.length)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['authors'],
+        message: '作者标识不能重复',
+      });
+    const categories = settings.categoryDefinitions ?? [];
+    const byName = new Map(categories.map((c) => [c.name, c]));
+    if (byName.size !== categories.length)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['categoryDefinitions'],
+        message: '分类名称不能重复',
+      });
+    for (const category of categories) {
+      const seen = new Set<string>([category.name]);
+      let parent = category.parent;
+      while (parent) {
+        if (seen.has(parent) || !byName.has(parent)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['categoryDefinitions'],
+            message: '分类父级不存在或形成循环',
+          });
+          break;
+        }
+        seen.add(parent);
+        parent = byName.get(parent)?.parent;
+      }
+    }
+  });
 export type SiteSettings = z.infer<typeof SiteSettingsSchema>;
 export interface PublicComment {
   id: string;
@@ -102,6 +220,7 @@ export interface PublicContent extends Omit<ContentInput, 'baseRevision'> {
   snapshot: Snapshot;
 }
 interface ContentBundleBase {
+  extensions?: PublishedExtensions;
   releaseId: string;
   generation: number;
   generatedAt: string;
@@ -182,6 +301,9 @@ export function validatePublicPaths(
   contents: ContentInput[],
   redirects: { from: string; to: string }[],
   pageSize: number,
+  extensions?: PublishedExtensions,
+  enhancements?: { safeLinks?: boolean; pwa?: boolean },
+  categoryDefinitions?: TaxonomyDefinition[],
 ) {
   const seen = new Set<string>();
   const key = (path: string) =>
@@ -203,21 +325,136 @@ export function validatePublicPaths(
     '/sitemap.xml',
     '/robots.txt',
     '/release.json',
+    '/release-version.json',
   ])
     add(path);
+  if (enhancements?.safeLinks) add('/out');
+  if (enhancements?.pwa) {
+    add('/manifest.webmanifest');
+    add('/sw.js');
+  }
   for (let n = 2; n <= Math.ceil(posts.length / pageSize); n++) {
     add('/page/' + n);
     add('/index/page/' + n);
   }
   for (const tag of new Set(posts.flatMap((c) => c.tags)))
     add(taxonomyPath('tags', tag));
-  for (const category of new Set(posts.flatMap((c) => c.categories)))
-    add(taxonomyPath('categories', category));
-  for (const content of contents) add(content.path);
+  for (const category of categoryEntries(contents, categoryDefinitions))
+    add(category.href);
+  const collectionContainers = new Set<string>();
+  for (const collection of collectionDefinitions(
+    contents,
+    extensions,
+    pageSize,
+  )) {
+    add(collection.path);
+    if (collection.containerPath)
+      collectionContainers.add(collection.containerPath);
+    const count =
+      collection.kind === 'feeds'
+        ? (extensions?.feeds.length ?? 0)
+        : contents.filter((c) => c.kind === collection.contentKind).length;
+    for (let page = 2; page <= Math.ceil(count / collection.pageSize); page++)
+      add(`${collection.path}/page/${page}`);
+  }
+  for (const content of contents)
+    if (!collectionContainers.has(content.path)) add(content.path);
   if (!seen.has('/ly')) add('/ly');
   for (const redirect of redirects) {
     if (key(redirect.from) === key(redirect.to) || !seen.has(key(redirect.to)))
       throw new Error('跳转目标不存在：' + redirect.from);
     add(redirect.from);
   }
+}
+
+export function categoryEntries(
+  contents: ContentInput[],
+  definitions: TaxonomyDefinition[] = [],
+) {
+  const posts = contents.filter((c) => c.kind === 'post');
+  const byName = new Map(definitions.map((d) => [d.name, d]));
+  const names = [
+    ...new Set([
+      ...definitions.map((d) => d.name),
+      ...posts.flatMap((c) => c.categories),
+    ]),
+  ].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  return names.map((name) => {
+    const contentPaths = posts
+      .filter((post) =>
+        post.categories.some((leaf) => {
+          const visited = new Set<string>();
+          let next: string | undefined = leaf;
+          while (next && !visited.has(next)) {
+            if (next === name) return true;
+            visited.add(next);
+            next = byName.get(next)?.parent;
+          }
+          return false;
+        }),
+      )
+      .map((post) => post.path);
+    return {
+      ...byName.get(name),
+      name,
+      href: taxonomyPath('categories', name),
+      count: contentPaths.length,
+      contentPaths,
+    };
+  });
+}
+
+/** Shared route declarations keep API path checks and static route generation aligned. */
+export function collectionDefinitions(
+  contents: ContentInput[],
+  extensions: PublishedExtensions | undefined,
+  pageSize: number,
+) {
+  const configs = [
+    {
+      kind: 'links' as const,
+      path: '/links',
+      contentKind: 'link',
+      title: '友链',
+    },
+    {
+      kind: 'moments' as const,
+      path: '/moments',
+      contentKind: 'moment',
+      title: '瞬间',
+    },
+    {
+      kind: 'photos' as const,
+      path: '/photos',
+      contentKind: 'album',
+      title: '相册',
+    },
+    {
+      kind: 'feeds' as const,
+      path: '/friends',
+      contentKind: '',
+      title: '订阅动态',
+    },
+  ];
+  return configs
+    .filter((c) => extensions?.plugins.some((p) => p.id === c.kind))
+    .flatMap((c) => {
+      const containers = contents.filter(
+        (p) => p.kind === 'page' && p.features?.template === c.kind,
+      );
+      const paths = [...new Set([c.path, ...containers.map((p) => p.path)])];
+      return paths.map((path) => {
+        const container = containers.find((p) => p.path === path);
+        return {
+          ...c,
+          path,
+          containerPath: container?.path,
+          title:
+            container?.title ||
+            extensions?.collections?.[c.kind]?.title ||
+            c.title,
+          pageSize: extensions?.collections?.[c.kind]?.pageSize ?? pageSize,
+        };
+      });
+    });
 }

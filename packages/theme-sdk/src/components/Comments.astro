@@ -9,6 +9,7 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
 
 <section
   class="interactions"
+  id={`comments-${content.id}`}
   data-interactions
   data-subject={content.id}
   data-api={apiUrl}

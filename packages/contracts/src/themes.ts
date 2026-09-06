@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PublicContent, SiteSettings } from './index.ts';
+import type { PublishedExtensions } from './extensions.ts';
 
 export const THEME_API_VERSION = '1.0.0' as const;
 export const THEME_RUNTIME_PROFILE = 'astro-static-v1' as const;
@@ -34,23 +35,37 @@ export const ThemeManifestSchema = z
     license: z.string().min(1).max(120),
     description: z.string().max(300).optional(),
     author: z.string().max(100).optional(),
+    capabilities: z
+      .array(z.string().regex(/^[a-z][a-z0-9:-]{0,79}$/))
+      .max(50)
+      .optional(),
   })
   .strict();
 export type ThemeManifest = z.infer<typeof ThemeManifestSchema>;
-export type ThemeOption = string | number | boolean;
+export type ThemeOption =
+  string | number | boolean | ThemeOption[] | { [key: string]: ThemeOption };
 export type ThemeOptions = Record<string, ThemeOption>;
 export interface ThemeSetting {
-  type: 'string' | 'number' | 'boolean';
+  type: 'string' | 'number' | 'boolean' | 'array' | 'object';
+  properties?: Record<string, ThemeSetting>;
+  items?: ThemeSetting;
+  additionalProperties?: false;
+  required?: string[];
+  minItems?: number;
+  maxItems?: number;
+  'x-visibleWhen'?: { field: string; equals: string | number | boolean };
   title: string;
   description?: string;
   default: ThemeOption;
   enum?: ThemeOption[];
+  'x-enumLabels'?: string[];
   minimum?: number;
   maximum?: number;
   minLength?: number;
   maxLength?: number;
   pattern?: string;
-  'x-ui'?: 'color' | 'text' | 'select' | 'range' | 'media';
+  'x-ui'?:
+    'color' | 'text' | 'select' | 'range' | 'media' | 'textarea' | 'content';
   'x-group'?: string;
 }
 export interface ThemeSettingsSchema {
@@ -58,6 +73,54 @@ export interface ThemeSettingsSchema {
   additionalProperties: false;
   properties: Record<string, ThemeSetting>;
   required?: string[];
+}
+const optionSchema: z.ZodType<ThemeOption> = z.lazy(() =>
+  z.union([
+    z.string().max(2000),
+    z.number().finite(),
+    z.boolean(),
+    z.array(optionSchema).max(100),
+    z.record(
+      z
+        .string()
+        .regex(/^[a-zA-Z][a-zA-Z0-9_]{0,59}$/)
+        .refine((k) => !['__proto__', 'constructor', 'prototype'].includes(k)),
+      optionSchema,
+    ),
+  ]),
+);
+export function boundedThemeOptions(input: unknown): boolean {
+  let nodes = 0;
+  const walk = (value: unknown, depth: number): boolean => {
+    if (depth > 6 || ++nodes > 20000) return false;
+    if (typeof value === 'string') return value.length <= 2000;
+    if (typeof value === 'number') return Number.isFinite(value);
+    if (typeof value === 'boolean') return true;
+    if (Array.isArray(value))
+      return (
+        value.length <= 100 && value.every((item) => walk(item, depth + 1))
+      );
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(value))
+    )
+      return false;
+    return Object.entries(value).every(
+      ([key, item]) =>
+        /^[a-zA-Z][a-zA-Z0-9_]{0,59}$/.test(key) &&
+        !['constructor', 'prototype', '__proto__'].includes(key) &&
+        walk(item, depth + 1),
+    );
+  };
+  if (
+    !input ||
+    Array.isArray(input) ||
+    typeof input !== 'object' ||
+    !walk(input, 0)
+  )
+    return false;
+  return new TextEncoder().encode(JSON.stringify(input)).length <= 128 * 1024;
 }
 export const ThemeSnapshotSchema = z
   .object({
@@ -67,9 +130,18 @@ export const ThemeSnapshotSchema = z
     themeApiVersion: z.literal(THEME_API_VERSION),
     settingsSchemaVersion: z.number().int().positive(),
     configRevision: z.number().int().nonnegative(),
-    options: z.record(
-      z.string(),
-      z.union([z.string().max(2000), z.number().finite(), z.boolean()]),
+    options: z.preprocess(
+      (value, ctx) => {
+        if (!boundedThemeOptions(value)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: '主题配置超出限制或含有非法字段',
+          });
+          return z.NEVER;
+        }
+        return value;
+      },
+      z.record(z.string(), optionSchema),
     ),
     runtimeDigest: ThemeDigestSchema,
   })
@@ -131,6 +203,27 @@ export interface ThemeInteractionSubject {
   readOnly: boolean;
 }
 export interface ThemePageModel {
+  contentReferences?: PublicContent[];
+  translations?: { locale: string; title: string; href: string }[];
+  extensions?: PublishedExtensions;
+  collection?: 'links' | 'moments' | 'photos' | 'feeds';
+  aggregates?: {
+    recentPosts: PublicContent[];
+    randomPosts: PublicContent[];
+    popularPosts: PublicContent[];
+    recentComments: (PublicContent['snapshot']['comments'][number] & {
+      href: string;
+      title: string;
+    })[];
+    stats: { posts: number; comments: number; views: number; likes: number };
+    categories: {
+      name: string;
+      href: string;
+      count: number;
+      parent?: string;
+      color?: string;
+    }[];
+  };
   kind: ThemePageKind;
   site: SiteSettings;
   title: string;

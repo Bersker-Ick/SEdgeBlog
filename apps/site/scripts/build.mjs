@@ -1,9 +1,11 @@
 import { build } from 'astro';
+import { writePwa } from './pwa.mjs';
 import * as pagefind from 'pagefind';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
+  readFile,
   mkdtemp,
   mkdir,
   symlink,
@@ -78,6 +80,10 @@ try {
   } finally {
     await pagefind.close();
   }
+  const bundle = process.env.SEDGE_BUNDLE_PATH
+    ? JSON.parse(await readFile(process.env.SEDGE_BUNDLE_PATH, 'utf8'))
+    : null;
+  await writePwa(outDir, bundle);
 } finally {
   process.chdir(originalCwd);
   await rm(workRoot, { recursive: true, force: true });

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "sedge.column",
   "name": "Column",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "themeApi": "^1.0.0",
   "runtimeProfile": "astro-static-v1",
   "entry": "./src/theme.ts",
@@ -11,5 +11,11 @@
   "license": "MIT",
   "description": "侧栏导航与专注阅读的单栏杂志排版。",
   "author": "SEdgeBlog",
-  "screenshot": "./screenshot.jpg"
+  "screenshot": "./screenshot.jpg",
+  "capabilities": [
+    "collection:links",
+    "collection:moments",
+    "collection:photos",
+    "collection:feeds"
+  ]
 }

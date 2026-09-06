@@ -59,9 +59,39 @@ export { default as Article, default as Page } from './Content.astro';
 
 图片、字体等静态资源放在 `public/`，通过 `page.assetBase` 访问。发布路径为 `/_themes/<packageDigest>/`。浏览器 JavaScript 和 CSS 放在 `src/` 中由 Astro 编译。主题包不提供自定义 Astro/Vite 配置、服务端插件或安装钩子。
 
+### 支持内容集合
+
+在 `theme.json` 的 `capabilities` 中声明已实现的集合能力：
+
+```json
+"capabilities": [
+  "collection:links",
+  "collection:moments",
+  "collection:photos",
+  "collection:feeds"
+]
+```
+
+它们分别对应友链、瞬间、相册和订阅动态。集合仍由 `Page` 模板接收，不增加入口导出；根据 `page.collection` 分支渲染即可。可以复用 SDK 的 `Collection page={page}`，也可以按页面模型编写布局。使用宿主提供的分页和路径，不能假定集合始终位于默认路径。
+
+仅声明能力不会生成集合界面。启用集合功能后，即使还没有内容，发布也会检查所选主题是否声明对应的 `collection:*`；缺少时需选择支持该集合的主题，保存配置、生成预览并发布。`capabilities` 最多 50 项；每项最多 80 字符，以小写字母开头，仅包含小写字母、数字、冒号或连字符。它是主题支持能力的声明，不会安装或启用插件。
+
 ## 配置与本地内容
 
-`settings.schema.json` 是禁止额外字段的受限对象 schema。每个字段需要类型、标题和默认值；支持短文本、颜色、媒体 URL、开关、枚举和有上下限的数值。
+`settings.schema.json` 是禁止额外字段的受限对象 schema。每个字段，包括数组的 `items`，都需要 `type`、`title` 和有效的 `default`。支持 `string`、`number`、`boolean`，以及递归的 `object`、`array`；后台按声明生成分组、嵌套表单和可添加、移除、上下排序的列表。
+
+| 配置方式                | 用途                                               |
+| ----------------------- | -------------------------------------------------- |
+| `x-ui: text / textarea` | 单行或多行文本，类型为 `string`                    |
+| `x-ui: color`           | 六位十六进制颜色，例如 `#236957`                   |
+| `x-ui: media`           | 媒体地址输入及媒体库选择，类型为 `string`          |
+| `x-ui: content`         | 内容选择器，保存内容 ID，类型为 `string`           |
+| `enum`、`x-ui: select`  | 相同标量类型的非空选项列表；`select` 必须有 `enum` |
+| `x-ui: range`           | 数值滑块及输入框，类型为 `number`                  |
+| `x-group`               | 顶层字段的表单分组标题                             |
+| `description`           | 字段填写说明                                       |
+
+布尔字段默认显示开关；普通数值字段可用 `minimum`、`maximum` 限定范围。以下示例将横幅开关、引用内容和有序栏目放在同一对象中：
 
 ```json
 {
@@ -74,21 +104,92 @@ export { default as Article, default as Page } from './Content.astro';
       "default": "#236957",
       "x-ui": "color"
     },
-    "readingWidth": {
-      "type": "number",
-      "title": "正文宽度",
-      "default": 760,
-      "minimum": 600,
-      "maximum": 880,
-      "x-ui": "range"
+    "banner": {
+      "type": "object",
+      "title": "首页横幅",
+      "default": {},
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "显示横幅",
+          "default": true
+        },
+        "featured": {
+          "type": "string",
+          "title": "推荐内容",
+          "default": "",
+          "x-ui": "content",
+          "x-visibleWhen": { "field": "enabled", "equals": true }
+        },
+        "sections": {
+          "type": "array",
+          "title": "横幅栏目",
+          "default": [],
+          "minItems": 0,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "title": "栏目",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "title": "栏目名称",
+                "default": "新栏目",
+                "maxLength": 60
+              },
+              "content": {
+                "type": "string",
+                "title": "栏目内容",
+                "default": "",
+                "x-ui": "content"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
 ```
 
-配置最多 40 个字段，文本最多 2000 字符。`pattern` 仅支持首尾锚定、字面前后缀、至多单个字符类和有界重复，例如 `^#[0-9a-fA-F]{6}$`；不接受任意正则表达式。优先使用 `x-ui: color/media`、枚举、长度和数值范围。媒体配置仅允许 HTTP(S) 或站内绝对路径。
+对象必须声明 `additionalProperties: false` 和 `properties`；缺省子字段按各自默认值补齐。数组必须声明完整的 `items` 定义，新增项目使用该定义的默认值。`required` 只能列出当前对象内已声明的字段；需要非空文本时用 `minLength`，不能只依赖 `required`。
+
+`x-visibleWhen` 只接受 `{ "field": "同级字段名", "equals": 标量值 }`。引用必须是另一个同级 `string`、`number` 或 `boolean` 字段，且比较值类型一致；不支持跨层路径、表达式或自引用。隐藏只影响表单显示，已有值会保留并继续校验。主题模板也应根据开关决定是否展示相应内容。
+
+内容选择器可按标题或路径搜索，保存 UUID 而非路径，也可以留空。选择草稿不会将它自动发布。构建时 `page.contentReferences` 只提供配置所引用、且进入本次公开内容快照的内容，最多 100 项；嵌套对象和数组中的引用同样有效。模板按 ID 查找并处理缺失情况，使用查到的公开内容路径生成链接，避免为未发布或撤回内容生成入口。
+
+当前配置限制如下：
+
+| 项目            | 限制                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| 字段定义总数    | 累计最多 200，包含嵌套字段和每个数组的 `items` 定义                                                 |
+| schema 递归深度 | 最大 5；根对象从 0 起算，每次进入对象或数组 `items` 加 1，数组中的对象还会再进入其 `properties`     |
+| 字段名          | 1–60 个字符，以英文字母开头，后续仅字母、数字或下划线；禁止 `constructor`、`prototype`、`__proto__` |
+| 数组长度        | `minItems`、`maxItems` 为 0–100 的整数，默认允许 0–100 项                                           |
+| 文本            | 最多 2000 字符，可用 `minLength`、`maxLength` 收紧                                                  |
+| 数值            | 有限数值，默认范围为 −10⁹ 至 10⁹，可用上下限收紧                                                    |
+| 枚举            | 1–30 个相同类型的标量值，每项都必须满足字段约束                                                     |
+| 字段标题与说明  | `title` 非空且最多 100 字符；`description`、`x-group` 最多 300 字符                                 |
+| 配置体积        | 输入与补齐默认值后的 JSON 均不得超过 128 KiB；发布快照另有最多 20000 个值节点的校验                 |
+
+`pattern` 最多 120 字符，仅支持首尾锚定、字面前后缀、至多单个字符类和有界重复，例如 `^#[0-9a-fA-F]{6}$`；不接受任意正则表达式。优先使用控件、枚举、长度和数值范围。非空媒体配置仅允许不含账号密码的 HTTP(S) 地址，或不以 `//` 开头且不含反斜杠、换行的站内绝对路径。
+
+### 升级时沿用配置
+
+修改配置结构时更新清单的 `settingsSchemaVersion`，并为新分发包提升主题 `version`。后台在同一主题 ID 存在已安装的较旧版本时提供“沿用旧版配置”：选择来源后载入当前草稿，再检查、保存、生成预览并发布。
+
+迁移按新 schema 递归保留仍合法的值，为新增字段补默认值，移除已删除字段；不再符合类型或范围的值恢复为新默认值。长度仍合法的数组逐项迁移，长度超限的数组整体恢复默认值。后台列出恢复默认值和移除的字段供检查。字段改名不会自动识别为同一字段，需要手动调整新草稿。
+
+迁移不会覆盖旧版本已保存的配置，也不执行主题提供的迁移脚本。工具包导出的 `migrateThemeOptions(schema, previous)` 返回 `{ options, resetFields, removedFields }`，可用于自己的配置准备工具；保存和发布仍是独立步骤。
+
+### 使用本地内容
 
 在主题根目录添加 `theme-options.json` 即可试用配置。开发工具默认提供覆盖首页分页、文章、独立页、分类标签、归档、搜索与留言的本地样例。要用自己的内容调试，将显式导出的内容包放到 `theme-content.json`。开发预览使用只读互动和公开快照，不向配置中的原站 API 提交评论或点赞。
+
+枚举可用 `x-enumLabels` 提供与 `enum` 逐项对应的显示名称（每项不超过 100 字符）；例如内部值 `recent` 对应“最近文章”。后台显示名称，保存时仍使用原值。
 
 ## 检查与打包
 

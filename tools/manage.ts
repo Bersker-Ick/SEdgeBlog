@@ -9,6 +9,7 @@ import {
 } from '../apps/server/src/archive.ts';
 import { createBackup } from '../apps/server/src/backup.ts';
 import { loadLocalEnv } from '../apps/server/src/config.ts';
+import { resetExtensionsAfterRestore } from '../apps/server/src/extensions.ts';
 loadLocalEnv();
 const [command, ...args] = process.argv.slice(2);
 const flag = (name: string) => args[args.indexOf(name) + 1];
@@ -84,6 +85,7 @@ if (command === 'setup') {
     throw new Error('Foreign keys check failed');
   db.prepare('DELETE FROM sessions').run();
   db.prepare('DELETE FROM theme_preview_sessions').run();
+  resetExtensionsAfterRestore(db);
   db.prepare('DELETE FROM theme_preview_tickets').run();
   db.prepare(
     "UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'",

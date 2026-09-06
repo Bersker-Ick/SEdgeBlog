@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, mkdir, writeFile, readFile, stat } from 'node:fs/promises';
+import {
+  mkdtemp,
+  rm,
+  mkdir,
+  writeFile,
+  readFile,
+  stat,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb, now } from '../apps/server/src/db.ts';
@@ -101,7 +108,11 @@ function previewInput(f: Awaited<ReturnType<typeof fixture>>) {
 test('主题草稿与普通发布隔离，配置修订冻结且乐观锁拒绝覆盖', async () => {
   const f = await fixture();
   try {
-    assert.equal(f.state.themes.length, 2);
+    assert.deepEqual(f.state.themes.map((t) => t.manifest.id).sort(), [
+      'sedge.column',
+      'sedge.dream',
+      'sedge.paper',
+    ]);
     const column = f.state.themes.find(
       (t) => t.manifest.id === 'sedge.column',
     )!;
@@ -407,13 +418,13 @@ test('完整备份保留主题源码原件和配置，干净恢复不恢复预�
     const app = createThemePreviewApp(f.db);
     await app.request(previewAccess(f.db, preview.id).url);
     const backup = await createFullBackup(f.db, f.dir);
-    assert.equal(backup.themeCount, 2);
+    assert.equal(backup.themeCount, 3);
     const restoredPath = join(f.dir, 'restored');
     const restored = await restoreFullBackup(
       join(f.dir, 'backups', backup.id + '.tar.gz'),
       restoredPath,
     );
-    assert.equal(restored.themeCount, 2);
+    assert.equal(restored.themeCount, 3);
     const dockerfile = await readFile(
       join(restoredPath, 'code/Dockerfile.theme-builder'),
       'utf8',

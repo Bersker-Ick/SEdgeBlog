@@ -1,0 +1,150 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "accent": {
+      "type": "string",
+      "title": "强调色",
+      "default": "#386a86",
+      "x-ui": "color",
+      "pattern": "^#[a-fA-F0-9]{6}$"
+    },
+    "readingWidth": {
+      "type": "number",
+      "title": "正文宽度",
+      "default": 760,
+      "minimum": 600,
+      "maximum": 880,
+      "x-ui": "range"
+    },
+    "showToc": {
+      "type": "boolean",
+      "title": "显示文章目录",
+      "default": true
+    },
+    "background": {
+      "type": "object",
+      "title": "阅读背景",
+      "default": {
+        "light": "#f2f4f5",
+        "dark": "#171b20",
+        "image": ""
+      },
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "type": "string",
+          "title": "亮色背景",
+          "default": "#f2f4f5",
+          "x-ui": "color",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "dark": {
+          "type": "string",
+          "title": "暗色背景",
+          "default": "#171b20",
+          "x-ui": "color",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "image": {
+          "type": "string",
+          "title": "背景图片",
+          "default": "",
+          "x-ui": "media"
+        }
+      }
+    },
+    "banners": {
+      "type": "array",
+      "title": "首页横幅",
+      "default": [],
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "title": "横幅",
+        "default": {},
+        "additionalProperties": false,
+        "properties": {
+          "contentId": {
+            "type": "string",
+            "title": "关联文章",
+            "default": "",
+            "x-ui": "content"
+          },
+          "title": {
+            "type": "string",
+            "title": "标题",
+            "default": "",
+            "maxLength": 100
+          },
+          "image": {
+            "type": "string",
+            "title": "图片",
+            "default": "",
+            "x-ui": "media"
+          },
+          "url": {
+            "type": "string",
+            "title": "链接",
+            "default": "",
+            "maxLength": 2000
+          }
+        }
+      }
+    },
+    "sidebar": {
+      "type": "array",
+      "title": "右侧栏顺序",
+      "default": ["recent", "popular", "comments", "stats"],
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "title": "栏目",
+        "default": "recent",
+        "enum": [
+          "recent",
+          "random",
+          "popular",
+          "comments",
+          "stats",
+          "categories"
+        ],
+        "x-enumLabels": [
+          "最近文章",
+          "随便看看",
+          "热门文章",
+          "最近留言",
+          "站点统计",
+          "文章分类"
+        ],
+        "x-ui": "select"
+      }
+    },
+    "social": {
+      "type": "array",
+      "title": "社交链接",
+      "default": [],
+      "maxItems": 15,
+      "items": {
+        "type": "object",
+        "title": "社交链接",
+        "default": {},
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "名称",
+            "default": "",
+            "maxLength": 50
+          },
+          "url": {
+            "type": "string",
+            "title": "地址",
+            "default": "",
+            "maxLength": 2000
+          }
+        }
+      }
+    }
+  }
+}

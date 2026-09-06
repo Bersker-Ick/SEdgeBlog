@@ -64,6 +64,18 @@ export function exportData(db: Db) {
       encoding: 'base64',
     })),
     withdrawals: db.prepare('SELECT * FROM withdrawals').all(),
+    plugins: db.prepare('SELECT * FROM plugins').all(),
+    pluginRevisions: db.prepare('SELECT * FROM plugin_revisions').all(),
+    feedSources: db.prepare('SELECT * FROM feed_sources').all(),
+    feedEntries: db.prepare('SELECT * FROM feed_entries').all(),
+    subscribers: db
+      .prepare('SELECT id,email,state,created_at,confirmed_at FROM subscribers')
+      .all(),
+    extensionJobs: db
+      .prepare(
+        'SELECT id,plugin_id,kind,state,attempts,created_at,error,content_id,result FROM extension_jobs',
+      )
+      .all(),
     themes: db
       .prepare(
         'SELECT package_digest,theme_id,version,manifest,settings_schema,installed_at,builtin,enabled FROM themes',

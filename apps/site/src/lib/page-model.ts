@@ -3,6 +3,7 @@ import {
   posts,
   tags,
   categories,
+  categoryData,
   taxonomyPath,
   type Route,
 } from './content';
@@ -19,27 +20,112 @@ export async function pageModel(route?: Route): Promise<ThemePageModel> {
   const path = route?.path ?? '/404';
   const kind: ThemePageModel['kind'] = !route
     ? 'notFound'
-    : route.type === 'content'
-      ? content?.path === '/ly'
-        ? 'guestbook'
-        : content?.kind === 'post'
-          ? 'article'
-          : 'page'
-      : route.type === 'archives'
-        ? 'archive'
-        : route.type === 'tags' || route.type === 'categories'
-          ? 'taxonomy'
-          : route.type === 'redirect'
-            ? 'notFound'
-            : route.type;
+    : route.type === 'safe-link'
+      ? 'page'
+      : route.type === 'content'
+        ? content?.path === '/ly' || content?.features?.template === 'guestbook'
+          ? 'guestbook'
+          : content?.kind === 'post'
+            ? 'article'
+            : 'page'
+        : route.type === 'archives'
+          ? 'archive'
+          : route.type === 'tags' || route.type === 'categories'
+            ? 'taxonomy'
+            : route.type === 'redirect'
+              ? 'notFound'
+              : route.type;
   const current = route?.page ?? 1,
     total = route?.pages ?? 1;
   const index =
     content?.kind === 'post' ? posts.findIndex((p) => p.id === content.id) : -1;
   const neighbor = (i: number) =>
     i >= 0 && posts[i] ? { title: posts[i].title, href: posts[i].path } : null;
+  const base = route?.paginationBase ?? '';
+  const size = route?.collection
+    ? (bundle.extensions?.collections?.[route.collection]?.pageSize ??
+      bundle.settings.pageSize)
+    : bundle.settings.pageSize;
+  const pagePath = (n: number) => (n === 1 ? base || '/' : `${base}/page/${n}`);
+  const stableRank = (id: string) =>
+    Array.from(`${bundle.releaseId}:${id}`).reduce(
+      (h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0,
+      0,
+    );
+  const optionStrings = new Set<string>();
+  const visitOptions = (value: unknown) => {
+    if (typeof value === 'string') optionStrings.add(value);
+    else if (Array.isArray(value)) value.forEach(visitOptions);
+    else if (value && typeof value === 'object')
+      Object.values(value).forEach(visitOptions);
+  };
+  visitOptions(theme?.options);
+  const contentReferences = bundle.contents
+    .filter((c) => optionStrings.has(c.id))
+    .slice(0, 100);
+  const aggregates = {
+    recentPosts: posts.slice(0, 5),
+    randomPosts: [...posts]
+      .sort((a, b) => stableRank(a.id) - stableRank(b.id))
+      .slice(0, 5),
+    popularPosts: [...posts]
+      .sort(
+        (a, b) =>
+          b.snapshot.views - a.snapshot.views ||
+          b.snapshot.likes - a.snapshot.likes,
+      )
+      .slice(0, 5),
+    recentComments: bundle.contents
+      .flatMap((c) =>
+        c.snapshot.comments.map((comment) => ({
+          ...comment,
+          href: `${c.path}#comments-${c.id}`,
+          title: c.title,
+        })),
+      )
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .slice(0, 5),
+    stats: {
+      posts: posts.length,
+      comments: bundle.contents.reduce(
+        (n, c) => n + c.snapshot.comments.length,
+        0,
+      ),
+      views: bundle.contents.reduce((n, c) => n + c.snapshot.views, 0),
+      likes: bundle.contents.reduce((n, c) => n + c.snapshot.likes, 0),
+    },
+    categories: categoryData.map(({ contentPaths, ...category }) => category),
+  };
   return {
     kind,
+    collection: route?.collection,
+    extensions: bundle.extensions
+      ? {
+          ...bundle.extensions,
+          feeds:
+            route?.collection === 'feeds'
+              ? bundle.extensions.feeds.slice(
+                  (current - 1) * size,
+                  current * size,
+                )
+              : bundle.extensions.feeds,
+        }
+      : undefined,
+    aggregates,
+    contentReferences,
+    translations: content?.features?.translationKey
+      ? bundle.contents
+          .filter(
+            (c) =>
+              c.id !== content.id &&
+              c.features?.translationKey === content.features?.translationKey,
+          )
+          .map((c) => ({
+            locale: c.features?.locale || bundle.settings.locale || 'zh-CN',
+            title: c.title,
+            href: c.path,
+          }))
+      : [],
     site: bundle.settings,
     title: route?.title ?? '页面未找到',
     path,
@@ -60,9 +146,8 @@ export async function pageModel(route?: Route): Promise<ThemePageModel> {
     pagination: {
       current,
       total,
-      previous:
-        current > 1 ? (current === 2 ? '/' : `/page/${current - 1}`) : null,
-      next: current < total ? `/page/${current + 1}` : null,
+      previous: current > 1 ? pagePath(current - 1) : null,
+      next: current < total ? pagePath(current + 1) : null,
     },
     content,
     bodyHtml: rendered?.html ?? '',

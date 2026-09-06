@@ -9,10 +9,16 @@ import {
   type PublicComment,
   type Snapshot,
   type ThemeSnapshot,
+  type PublishedExtensions,
 } from '@sedge/contracts';
 import { type Db, now, uid, audit } from './db.ts';
 import { fail } from './errors.ts';
-import { publishingTheme } from './themes.ts';
+import {
+  contentEnabled,
+  requireContentPlugin,
+  freezeExtensions,
+} from './extensions.ts';
+import { publishingTheme, assertPublishingCompatibility } from './themes.ts';
 export type ContentRow = {
   id: string;
   path: string;
@@ -92,6 +98,9 @@ export function saveContent(db: Db, raw: unknown, id?: string): AdminContent {
   const { baseRevision, ...clean } = input;
   return db.transaction(() => {
     const stamp = now();
+    requireContentPlugin(db, input);
+    if (id)
+      requireContentPlugin(db, revisionOf(db, id, rowOf(db, id).revision));
     checkPath(db, input.path, id);
     if (id) {
       const row = rowOf(db, id);
@@ -185,7 +194,9 @@ export function publicSubject(db: Db, id: string) {
   const row = rowOf(db, id);
   if (row.withdrawn || row.selected_revision === null)
     fail(404, 'NOT_FOUND', '内容暂不可访问');
-  return revisionOf(db, id, row.selected_revision);
+  const content = revisionOf(db, id, row.selected_revision);
+  if (!contentEnabled(db, content)) fail(404, 'NOT_FOUND', '内容暂不可访问');
+  return content;
 }
 export type ContentSelection = { id: string; revision: number };
 export function selectedContent(
@@ -205,35 +216,41 @@ export function selectedContent(
     const row = rowOf(db, selection.id);
     if (row.withdrawn)
       fail(409, 'WITHDRAWN', '撤回内容不能再次发布，请新建内容');
+    requireContentPlugin(db, revisionOf(db, row.id, selection.revision));
     selected.set(row.id, selection.revision);
   }
-  return [...selected].map(([id, revision]) => {
-    const content = revisionOf(db, id, revision);
-    if (content.publishedAt && Date.parse(content.publishedAt) > Date.now())
-      fail(409, 'FUTURE_DATE', '发布时间尚未到达，请调整后再发布');
-    checkPath(db, content.path, id);
-    const created = (
-      db
-        .prepare(
-          'SELECT created_at FROM revisions WHERE content_id=? AND revision=?',
-        )
-        .get(id, revision) as { created_at: string }
-    ).created_at;
-    return {
-      ...content,
-      id,
-      revision,
-      publishedAt: content.publishedAt || created,
-      updatedAt: created,
-      snapshot: snapshot(db, id),
-    };
-  });
+  return [...selected]
+    .filter(([id, revision]) =>
+      contentEnabled(db, revisionOf(db, id, revision)),
+    )
+    .map(([id, revision]) => {
+      const content = revisionOf(db, id, revision);
+      if (content.publishedAt && Date.parse(content.publishedAt) > Date.now())
+        fail(409, 'FUTURE_DATE', '发布时间尚未到达，请调整后再发布');
+      checkPath(db, content.path, id);
+      const created = (
+        db
+          .prepare(
+            'SELECT created_at FROM revisions WHERE content_id=? AND revision=?',
+          )
+          .get(id, revision) as { created_at: string }
+      ).created_at;
+      return {
+        ...content,
+        id,
+        revision,
+        publishedAt: content.publishedAt || created,
+        updatedAt: created,
+        snapshot: snapshot(db, id),
+      };
+    });
 }
 export function makeContentBundle(
   db: Db,
   selections: ContentSelection[],
   theme: ThemeSnapshot,
   identity: { releaseId: string; generation: number; generatedAt: string },
+  extensionSnapshot?: PublishedExtensions | null,
 ): ContentBundle {
   const bundle: ContentBundle = {
     schemaVersion: 2,
@@ -241,15 +258,22 @@ export function makeContentBundle(
     theme,
     settings: settings(db),
     contents: selectedContent(db, selections),
+    ...(extensionSnapshot === null
+      ? {}
+      : { extensions: extensionSnapshot || freezeExtensions(db) }),
     redirects: db
       .prepare('SELECT path as "from",destination as "to" FROM redirects')
       .all() as { from: string; to: string }[],
   };
+  assertPublishingCompatibility(db, bundle.theme!, bundle.extensions);
   try {
     validatePublicPaths(
       bundle.contents,
       bundle.redirects,
       bundle.settings.pageSize,
+      bundle.extensions,
+      bundle.settings.enhancements,
+      bundle.settings.categoryDefinitions,
     );
   } catch {
     fail(
@@ -370,10 +394,25 @@ export function rollback(db: Db, releaseId: string, targets: string[]) {
     }
     // New generation, same content revisions; refresh comments/settings so hidden data can never be resurrected.
     db.prepare('UPDATE contents SET selected_revision=NULL').run();
-    return queueRelease(
+    const selections = old.contents.map((c) => ({
+      id: c.id,
+      revision: c.revision,
+    }));
+    if (old.extensions)
+      for (const plugin of old.extensions.plugins)
+        if (!freezeExtensions(db).plugins.some((p) => p.id === plugin.id))
+          fail(
+            409,
+            'PLUGIN_DISABLED',
+            '历史版本包含已停用功能，请启用后再恢复',
+          );
+    const bundle = makeContentBundle(
       db,
-      old.contents.map((c) => ({ id: c.id, revision: c.revision })),
-      targets,
+      selections,
+      publishingTheme(db),
+      releaseIdentity(db),
+      old.extensions || null,
     );
+    return persistRelease(db, bundle, targets);
   })();
 }

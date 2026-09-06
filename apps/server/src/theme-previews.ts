@@ -9,6 +9,7 @@ import { buildRelease, DeploymentError } from '@sedge/publisher';
 import { runtimeDigest } from '@sedge/theme-tools';
 import { type Db, uid, now, audit } from './db.ts';
 import { fail } from './errors.ts';
+import { extensionsFingerprint, ensureExtensions } from './extensions.ts';
 import { hash } from './auth.ts';
 import {
   dataRoot,
@@ -39,14 +40,17 @@ type PreviewRow = {
   published_release_id: string | null;
 };
 function rowOf(db: Db, id: string): PreviewRow {
+  ensureExtensions(db);
   const row = db.prepare('SELECT * FROM theme_previews WHERE id=?').get(id) as
     PreviewRow | undefined;
   if (!row) fail(404, 'THEME_PREVIEW_NOT_FOUND', '预览不存在，请重新生成');
   return row;
 }
 export function previewFingerprint(db: Db) {
+  ensureExtensions(db);
   return hash(
     JSON.stringify({
+      extensions: extensionsFingerprint(db),
       settings: (
         db.prepare('SELECT value FROM settings WHERE id=1').get() as {
           value: string;
@@ -175,6 +179,7 @@ export async function runThemePreviewJob(
     owns?: () => boolean;
   } = {},
 ) {
+  ensureExtensions(db);
   db.prepare(
     "UPDATE theme_previews SET state='expired' WHERE expires_at<=? AND state IN ('queued','building','ready')",
   ).run(now());
@@ -194,7 +199,10 @@ export async function runThemePreviewJob(
       join(resolve(options.dataDir || dataRoot(db)), 'previews', row.id),
     );
     if (options.owns && !options.owns()) return true;
-    if (containsWithdrawn(db, bundle)) {
+    if (
+      rowOf(db, row.id).state === 'expired' ||
+      containsWithdrawn(db, bundle)
+    ) {
       db.prepare(
         "UPDATE theme_previews SET state='expired',error='预览内容已撤回，请重新生成' WHERE id=?",
       ).run(row.id);

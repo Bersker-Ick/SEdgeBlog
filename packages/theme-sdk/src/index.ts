@@ -16,3 +16,14 @@ export { default as Pagination } from './components/Pagination.astro';
 export { default as ColorModeToggle } from './components/ColorModeToggle.astro';
 export { default as Enhancements } from './components/Enhancements.astro';
 export { default as Comments } from './components/Comments.astro';
+
+export { default as Navigation } from './components/Navigation.astro';
+export { default as Collection } from './components/Collection.astro';
+export { default as ContentExtras } from './components/ContentExtras.astro';
+export { default as Aggregates } from './components/Aggregates.astro';
+export { default as MusicPlayer } from './components/MusicPlayer.astro';
+export { registerPageMount } from './scripts/lifecycle.ts';
+export { default as ShareCode } from './components/ShareCode.astro';
+export { default as SafeLink } from './components/SafeLink.astro';
+export { default as CategoryTree } from './components/CategoryTree.astro';
+export { default as Subscription } from './components/Subscription.astro';

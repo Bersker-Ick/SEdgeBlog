@@ -88,13 +88,17 @@ async function getVisitor(api: string): Promise<string> {
     current.pending = null;
   }
 }
-for (const root of document.querySelectorAll<HTMLElement>(
-  '[data-interactions]',
-)) {
-  if (root.dataset.sdkInitialized === 'true') continue;
-  root.dataset.sdkInitialized = 'true';
-  void initialize(root);
+function mountInteractions() {
+  for (const root of document.querySelectorAll<HTMLElement>(
+    '[data-interactions]',
+  )) {
+    if (root.dataset.sdkInitialized === 'true') continue;
+    root.dataset.sdkInitialized = 'true';
+    void initialize(root);
+  }
 }
+mountInteractions();
+document.addEventListener?.('sedge:mount', mountInteractions);
 async function initialize(root: HTMLElement) {
   // Preview is a snapshot: do not create visitors, record views, or issue any requests.
   if (root.dataset.readOnly === 'true') return;
@@ -475,6 +479,7 @@ async function initialize(root: HTMLElement) {
             status.textContent = '上次留言已收到，审核状态暂时无法更新。';
         });
     }
+    if (root.isConnected === false) return;
     const viewKey = `${api}${subjectPath}`;
     let view = pageViews.get(viewKey);
     if (!view) {

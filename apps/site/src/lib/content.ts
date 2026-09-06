@@ -1,12 +1,16 @@
 import { readFileSync } from 'node:fs';
 import {
   SiteSettingsSchema,
+  PublishedExtensionsSchema,
   ThemeSnapshotSchema,
   ContentInputSchema,
   PathSchema,
+  type ThemePageModel,
   normalizePath,
   taxonomyPath,
   validatePublicPaths,
+  collectionDefinitions,
+  categoryEntries,
   type ContentBundle,
   type PublicContent,
 } from '../../../../packages/contracts/src/index.ts';
@@ -33,6 +37,8 @@ export function readBundle(): ContentBundle {
     throw new Error('无效的公开内容包');
   if (raw.schemaVersion === 2) ThemeSnapshotSchema.parse(raw.theme);
   const settings = SiteSettingsSchema.parse(raw.settings);
+  if (raw.extensions)
+    raw.extensions = PublishedExtensionsSchema.parse(raw.extensions);
   const seen = new Set<string>();
   const contents = raw.contents.map((content) => {
     const input = ContentInputSchema.parse(content);
@@ -52,7 +58,14 @@ export function readBundle(): ContentBundle {
     PathSchema.parse(r.from);
     PathSchema.parse(r.to);
   });
-  validatePublicPaths(contents, raw.redirects, settings.pageSize);
+  validatePublicPaths(
+    contents,
+    raw.redirects,
+    settings.pageSize,
+    raw.extensions,
+    settings.enhancements,
+    settings.categoryDefinitions,
+  );
   return { ...raw, settings, contents };
 }
 export const bundle = readBundle();
@@ -71,9 +84,11 @@ export const displayDate = (date: string) =>
 export const tags = [...new Set(posts.flatMap((c) => c.tags))].sort((a, b) =>
   a.localeCompare(b, 'zh-CN'),
 );
-export const categories = [...new Set(posts.flatMap((c) => c.categories))].sort(
-  (a, b) => a.localeCompare(b, 'zh-CN'),
+export const categoryData = categoryEntries(
+  bundle.contents,
+  bundle.settings.categoryDefinitions,
 );
+export const categories = categoryData.map((c) => c.name);
 export type Route = {
   path: string;
   type:
@@ -85,10 +100,13 @@ export type Route = {
     | 'content'
     | 'guestbook'
     | 'search'
-    | 'redirect';
+    | 'redirect'
+    | 'safe-link';
   title: string;
   contents?: PublicContent[];
   content?: PublicContent;
+  collection?: ThemePageModel['collection'];
+  paginationBase?: string;
   page?: number;
   pages?: number;
   canonical?: string;
@@ -102,6 +120,9 @@ export function getRoutes(): Route[] {
     seen.add(key);
     routes.push(route);
   };
+  const homePosts = [...posts].sort(
+    (a, b) => Number(!!b.features?.pinned) - Number(!!a.features?.pinned),
+  );
   const pages = Math.max(1, Math.ceil(posts.length / bundle.settings.pageSize));
   for (let page = 1; page <= pages; page++) {
     const path = page === 1 ? '/' : `/page/${page}`;
@@ -111,7 +132,7 @@ export function getRoutes(): Route[] {
       title: page === 1 ? '文章' : `文章 · 第 ${page} 页`,
       page,
       pages,
-      contents: posts.slice(
+      contents: homePosts.slice(
         (page - 1) * bundle.settings.pageSize,
         page * bundle.settings.pageSize,
       ),
@@ -128,6 +149,8 @@ export function getRoutes(): Route[] {
   add({ path: '/tags', type: 'tags', title: '标签' });
   add({ path: '/categories', type: 'categories', title: '分类' });
   add({ path: '/search', type: 'search', title: '搜索' });
+  if (bundle.settings.enhancements?.safeLinks)
+    add({ path: '/out', type: 'safe-link', title: '即将离开本站' });
   for (const tag of tags)
     add({
       path: taxonomyPath('tags', tag),
@@ -135,15 +158,51 @@ export function getRoutes(): Route[] {
       title: `标签：${tag}`,
       contents: posts.filter((c) => c.tags.includes(tag)),
     });
-  for (const category of categories)
+  for (const category of categoryData)
     add({
-      path: taxonomyPath('categories', category),
+      path: category.href,
       type: 'listing',
-      title: category,
-      contents: posts.filter((c) => c.categories.includes(category)),
+      title: category.name,
+      contents: posts.filter((c) => category.contentPaths.includes(c.path)),
     });
-  for (const content of bundle.contents)
+  const containers = new Set<string>();
+  for (const definition of collectionDefinitions(
+    bundle.contents,
+    bundle.extensions,
+    bundle.settings.pageSize,
+  )) {
+    const container = bundle.contents.find(
+      (c) => c.path === definition.containerPath,
+    );
+    if (container) containers.add(container.id);
+    const items = bundle.contents
+      .filter((c) => c.kind === definition.contentKind)
+      .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+    const count =
+      definition.kind === 'feeds'
+        ? (bundle.extensions?.feeds.length ?? 0)
+        : items.length;
+    const pages = Math.max(1, Math.ceil(count / definition.pageSize));
+    for (let page = 1; page <= pages; page++)
+      add({
+        path: page === 1 ? definition.path : `${definition.path}/page/${page}`,
+        type: 'listing',
+        title: definition.title,
+        collection: definition.kind,
+        content: container,
+        paginationBase: definition.path,
+        page,
+        pages,
+        contents: items.slice(
+          (page - 1) * definition.pageSize,
+          page * definition.pageSize,
+        ),
+      });
+  }
+  for (const content of bundle.contents) {
+    if (containers.has(content.id)) continue;
     add({ path: content.path, type: 'content', title: content.title, content });
+  }
   if (!seen.has('/ly')) add({ path: '/ly', type: 'guestbook', title: '留言' });
   for (const redirect of bundle.redirects) {
     const from = normalizePath(redirect.from),

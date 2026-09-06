@@ -1,4 +1,5 @@
 ---
+import { SafeLink } from '@sedge/theme-sdk';
 import Document from '../layouts/Layout.astro';
 import * as Theme from 'virtual:sedge-theme';
 import { getRoutes, type Route } from '../lib/content';
@@ -45,6 +46,9 @@ const Content = templates[page.kind];
             </p>
           </>
         </section>
+      ) : route.type === 'safe-link' ||
+        page.content?.features?.template === 'safe-link' ? (
+        <SafeLink />
       ) : (
         <Content page={page} />
       )

@@ -102,6 +102,20 @@ onMounted(bootstrap);
           :class="{ 'is-active': route.path.startsWith('/pages') }"
           >独立页面</RouterLink
         >
+        <RouterLink
+          to="/links"
+          :class="{ 'is-active': route.path.startsWith('/links') }"
+          >友链</RouterLink
+        ><RouterLink
+          to="/moments"
+          :class="{ 'is-active': route.path.startsWith('/moments') }"
+          >瞬间</RouterLink
+        ><RouterLink
+          to="/albums"
+          :class="{ 'is-active': route.path.startsWith('/albums') }"
+          >相册</RouterLink
+        ><RouterLink to="/feeds">订阅源</RouterLink
+        ><RouterLink to="/plugins">扩展功能</RouterLink>
         <RouterLink to="/comments">留言审核</RouterLink
         ><RouterLink to="/media">媒体</RouterLink>
         <RouterLink to="/themes">主题与外观</RouterLink>

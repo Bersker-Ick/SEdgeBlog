@@ -758,6 +758,12 @@
       "location": "node_modules/@napi-rs/wasm-runtime"
     },
     {
+      "name": "@nodable/entities",
+      "version": "3.0.0",
+      "license": "MIT",
+      "location": "node_modules/@nodable/entities"
+    },
+    {
       "name": "@oslojs/encoding",
       "version": "1.1.0",
       "license": "MIT",
@@ -926,36 +932,6 @@
       "location": "node_modules/@rolldown/pluginutils"
     },
     {
-      "name": "@sedge/admin",
-      "license": "See package license",
-      "location": "node_modules/@sedge/admin"
-    },
-    {
-      "name": "@sedge/contracts",
-      "license": "See package license",
-      "location": "node_modules/@sedge/contracts"
-    },
-    {
-      "name": "@sedge/publisher",
-      "license": "See package license",
-      "location": "node_modules/@sedge/publisher"
-    },
-    {
-      "name": "@sedge/render",
-      "license": "See package license",
-      "location": "node_modules/@sedge/render"
-    },
-    {
-      "name": "@sedge/server",
-      "license": "See package license",
-      "location": "node_modules/@sedge/server"
-    },
-    {
-      "name": "@sedge/site",
-      "license": "See package license",
-      "location": "node_modules/@sedge/site"
-    },
-    {
       "name": "@shikijs/core",
       "version": "4.4.3",
       "license": "MIT",
@@ -1086,6 +1062,18 @@
       "version": "26.4.1",
       "license": "MIT",
       "location": "node_modules/@types/node"
+    },
+    {
+      "name": "@types/nodemailer",
+      "version": "8.0.1",
+      "license": "MIT",
+      "location": "node_modules/@types/nodemailer"
+    },
+    {
+      "name": "@types/qrcode",
+      "version": "1.5.6",
+      "license": "MIT",
+      "location": "node_modules/@types/qrcode"
     },
     {
       "name": "@types/semver",
@@ -1238,6 +1226,18 @@
       "location": "node_modules/am-i-vibing"
     },
     {
+      "name": "ansi-regex",
+      "version": "5.0.1",
+      "license": "MIT",
+      "location": "node_modules/ansi-regex"
+    },
+    {
+      "name": "ansi-styles",
+      "version": "4.3.0",
+      "license": "MIT",
+      "location": "node_modules/ansi-styles"
+    },
+    {
       "name": "any-promise",
       "version": "1.3.0",
       "license": "MIT",
@@ -1254,6 +1254,12 @@
       "version": "2.3.2",
       "license": "MIT",
       "location": "node_modules/anymatch/node_modules/picomatch"
+    },
+    {
+      "name": "anynum",
+      "version": "1.0.1",
+      "license": "MIT",
+      "location": "node_modules/anynum"
     },
     {
       "name": "argparse",
@@ -1382,6 +1388,12 @@
       "location": "node_modules/call-bound"
     },
     {
+      "name": "camelcase",
+      "version": "5.3.1",
+      "license": "MIT",
+      "location": "node_modules/camelcase"
+    },
+    {
       "name": "caseless",
       "version": "0.12.0",
       "license": "Apache-2.0",
@@ -1430,6 +1442,12 @@
       "location": "node_modules/ci-info"
     },
     {
+      "name": "cliui",
+      "version": "6.0.0",
+      "license": "ISC",
+      "location": "node_modules/cliui"
+    },
+    {
       "name": "clsx",
       "version": "2.1.1",
       "license": "MIT",
@@ -1440,6 +1458,18 @@
       "version": "6.0.2",
       "license": "MIT",
       "location": "node_modules/codemirror"
+    },
+    {
+      "name": "color-convert",
+      "version": "2.0.1",
+      "license": "MIT",
+      "location": "node_modules/color-convert"
+    },
+    {
+      "name": "color-name",
+      "version": "1.1.4",
+      "license": "MIT",
+      "location": "node_modules/color-name"
     },
     {
       "name": "combined-stream",
@@ -1586,6 +1616,12 @@
       "location": "node_modules/debug"
     },
     {
+      "name": "decamelize",
+      "version": "1.2.0",
+      "license": "MIT",
+      "location": "node_modules/decamelize"
+    },
+    {
       "name": "decode-named-character-reference",
       "version": "1.3.0",
       "license": "MIT",
@@ -1658,6 +1694,12 @@
       "location": "node_modules/digest-header"
     },
     {
+      "name": "dijkstrajs",
+      "version": "1.0.3",
+      "license": "MIT",
+      "location": "node_modules/dijkstrajs"
+    },
+    {
       "name": "dom-serializer",
       "version": "2.0.0",
       "license": "MIT",
@@ -1710,6 +1752,12 @@
       "version": "1.1.1",
       "license": "MIT",
       "location": "node_modules/ee-first"
+    },
+    {
+      "name": "emoji-regex",
+      "version": "8.0.0",
+      "license": "MIT",
+      "location": "node_modules/emoji-regex"
     },
     {
       "name": "end-of-stream",
@@ -1838,6 +1886,24 @@
       "location": "node_modules/fast-wrap-ansi"
     },
     {
+      "name": "fast-xml-builder",
+      "version": "1.3.1",
+      "license": "MIT",
+      "location": "node_modules/fast-xml-builder"
+    },
+    {
+      "name": "fast-xml-parser",
+      "version": "5.11.1",
+      "license": "MIT",
+      "location": "node_modules/fast-xml-parser"
+    },
+    {
+      "name": "strnum",
+      "version": "2.4.2",
+      "license": "MIT",
+      "location": "node_modules/fast-xml-parser/node_modules/strnum"
+    },
+    {
       "name": "fdir",
       "version": "6.5.0",
       "license": "MIT",
@@ -1854,6 +1920,12 @@
       "version": "0.1.0",
       "license": "MIT",
       "location": "node_modules/find-proc"
+    },
+    {
+      "name": "find-up",
+      "version": "4.1.0",
+      "license": "MIT",
+      "location": "node_modules/find-up"
     },
     {
       "name": "flattie",
@@ -1908,6 +1980,12 @@
       "version": "1.1.2",
       "license": "MIT",
       "location": "node_modules/function-bind"
+    },
+    {
+      "name": "get-caller-file",
+      "version": "2.0.5",
+      "license": "ISC",
+      "location": "node_modules/get-caller-file"
     },
     {
       "name": "get-intrinsic",
@@ -2132,6 +2210,12 @@
       "location": "node_modules/is-extendable"
     },
     {
+      "name": "is-fullwidth-code-point",
+      "version": "3.0.0",
+      "license": "MIT",
+      "location": "node_modules/is-fullwidth-code-point"
+    },
+    {
       "name": "is-plain-obj",
       "version": "4.1.0",
       "license": "MIT",
@@ -2148,6 +2232,12 @@
       "version": "1.0.0",
       "license": "MIT",
       "location": "node_modules/is-typedarray"
+    },
+    {
+      "name": "is-unsafe",
+      "version": "2.0.2",
+      "license": "MIT",
+      "location": "node_modules/is-unsafe"
     },
     {
       "name": "isarray",
@@ -2298,6 +2388,12 @@
       "version": "1.33.0",
       "license": "MPL-2.0",
       "location": "node_modules/lightningcss-win32-x64-msvc"
+    },
+    {
+      "name": "locate-path",
+      "version": "5.0.0",
+      "license": "MIT",
+      "location": "node_modules/locate-path"
     },
     {
       "name": "lodash",
@@ -2894,6 +2990,12 @@
       "location": "node_modules/node-mock-http"
     },
     {
+      "name": "nodemailer",
+      "version": "10.0.0",
+      "license": "MIT-0",
+      "location": "node_modules/nodemailer"
+    },
+    {
       "name": "normalize-path",
       "version": "3.0.0",
       "license": "MIT",
@@ -2978,6 +3080,18 @@
       "location": "node_modules/p-limit"
     },
     {
+      "name": "p-locate",
+      "version": "4.1.0",
+      "license": "MIT",
+      "location": "node_modules/p-locate"
+    },
+    {
+      "name": "p-limit",
+      "version": "2.3.0",
+      "license": "MIT",
+      "location": "node_modules/p-locate/node_modules/p-limit"
+    },
+    {
       "name": "p-queue",
       "version": "9.3.3",
       "license": "MIT",
@@ -2988,6 +3102,12 @@
       "version": "7.0.1",
       "license": "MIT",
       "location": "node_modules/p-timeout"
+    },
+    {
+      "name": "p-try",
+      "version": "2.2.0",
+      "license": "MIT",
+      "location": "node_modules/p-try"
     },
     {
       "name": "package-manager-detector",
@@ -3014,10 +3134,34 @@
       "location": "node_modules/parse5-sax-parser"
     },
     {
+      "name": "entities",
+      "version": "8.0.0",
+      "license": "BSD-2-Clause",
+      "location": "node_modules/parse5-sax-parser/node_modules/entities"
+    },
+    {
+      "name": "parse5",
+      "version": "8.0.1",
+      "license": "MIT",
+      "location": "node_modules/parse5-sax-parser/node_modules/parse5"
+    },
+    {
       "name": "path-browserify",
       "version": "1.0.1",
       "license": "MIT",
       "location": "node_modules/path-browserify"
+    },
+    {
+      "name": "path-exists",
+      "version": "4.0.0",
+      "license": "MIT",
+      "location": "node_modules/path-exists"
+    },
+    {
+      "name": "path-expression-matcher",
+      "version": "1.6.2",
+      "license": "MIT",
+      "location": "node_modules/path-expression-matcher"
     },
     {
       "name": "path-to-regexp",
@@ -3069,6 +3213,12 @@
       "version": "1.3.6",
       "license": "MIT",
       "location": "node_modules/platform"
+    },
+    {
+      "name": "pngjs",
+      "version": "5.0.0",
+      "license": "MIT",
+      "location": "node_modules/pngjs"
     },
     {
       "name": "postcss",
@@ -3129,6 +3279,12 @@
       "version": "2.3.1",
       "license": "MIT",
       "location": "node_modules/punycode"
+    },
+    {
+      "name": "qrcode",
+      "version": "1.5.4",
+      "license": "MIT",
+      "location": "node_modules/qrcode"
     },
     {
       "name": "qs",
@@ -3239,6 +3395,18 @@
       "location": "node_modules/remark-stringify"
     },
     {
+      "name": "require-directory",
+      "version": "2.1.1",
+      "license": "MIT",
+      "location": "node_modules/require-directory"
+    },
+    {
+      "name": "require-main-filename",
+      "version": "2.0.0",
+      "license": "ISC",
+      "location": "node_modules/require-main-filename"
+    },
+    {
       "name": "requires-port",
       "version": "1.0.0",
       "license": "MIT",
@@ -3315,6 +3483,12 @@
       "version": "5.7.2",
       "license": "ISC",
       "location": "node_modules/semver"
+    },
+    {
+      "name": "set-blocking",
+      "version": "2.0.0",
+      "license": "ISC",
+      "location": "node_modules/set-blocking"
     },
     {
       "name": "sharp",
@@ -3419,10 +3593,22 @@
       "location": "node_modules/string_decoder"
     },
     {
+      "name": "string-width",
+      "version": "4.2.3",
+      "license": "MIT",
+      "location": "node_modules/string-width"
+    },
+    {
       "name": "stringify-entities",
       "version": "4.0.4",
       "license": "MIT",
       "location": "node_modules/stringify-entities"
+    },
+    {
+      "name": "strip-ansi",
+      "version": "6.0.1",
+      "license": "MIT",
+      "location": "node_modules/strip-ansi"
     },
     {
       "name": "strip-bom-string",
@@ -3779,6 +3965,12 @@
       "location": "node_modules/web-namespaces"
     },
     {
+      "name": "which-module",
+      "version": "2.0.1",
+      "license": "ISC",
+      "location": "node_modules/which-module"
+    },
+    {
       "name": "win-release",
       "version": "1.1.1",
       "license": "MIT",
@@ -3959,6 +4151,12 @@
       "location": "node_modules/wrangler/node_modules/esbuild"
     },
     {
+      "name": "wrap-ansi",
+      "version": "6.2.0",
+      "license": "MIT",
+      "location": "node_modules/wrap-ansi"
+    },
+    {
       "name": "wrappy",
       "version": "1.0.2",
       "license": "ISC",
@@ -3969,6 +4167,12 @@
       "version": "8.21.0",
       "license": "MIT",
       "location": "node_modules/ws"
+    },
+    {
+      "name": "xml-naming",
+      "version": "0.3.0",
+      "license": "MIT",
+      "location": "node_modules/xml-naming"
     },
     {
       "name": "xml2js",
@@ -3995,16 +4199,34 @@
       "location": "node_modules/xxhash-wasm"
     },
     {
+      "name": "y18n",
+      "version": "4.0.3",
+      "license": "ISC",
+      "location": "node_modules/y18n"
+    },
+    {
       "name": "yallist",
       "version": "5.0.0",
       "license": "BlueOak-1.0.0",
       "location": "node_modules/yallist"
     },
     {
+      "name": "yargs",
+      "version": "15.4.1",
+      "license": "MIT",
+      "location": "node_modules/yargs"
+    },
+    {
       "name": "yargs-parser",
       "version": "22.0.0",
       "license": "ISC",
       "location": "node_modules/yargs-parser"
+    },
+    {
+      "name": "yargs-parser",
+      "version": "18.1.3",
+      "license": "ISC",
+      "location": "node_modules/yargs/node_modules/yargs-parser"
     },
     {
       "name": "yocto-queue",

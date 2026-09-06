@@ -54,12 +54,24 @@ export function openDb(
   CREATE TABLE IF NOT EXISTS theme_previews(id TEXT PRIMARY KEY,state TEXT NOT NULL DEFAULT 'queued',bundle TEXT NOT NULL,base_fingerprint TEXT NOT NULL,selection_revision INTEGER NOT NULL,package_digest TEXT NOT NULL REFERENCES themes(package_digest),config_revision INTEGER NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL,error TEXT,artifact_dir TEXT,published_release_id TEXT REFERENCES releases(id));
   CREATE TABLE IF NOT EXISTS theme_preview_tickets(token_hash TEXT PRIMARY KEY,preview_id TEXT NOT NULL REFERENCES theme_previews(id),expires_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS theme_preview_sessions(token_hash TEXT PRIMARY KEY,preview_id TEXT NOT NULL REFERENCES theme_previews(id),expires_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS plugins(id TEXT PRIMARY KEY,version TEXT NOT NULL,enabled INTEGER NOT NULL,revision INTEGER NOT NULL,settings TEXT NOT NULL,updated_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS plugin_revisions(plugin_id TEXT NOT NULL REFERENCES plugins(id),revision INTEGER NOT NULL,version TEXT NOT NULL,enabled INTEGER NOT NULL,settings TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(plugin_id,revision));
+  CREATE TABLE IF NOT EXISTS feed_sources(id TEXT PRIMARY KEY,title TEXT NOT NULL,url TEXT NOT NULL,enabled INTEGER NOT NULL,revision INTEGER NOT NULL,last_fetched_at TEXT,next_fetch_at TEXT,error TEXT);
+  CREATE TABLE IF NOT EXISTS feed_entries(id TEXT PRIMARY KEY,source_id TEXT NOT NULL REFERENCES feed_sources(id) ON DELETE CASCADE,external_key TEXT NOT NULL,title TEXT NOT NULL,url TEXT NOT NULL,excerpt TEXT NOT NULL,published_at TEXT NOT NULL,UNIQUE(source_id,external_key));
+  CREATE TABLE IF NOT EXISTS extension_jobs(id TEXT PRIMARY KEY,plugin_id TEXT NOT NULL REFERENCES plugins(id),kind TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,idempotency_key TEXT NOT NULL UNIQUE,payload TEXT NOT NULL,result TEXT,created_at TEXT NOT NULL,error TEXT,content_id TEXT REFERENCES contents(id),lease_owner TEXT,lease_until INTEGER,next_attempt INTEGER NOT NULL DEFAULT 0);
+  CREATE INDEX IF NOT EXISTS extension_jobs_queue ON extension_jobs(state,next_attempt,created_at);
+  CREATE TABLE IF NOT EXISTS subscribers(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,state TEXT NOT NULL CHECK(state IN ('pending','confirmed','unsubscribed')),created_at TEXT NOT NULL,confirmed_at TEXT);
+  CREATE TABLE IF NOT EXISTS subscription_tokens(token_hash TEXT PRIMARY KEY,subscriber_id TEXT NOT NULL REFERENCES subscribers(id),purpose TEXT NOT NULL,expires_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS subscription_operations(operation_id TEXT PRIMARY KEY,request_hash TEXT NOT NULL,created_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS mail_release_receipts(release_id TEXT PRIMARY KEY REFERENCES releases(id),created_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS mail_notified_contents(content_id TEXT PRIMARY KEY REFERENCES contents(id),release_id TEXT REFERENCES releases(id),created_at TEXT NOT NULL);
   `);
   db.prepare('INSERT OR IGNORE INTO settings VALUES (1,?)').run(
     JSON.stringify(SiteSettingsSchema.parse({})),
   );
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (1,?)').run(now());
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (2,?)').run(now());
+  db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (3,?)').run(now());
   return db;
 }
 export function audit(db: Db, action: string, entityId: string | null = null) {

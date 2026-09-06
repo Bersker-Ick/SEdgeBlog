@@ -1,0 +1,75 @@
+---
+import CategoryTree from './CategoryTree.astro';
+import type { ThemePageModel } from '../../../contracts/src/index';
+const { page, sections = ['recent', 'popular', 'categories'] } =
+  Astro.props as { page: ThemePageModel; sections?: string[] };
+const data = page.aggregates;
+const counts: Record<string, number> = {
+  recent: data?.recentPosts.length ?? 0,
+  random: data?.randomPosts.length ?? 0,
+  popular: data?.popularPosts.length ?? 0,
+  comments: data?.recentComments.length ?? 0,
+  categories: data?.categories.length ?? 0,
+  stats: 1,
+};
+const visibleSections = [...new Set(sections)].filter(
+  (section) => (counts[section] ?? 0) > 0,
+);
+const labels: Record<string, string> = {
+  recent: '最近文章',
+  random: '随便看看',
+  popular: '热门文章',
+  comments: '最近留言',
+  stats: '站点统计',
+  categories: '文章分类',
+};
+---
+
+{
+  data && visibleSections.length > 0 && (
+    <div class="sdk-aggregates">
+      {visibleSections.map((section) => (
+        <section>
+          <h2>{labels[section]}</h2>
+          {section === 'stats' ? (
+            <dl>
+              <dt>文章</dt>
+              <dd>{data.stats.posts}</dd>
+              <dt>留言</dt>
+              <dd>{data.stats.comments}</dd>
+              <dt>阅读</dt>
+              <dd>{data.stats.views}</dd>
+              <dt>喜欢</dt>
+              <dd>{data.stats.likes}</dd>
+            </dl>
+          ) : section === 'categories' ? (
+            <CategoryTree categories={data.categories} />
+          ) : section === 'comments' ? (
+            <ul>
+              {data.recentComments.map((c) => (
+                <li>
+                  <a href={c.href}>
+                    {c.name}：{c.body.slice(0, 90)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ol>
+              {(section === 'recent'
+                ? data.recentPosts
+                : section === 'random'
+                  ? data.randomPosts
+                  : data.popularPosts
+              ).map((c) => (
+                <li>
+                  <a href={c.path}>{c.title}</a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}

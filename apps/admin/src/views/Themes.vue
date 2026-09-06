@@ -14,6 +14,8 @@ import type {
   ThemePreview,
   ThemeSnapshot,
   ThemeState,
+  ThemeSetting,
+  ThemeSettingsSchema,
 } from '../../../../packages/contracts/src/themes';
 import {
   api,
@@ -28,6 +30,7 @@ import { confirmAction } from '../confirmation';
 import { initialThemeOptions, themeOptionErrors } from '../theme-form';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import ThemeFields from '../components/ThemeFields.vue';
+import { migrateThemeOptions } from '../../../../packages/theme-tools/src/settings';
 
 const route = useRoute(),
   router = useRouter();
@@ -44,6 +47,7 @@ const editingDigest = ref(''),
 const fieldErrors = ref<Record<string, string>>({}),
   configConflict = ref(false),
   selectionConflict = ref(false);
+const removedFields = ref<string[]>([]);
 const resetFields = ref<string[]>([]),
   copySource = ref('');
 const showInstall = ref(false),
@@ -90,11 +94,23 @@ const otherThemes = computed(() =>
     (theme) => theme.packageDigest !== editingDigest.value,
   ),
 );
+function olderVersion(source: string, target: string) {
+  const a = source.split('.').map(Number),
+    b = target.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i]! < b[i]!;
+  }
+  return false;
+}
 const copySources = computed(
   () =>
     state.value?.themes.filter(
       (theme) =>
         theme.manifest.id === editingTheme.value?.manifest.id &&
+        olderVersion(
+          theme.manifest.version,
+          editingTheme.value!.manifest.version,
+        ) &&
         theme.packageDigest !== editingDigest.value,
     ) || [],
 );
@@ -209,6 +225,7 @@ function readOptions(theme: InstalledTheme) {
   fieldErrors.value = {};
   configConflict.value = false;
   resetFields.value = [];
+  removedFields.value = [];
   copySource.value = '';
 }
 function applyState(next: ThemeState, preserveDraft = true) {
@@ -256,6 +273,7 @@ function begin(action: string) {
   error.value = null;
   message.value = '';
   resetFields.value = [];
+  removedFields.value = [];
 }
 function invalidatePreview() {
   previewRequest++;
@@ -384,6 +402,24 @@ async function reloadDraft() {
     selectionConflict.value = false;
   }
 }
+function configurationLabel(schema: ThemeSettingsSchema, path: string) {
+  let properties = schema.properties,
+    field: ThemeSetting | undefined;
+  return path
+    .replace(/\[(\d+)\]/g, '.$1')
+    .split('.')
+    .map((part) => {
+      if (/^\d+$/.test(part)) {
+        field = field?.items;
+        properties = field?.properties || {};
+        return `第 ${Number(part) + 1} 项`;
+      }
+      field = properties[part];
+      properties = field?.properties || {};
+      return field?.title || part;
+    })
+    .join(' / ');
+}
 async function copyConfig() {
   const theme = editingTheme.value,
     source = copySources.value.find(
@@ -394,28 +430,28 @@ async function copyConfig() {
     !source ||
     busy.value ||
     !(await confirmAction(
-      `从 ${source.manifest.name} ${source.manifest.version} 复制配置？当前配置将被替换，不能沿用的项目使用新版本默认值。`,
+      `沿用 ${source.manifest.name} ${source.manifest.version} 的配置到当前草稿？未保存修改将被替换，请检查差异后再保存。`,
     ))
   )
     return;
   begin('copy');
   try {
-    const result = await send<{ theme: InstalledTheme; resetFields: string[] }>(
-      `/admin/themes/${theme.packageDigest}/copy-config`,
-      'POST',
-      { fromDigest: source.packageDigest, baseRevision: configRevision.value },
+    const result = migrateThemeOptions(
+      theme.settingsSchema,
+      source.config.options,
     );
-    updateTheme(result.theme);
-    readOptions(result.theme);
-    resetFields.value = result.resetFields.map(
-      (name) => result.theme.settingsSchema.properties[name]?.title || name,
+    options.value = result.options;
+    fieldErrors.value = {};
+    resetFields.value = result.resetFields.map((path) =>
+      configurationLabel(theme.settingsSchema, path),
+    );
+    removedFields.value = result.removedFields.map((path) =>
+      configurationLabel(source.settingsSchema, path),
     );
     invalidatePreview();
-    message.value = '配置已复制并保存，请预览新版本的外观。';
+    message.value = '旧版配置已载入当前草稿。检查后保存，再预览网站。';
   } catch (e) {
     error.value = e;
-    configConflict.value =
-      e instanceof ApiFailure && e.code === 'THEME_CONFIG_CONFLICT';
   } finally {
     busy.value = '';
   }
@@ -862,7 +898,7 @@ onBeforeUnmount(() => {
           网站预览暂不可用。请由站点维护者配置独立预览服务后刷新；当前配置仍可保存。
         </p>
         <details v-if="copySources.length" class="settings-section">
-          <summary>从其他版本复制配置</summary>
+          <summary>沿用旧版配置</summary>
           <div class="theme-copy-row">
             <label
               >配置来源<select v-model="copySource" :disabled="!!busy">
@@ -879,14 +915,20 @@ onBeforeUnmount(() => {
               :disabled="!copySource || !!busy || !editingTheme.enabled"
               @click="copyConfig"
             >
-              复制并保存配置
+              载入当前草稿
             </button>
           </div>
         </details>
         <div v-if="resetFields.length" class="notice">
-          <p>以下配置使用了此版本的默认值，请检查后预览：</p>
+          <p>以下配置恢复为此版本的默认值，请检查后保存：</p>
           <ul>
             <li v-for="field in resetFields" :key="field">{{ field }}</li>
+          </ul>
+        </div>
+        <div v-if="removedFields.length" class="notice">
+          <p>此版本不再使用以下旧配置：</p>
+          <ul>
+            <li v-for="field in removedFields" :key="field">{{ field }}</li>
           </ul>
         </div>
         <details class="settings-section">

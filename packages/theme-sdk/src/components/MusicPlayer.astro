@@ -1,0 +1,27 @@
+---
+import type { ThemePageModel } from '../../../contracts/src/index';
+const { page } = Astro.props as { page: ThemePageModel };
+const tracks = page.extensions?.music ?? [];
+---
+
+{
+  tracks.length > 0 && (
+    <aside class="sdk-music" data-sedge-persist="music" aria-label="音乐播放器">
+      <label>
+        播放列表{' '}
+        <select data-music-select>
+          {tracks.map((track) => (
+            <option value={track.url}>
+              {track.title}
+              {track.artist ? ` · ${track.artist}` : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <>
+        <audio controls preload="none" src={tracks[0].url} />
+        <p class="music-status" role="status" />
+      </>
+    </aside>
+  )
+}

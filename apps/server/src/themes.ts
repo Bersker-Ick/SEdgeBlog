@@ -10,6 +10,7 @@ import {
   type InstalledTheme,
   type ThemeState,
   type ContentBundle,
+  type PublishedExtensions,
 } from '@sedge/contracts';
 import {
   ensureBuiltinThemes,
@@ -100,11 +101,19 @@ function register(
     );
   }
 }
+const refreshedBuiltinDbs = new WeakSet<Db>();
 export function ensureThemes(db: Db) {
   const current = db
     .prepare('SELECT published_snapshot FROM theme_state WHERE id=1')
     .get() as { published_snapshot: string | null } | undefined;
   if (current) {
+    if (!refreshedBuiltinDbs.has(db)) {
+      const packages = ensureBuiltinThemes(themeRoot(db));
+      db.transaction(() => {
+        for (const pkg of packages) register(db, pkg, true, 'bundled');
+      })();
+      refreshedBuiltinDbs.add(db);
+    }
     if (!current.published_snapshot) setInitialPublishingTheme(db);
     return;
   }
@@ -130,6 +139,7 @@ export function ensureThemes(db: Db) {
     ).run(paper.packageDigest);
     setInitialPublishingTheme(db);
   })();
+  refreshedBuiltinDbs.add(db);
 }
 function setInitialPublishingTheme(db: Db) {
   const paper = db
@@ -216,6 +226,34 @@ export function freezeTheme(
     options: validateThemeOptions(pkg.settingsSchema, theme.config.options),
     runtimeDigest: runtimeDigest(),
   });
+}
+/** New releases use an explicitly previewed runtime; saved releases keep their original runtime. */
+export function assertPublishingCompatibility(
+  db: Db,
+  theme: ThemeSnapshot,
+  extensions?: PublishedExtensions,
+) {
+  if (theme.runtimeDigest !== runtimeDigest())
+    fail(
+      409,
+      'THEME_RUNTIME_UPGRADE_REQUIRED',
+      '构建环境已升级，请在外观中重新生成预览并发布，再发布内容',
+    );
+  const pkg = readThemePackage(theme.packageDigest, themeRoot(db));
+  const required =
+    extensions?.capabilities.filter((value) =>
+      value.startsWith('collection:'),
+    ) || [];
+  if (
+    required.some(
+      (capability) => !pkg.manifest.capabilities?.includes(capability),
+    )
+  )
+    fail(
+      409,
+      'THEME_CAPABILITY_REQUIRED',
+      '当前主题不支持已启用的内容集合，请选择新版主题并预览后发布',
+    );
 }
 export function publishingTheme(db: Db): ThemeSnapshot {
   const state = stateRow(db);

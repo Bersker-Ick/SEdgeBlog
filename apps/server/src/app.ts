@@ -39,6 +39,8 @@ import { createBackup, exportData } from './backup.ts';
 import { deploymentTargets } from './config.ts';
 import { registerThemeRoutes } from './theme-routes.ts';
 import { isThemePreviewOrigin } from './themes.ts';
+import { registerExtensionRoutes } from './extension-routes.ts';
+import { ensureExtensions } from './extensions.ts';
 import { ThemeError } from '@sedge/theme-tools';
 const cookieName = 'sedge_session';
 const SelectionSchema = z.object({
@@ -53,6 +55,7 @@ const SelectionSchema = z.object({
   targets: z.array(z.string()).optional(),
 });
 export function createApp(db: Db) {
+  ensureExtensions(db);
   const app = new Hono<{
     Variables: { session: { username: string; csrfToken: string } };
   }>();
@@ -98,7 +101,15 @@ export function createApp(db: Db) {
   app.use('/api/*', async (c, next) => {
     if (c.req.method !== 'GET' && c.req.method !== 'OPTIONS') {
       const origin = c.req.header('origin');
-      if (origin && (isThemePreviewOrigin(origin) || !origins().has(origin)))
+      if (
+        origin &&
+        (isThemePreviewOrigin(origin) ||
+          (!origins().has(origin) &&
+            !(
+              c.req.path.startsWith('/api/public/subscriptions/') &&
+              origin === new URL(c.req.url).origin
+            )))
+      )
         fail(403, 'ORIGIN_DENIED', '当前来源不允许此操作');
     }
     await next();
@@ -198,13 +209,20 @@ export function createApp(db: Db) {
   });
   app.get('/api/admin/session', (c) => c.json({ data: c.get('session') }));
   registerThemeRoutes(app, db);
+  registerExtensionRoutes(app, db, ip);
   app.get('/api/admin/contents', (c) =>
     c.json({
       data: (
         db
           .prepare('SELECT id FROM contents ORDER BY updated_at DESC')
           .all() as { id: string }[]
-      ).map((r) => getContent(db, r.id)),
+      )
+        .map((r) => getContent(db, r.id))
+        .filter(
+          (content) =>
+            !c.req.query('kind') ||
+            content.content.kind === c.req.query('kind'),
+        ),
     }),
   );
   app.get('/api/admin/contents/:id', (c) =>

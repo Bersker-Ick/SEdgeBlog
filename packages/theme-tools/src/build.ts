@@ -4,6 +4,10 @@ import { readFile, readdir, lstat, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join, dirname, relative } from 'node:path';
 import {
   ContentInputSchema,
+  PublishedExtensionsSchema,
+  collectionDefinitions,
+  categoryEntries,
+  validatePublicPaths,
   SiteSettingsSchema,
   taxonomyPath,
   type ContentBundle,
@@ -33,6 +37,11 @@ export function validateBuildInput(
     !ThemeSnapshotSchema.safeParse(bundle.theme).success
   )
     fail('THEME_BUILD_INPUT', '主题构建输入不符合冻结发布格式');
+  if (
+    bundle.extensions !== undefined &&
+    !PublishedExtensionsSchema.safeParse(bundle.extensions).success
+  )
+    fail('THEME_BUILD_INPUT', '插件公开快照格式无效');
   for (const content of bundle.contents) {
     if (
       !ContentInputSchema.safeParse(content).success ||
@@ -51,6 +60,18 @@ export function validateBuildInput(
       !/^\/(?!\/)/.test(redirect.to)
     )
       fail('THEME_BUILD_INPUT', '发布重定向格式无效');
+  try {
+    validatePublicPaths(
+      bundle.contents,
+      bundle.redirects,
+      bundle.settings.pageSize,
+      bundle.extensions,
+      bundle.settings.enhancements,
+      bundle.settings.categoryDefinitions,
+    );
+  } catch {
+    fail('THEME_BUILD_INPUT', '公开内容路由冲突');
+  }
 }
 export function verifyThemeInput(
   bundle: ContentBundle,
@@ -72,6 +93,16 @@ export function verifyThemeInput(
       '冻结发布需要其他构建环境，请恢复对应摘要的 builder 镜像',
     );
   const options = validateThemeOptions(theme.settingsSchema, snapshot.options);
+  for (const collection of collectionDefinitions(
+    bundle.contents,
+    bundle.extensions,
+    bundle.settings.pageSize,
+  ))
+    if (!theme.manifest.capabilities?.includes(`collection:${collection.kind}`))
+      fail(
+        'THEME_CAPABILITY_REQUIRED',
+        '此主题版本不支持已启用的内容集合，请选择兼容主题重新预览',
+      );
   if (
     JSON.stringify(Object.entries(options).sort()) !==
     JSON.stringify(Object.entries(snapshot.options).sort())
@@ -236,6 +267,21 @@ export function validateArtifactFiles(
     '/ly',
   ]);
   for (const content of bundle.contents) paths.add(content.path);
+  for (const collection of collectionDefinitions(
+    bundle.contents,
+    bundle.extensions,
+    bundle.settings.pageSize,
+  )) {
+    paths.add(collection.path);
+    const count =
+      collection.kind === 'feeds'
+        ? (bundle.extensions?.feeds.length ?? 0)
+        : bundle.contents.filter((c) => c.kind === collection.contentKind)
+            .length;
+    for (let page = 2; page <= Math.ceil(count / collection.pageSize); page++)
+      paths.add(`${collection.path}/page/${page}`);
+  }
+  if (bundle.settings.enhancements?.safeLinks) paths.add('/out');
   const posts = bundle.contents.filter((c) => c.kind === 'post');
   for (
     let i = 2;
@@ -247,9 +293,12 @@ export function validateArtifactFiles(
   }
   for (const content of posts) {
     for (const tag of content.tags) paths.add(taxonomyPath('tags', tag));
-    for (const category of content.categories)
-      paths.add(taxonomyPath('categories', category));
   }
+  for (const category of categoryEntries(
+    bundle.contents,
+    bundle.settings.categoryDefinitions,
+  ))
+    paths.add(category.href);
   for (const redirect of bundle.redirects) paths.add(redirect.from);
   const expected = new Set([...paths].map(pathFile));
   expected.add('404.html');
@@ -262,6 +311,14 @@ export function validateArtifactFiles(
   for (const name of ['rss.xml', 'sitemap.xml', 'robots.txt'])
     if (!files.has(name))
       fail('THEME_OUTPUT_REQUIRED', '静态产物缺少订阅或站点索引文件');
+  if (bundle.settings.enhancements?.pwa && !bundle.preview)
+    for (const name of [
+      'manifest.webmanifest',
+      'sw.js',
+      'release-version.json',
+    ])
+      if (!files.has(name))
+        fail('THEME_OUTPUT_REQUIRED', '静态产物缺少离线访问资源');
   if (
     ![...files.keys()].some(
       (name) => name.startsWith('pagefind/') && name.endsWith('.js'),

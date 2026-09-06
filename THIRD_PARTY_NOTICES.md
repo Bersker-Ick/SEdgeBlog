@@ -8,4 +8,6 @@ Dream `1.22.7` 是界面和功能设计的参考，本项目没有复制其主�
 
 Paper 与 Column 的模板和样式由本项目编写，各自主题包声明 MIT 并附有[Paper 许可](themes/paper/LICENSE)和[Column 许可](themes/column/LICENSE)。该声明适用于对应主题包，不把整套核心、SDK、博客文章或图片改为 MIT。
 
+扩展功能复用 `fast-xml-parser 5.11.1`（MIT）解析 RSS/Atom、`nodemailer 10.0.0`（MIT-0）发送 SMTP 邮件、`qrcode 1.5.4`（MIT）在构建时生成分享二维码。准确依赖树与许可见上述清单，随包保留原许可文件。新增 Dream 参考主题同样由本项目编写，并附有 [Dream 许可](themes/dream/LICENSE)。
+
 本文件记录组件来源及已存在的主题包许可，不改变仓库整体许可。仓库目前为私有仓库；公开发布及其余自有代码许可仍由项目所有者决定。

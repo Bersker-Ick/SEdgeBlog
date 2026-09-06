@@ -1,0 +1,39 @@
+---
+import type { NavigationItem } from '../../../contracts/src/index';
+const {
+  items,
+  path,
+  depth = 0,
+} = Astro.props as { items: NavigationItem[]; path: string; depth?: number };
+---
+
+<ul class="sdk-navigation">
+  {
+    items.map((item) => (
+      <li>
+        {item.children?.length && depth < 2 ? (
+          <details>
+            <summary>{item.label}</summary>
+            <a
+              href={item.href}
+              target={item.newTab ? '_blank' : undefined}
+              rel={item.newTab ? 'noopener noreferrer' : undefined}
+            >
+              浏览{item.label}
+            </a>
+            <Astro.self items={item.children} path={path} depth={depth + 1} />
+          </details>
+        ) : (
+          <a
+            href={item.href}
+            target={item.newTab ? '_blank' : undefined}
+            rel={item.newTab ? 'noopener noreferrer' : undefined}
+            aria-current={path === item.href ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        )}
+      </li>
+    ))
+  }
+</ul>

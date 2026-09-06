@@ -1,0 +1,16 @@
+---
+import QRCode from 'qrcode';
+const { url } = Astro.props as { url: string };
+const svg = await QRCode.toString(url, {
+  type: 'svg',
+  margin: 2,
+  width: 180,
+  errorCorrectionLevel: 'M',
+});
+---
+
+<details class="sdk-share-code" data-pagefind-ignore>
+  <summary>扫码阅读</summary><div class="qr-image" set:html={svg} /><p>
+    用手机扫描二维码打开本页。
+  </p>
+</details>

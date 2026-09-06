@@ -1,0 +1,117 @@
+---
+import ShareCode from './ShareCode.astro';
+import type { ThemePageModel } from '../../../contracts/src/index';
+const { page } = Astro.props as { page: ThemePageModel };
+const content = page.content!;
+const features = content.features;
+const author = page.site.authors?.find((a) => a.id === features?.authorId);
+---
+
+{
+  page.translations?.length ? (
+    <nav class="sdk-translations" aria-label="其他语言版本">
+      {page.translations.map((t) => (
+        <a href={t.href} hreflang={t.locale} lang={t.locale}>
+          {t.locale === 'en' ? 'Read in English' : '阅读中文版'}：{t.title}
+        </a>
+      ))}
+    </nav>
+  ) : null
+}
+{features?.notice && <aside class="content-notice">{features.notice}</aside>}
+{
+  features?.summary && (
+    <details class="content-summary" open>
+      <>
+        <summary>内容摘要</summary>
+        <p>{features.summary}</p>
+      </>
+    </details>
+  )
+}
+{
+  author && (
+    <address class="sdk-author">
+      {author.avatar && (
+        <img
+          src={author.avatar}
+          alt=""
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      )}
+      <div>
+        {author.website ? (
+          <a href={author.website} rel="author noopener">
+            {author.name}
+          </a>
+        ) : (
+          <span>{author.name}</span>
+        )}
+        {author.bio && <p>{author.bio}</p>}
+      </div>
+    </address>
+  )
+}
+{
+  features?.sourceUrl && (
+    <p class="source-credit">
+      转载自{' '}
+      <a href={features.sourceUrl} rel="noopener noreferrer" target="_blank">
+        {features.sourceName || new URL(features.sourceUrl).hostname}
+      </a>
+    </p>
+  )
+}
+{
+  features?.link && (
+    <p>
+      <a
+        class="primary-button"
+        href={features.link.url}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        访问{content.title} ↗
+      </a>
+    </p>
+  )
+}
+{
+  features?.photos.length ? (
+    <div class="sdk-photo-grid prose">
+      {features.photos.map((photo) => (
+        <figure>
+          <img
+            src={photo.url}
+            alt={photo.alt}
+            loading="lazy"
+            referrerpolicy="no-referrer"
+          />
+          {photo.caption && <figcaption>{photo.caption}</figcaption>}
+        </figure>
+      ))}
+    </div>
+  ) : null
+}
+{
+  features?.donate && page.site.enhancements?.donateImages.length ? (
+    <details class="sdk-donate" data-pagefind-ignore>
+      <>
+        <summary>支持作者</summary>
+        <div>
+          {page.site.enhancements.donateImages.map((url, i) => (
+            <img
+              src={url}
+              alt={`支持作者收款码 ${i + 1}`}
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            />
+          ))}
+        </div>
+      </>
+    </details>
+  ) : null
+}
+
+{features?.share !== false && <ShareCode url={page.canonical} />}

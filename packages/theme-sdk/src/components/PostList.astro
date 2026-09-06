@@ -7,7 +7,19 @@ const { posts } = Astro.props as { posts: PublicContent[] };
 <div class="post-list">
   {
     posts.map((post) => (
-      <article class="post-summary">
+      <article
+        class={`post-summary thumbnail-${post.features?.thumbnail || 'default'}`}
+      >
+        {post.cover && post.features?.thumbnail !== 'none' && (
+          <img
+            class="post-cover"
+            src={post.cover}
+            alt=""
+            loading="lazy"
+            referrerpolicy="no-referrer"
+          />
+        )}
+        {post.features?.pinned && <span class="pinned-label">置顶</span>}
         <div class="post-meta">
           <time datetime={post.publishedAt}>
             {displayDate(post.publishedAt)}

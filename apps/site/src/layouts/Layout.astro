@@ -1,6 +1,7 @@
 ---
 import type { ThemePageModel } from '../../../../packages/contracts/src/index';
-import { Enhancements } from '@sedge/theme-sdk';
+import { bundle } from '../lib/content';
+import { Enhancements, MusicPlayer } from '@sedge/theme-sdk';
 import '@sedge/theme-sdk/styles.css';
 import 'katex/dist/katex.min.css';
 const { page, redirect } = Astro.props as {
@@ -10,10 +11,38 @@ const { page, redirect } = Astro.props as {
 const settings = page.site;
 const pageTitle =
   page.path === '/' ? settings.title : `${page.title} · ${settings.title}`;
-const description = page.content?.excerpt || settings.description;
+const description =
+  page.content?.features?.summary ||
+  page.content?.excerpt ||
+  settings.description;
 const canonicalUrl = page.canonical;
+const author = settings.authors?.find(
+  (a) => a.id === page.content?.features?.authorId,
+);
+const translations = page.content?.features?.translationKey
+  ? bundle.contents.filter(
+      (c) =>
+        c.id !== page.content?.id &&
+        c.features?.translationKey === page.content?.features?.translationKey,
+    )
+  : [];
+const structured =
+  page.kind === 'article' && page.content
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: page.content.title,
+        datePublished: page.content.publishedAt,
+        dateModified: page.content.updatedAt,
+        author: { '@type': 'Person', name: author?.name || settings.author },
+        mainEntityOfPage: canonicalUrl,
+      }
+    : null;
+
 const noindex =
   page.preview ||
+  page.path === '/out' ||
+  page.content?.features?.template === 'safe-link' ||
   page.kind === 'search' ||
   page.kind === 'notFound' ||
   !!redirect;
@@ -21,7 +50,17 @@ const noindex =
 
 <!doctype html>
 <html
-  lang="zh-CN"
+  lang={page.content?.features?.locale || settings.locale || 'zh-CN'}
+  data-sedge-release={bundle.releaseId}
+  data-sedge-preview={String(page.preview)}
+  data-sedge-navigation={String(settings.enhancements?.navigation === true)}
+  data-sedge-safe-links={String(settings.enhancements?.safeLinks === true)}
+  data-sedge-safe-domains={JSON.stringify(
+    settings.enhancements?.safeLinkDomains ?? [],
+  )}
+  data-sedge-code-fold={String(settings.enhancements?.codeFold === true)}
+  data-sedge-image-fold={String(settings.enhancements?.imageFold === true)}
+  data-sedge-pwa={String(settings.enhancements?.pwa === true)}
   style={`--site-accent:${settings.accent}`}
   data-site-theme={page.theme?.id ?? 'sedge.paper'}
 >
@@ -38,6 +77,28 @@ const noindex =
       title={settings.title}
       href="/rss.xml"
     />
+    {
+      !page.preview && settings.enhancements?.pwa && (
+        <link rel="manifest" href="/manifest.webmanifest" />
+      )
+    }
+    {
+      translations.map((c) => (
+        <link
+          rel="alternate"
+          hreflang={c.features?.locale}
+          href={new URL(c.path, settings.siteUrl).href}
+        />
+      ))
+    }
+    {
+      structured && (
+        <script
+          type="application/ld+json"
+          set:html={JSON.stringify(structured).replace(/</g, '\\u003c')}
+        />
+      )
+    }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -65,7 +126,7 @@ const noindex =
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
-    <slot />
-    <Enhancements />
+    <div data-sedge-page><slot /><Enhancements /></div>
+    <MusicPlayer page={page} />
   </body>
 </html>

@@ -248,6 +248,9 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+    min-height: 0;
+    overflow-y: auto;
+    flex: 1;
   }
   .sidebar nav a {
     display: flex;
@@ -922,6 +925,8 @@
       display: none;
     }
     .sidebar nav {
+      flex: initial;
+      overflow-y: hidden;
       display: flex;
       flex-direction: row;
       overflow-x: auto;
@@ -1159,5 +1164,181 @@
       transition: none !important;
       animation: none !important;
     }
+  }
+}
+
+@layer components {
+  .business-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .business-list > li {
+    border-top: 1px solid var(--line);
+    padding: 24px 0;
+  }
+  .business-list h2 {
+    font-size: 19px;
+    margin: 0 0 8px;
+  }
+  .ordered-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .ordered-heading h2 {
+    margin: 0;
+  }
+  .ordered-heading time {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ordered-item {
+    border-top: 1px solid var(--line);
+    padding: 20px 0;
+  }
+  .ordered-item > .actions,
+  .form-actions {
+    margin-top: 18px;
+  }
+  .nested-fields {
+    border-left: 2px solid var(--line);
+    padding: 0 0 0 16px;
+    margin: 12px 0;
+  }
+  .nested-fields legend {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 14px;
+    padding: 0;
+  }
+  .theme-field > input,
+  .theme-field > textarea,
+  .theme-field > select,
+  .content-picker > input,
+  .content-picker > select {
+    width: 100%;
+    margin-top: 8px;
+  }
+  .theme-field > button {
+    margin-top: 10px;
+  }
+  .navigation-tree .navigation-tree {
+    margin: 20px 0 0 14px;
+    padding-left: 14px;
+    border-left: 2px solid var(--line);
+  }
+  .navigation-tree > .ordered-item:first-child {
+    border-top: 0;
+  }
+  .photo-order-list,
+  .track-list {
+    list-style: none;
+    padding: 0;
+  }
+  .photo-order-row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .photo-order-row > img {
+    width: 150px;
+    max-height: 180px;
+    object-fit: contain;
+    background: var(--soft);
+  }
+  .photo-order-row > .actions {
+    grid-column: 1/-1;
+  }
+  .plugin-workbench {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .plugin-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .plugin-navigation button {
+    text-align: left;
+    background: transparent;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+  }
+  .plugin-navigation button[aria-pressed='true'] {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  .plugin-navigation small {
+    font-size: 12px;
+  }
+  .plugin-settings {
+    min-width: 0;
+  }
+  .plugin-settings > p {
+    line-height: 1.8;
+  }
+  .track-list audio {
+    width: 100%;
+    margin: 16px 0 0;
+  }
+  .job-detail {
+    margin-top: 18px;
+  }
+  .job-detail textarea {
+    width: 100%;
+  }
+}
+@layer responsive {
+  @media (max-width: 760px) {
+    .plugin-workbench {
+      display: block;
+    }
+    .plugin-navigation {
+      flex-direction: row;
+      overflow-x: auto;
+      margin-bottom: 22px;
+    }
+    .plugin-navigation button {
+      flex-shrink: 0;
+      min-width: 94px;
+    }
+    .photo-order-row {
+      grid-template-columns: 1fr;
+    }
+    .photo-order-row > img {
+      width: 100%;
+      max-height: 260px;
+    }
+    .ordered-heading {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    .nested-fields {
+      padding-left: 10px;
+    }
+    .sidebar {
+      overflow-y: auto;
+    }
+  }
+}
+@layer components {
+  .compact-editor .code-editor {
+    height: 320px;
+  }
+  .compact-editor .preview-panel iframe {
+    min-height: 320px;
+  }
+  .selection-bar > label {
+    min-width: 150px;
   }
 }

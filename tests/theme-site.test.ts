@@ -95,7 +95,9 @@ test('both theme packages build every public page from an external directory wit
       const digest = (name === 'paper' ? 'a' : 'b').repeat(64);
       fixture.theme = {
         id: `sedge.${name}`,
-        version: '1.0.0',
+        version: JSON.parse(
+          await readFile(resolve(`themes/${name}/theme.json`), 'utf8'),
+        ).version,
         packageDigest: digest,
         themeApiVersion: '1.0.0',
         settingsSchemaVersion: 1,
@@ -108,6 +110,12 @@ test('both theme packages build every public page from an external directory wit
         input = join(dir, `${name}.json`);
       await cp(resolve(`themes/${name}`), themeDir, { recursive: true });
       if (name === 'paper') {
+        const layoutPath = join(themeDir, 'src/Layout.astro');
+        await writeFile(
+          layoutPath,
+          (await readFile(layoutPath, 'utf8')) +
+            `\n<script>import { registerPageMount } from '@sedge/theme-sdk';registerPageMount((signal) => { document.documentElement.dataset.testLifecycle = 'mounted'; return () => {}; });</script>\n`,
+        );
         const templatePath = join(themeDir, 'src/Content.astro');
         const template = await readFile(templatePath, 'utf8');
         const independent = template

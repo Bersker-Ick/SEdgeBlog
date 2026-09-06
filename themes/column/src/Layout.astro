@@ -1,5 +1,5 @@
 ---
-import { ColorModeToggle } from '@sedge/theme-sdk';
+import { Subscription, ColorModeToggle, Navigation } from '@sedge/theme-sdk';
 import type { ThemePageModel } from '@sedge/theme-sdk';
 import './theme.css';
 const { page } = Astro.props as { page: ThemePageModel };
@@ -22,20 +22,7 @@ const width =
     <a class="column-brand" href="/">{page.site.title}</a>
     <p class="column-description">{page.site.description}</p>
     <nav aria-label="主导航">
-      {
-        page.site.navigation.map((item) => (
-          <a
-            href={item.href}
-            aria-current={
-              page.path.replace(/\/$/, '') === item.href.replace(/\/$/, '')
-                ? 'page'
-                : undefined
-            }
-          >
-            {item.label}
-          </a>
-        ))
-      }
+      <Navigation items={page.site.navigation} path={page.path} />
     </nav>
     <div class="column-tools">
       <a href="/search">搜索文章 ↗</a><ColorModeToggle />
@@ -54,7 +41,9 @@ const width =
     <a class="column-rss" href="/rss.xml">订阅 RSS</a>
   </aside>
   <div class="column-reading">
-    <main id="main"><slot /></main><footer class="column-footer">
+    <main id="main"><slot /></main><Subscription page={page} /><footer
+      class="column-footer"
+    >
       <p>{page.site.footer}</p><a href="#top" data-back-top>回到顶部 ↑</a>
     </footer>
   </div>

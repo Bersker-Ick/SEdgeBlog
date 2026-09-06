@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "sedge.dream",
+  "name": "Dream",
+  "version": "1.0.0",
+  "themeApi": "^1.0.0",
+  "runtimeProfile": "astro-static-v1",
+  "entry": "./src/theme.ts",
+  "settings": "./settings.schema.json",
+  "settingsSchemaVersion": 1,
+  "license": "MIT",
+  "screenshot": "./screenshot.jpg",
+  "description": "三栏阅读空间、横幅与可编排侧栏。",
+  "author": "SEdgeBlog",
+  "capabilities": [
+    "collection:links",
+    "collection:moments",
+    "collection:photos",
+    "collection:feeds"
+  ]
+}

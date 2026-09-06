@@ -1,0 +1,135 @@
+---
+import { renderContent } from '../../../render/src/index.ts';
+import type { ThemePageModel } from '../../../contracts/src/index';
+import Prose from './Prose.astro';
+import Pagination from './Pagination.astro';
+import Interactions from './Interactions.astro';
+import { displayDate } from '../utils';
+const { page } = Astro.props as { page: ThemePageModel };
+const momentBodies = new Map(
+  page.collection === 'moments'
+    ? await Promise.all(
+        page.items.map(
+          async (content) =>
+            [
+              content.id,
+              (await renderContent(content.format, content.body)).html
+                .replace(/ id="[^"]*"/g, '')
+                .replace(/href="#/g, `href="${content.path}#`),
+            ] as const,
+        ),
+      )
+    : [],
+);
+const groups = [
+  ...new Set(page.items.map((c) => c.features?.link?.group || '朋友')),
+];
+---
+
+<section class="sdk-collection" data-pagefind-body>
+  <header class="page-heading">
+    <h1 data-pagefind-meta="title">{page.title}</h1>
+  </header>
+  {page.bodyHtml && <Prose html={page.bodyHtml} />}
+  {
+    page.collection === 'links' ? (
+      groups.map((group) => (
+        <section>
+          <>
+            <h2>{group}</h2>
+            <ul class="sdk-links">
+              {page.items
+                .filter((c) => (c.features?.link?.group || '朋友') === group)
+                .map((c) => (
+                  <li>
+                    {c.features?.link?.logo && (
+                      <img
+                        src={c.features.link.logo}
+                        alt=""
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                      />
+                    )}
+                    <div>
+                      <h3>
+                        <a
+                          href={c.features?.link?.url || c.path}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          {c.title} ↗
+                        </a>
+                      </h3>
+                      <p>{c.excerpt}</p>
+                      <a href={c.path}>介绍与留言</a>
+                    </div>
+                  </li>
+                ))}
+            </ul>
+          </>
+        </section>
+      ))
+    ) : page.collection === 'feeds' ? (
+      <ol class="sdk-feed-list">
+        {page.extensions?.feeds.map((entry) => (
+          <li>
+            <div class="post-meta">
+              <span>{entry.sourceTitle}</span>
+              <time datetime={entry.publishedAt}>
+                {displayDate(entry.publishedAt)}
+              </time>
+            </div>
+            <h2>
+              <a href={entry.url} target="_blank" rel="noopener noreferrer">
+                {entry.title} ↗
+              </a>
+            </h2>
+            <p>{entry.excerpt}</p>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <ol
+        class:list={[
+          'sdk-content-collection',
+          { 'sdk-albums': page.collection === 'photos' },
+        ]}
+      >
+        {page.items.map((c) => (
+          <li>
+            {(c.cover || c.features?.photos[0]?.url) && (
+              <a href={c.path}>
+                <img
+                  src={c.cover || c.features?.photos[0]?.url}
+                  alt={c.features?.photos[0]?.alt || ''}
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                />
+              </a>
+            )}
+            <time datetime={c.publishedAt}>{displayDate(c.publishedAt)}</time>
+            <h2>
+              <a href={c.path}>{c.title}</a>
+            </h2>
+            {page.collection === 'moments' ? (
+              <Prose html={momentBodies.get(c.id) || ''} />
+            ) : (
+              <p>{c.excerpt}</p>
+            )}
+            {c.kind === 'album' && (
+              <span>{c.features?.photos.length ?? 0} 张照片</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+  {
+    !page.items.length &&
+      !(page.collection === 'feeds' && page.extensions?.feeds.length) && (
+        <p class="empty-state">这里还没有公开内容。</p>
+      )
+  }
+  <Pagination pagination={page.pagination} />
+  {page.interactions && <Interactions subject={page.interactions} />}
+</section>

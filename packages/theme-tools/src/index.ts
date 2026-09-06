@@ -31,6 +31,7 @@ import {
   type ArchiveFiles,
 } from './zip.ts';
 export { ThemeError, validateThemeOptions };
+export { migrateThemeOptions } from './settings.ts';
 export { readZip, writeZip, ARTIFACT_LIMITS, THEME_LIMITS } from './zip.ts';
 export { runtimeDigest, runtimeRoot, RUNTIME_NODE_VERSION } from './runtime.ts';
 
@@ -441,7 +442,7 @@ export function readThemePackage(digest: string, root?: string): ThemePackage {
   }
 }
 export function ensureBuiltinThemes(root: string): ThemePackage[] {
-  return ['paper', 'column'].map((name) => {
+  return ['paper', 'column', 'dream'].map((name) => {
     const source = join(hostRoot, 'themes', name),
       files = inventoryFiles(source, true);
     inspectFiles(files, source);

@@ -22,6 +22,7 @@ export async function createThemeProject(destination: string) {
     'astro',
     'pagefind',
     'katex',
+    'qrcode',
     'gray-matter',
     'hast-util-to-text',
     'rehype-katex',
@@ -45,6 +46,7 @@ export async function createThemeProject(destination: string) {
     'tar',
     '@types/node',
     '@types/semver',
+    '@types/qrcode',
   ];
   const dependencies = Object.fromEntries(
     needed.map((name) => [

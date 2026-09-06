@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-05。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。主题实现提交 `b1b4fa0` 已推送，GitHub Validate `34010649631` 成功；后续交接文字不改变该实现，最新状态见 `progress.md`。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-05。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。主题基础实现提交 `b1b4fa0` 与 CI 已通过；本轮内容与主题扩展已完成本机验证，最新提交与 CI 见 `progress.md`。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 
@@ -8,23 +8,25 @@
 
 SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信息不进入公开文件。持久 worker 分别处理两个目标，未知结果先核对；回滚建立新代次，撤回禁止恢复包含撤回内容的历史包。双平台实际发布验证见 [云端验收记录](evidence/cloud-worker-2026-09-05.md)。
 
-主题系统提供 Paper 与 Column、独立 Astro 开发起步包、稳定 SDK、后台 ZIP 安装、配置修订、私有整站预览和主题恢复。发布冻结主题包、配置及构建环境；普通内容发布沿用最近明确发布的外观，不把仅保存的配置草稿带上线。历史外观恢复只改变外观草稿，需重新预览后发布。使用与部署见 [主题开发](theme-development.md)、[主题构建器](theme-builder.md)，本轮证据见 [主题验收记录](evidence/theme-system-2026-09-05.md)。
+主题系统提供 Paper、Column 与 Dream、独立 Astro 开发起步包、稳定 SDK、后台 ZIP 安装、配置修订、私有整站预览和主题恢复。发布冻结主题包、配置及构建环境；普通内容发布沿用最近明确发布的外观，不把仅保存的配置草稿带上线。历史外观恢复只改变外观草稿，需重新预览后发布。使用与部署见 [主题开发](theme-development.md)、[主题构建器](theme-builder.md)，本轮证据见 [主题验收记录](evidence/theme-system-2026-09-05.md)。
+
+内容与主题扩展新增友链、瞬间、相册、RSS 动态、AI 摘要、确认式邮件订阅、音乐、连续导航和 PWA，以及嵌套配置、作者/语言关联、分类层级与聚合数据。七项业务扩展默认停用，需在后台按需启用并发布。外部 AI/SMTP 账户尚待配置。范围与操作见[扩展运维](extensions-operations.md)，分层证据及边界见[扩展验收](evidence/extensions-2026-09-05.md)。
 
 本机已读取 34 份导出并保留原件，30 份公开文章加新留言页用于本地阅读预览，另 4 份继续私有。导入后的数据库没有合成评论，界面测试产生的临时草稿已清理。全量媒体与差量说明见 [迁移操作](migration.md)。
 
 ## 本机入口与私有文件
 
-- 前台预览：`http://localhost:4327/`，内容是本机公开文章预览，没有上传到生产域名。
+- 前台预览：`http://localhost:4327/` 保留原外观；新增 Dream 本地阅读预览 `http://localhost:4381/`，包含本机 31 条公开内容，没有上传到生产域名。
 - 后台：`http://localhost:3000/admin/`。用户名 `admin`，密码只保存在 `.local/admin-password`；访问说明在 `.local/admin-access.md`。
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
-- 主题入口：`http://localhost:3000/admin/themes`，已为 31 篇选定内容生成 Paper 私有预览；4 篇未发表内容未进入预览。预览到期后在后台重新生成。
+- 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0 与 Dream 1.0.0 已安装，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
 - 本机独立 runner：`http://127.0.0.1:4371`，秘密配置 `.local/theme-runner.env`，启动命令 `node --env-file=.local/theme-runner.env --import tsx tools/theme-runner.ts serve`。Docker Desktop 需运行，核心与 runner 各保留一个进程。预览使用每任务独立的 `http://{id}.localhost:4340` 主机。
-- 当前 builder 为 `sedgeblog-theme-builder:final-20260905`，配置内使用固定 image ID，环境摘要 `6481e3670e22be7fd7ec58f401e46751c375ffe49774a87dbdb63526e8496ca0`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
-- 独立主题起步包 `.local/exports/sedge-theme-starter.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
+- 当前 builder 为 `sedgeblog-theme-builder:extensions-final2-20260906`，配置内使用固定 image ID，环境摘要 `0de21f0201f5445a11cb125c18ce0d08dc2b3e4e5f71e2fb6c7caf9f1484c6b7`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
+- 独立主题起步包 `.local/exports/sedge-theme-starter-extensions-20260906.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
 - 数据库和冻结产物：`.local/data/`。`.local/preview-bundle.json` 是本地预览输入。
 - 云测试项目配置：`.local/targets.json`，密钥：`.local/cloud.env`。不要把这份目标配置直接连到真实文章数据库后启动自动发布。
 - OSS 原始配置和文章导出：`资料/补充/`，不进入 Git、镜像、静态站点。
-- 隔离互动、媒体和恢复测试数据在 `.local/fixture-api/`，合成双云流程在 `.local/cloud-worker-proof/`，主题联调与恢复证据在 `.local/theme-final-e2e/`，都不是生产迁移结果。主题临时测试服务已停止；保留常用 3000、4327 和 4371 服务。
+- 隔离互动、媒体和恢复测试数据在 `.local/fixture-api/`，合成双云流程在 `.local/cloud-worker-proof/`，主题联调与恢复证据在 `.local/theme-final-e2e/`，都不是生产迁移结果。扩展隔离证据在 `.local/extensions-e2e/`；验收临时服务在交付前停止，保留常用 3000、4327、4371 和 Dream 阅读预览 4381。
 
 本机预览端口是当前开发进程。重新打开项目后可以按 [README](../README.md) 启动核心，静态预览需要先构建：
 
@@ -58,8 +60,9 @@ docker build -t sedgeblog:local .
 node tools/docker-smoke.mjs
 npm run theme -- check themes/paper
 npm run theme -- check themes/column
+npm run theme -- check themes/dream
 ```
 
-GitHub Actions 运行类型检查、77 项回归和管理端构建，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
+GitHub Actions 运行类型检查、117 项回归和管理端构建，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
 
 任何继续开发先核对 Git 分支与未提交改动，保护私有输入。不要重置数据库、覆盖原稿、强推、切换 DNS、删除原站、修改 OSS Bucket 策略，或将合成 fixture 当成历史数据导入。

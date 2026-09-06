@@ -14,6 +14,8 @@ import {
 import { type Db, openDb, uid } from './db.ts';
 import { queueRelease } from './content.ts';
 import { loadLocalEnv } from './config.ts';
+import { runExtensionJob, type ExtensionHooks } from './extension-jobs.ts';
+import { ensureExtensions } from './extensions.ts';
 import { runThemePreviewJob } from './theme-previews.ts';
 export type WorkerHooks = {
   build: typeof buildRelease;
@@ -62,6 +64,7 @@ export async function runWorkerOnce(
     targets?: DeploymentTarget[];
     hooks?: WorkerHooks;
     dataDir?: string;
+    extensionHooks?: ExtensionHooks;
   } = {},
 ) {
   const owner = options.owner || uid(),
@@ -388,6 +391,10 @@ export async function runWorkerOnce(
       );
       return true;
     }
+    if (
+      await runExtensionJob(db, { owner, hooks: options.extensionHooks, owns })
+    )
+      return true;
     const dirty = db
       .prepare('SELECT changed_at FROM snapshot_dirty WHERE id=1')
       .get() as { changed_at: number } | undefined;
@@ -411,6 +418,7 @@ export async function runWorkerOnce(
   }
 }
 export function startWorker(db: Db) {
+  ensureExtensions(db);
   let stopped = false;
   let running = false;
   const owner = uid();

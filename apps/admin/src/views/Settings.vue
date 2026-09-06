@@ -8,12 +8,26 @@ import {
 } from '../../../../packages/contracts/src/index';
 import { api, send, ApiFailure } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import NavigationEditor from '../components/NavigationEditor.vue';
 const settings = ref<SiteSettings | null>(null),
   baseline = ref(''),
   busy = ref(false),
   loading = ref(false),
   error = ref<unknown>(null),
   message = ref('');
+const safeDomainsText = ref(''),
+  donateImagesText = ref('');
+const crypto = globalThis.crypto;
+function enhancementLines(
+  name: 'safeLinkDomains' | 'donateImages',
+  text: string,
+) {
+  if (settings.value?.enhancements)
+    settings.value.enhancements[name] = text
+      .split(/\r?\n/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+}
 const dirty = computed(
   () => !!settings.value && JSON.stringify(settings.value) !== baseline.value,
 );
@@ -22,6 +36,22 @@ async function load() {
   error.value = null;
   try {
     settings.value = await api('/admin/settings');
+    settings.value!.authors ??= [];
+    settings.value!.categoryDefinitions ??= [];
+    settings.value!.locale ??= 'zh-CN';
+    settings.value!.enhancements ??= {
+      navigation: false,
+      pwa: false,
+      codeFold: false,
+      imageFold: false,
+      safeLinks: false,
+      safeLinkDomains: [],
+      donateImages: [],
+    };
+    safeDomainsText.value =
+      settings.value!.enhancements.safeLinkDomains.join('\n');
+    donateImagesText.value =
+      settings.value!.enhancements.donateImages.join('\n');
     baseline.value = JSON.stringify(settings.value);
   } catch (e) {
     error.value = e;
@@ -68,12 +98,6 @@ async function publish() {
   } finally {
     busy.value = false;
   }
-}
-function move(index: number, direction: number) {
-  const nav = settings.value!.navigation;
-  const target = index + direction;
-  if (target < 0 || target >= nav.length) return;
-  [nav[index], nav[target]] = [nav[target]!, nav[index]!];
 }
 function beforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) {
@@ -160,50 +184,175 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       </section>
       <section class="form-section">
         <h2>顶部导航</h2>
+        <NavigationEditor v-model="settings.navigation" :disabled="busy" />
+      </section>
+      <section class="form-section">
+        <h2>作者</h2>
+        <p v-if="!settings.authors?.length" class="muted">
+          未单独指定作者的内容使用站点默认作者。
+        </p>
         <div
-          v-for="(item, index) in settings.navigation"
+          v-for="(author, index) in settings.authors"
           :key="index"
-          class="navigation-row"
+          class="ordered-item"
         >
-          <label
-            >名称<input v-model="item.label" required maxlength="30" /></label
-          ><label class="grow"
-            >地址<input
-              v-model="item.href"
-              required
-              placeholder="/archives 或 https://"
-          /></label>
-          <div class="actions">
-            <button
-              type="button"
-              @click="move(index, -1)"
-              :disabled="index === 0"
-              :aria-label="`上移 ${item.label}`"
-            >
-              上移</button
-            ><button
-              type="button"
-              @click="move(index, 1)"
-              :disabled="index === settings.navigation.length - 1"
-              :aria-label="`下移 ${item.label}`"
-            >
-              下移</button
-            ><button
-              type="button"
-              @click="settings.navigation.splice(index, 1)"
-              :aria-label="`移除 ${item.label}`"
-            >
-              移除
-            </button>
+          <div class="form-grid">
+            <label
+              >姓名<input
+                v-model="author.name"
+                required
+                maxlength="100" /></label
+            ><label>个人网站<input v-model="author.website" type="url" /></label
+            ><label class="full-width"
+              >头像地址<input v-model="author.avatar" type="url" /></label
+            ><label class="full-width"
+              >简介<textarea v-model="author.bio" maxlength="500" rows="2" />
+            </label>
           </div>
+          <details>
+            <summary>作者标记</summary>
+            <label
+              >内容引用标记<input
+                v-model="author.id"
+                required
+                maxlength="80"
+              /><small>已被文章使用的标记应保持不变。</small></label
+            >
+          </details>
+          <button type="button" @click="settings.authors!.splice(index, 1)">
+            移除作者
+          </button>
         </div>
         <button
           type="button"
-          @click="settings.navigation.push({ label: '', href: '/' })"
-          :disabled="settings.navigation.length >= 12"
+          :disabled="(settings.authors?.length || 0) >= 50"
+          @click="
+            (settings.authors ??= []).push({
+              id: crypto.randomUUID(),
+              name: '',
+              website: '',
+              avatar: '',
+              bio: '',
+            })
+          "
         >
-          添加导航
+          添加作者
         </button>
+      </section>
+      <section class="form-section">
+        <h2>分类介绍</h2>
+        <p class="muted">整理文章分类的层级、介绍与颜色。</p>
+        <div
+          v-for="(category, index) in settings.categoryDefinitions"
+          :key="index"
+          class="ordered-item"
+        >
+          <div class="form-grid">
+            <label
+              >分类名称<input
+                v-model="category.name"
+                required
+                maxlength="60" /></label
+            ><label
+              >上级分类<select v-model="category.parent">
+                <option value="">无上级分类</option>
+                <option
+                  v-for="parent in settings.categoryDefinitions!.filter(
+                    (x) => x.name && x.name !== category.name,
+                  )"
+                  :key="parent.name"
+                  :value="parent.name"
+                >
+                  {{ parent.name }}
+                </option>
+              </select></label
+            ><label
+              >分类颜色<input v-model="category.color" type="color" /></label
+            ><label class="full-width"
+              >分类介绍<textarea
+                v-model="category.description"
+                maxlength="500"
+                rows="2"
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            @click="settings.categoryDefinitions!.splice(index, 1)"
+          >
+            移除分类介绍
+          </button>
+        </div>
+        <button
+          type="button"
+          :disabled="(settings.categoryDefinitions?.length || 0) >= 200"
+          @click="
+            (settings.categoryDefinitions ??= []).push({
+              name: '',
+              parent: '',
+              description: '',
+              color: '#236957',
+            })
+          "
+        >
+          添加分类介绍
+        </button>
+      </section>
+      <section v-if="settings.enhancements" class="form-section">
+        <h2>阅读与访问</h2>
+        <div class="form-grid">
+          <label
+            >默认语言<select v-model="settings.locale">
+              <option value="zh-CN">简体中文</option>
+              <option value="en">English</option>
+            </select></label
+          >
+          <label class="checkbox-label"
+            ><input
+              v-model="settings.enhancements.navigation"
+              type="checkbox"
+            />连续页面导航</label
+          ><label class="checkbox-label"
+            ><input
+              v-model="settings.enhancements.pwa"
+              type="checkbox"
+            />允许安装与离线阅读</label
+          ><label class="checkbox-label"
+            ><input
+              v-model="settings.enhancements.codeFold"
+              type="checkbox"
+            />折叠长代码</label
+          ><label class="checkbox-label"
+            ><input
+              v-model="settings.enhancements.imageFold"
+              type="checkbox"
+            />折叠正文图片</label
+          ><label class="checkbox-label"
+            ><input
+              v-model="settings.enhancements.safeLinks"
+              type="checkbox"
+            />访问外部网站前显示提示</label
+          >
+          <label v-if="settings.enhancements.safeLinks" class="full-width"
+            >无需提示的域名<textarea
+              v-model="safeDomainsText"
+              rows="3"
+              placeholder="每行一个域名，例如 example.com"
+              @input="enhancementLines('safeLinkDomains', safeDomainsText)"
+            />
+          </label>
+          <label class="full-width"
+            >赞赏图片地址<textarea
+              v-model="donateImagesText"
+              rows="3"
+              placeholder="每行一个 HTTP(S) 图片地址，最多 4 张"
+              @input="enhancementLines('donateImages', donateImagesText)"
+            />
+          </label>
+        </div>
+        <p v-if="settings.enhancements.pwa" class="muted">
+          离线副本在设备上保留，内容撤回后需设备联网更新，才能移除其缓存。
+        </p>
       </section>
       <details class="settings-section">
         <summary>站点地址与互动服务</summary>

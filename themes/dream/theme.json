@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "sedge.dream",
   "name": "Dream",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "themeApi": "^1.0.0",
   "runtimeProfile": "astro-static-v1",
   "entry": "./src/theme.ts",
@@ -10,7 +10,7 @@
   "settingsSchemaVersion": 1,
   "license": "MIT",
   "screenshot": "./screenshot.jpg",
-  "description": "三栏阅读空间、横幅与可编排侧栏。",
+  "description": "摄影封面、清晰长文与自由编排侧栏的中文博客主题。",
   "author": "SEdgeBlog",
   "capabilities": [
     "collection:links",

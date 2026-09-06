@@ -8,16 +8,38 @@ import {
   type Route,
 } from './content';
 import { renderContent } from '../../../../packages/render/src/index';
+import { relatedPosts } from './related-posts';
+import { excerptFromText } from './excerpt';
 import type { ThemePageModel } from '../../../../packages/contracts/src/index';
 
+// Cache short summaries only; do not retain the rendered HTML for the whole site.
+const summaries = new Map<string, Promise<string>>();
+async function withExcerpt(content: ThemePageModel['items'][number]) {
+  if (content.excerpt || content.kind !== 'post') return content;
+  let summary = summaries.get(content.id);
+  if (!summary) {
+    summary = renderContent(content.format, content.body, {
+      mediaManifest: bundle.mediaManifest,
+      siteUrl: bundle.settings.siteUrl,
+    }).then((rendered) => excerptFromText(rendered.text, content.title));
+    summaries.set(content.id, summary);
+  }
+  return { ...content, excerpt: await summary };
+}
+
 export async function pageModel(route?: Route): Promise<ThemePageModel> {
-  const content = route?.content;
+  let content = route?.content;
   const rendered = content
     ? await renderContent(content.format, content.body, {
         mediaManifest: bundle.mediaManifest,
         siteUrl: bundle.settings.siteUrl,
       })
     : null;
+  if (content && rendered && !content.excerpt && content.kind === 'post') {
+    const excerpt = excerptFromText(rendered.text, content.title);
+    summaries.set(content.id, Promise.resolve(excerpt));
+    content = { ...content, excerpt };
+  }
   const theme = bundle.schemaVersion === 2 ? bundle.theme : null;
   const preview = bundle.preview === true;
   const path = route?.path ?? '/404';
@@ -72,6 +94,7 @@ export async function pageModel(route?: Route): Promise<ThemePageModel> {
       .sort((a, b) => stableRank(a.id) - stableRank(b.id))
       .slice(0, 5),
     popularPosts: [...posts]
+      .filter((post) => post.snapshot.views > 0 || post.snapshot.likes > 0)
       .sort(
         (a, b) =>
           b.snapshot.views - a.snapshot.views ||
@@ -116,6 +139,7 @@ export async function pageModel(route?: Route): Promise<ThemePageModel> {
       : undefined,
     aggregates,
     contentReferences,
+    relatedPosts: relatedPosts(content, posts),
     translations: content?.features?.translationKey
       ? bundle.contents
           .filter(
@@ -138,7 +162,7 @@ export async function pageModel(route?: Route): Promise<ThemePageModel> {
     options: theme?.options ?? {},
     assetBase: `/_themes/${theme?.packageDigest ?? 'builtin-paper'}/`,
     preview,
-    items: route?.contents ?? [],
+    items: await Promise.all((route?.contents ?? []).map(withExcerpt)),
     tags: tags.map((name) => ({ name, href: taxonomyPath('tags', name) })),
     categories: categories.map((name) => ({
       name,

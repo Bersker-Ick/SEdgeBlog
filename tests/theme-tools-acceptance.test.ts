@@ -133,6 +133,7 @@ test('页面注释与脚本文本中的标签样例不会被误判为重复 head
   const files = new Map(
     [
       'index.html',
+      'index/page/1/index.html',
       'archives/index.html',
       'tags/index.html',
       'categories/index.html',
@@ -149,6 +150,12 @@ test('页面注释与脚本文本中的标签样例不会被误判为重复 head
   ])
     files.set(name, Buffer.from('test'));
   assert.doesNotThrow(() => validateArtifactFiles(files, bundle));
+  files.delete('index/page/1/index.html');
+  assert.throws(
+    () => validateArtifactFiles(files, bundle),
+    (error: any) => error.code === 'THEME_OUTPUT_ROUTES',
+  );
+  files.set('index/page/1/index.html', Buffer.from(html));
   for (const duplicate of [
     '<head></head>',
     '<html></html>',
@@ -181,6 +188,7 @@ test('文章只在注释中声明正文与 canonical 时不能通过产物检查
   const files = new Map(
     [
       'index.html',
+      'index/page/1/index.html',
       'archives/index.html',
       'tags/index.html',
       'categories/index.html',

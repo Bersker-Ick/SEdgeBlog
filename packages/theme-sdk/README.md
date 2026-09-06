@@ -23,7 +23,7 @@ const { page } = Astro.props as { page: ThemePageModel };
 - `Search`：完整搜索表单与结果容器；同页放置一次。使用宿主生成的 Pagefind 索引。
 - `Pagination`：传入 `page.pagination`，输出页码、前后页链接。
 - `PostList`：传入公开 `posts` 列表。
-- `ColorModeToggle`：亮暗切换按钮；亮暗偏好与所选主题包分开保存。
+- `ColorModeToggle`：亮暗切换按钮；同页可多处放置并同步状态，亮暗偏好与所选主题包分开保存。
 - `Enhancements`：宿主统一挂载一次，提供代码复制、图片查看、搜索和亮暗模式逻辑；主题无需重复挂载。
 - `displayDate`、`taxonomyPath`：统一日期格式和分类标签路径生成。
 
@@ -38,6 +38,10 @@ const { page } = Astro.props as { page: ThemePageModel };
 ## 页面生命周期与扩展集合
 
 主题的自定义浏览器增强使用 `registerPageMount((signal) => cleanup)`。回调在首次加载和每次局部导航后执行；把窗口级监听绑定到 `signal`，返回函数中清理定时器或观察器。宿主替换页面前发出 `sedge:unmount`，完成后发出 `sedge:mount`。SDK 的搜索、图片查看、目录、复制与互动已使用该周期。不要手动重复初始化 SDK 互动组件；同一浏览会话的相同公开资源只记录一次浏览。
+
+目录链接可放在 `.desktop-toc`、`.mobile-toc` 或 `[data-toc]` 内，并指向 `.prose` 中具有 ID 的标题。SDK 随阅读位置同步 `data-active` 与 `aria-current="location"`，主题负责目录布局、强调样式和固定页眉需要的锚点偏移。正文与 `.sdk-photo-grid` 的图片支持键盘打开、左右切换和关闭后返回原图焦点，查看器控件样式由 SDK 提供。
+
+横幅容器使用 `[data-carousel]`，每张横幅标记 `[data-slide]`。静态模板必须保留全部横幅可见且链接可达，不要预先给非首项添加 `hidden`。控件使用 `[data-slide-previous]`、`[data-slide-next]`、`[data-slide-count]`，可包在 `[data-carousel-controls]` 中，并在静态模板添加 `hidden`。SDK 挂载后初始化首张、按数量显隐控件，并设置 `data-carousel-ready`；空轮播不生成计数。视觉布局属于主题，卸载时 SDK 恢复静态显隐状态。
 
 局部导航只接受同源公开 HTML、相同冻结发布及已经加载的可执行脚本；新脚本、不同发布、失败响应会触发整页导航。新样式加载完成后才替换正文。导航状态和旧锚点可前进、后退；音乐播放器位于替换区域之外，只在用户按播放后继续播放。持续播放依赖站点启用局部导航；整页导航、刷新、切换发布与关闭页面会停止播放。
 

@@ -4,23 +4,31 @@ import type {
   ThemeOption,
   ThemeSettingsSchema,
   ThemeSetting,
-} from '../../../packages/contracts/src/themes';
+} from '../../../packages/contracts/src/themes.ts';
 export function themeDefault(field: ThemeSetting): ThemeOption {
-  if (field.type === 'object') {
-    const supplied =
-      field.default &&
-      typeof field.default === 'object' &&
-      !Array.isArray(field.default)
-        ? field.default
-        : {};
-    return Object.fromEntries(
-      Object.entries(field.properties || {}).map(([name, child]) => [
+  return fillThemeDefaults(field, field.default);
+}
+function fillThemeDefaults(
+  field: ThemeSetting,
+  value: ThemeOption,
+): ThemeOption {
+  if (
+    field.type === 'object' &&
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value)
+  ) {
+    return Object.fromEntries([
+      ...Object.entries(value),
+      ...Object.entries(field.properties || {}).map(([name, child]) => [
         name,
-        supplied[name] ?? themeDefault(child),
+        fillThemeDefaults(child, value[name] ?? child.default),
       ]),
-    );
+    ]);
   }
-  return JSON.parse(JSON.stringify(field.default));
+  if (field.type === 'array' && Array.isArray(value) && field.items)
+    return value.map((entry) => fillThemeDefaults(field.items!, entry));
+  return JSON.parse(JSON.stringify(value));
 }
 export function initialThemeOptions(theme: InstalledTheme): ThemeOptions {
   return JSON.parse(
@@ -28,7 +36,7 @@ export function initialThemeOptions(theme: InstalledTheme): ThemeOptions {
       Object.fromEntries(
         Object.entries(theme.settingsSchema.properties).map(([name, field]) => [
           name,
-          theme.config.options[name] ?? themeDefault(field),
+          fillThemeDefaults(field, theme.config.options[name] ?? field.default),
         ]),
       ),
     ),
@@ -42,6 +50,61 @@ export function themeFieldVisible(
     !field['x-visibleWhen'] ||
     siblings[field['x-visibleWhen'].field] === field['x-visibleWhen'].equals
   );
+}
+
+/** Search field definitions, including nested controls, without changing draft values. */
+export function themeFieldMatches(
+  name: string,
+  field: ThemeSetting,
+  query: string,
+): boolean {
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const words: string[] = [];
+  function collect(key: string, setting: ThemeSetting) {
+    words.push(
+      key,
+      setting.title,
+      setting.description || '',
+      setting['x-group'] || '',
+      ...(setting['x-enumLabels'] || []),
+    );
+    for (const [child, nested] of Object.entries(setting.properties || {}))
+      collect(child, nested);
+    if (setting.items) collect('', setting.items);
+  }
+  collect(name, field);
+  const text = words.join(' ').toLocaleLowerCase();
+  return terms.every((term) => text.includes(term));
+}
+
+export function themeConfigurationLabel(
+  schema: ThemeSettingsSchema,
+  path: string,
+): string {
+  let properties = schema.properties,
+    field: ThemeSetting | undefined;
+  return path
+    .replace(/\[(\d+)\]/g, '.$1')
+    .split('.')
+    .map((part) => {
+      if (/^\d+$/.test(part)) {
+        field = field?.items;
+        properties = field?.properties || {};
+        return `第 ${Number(part) + 1} 项`;
+      }
+      field = properties[part];
+      properties = field?.properties || {};
+      return field?.title || part;
+    })
+    .join(' / ');
+}
+
+export function themeFieldId(path: string): string {
+  return `theme-field-${path.replace(/\./g, '-')}`;
+}
+
+export function themePathContains(path: string, child: string): boolean {
+  return child === path || child.startsWith(`${path}.`);
 }
 export function themeOptionErrors(
   schema: ThemeSettingsSchema,

@@ -583,7 +583,7 @@
 }
 #image-viewer img {
   display: block;
-  max-height: 75vh;
+  max-height: 62vh;
   width: auto;
   max-width: 88vw;
   object-fit: contain;
@@ -596,6 +596,20 @@
 .viewer-close {
   display: block;
   margin-left: auto;
+}
+.viewer-toolbar,
+.viewer-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.viewer-toolbar [data-viewer-count] {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.viewer-navigation button {
+  min-width: 44px;
 }
 :root[data-theme='dark'] .shiki,
 :root[data-theme='dark'] .shiki span {

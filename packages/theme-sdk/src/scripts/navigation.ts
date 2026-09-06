@@ -91,26 +91,26 @@ async function navigate(url: URL, pop = false, position?: number[]) {
           const stylesheet = document.createElement('link');
           stylesheet.rel = 'stylesheet';
           stylesheet.href = href;
+          const finish = (error?: Error) => {
+            clearTimeout(timer);
+            abort.signal.removeEventListener('abort', onAbort);
+            stylesheet.onload = null;
+            stylesheet.onerror = null;
+            if (error) {
+              // A cancelled or failed link must not be mistaken for loaded CSS
+              // when the next navigation requests the same stylesheet.
+              stylesheet.remove();
+              reject(error);
+            } else resolve();
+          };
+          const onAbort = () => finish(new Error('aborted'));
           const timer = setTimeout(
-            () => reject(new Error('style-timeout')),
+            () => finish(new Error('style-timeout')),
             5000,
           );
-          stylesheet.onload = () => {
-            clearTimeout(timer);
-            resolve();
-          };
-          stylesheet.onerror = () => {
-            clearTimeout(timer);
-            reject(new Error('style'));
-          };
-          abort.signal.addEventListener(
-            'abort',
-            () => {
-              clearTimeout(timer);
-              reject(new Error('aborted'));
-            },
-            { once: true },
-          );
+          stylesheet.onload = () => finish();
+          stylesheet.onerror = () => finish(new Error('style'));
+          abort.signal.addEventListener('abort', onAbort, { once: true });
           document.head.append(stylesheet);
         });
       }
@@ -140,7 +140,11 @@ async function navigate(url: URL, pop = false, position?: number[]) {
     document.documentElement.lang = next.documentElement.lang;
     if (!pop) history.pushState({ scroll: [0, 0] }, '', url.href);
     mountPage();
-    document.dispatchEvent(new CustomEvent('sedge:pageview',{detail:{navigationId:crypto.randomUUID()}}));
+    document.dispatchEvent(
+      new CustomEvent('sedge:pageview', {
+        detail: { navigationId: crypto.randomUUID() },
+      }),
+    );
     scrollToDestination(url, position);
     const main = document.querySelector<HTMLElement>('main');
     main?.setAttribute('tabindex', '-1');

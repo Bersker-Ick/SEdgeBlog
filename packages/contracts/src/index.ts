@@ -214,6 +214,20 @@ export const SiteSettingsSchema = z
     }
   });
 export type SiteSettings = z.infer<typeof SiteSettingsSchema>;
+/** Keep Halo's first pagination link, without replacing an explicit migrated URL. */
+export function legacyHomeRedirects(
+  contents: readonly { path: string }[],
+  redirects: readonly { from: string }[],
+): { from: string; to: string }[] {
+  const alias = '/index/page/1';
+  const isAlias = (path: string) =>
+    decodeURIComponent(normalizePath(path)).toLowerCase() === alias;
+  return contents.some((content) => isAlias(content.path)) ||
+    redirects.some((redirect) => isAlias(redirect.from))
+    ? []
+    : [{ from: alias, to: '/' }];
+}
+
 export interface PublicComment {
   id: string;
   subjectId: string;

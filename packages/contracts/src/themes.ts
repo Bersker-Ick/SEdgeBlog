@@ -204,6 +204,8 @@ export interface ThemeInteractionSubject {
   readOnly: boolean;
 }
 export interface ThemePageModel {
+  /** Related public posts ranked by shared tags/categories; never private drafts. */
+  relatedPosts?: PublicContent[];
   mediaManifest?: AssetMediaManifest;
   contentReferences?: PublicContent[];
   translations?: { locale: string; title: string; href: string }[];

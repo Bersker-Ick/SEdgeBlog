@@ -6,6 +6,7 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   readFile,
+  readdir,
   mkdtemp,
   mkdir,
   symlink,
@@ -24,6 +25,7 @@ const workRoot = await realpath(await mkdtemp(join(workBase, 'sedge-astro-')));
 // Astro 7 stages prerender output relative to cwd and keeps component metadata
 // relative to root. Copy the small host runtime into a per-build writable tree.
 const originalCwd = process.cwd();
+const originalThemeDirectory = process.env.SEDGE_THEME_DIR;
 try {
   const runtimeRoot = resolve(root, '../..');
   await writeFile(join(workRoot, 'package.json'), '{"type":"module"}\n');
@@ -48,12 +50,33 @@ try {
       join(workRoot, 'packages', packageName),
       { recursive: true },
     );
-  if (!process.env.SEDGE_THEME_DIR)
-    await cp(
-      resolve(runtimeRoot, 'themes/paper'),
-      join(workRoot, 'themes/paper'),
-      { recursive: true },
-    );
+  // Astro's client-script metadata is keyed relative to its root. Stage the
+  // immutable theme inside that root so external packages with <script> blocks
+  // compile identically to builtins, including when TMPDIR is outside the repo.
+  const stagedTheme = join(siteRoot, 'theme');
+  const themeSource = resolve(
+    originalThemeDirectory || resolve(runtimeRoot, 'themes/paper'),
+  );
+  const ignoredThemeEntries = new Set([
+    'node_modules',
+    '.git',
+    '.sedge',
+    '.sedge-toolchain',
+    'dist',
+    '.astro',
+  ]);
+  await mkdir(stagedTheme, { recursive: true });
+  // The CLI keeps its work directory in theme/.sedge. Copy children separately:
+  // fs.cp rejects a root-to-descendant copy before evaluating its filter.
+  for (const entry of await readdir(themeSource)) {
+    if (ignoredThemeEntries.has(entry)) continue;
+    await cp(join(themeSource, entry), join(stagedTheme, entry), {
+      recursive: true,
+      filter: (source) =>
+        !ignoredThemeEntries.has(source.split(/[\\/]/).at(-1)),
+    });
+  }
+  process.env.SEDGE_THEME_DIR = stagedTheme;
   process.chdir(siteRoot);
   // Load the mjs config natively: Vite's config bundler otherwise writes .vite-temp next to node_modules.
   const { default: config } = await import(
@@ -85,6 +108,8 @@ try {
     : null;
   await writePwa(outDir, bundle);
 } finally {
+  if (originalThemeDirectory === undefined) delete process.env.SEDGE_THEME_DIR;
+  else process.env.SEDGE_THEME_DIR = originalThemeDirectory;
   process.chdir(originalCwd);
   await rm(workRoot, { recursive: true, force: true });
 }

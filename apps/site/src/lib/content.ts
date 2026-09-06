@@ -9,6 +9,7 @@ import {
   normalizePath,
   taxonomyPath,
   validatePublicPaths,
+  legacyHomeRedirects,
   collectionDefinitions,
   categoryEntries,
   type ContentBundle,
@@ -145,6 +146,13 @@ export function getRoutes(): Route[] {
         canonical: path,
       });
   }
+  for (const redirect of legacyHomeRedirects(bundle.contents, bundle.redirects))
+    add({
+      path: redirect.from,
+      type: 'redirect',
+      title: '文章',
+      canonical: redirect.to,
+    });
   add({ path: '/archives', type: 'archives', title: '归档', contents: posts });
   add({ path: '/tags', type: 'tags', title: '标签' });
   add({ path: '/categories', type: 'categories', title: '分类' });

@@ -4,7 +4,6 @@ import {
   Collection,
   CategoryTree,
   ContentExtras,
-  PostList,
   Interactions,
   Pagination,
   Search,
@@ -12,12 +11,22 @@ import {
   taxonomyPath,
 } from '@sedge/theme-sdk';
 import type { ThemePageModel } from '@sedge/theme-sdk';
+import PostList from './PostList.astro';
+import { object } from './options';
+import { calendarDateKey } from './dates';
 const { page } = Astro.props as { page: ThemePageModel };
 const content = page.content;
+const articleOptions = object(page.options.article);
+const author =
+  page.site.authors?.find((a) => a.id === content?.features?.authorId)?.name ||
+  page.site.author;
 const tags = page.tags.map((t) => t.name),
   categories = page.categories.map((t) => t.name);
+const archiveDates = new Map(
+  page.items.map((c) => [c.id, calendarDateKey(c.publishedAt)]),
+);
 const archiveYears = [
-  ...new Set(page.items.map((c) => c.publishedAt.slice(0, 4))),
+  ...new Set([...archiveDates.values()].map((date) => date.slice(0, 4))),
 ];
 ---
 
@@ -42,20 +51,20 @@ const archiveYears = [
             <h1 data-pagefind-meta="title">{content.title}</h1>
             <p class="post-meta">
               <>
-                <span>
-                  {page.site.authors?.find(
-                    (a) => a.id === content.features?.authorId,
-                  )?.name || page.site.author}
-                </span>
-                <time datetime={content.publishedAt}>
-                  {displayDate(content.publishedAt)}
-                </time>
-                <span>{page.readingMinutes} 分钟阅读</span>
+                {articleOptions.showAuthor !== false && <span>{author}</span>}
+                {articleOptions.showDate !== false && (
+                  <time datetime={content.publishedAt}>
+                    {displayDate(content.publishedAt)}
+                  </time>
+                )}
+                {articleOptions.showReadingTime !== false && (
+                  <span>{page.readingMinutes} 分钟阅读</span>
+                )}
               </>
             </p>
           </>
         </header>
-        {content.cover && (
+        {content.cover && articleOptions.showCover !== false && (
           <img
             class="article-cover"
             src={content.cover}
@@ -86,16 +95,20 @@ const archiveYears = [
               ))}
             </div>
           )}
-          <p>
-            本文作者：
-            {page.site.authors?.find((a) => a.id === content.features?.authorId)
-              ?.name || page.site.author}
-            {content.license && <> · {content.license}</>}
-          </p>
-          {content.updatedAt.slice(0, 10) !==
-            content.publishedAt.slice(0, 10) && (
-            <p>更新于 {displayDate(content.updatedAt)}</p>
+          {articleOptions.showCopyright !== false && (
+            <div class="dream-copyright">
+              <p>
+                本文作者：{author}
+                {content.license && <> · {content.license}</>}
+              </p>
+              <a href={page.canonical}>{page.canonical}</a>
+            </div>
           )}
+          {articleOptions.showUpdated !== false &&
+            calendarDateKey(content.updatedAt) !==
+              calendarDateKey(content.publishedAt) && (
+              <p>更新于 {displayDate(content.updatedAt)}</p>
+            )}
         </footer>
         {(page.previous || page.next) && (
           <nav class="article-neighbors" aria-label="相邻文章">
@@ -117,20 +130,38 @@ const archiveYears = [
             )}
           </nav>
         )}
+        {articleOptions.showRelated !== false &&
+          (page.relatedPosts?.length ?? 0) > 0 && (
+            <section
+              class="dream-related"
+              data-pagefind-ignore
+              aria-label="相关阅读"
+            >
+              <h2>继续阅读</h2>
+              <div>
+                {page.relatedPosts!.map((post) => (
+                  <a href={post.path}>
+                    {post.cover && (
+                      <img
+                        src={post.cover}
+                        alt=""
+                        width="360"
+                        height="210"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                      />
+                    )}
+                    <span>{post.title}</span>
+                    <time datetime={post.publishedAt}>
+                      {displayDate(post.publishedAt)}
+                    </time>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         {page.interactions && <Interactions subject={page.interactions} />}
       </article>
-      {page.options.showToc !== false && page.toc.length > 1 && (
-        <aside class="desktop-toc" aria-label="文章目录">
-          <p>本文目录</p>
-          <ol>
-            {page.toc.map((h) => (
-              <li class={`depth-${h.depth}`}>
-                <a href={`#${h.id}`}>{h.text}</a>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      )}
     </div>
   ) : page.kind === 'home' || page.kind === 'listing' ? (
     <div
@@ -145,13 +176,13 @@ const archiveYears = [
         <header class="page-heading">
           <>
             <p class="eyebrow">
-              {page.kind === 'home' ? page.site.description : '按主题阅读'}
+              {page.kind === 'home' ? '记录 · 思考 · 分享' : '按主题阅读'}
             </p>
-            <h1>{page.title}</h1>
+            <h1>{page.kind === 'home' ? '最近文章' : page.title}</h1>
           </>
         </header>
         {page.items?.length ? (
-          <PostList posts={page.items} />
+          <PostList posts={page.items} options={page.options} />
         ) : (
           <div class="empty-state">
             <h2>还没有公开文章</h2>
@@ -175,11 +206,11 @@ const archiveYears = [
           <h2>{year}</h2>
           <ol>
             {page.items
-              .filter((c) => c.publishedAt.startsWith(year))
+              .filter((c) => archiveDates.get(c.id)!.startsWith(year))
               .map((post) => (
                 <li>
                   <time datetime={post.publishedAt}>
-                    {post.publishedAt.slice(5, 10)}
+                    {archiveDates.get(post.id)!.slice(5, 10)}
                   </time>
                   <a href={post.path}>{post.title}</a>
                 </li>

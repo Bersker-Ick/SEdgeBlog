@@ -17,6 +17,7 @@ import {
   readThemePackage,
   installThemeArchive,
   validateThemeOptions,
+  migrateThemeOptions,
   runtimeDigest,
 } from '@sedge/theme-tools';
 import { type Db, now, audit } from './db.ts';
@@ -436,27 +437,13 @@ export function copyThemeConfig(
   return db.transaction(() => {
     const from = installedTheme(db, fromDigest),
       to = installedTheme(db, digest);
-    const options = validateThemeOptions(to.settingsSchema, {}),
-      resetFields: string[] = [];
-    for (const key of Object.keys(to.settingsSchema.properties)) {
-      if (!(key in from.config.options)) {
-        resetFields.push(key);
-        continue;
-      }
-      try {
-        options[key] = validateThemeOptions(to.settingsSchema, {
-          ...options,
-          [key]: from.config.options[key],
-        })[key];
-      } catch {
-        resetFields.push(key);
-      }
-    }
-    for (const key of Object.keys(from.config.options))
-      if (!(key in options)) resetFields.push(key);
+    const { options, resetFields, removedFields } = migrateThemeOptions(
+      to.settingsSchema,
+      from.config.options,
+    );
     return {
       theme: saveThemeConfig(db, digest, baseRevision, options),
-      resetFields,
+      resetFields: [...resetFields, ...removedFields],
     };
   })();
 }

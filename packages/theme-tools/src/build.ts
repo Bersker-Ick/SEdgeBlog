@@ -8,6 +8,7 @@ import {
   collectionDefinitions,
   categoryEntries,
   validatePublicPaths,
+  legacyHomeRedirects,
   SiteSettingsSchema,
   taxonomyPath,
   type ContentBundle,
@@ -309,6 +310,8 @@ export function validateArtifactFiles(
   ))
     paths.add(category.href);
   for (const redirect of bundle.redirects) paths.add(redirect.from);
+  for (const redirect of legacyHomeRedirects(bundle.contents, bundle.redirects))
+    paths.add(redirect.from);
   const expected = new Set([...paths].map(pathFile));
   expected.add('404.html');
   for (const file of expected)

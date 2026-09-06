@@ -14,8 +14,6 @@ import type {
   ThemePreview,
   ThemeSnapshot,
   ThemeState,
-  ThemeSetting,
-  ThemeSettingsSchema,
 } from '../../../../packages/contracts/src/themes';
 import {
   api,
@@ -27,7 +25,11 @@ import {
   sizeText,
 } from '../api';
 import { confirmAction } from '../confirmation';
-import { initialThemeOptions, themeOptionErrors } from '../theme-form';
+import {
+  initialThemeOptions,
+  themeOptionErrors,
+  themeConfigurationLabel as configurationLabel,
+} from '../theme-form';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import { publicationPermissions } from '../publication-permissions';
 
@@ -35,6 +37,7 @@ import PublishReason from '../components/PublishReason.vue';
 import ThemeFields from '../components/ThemeFields.vue';
 import { migrateThemeOptions } from '../../../../packages/theme-tools/src/settings';
 
+const themeFields = ref<InstanceType<typeof ThemeFields>>();
 const permissions = computed(() => publicationPermissions(session.value?.role));
 const publishReason = ref('');
 
@@ -364,9 +367,7 @@ async function saveConfig() {
   if (Object.keys(fieldErrors.value).length) {
     error.value = new Error('请检查标出的外观配置。');
     await nextTick();
-    document
-      .querySelector<HTMLElement>('#theme-configuration [aria-invalid="true"]')
-      ?.focus();
+    themeFields.value?.focusErrors();
     return;
   }
   begin('save');
@@ -409,24 +410,6 @@ async function reloadDraft() {
     configConflict.value = false;
     selectionConflict.value = false;
   }
-}
-function configurationLabel(schema: ThemeSettingsSchema, path: string) {
-  let properties = schema.properties,
-    field: ThemeSetting | undefined;
-  return path
-    .replace(/\[(\d+)\]/g, '.$1')
-    .split('.')
-    .map((part) => {
-      if (/^\d+$/.test(part)) {
-        field = field?.items;
-        properties = field?.properties || {};
-        return `第 ${Number(part) + 1} 项`;
-      }
-      field = properties[part];
-      properties = field?.properties || {};
-      return field?.title || part;
-    })
-    .join(' / ');
 }
 async function copyConfig() {
   const theme = editingTheme.value,
@@ -868,9 +851,10 @@ onBeforeUnmount(() => {
           </p>
           <button @click="downloadConfig">下载当前配置</button>
         </div>
-        <form @submit.prevent="saveConfig">
+        <form novalidate @submit.prevent="saveConfig">
           <fieldset :disabled="!!busy || loading || !editingTheme.enabled">
             <ThemeFields
+              ref="themeFields"
               :key="editingTheme.packageDigest"
               v-model="options"
               :schema="editingTheme.settingsSchema"

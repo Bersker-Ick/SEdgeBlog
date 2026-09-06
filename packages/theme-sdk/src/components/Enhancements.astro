@@ -1,8 +1,19 @@
 <dialog id="image-viewer" aria-label="查看图片">
-  <button class="viewer-close" autofocus>关闭 ×</button><img
-    alt=""
-    referrerpolicy="no-referrer"
-  /><p></p>
+  <div class="viewer-toolbar">
+    <span data-viewer-count role="status" aria-live="polite"></span>
+    <button type="button" class="viewer-close" data-viewer-close autofocus
+      >关闭 ×</button
+    >
+  </div>
+  <img alt="" referrerpolicy="no-referrer" /><p></p>
+  <div class="viewer-navigation">
+    <button type="button" data-viewer-previous aria-label="查看上一张图片"
+      >← 上一张</button
+    >
+    <button type="button" data-viewer-next aria-label="查看下一张图片"
+      >下一张 →</button
+    >
+  </div>
 </dialog>
 <script src="../scripts/enhancements.ts"></script>
 

@@ -110,6 +110,10 @@ test('static bundle builds original URLs, both pagination routes, feeds, search 
     assert.match(article, /const/);
     assert.doesNotMatch(article, /X-Visitor-Token|"email"\s*:/);
     assert.match(
+      await readFile(join(output, 'index/page/1/index.html'), 'utf8'),
+      /url=\//,
+    );
+    assert.match(
       await readFile(join(output, 'index/page/2/index.html'), 'utf8'),
       /url=\/page\/2/,
     );

@@ -11,6 +11,8 @@ const props = defineProps<{
   modelValue: string;
   disabled?: boolean;
   id?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const query = ref('');
@@ -41,6 +43,8 @@ onMounted(() => loadContentChoices());
     />
     <select
       :id="id"
+      :aria-invalid="invalid"
+      :aria-describedby="describedBy"
       :value="modelValue"
       :disabled="disabled || loading"
       @change="

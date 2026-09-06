@@ -1,5 +1,7 @@
 # 内容与主题扩展验收
 
+实现提交 `513c81a` 已推送到私有仓库 main，[GitHub Validate 34017219621](https://github.com/Sorkai/SEdgeBlog/actions/runs/34017219621) 完成并成功，包含依赖安装、类型检查、117 项回归及后台构建。
+
 2026-09-05。实现基线 `1d194df`，设计见[扩展设计](../extensions-design.md)，使用与配置见[扩展运维](../extensions-operations.md)。本轮没有向生产站点或现站提交测试数据。
 
 ## 已覆盖的流程

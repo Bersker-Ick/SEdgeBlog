@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-05。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。主题基础实现提交 `b1b4fa0` 与 CI 已通过；本轮内容与主题扩展已完成本机验证，最新提交与 CI 见 `progress.md`。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-05。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。内容与主题扩展实现提交 `513c81a` 已推送，GitHub Validate `34017219621` 成功，117 项测试通过；后续交接文字不改变该实现，最新记录见 `progress.md`。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 

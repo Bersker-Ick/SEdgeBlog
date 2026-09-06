@@ -1,3 +1,4 @@
+import { initAuthorization } from '../apps/server/src/authorization.ts';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,6 +29,8 @@ async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'sedge-operations-'));
   const db = openDb(join(root, 'blog.sqlite'));
   initOperations(db);
+  db.prepare('INSERT INTO admins VALUES(?,?)').run('owner','not-a-login-fixture');
+  initAuthorization(db);
   return {
     root,
     db,

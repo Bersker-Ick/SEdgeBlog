@@ -1,3 +1,5 @@
+import { requestActor, resolveActor, authorize } from './authorization.ts';
+import { createPublicationGrant } from './reviews.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { ThemeDigestSchema } from '@sedge/contracts';
@@ -21,9 +23,7 @@ import {
   publishThemePreview,
 } from './theme-previews.ts';
 
-type AdminApp = Hono<{
-  Variables: { session: { username: string; csrfToken: string } };
-}>;
+type AdminApp = Hono<any>;
 const revision = z.number().int().nonnegative();
 export function registerThemeRoutes(app: AdminApp, db: Db) {
   app.get('/api/admin/themes', (c) =>
@@ -135,6 +135,7 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     const input = z
       .object({
         targets: z.array(z.string().min(1).max(100)).max(20).optional(),
+        reason: z.string().trim().max(2000).default(''),
       })
       .strict()
       .parse(await c.req.json());
@@ -146,7 +147,36 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     )
       fail(400, 'TARGET_UNKNOWN', '发布目标未配置或重复');
     return c.json(
-      { data: publishThemePreview(db, c.req.param('id'), targets) },
+      {
+        data: db.transaction(() => {
+          const actor = requestActor(db, c.get('session'));
+          authorize(db, actor, 'settings.manage');
+          const preview = db
+            .prepare(
+              'SELECT bundle,published_release_id FROM theme_previews WHERE id=?',
+            )
+            .get(c.req.param('id')) as any;
+          if (!preview) fail(404, 'NOT_FOUND', '预览不存在');
+          if (preview.published_release_id)
+            return publishThemePreview(db, c.req.param('id'), targets);
+          const grant = createPublicationGrant(
+            db,
+            actor,
+            JSON.parse(preview.bundle).contents.map((x: any) => ({
+              id: x.id,
+              revision: x.revision,
+            })),
+            targets,
+            input.reason,
+          );
+          const result = publishThemePreview(db, c.req.param('id'), targets);
+          db.prepare('INSERT INTO release_review_links VALUES(?,?)').run(
+            result.releaseId,
+            grant,
+          );
+          return result;
+        })(),
+      },
       202,
     );
   });

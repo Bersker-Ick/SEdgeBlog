@@ -1,4 +1,5 @@
 import OSS from 'ali-oss';
+import { authorize, can, type AccountActor } from './authorization.ts';
 import { type Db, uid, now, audit } from './db.ts';
 import { createHash } from 'node:crypto';
 import { fail } from './errors.ts';
@@ -56,10 +57,23 @@ export function getMedia(db: Db, id: string): MediaItem {
   if (!item) fail(404, 'MEDIA_NOT_FOUND', '图片不存在');
   return item;
 }
-export function queryMedia(db: Db, input: unknown): MediaPage {
+export function queryMedia(
+  db: Db,
+  input: unknown,
+  actor?: AccountActor,
+): MediaPage {
   const q = MediaQuerySchema.parse(input),
     clauses: string[] = [],
     values: (string | number)[] = [];
+  if (actor) {
+    authorize(db, actor, 'media.read');
+    if (!['owner', 'admin'].includes(actor.role)) {
+      clauses.push(
+        'EXISTS (SELECT 1 FROM media_ownership o WHERE o.media_id=m.id AND (o.account_id=? OR o.shared=1))',
+      );
+      values.push(actor.accountId);
+    }
+  }
   if (q.state !== 'all')
     clauses.push(
       `d.archived_at IS ${q.state === 'archived' ? 'NOT ' : ''}NULL`,
@@ -110,10 +124,51 @@ function writeDetails(db: Db, item: MediaItem) {
     item.updatedAt,
   );
   db.prepare('UPDATE media SET name=? WHERE id=?').run(item.name, item.id);
+  if (
+    db
+      .prepare(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='asset_versions'",
+      )
+      .get()
+  ) {
+    const version = db
+      .prepare('SELECT source_id FROM asset_versions WHERE media_id=?')
+      .get(item.id) as { source_id: string } | undefined;
+    if (version) {
+      db.prepare(
+        'UPDATE asset_sources SET name=?,alt=?,group_name=?,archived=?,revision=revision+1 WHERE id=?',
+      ).run(
+        item.name,
+        item.alt,
+        item.group,
+        Number(!!item.archivedAt),
+        version.source_id,
+      );
+      db.prepare(
+        'UPDATE media SET name=? WHERE id IN(SELECT media_id FROM asset_versions WHERE source_id=?)',
+      ).run(item.name, version.source_id);
+      db.prepare(
+        'UPDATE media_details SET alt=?,group_name=?,archived_at=?,revision=revision+1,updated_at=? WHERE media_id!=? AND media_id IN(SELECT media_id FROM asset_versions WHERE source_id=?)',
+      ).run(
+        item.alt,
+        item.group,
+        item.archivedAt,
+        item.updatedAt,
+        item.id,
+        version.source_id,
+      );
+    }
+  }
 }
-export function updateMedia(db: Db, id: string, input: unknown) {
+export function updateMedia(
+  db: Db,
+  id: string,
+  input: unknown,
+  actor?: AccountActor,
+) {
   const patch = MediaUpdateSchema.parse(input);
   return db.transaction(() => {
+    if (actor) authorize(db, actor, 'media.write', { mediaId: id });
     const item = getMedia(db, id);
     if (item.revision !== patch.baseRevision)
       fail(409, 'MEDIA_CONFLICT', '图片已被修改，请刷新后重新编辑');
@@ -130,10 +185,11 @@ export function updateMedia(db: Db, id: string, input: unknown) {
     return updated;
   })();
 }
-export function batchMedia(db: Db, input: unknown) {
+export function batchMedia(db: Db, input: unknown, actor?: AccountActor) {
   const action = MediaBatchSchema.parse(input);
   return db.transaction(() => {
     const items = action.selections.map((selected) => {
+      if (actor) authorize(db, actor, 'media.write', { mediaId: selected.id });
       const item = getMedia(db, selected.id);
       if (item.revision !== selected.revision)
         fail(409, 'MEDIA_CONFLICT', '所选图片已被修改，请刷新后重新选择');
@@ -158,7 +214,20 @@ export function batchMedia(db: Db, input: unknown) {
     });
   })();
 }
-export function mediaGroups(db: Db) {
+export function mediaGroups(db: Db, actor?: AccountActor) {
+  if (actor) {
+    const groups = new Map<string, number>();
+    let page = 1;
+    while (true) {
+      const result = queryMedia(db, { page, pageSize: 100 }, actor);
+      for (const item of result.items)
+        groups.set(item.group, (groups.get(item.group) || 0) + 1);
+      if (page >= result.totalPages) break;
+      page++;
+    }
+    return [...groups].map(([name, count]) => ({ name, count }));
+  }
+
   return db
     .prepare(
       `SELECT COALESCE(d.group_name,'') name,COUNT(*) count FROM media m LEFT JOIN media_details d ON d.media_id=m.id GROUP BY COALESCE(d.group_name,'') ORDER BY name`,
@@ -425,7 +494,12 @@ export async function uploadMedia(
     fail(502, 'UPLOAD_UNKNOWN', '尚未确认上传结果，请保留原文件并重试');
   }
 }
-export function mediaReferences(db: Db, id: string): MediaReference[] {
+export function mediaReferences(
+  db: Db,
+  id: string,
+  actor?: AccountActor,
+): MediaReference[] {
+  if (actor) authorize(db, actor, 'media.read', { mediaId: id });
   const item = getMedia(db, id),
     result: MediaReference[] = [];
   const scans: {
@@ -505,6 +579,12 @@ export function mediaReferences(db: Db, id: string): MediaReference[] {
   ];
   for (const scan of scans) {
     if (
+      actor &&
+      !['owner', 'admin'].includes(actor.role) &&
+      scan.table !== 'revisions'
+    )
+      continue;
+    if (
       !db
         .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?")
         .get(scan.table)
@@ -515,6 +595,12 @@ export function mediaReferences(db: Db, id: string): MediaReference[] {
       unknown
     >[];
     for (const row of rows) {
+      if (
+        actor &&
+        scan.table === 'revisions' &&
+        !can(db, actor, 'content.read', { contentId: String(row.content_id) })
+      )
+        continue;
       if (
         !scan.fields.some(
           (field) =>

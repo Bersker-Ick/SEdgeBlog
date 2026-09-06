@@ -78,6 +78,9 @@ function requestAsAdmin(db: Db, path: string, body: unknown) {
 
 test('验收：旧失败构建重试不能跨过较新同目标的未知部署', async () => {
   const f = await fixture();
+  const previousTargets=process.env.SEDGE_TARGETS_FILE;
+  await writeFile(join(f.root,'targets.json'),JSON.stringify([target]));
+  process.env.SEDGE_TARGETS_FILE=join(f.root,'targets.json');
   try {
     const post = saveContent(f.db, input());
     const older = queueRelease(f.db, [{ id: post.id, revision: 1 }], ['cf']);
@@ -120,6 +123,7 @@ test('验收：旧失败构建重试不能跨过较新同目标的未知部署',
       '旧发布不能在较新发布结果未知时再次上传',
     );
   } finally {
+    if(previousTargets===undefined)delete process.env.SEDGE_TARGETS_FILE;else process.env.SEDGE_TARGETS_FILE=previousTargets;
     await f.close();
   }
 });

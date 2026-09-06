@@ -1,3 +1,4 @@
+import { requestActor } from './authorization.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { type Db } from './db.ts';
@@ -36,7 +37,16 @@ export function registerExtensionRoutes(
     return c.json({ data: { ok: true } });
   });
   app.post('/api/admin/feeds/:id/refresh', (c) =>
-    c.json({ data: queueFeedRefresh(db, c.req.param('id')) }, 202),
+    c.json(
+      {
+        data: queueFeedRefresh(
+          db,
+          c.req.param('id'),
+          requestActor(db, c.get('session')),
+        ),
+      },
+      202,
+    ),
   );
   app.get('/api/admin/extension-jobs', (c) =>
     c.json({ data: listExtensionJobs(db) }),
@@ -45,14 +55,30 @@ export function registerExtensionRoutes(
     c.json({ data: extensionJobDetail(db, c.req.param('id')) }),
   );
   app.post('/api/admin/extension-jobs/:id/retry', (c) =>
-    c.json({ data: retryExtensionJob(db, c.req.param('id')) }, 202),
+    c.json(
+      {
+        data: retryExtensionJob(
+          db,
+          c.req.param('id'),
+          requestActor(db, c.get('session')),
+        ),
+      },
+      202,
+    ),
   );
   app.post('/api/admin/contents/:id/summarize', async (c) => {
     const input = z
       .object({ revision: z.number().int().positive() })
       .parse(await c.req.json());
     return c.json(
-      { data: queueSummary(db, c.req.param('id'), input.revision) },
+      {
+        data: queueSummary(
+          db,
+          c.req.param('id'),
+          input.revision,
+          requestActor(db, c.get('session')),
+        ),
+      },
       202,
     );
   });

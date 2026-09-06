@@ -140,6 +140,7 @@ async function navigate(url: URL, pop = false, position?: number[]) {
     document.documentElement.lang = next.documentElement.lang;
     if (!pop) history.pushState({ scroll: [0, 0] }, '', url.href);
     mountPage();
+    document.dispatchEvent(new CustomEvent('sedge:pageview',{detail:{navigationId:crypto.randomUUID()}}));
     scrollToDestination(url, position);
     const main = document.querySelector<HTMLElement>('main');
     main?.setAttribute('tabindex', '-1');

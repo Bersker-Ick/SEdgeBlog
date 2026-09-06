@@ -1,3 +1,9 @@
+export * from './assets.ts';
+import type { AssetMediaManifest } from './assets.ts';
+export * from './editor.ts';
+export * from './security.ts';
+export * from './analytics.ts';
+import type { PublicAnalytics } from './analytics.ts';
 import { z } from 'zod';
 import type { ThemeSnapshot } from './themes.ts';
 import {
@@ -224,6 +230,8 @@ export interface PublicContent extends Omit<ContentInput, 'baseRevision'> {
   snapshot: Snapshot;
 }
 interface ContentBundleBase {
+  analytics?: PublicAnalytics;
+  mediaManifest?: AssetMediaManifest;
   extensions?: PublishedExtensions;
   releaseId: string;
   generation: number;

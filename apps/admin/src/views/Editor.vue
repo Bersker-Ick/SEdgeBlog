@@ -8,6 +8,7 @@ import {
   onMounted,
   onBeforeUnmount,
   shallowRef,
+  defineAsyncComponent,
 } from 'vue';
 import { useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import {
@@ -39,7 +40,21 @@ import {
   type UploadRecovery,
 } from '../writing-draft';
 import SchedulePublish from '../components/SchedulePublish.vue';
-import CodeEditor, { type InsertionAnchor } from '../components/CodeEditor.vue';
+import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
+import type { WritingTemplate } from '../../../../packages/contracts/src/editor';
+import type { AssetItem } from '../../../../packages/contracts/src/assets';
+const CodeEditor = defineAsyncComponent(
+  () => import('../components/CodeEditor.vue'),
+);
+const VisualEditor = defineAsyncComponent(
+  () => import('../components/VisualEditor.vue'),
+);
+const TemplatePicker = defineAsyncComponent(
+  () => import('../components/TemplatePicker.vue'),
+);
+const AssetPicker = defineAsyncComponent(
+  () => import('../components/AssetPicker.vue'),
+);
 import {
   uploadMediaFile,
   retryMediaUpload,
@@ -48,6 +63,9 @@ import {
 import Preview from '../components/Preview.vue';
 import MediaPicker from '../components/MediaPicker.vue';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import { publicationPermissions } from '../publication-permissions';
+
+import PublishReason from '../components/PublishReason.vue';
 import ContentFeaturesEditor from '../components/ContentFeatures.vue';
 import { contentMeta } from '../content-meta';
 interface Revision {
@@ -58,6 +76,9 @@ interface Revision {
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
+const permissions = computed(() => publicationPermissions(session.value?.role));
+const publishReason = ref('');
+
 const props = defineProps<{ kind: ContentInput['kind']; id?: string }>(),
   router = useRouter();
 const empty = (): ContentInput => ({
@@ -95,11 +116,164 @@ const fieldErrors = ref<Record<string, string>>({});
 const chosenRevision = ref(0),
   historical = ref<ContentInput | null>(null),
   createUnknown = ref(false),
-  editor = ref<InstanceType<typeof CodeEditor>>();
+  editor = ref<EditorAdapter>();
+const editorMode = ref<'source' | 'visual'>(props.id ? 'source' : 'visual'),
+  composing = ref(false),
+  editorSwitching = ref(false),
+  showTemplates = ref(false),
+  showAssets = ref(false);
+const templateUse = ref<{
+  templateId: string;
+  templateRevision: number;
+} | null>(null);
+let selectedSourcePosition: number | undefined;
+function editorReady() {
+  for (const task of uploads.value) editor.value?.track(task.anchor);
+  if (selectedSourcePosition !== undefined) {
+    editor.value?.focus(selectedSourcePosition);
+    selectedSourcePosition = undefined;
+  }
+  editorSwitching.value = false;
+  for (const batch of new Set(uploads.value.map(uploadBatch)))
+    flushUploads(batch);
+}
+async function switchEditor(mode: 'source' | 'visual', position?: number) {
+  if (
+    composing.value ||
+    editorSwitching.value ||
+    busy.value ||
+    (mode === 'visual' && content.value.format !== 'markdown')
+  )
+    return;
+  if (mode === editorMode.value) return;
+  for (const task of uploads.value) {
+    const bookmark = editor.value?.exportInsertion(task.anchor);
+    editor.value?.release(task.anchor);
+    Object.assign(
+      task.anchor,
+      bookmark || { ...task.anchor, mode: 'source', valid: false },
+    );
+  }
+  if (mediaAnchor) {
+    const bookmark = editor.value?.exportInsertion(mediaAnchor);
+    editor.value?.release(mediaAnchor);
+    mediaAnchor = bookmark;
+  }
+  selectedSourcePosition = position;
+  editorSwitching.value = true;
+  editorMode.value = mode;
+  showMedia.value = false;
+  showAssets.value = false;
+  persistRecovery();
+}
+function selectUploadPosition(task: UploadTask) {
+  if (!editor.value || busy.value || recovery.value) return;
+  editor.value.release(task.anchor);
+  task.anchor = editor.value.capture();
+  task.anchor.valid = true;
+  flushUploads(uploadBatch(task));
+  persistRecovery();
+}
+async function applyWritingTemplate(template: WritingTemplate) {
+  if (record.value || template.kind !== props.kind) return;
+  if (
+    (content.value.body || content.value.title) &&
+    !(await confirmAction('使用这个模板替换当前未保存的标题、正文和默认信息？'))
+  )
+    return;
+  const path = content.value.path;
+  content.value = {
+    ...empty(),
+    ...clone(template.defaultMetadata),
+    path,
+    kind: props.kind,
+    body: template.body,
+    format: template.format,
+  };
+  templateUse.value = {
+    templateId: template.id,
+    templateRevision: template.revision,
+  };
+  showTemplates.value = false;
+  editorMode.value = template.format === 'html' ? 'source' : 'visual';
+  syncTaxonomy();
+  persistRecovery();
+}
+function toggleAssets() {
+  if (!showAssets.value) mediaAnchor = editor.value?.capture();
+  showAssets.value = !showAssets.value;
+}
+function insertAsset(asset: AssetItem) {
+  if (asset.state !== 'ready' || !asset.url) return;
+  const url = asset.url
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
+  const label = asset.name.replace(/[\[\]\\]/g, '\\$&').replace(/[\r\n]/g, ' ');
+  let text = '';
+  if ((asset.kind === 'audio' || asset.kind === 'video') && asset.playable)
+    text = `\n<${asset.kind} controls preload="metadata" src="${url}"></${asset.kind}>\n`;
+  else if (content.value.format === 'html')
+    text = `\n<a href="${url}" download>${asset.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</a>\n`;
+  else
+    text = `\n[${label}](${asset.url.replace(/\(/g, '%28').replace(/\)/g, '%29')})\n`;
+  if (mediaAnchor) {
+    if (!editor.value?.insertAt(mediaAnchor, text)) {
+      message.value = '原插入位置已改变，请在正文中选择位置后重新选择文件';
+      editor.value?.release(mediaAnchor);
+      mediaAnchor = undefined;
+      showAssets.value = false;
+      return;
+    }
+    editor.value?.release(mediaAnchor);
+    mediaAnchor = undefined;
+  } else editor.value?.insert(text);
+  showAssets.value = false;
+}
+const pendingReview = ref<{
+  operationId: string;
+  revision: number;
+  contentId: string;
+} | null>(null);
+async function submitReview() {
+  if (
+    busy.value ||
+    saving.value ||
+    composing.value ||
+    recovery.value ||
+    saveConflict.value
+  )
+    return;
+  await save(false);
+  if (!record.value || dirty.value || pendingSave.value || saveConflict.value)
+    return;
+  busy.value = true;
+  error.value = null;
+  try {
+    const request = pendingReview.value || {
+      operationId: crypto.randomUUID(),
+      revision: record.value.revision,
+      contentId: record.value.id,
+    };
+    pendingReview.value = request;
+    await send(`/admin/contents/${request.contentId}/reviews`, 'POST', {
+      operationId: request.operationId,
+      revision: request.revision,
+    });
+    pendingReview.value = null;
+    publishReason.value = '';
+    message.value = '已提交审核';
+  } catch (e) {
+    error.value = e;
+  } finally {
+    busy.value = false;
+  }
+}
 let allowNavigation = false,
   skipNextLoad = false,
   loadVersion = 0;
 type UploadTask = UploadRecovery & {
+  anchor: InsertionAnchor;
   file?: File;
   state: 'waiting' | 'uploading' | 'ready' | 'failed';
   batchId?: string;
@@ -162,6 +336,8 @@ const uploadBatch = (task: UploadTask) => task.batchId || task.operationId;
 function flushUploads(batchId: string) {
   if (
     currentOwner() !== owner.value ||
+    composing.value ||
+    editorSwitching.value ||
     busy.value ||
     recovery.value ||
     pluginDisabled.value
@@ -171,15 +347,19 @@ function flushUploads(batchId: string) {
     .filter((task) => uploadBatch(task) === batchId)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   for (const task of batch) {
-    if (task.state !== 'ready' || !task.media) break;
+    if (task.state !== 'ready' || !task.media || task.anchor.valid === false)
+      break;
     try {
       if (
         !editor.value?.insertAt(
           task.anchor,
           imageText(task.media, content.value.format),
         )
-      )
+      ) {
+        task.anchor.valid = false;
+        uploads.value = [...uploads.value];
         break;
+      }
       uploads.value = uploads.value.filter((item) => item !== task);
       void discardMediaUpload(task.operationId).catch(() => {});
     } catch (error) {
@@ -262,6 +442,7 @@ try {
 const draftId = () => `${props.id || `new-${props.kind}`}:${tabId}`;
 function persistRecovery() {
   if (
+    composing.value ||
     !ready.value ||
     !owner.value ||
     currentOwner() !== owner.value ||
@@ -281,11 +462,18 @@ function persistRecovery() {
           baseline: baseline.value,
           updatedAt: new Date().toISOString(),
           pending: pendingSave.value,
+          templateUse: templateUse.value,
           uploads: uploads.value.map(
             ({ operationId, name, anchor, format, batchId, order }) => ({
               operationId,
               name,
-              anchor,
+              anchor: (!anchor.mode || anchor.mode === 'source'
+                ? { ...anchor, mode: 'source' }
+                : editor.value?.exportInsertion(anchor)) || {
+                ...anchor,
+                mode: 'source',
+                valid: false,
+              },
               format,
               batchId,
               order,
@@ -334,6 +522,12 @@ async function restoreRecovery() {
   )
     return;
   content.value = clone(value.content);
+  templateUse.value =
+    (
+      value as RecoveryDraft & {
+        templateUse?: { templateId: string; templateRevision: number };
+      }
+    ).templateUse || null;
   pendingSave.value = value.pending;
   recovery.value = null;
   saveConflict.value =
@@ -372,6 +566,8 @@ function scheduleAutosave() {
     ready.value &&
     dirty.value &&
     !saving.value &&
+    !composing.value &&
+    !editorSwitching.value &&
     !busy.value &&
     !autoPaused.value &&
     !saveConflict.value &&
@@ -420,6 +616,7 @@ async function pollAi() {
     aiTimer = setTimeout(pollAi, 4000);
 }
 async function summarize() {
+  if (!permissions.value.manageSite) return;
   if (
     !record.value ||
     dirty.value ||
@@ -531,6 +728,13 @@ async function load() {
   recoveryChoices.value = [];
   selectedRecoveryKey.value = '';
   pendingSave.value = null;
+  templateUse.value = null;
+  pendingReview.value = null;
+  editorMode.value = id ? 'source' : 'visual';
+  editorSwitching.value = false;
+  composing.value = false;
+  showTemplates.value = false;
+  showAssets.value = false;
   owner.value = currentOwner();
   loading.value = true;
   ready.value = false;
@@ -541,7 +745,7 @@ async function load() {
   createUnknown.value = false;
   aiJob.value = null;
   clearTimeout(aiTimer);
-  void api<PluginState[]>('/admin/plugins')
+  void api<PluginState[]>('/admin/writing/plugins')
     .then((value) => {
       if (version === loadVersion) plugins.value = value;
     })
@@ -585,6 +789,8 @@ async function save(automatic = false) {
   if (
     busy.value ||
     saving.value ||
+    composing.value ||
+    editorSwitching.value ||
     saveConflict.value ||
     recovery.value ||
     pluginDisabled.value ||
@@ -636,6 +842,7 @@ async function save(automatic = false) {
       operationId: crypto.randomUUID(),
       ...(record.value ? { contentId: record.value.id } : {}),
       content: clone(result.data),
+      ...(!record.value && templateUse.value ? templateUse.value : {}),
     };
   }
   const request = clone(pendingSave.value),
@@ -739,6 +946,7 @@ async function save(automatic = false) {
 }
 
 async function publish() {
+  if (!permissions.value.publish) return;
   if (
     busy.value ||
     saving.value ||
@@ -757,7 +965,11 @@ async function publish() {
   try {
     await send('/admin/publish', 'POST', {
       selections: [{ id: record.value.id, revision }],
+      ...(permissions.value.override
+        ? { reason: publishReason.value.trim() }
+        : {}),
     });
+    publishReason.value = '';
     message.value = '已加入发布队列，可在发布记录查看进度。';
     record.value.publishedRevision = revision;
   } catch (e) {
@@ -767,6 +979,7 @@ async function publish() {
   }
 }
 async function withdraw() {
+  if (!permissions.value.override) return;
   if (
     !record.value ||
     saving.value ||
@@ -912,7 +1125,14 @@ onBeforeRouteLeave(confirmLeave);
 onBeforeRouteUpdate(confirmLeave);
 watch(() => [props.id, props.kind], load, { immediate: true });
 watch(content, scheduleAutosave, { deep: true });
-watch([busy, recovery, pluginDisabled], () => {
+watch(
+  () => content.value.format,
+  (value) => {
+    if (value === 'html' && editorMode.value === 'visual')
+      void switchEditor('source');
+  },
+);
+watch([busy, recovery, pluginDisabled, composing, editorSwitching], () => {
   if (!busy.value && !recovery.value && !pluginDisabled.value) {
     for (const batch of new Set(uploads.value.map(uploadBatch)))
       flushUploads(batch);
@@ -973,6 +1193,8 @@ onBeforeUnmount(() => {
         :disabled="
           busy ||
           saving ||
+          composing ||
+          editorSwitching ||
           !ready ||
           saveConflict ||
           !!recovery ||
@@ -981,6 +1203,7 @@ onBeforeUnmount(() => {
       >
         保存草稿</button
       ><button
+        v-if="permissions.publish"
         class="primary"
         @click="publish"
         :disabled="
@@ -993,19 +1216,37 @@ onBeforeUnmount(() => {
           pluginDisabled
         "
       >
-        发布已保存版本
+        发布已保存版本</button
+      ><button
+        @click="submitReview"
+        :disabled="
+          busy ||
+          saving ||
+          composing ||
+          !ready ||
+          !!recovery ||
+          saveConflict ||
+          pluginDisabled ||
+          !!record?.withdrawn
+        "
+      >
+        提交审核
       </button>
     </div>
   </header>
   <ErrorMessage :error="error" />
   <p v-if="pluginDisabled" class="notice">
     {{ meta.title }}功能已停用，现有草稿保留。<RouterLink
+      v-if="permissions.manageSite"
       :to="`/plugins?plugin=${meta.plugin}`"
       >启用功能</RouterLink
     >后可继续保存和发布。
   </p>
   <p v-if="message" class="notice" role="status">
     {{ message }}
+    <RouterLink v-if="message.includes('审核')" to="/reviews"
+      >查看审核进度</RouterLink
+    >
     <RouterLink v-if="message.includes('发布')" to="/releases"
       >查看发布记录</RouterLink
     >
@@ -1080,6 +1321,19 @@ onBeforeUnmount(() => {
   >
     查看本机恢复副本（{{ recoveryChoices.length }}）
   </button>
+  <PublishReason
+    v-if="record && permissions.override"
+    v-model="publishReason"
+    :disabled="busy || saving"
+    :required="
+      error instanceof ApiFailure && error.code === 'OVERRIDE_REASON_REQUIRED'
+    "
+  />
+  <p v-if="record && session?.role === 'editor'" class="muted">
+    发布所选修订前须通过审核。<RouterLink to="/reviews"
+      >查看投稿审核</RouterLink
+    >
+  </p>
   <p v-if="loading" role="status">正在读取内容…</p>
   <button v-else-if="!ready" @click="load">重新读取</button>
   <template v-if="ready"
@@ -1152,11 +1406,36 @@ onBeforeUnmount(() => {
         原稿编辑，切换格式不会自动转换正文。保存会创建新版本，旧版本可从修订记录恢复。
       </p>
       <div class="editor-tools">
+        <div class="editor-mode" role="group" aria-label="正文编辑模式">
+          <button
+            type="button"
+            :aria-pressed="editorMode === 'visual'"
+            :disabled="
+              content.format !== 'markdown' || composing || editorSwitching
+            "
+            @click="switchEditor('visual')"
+          >
+            可视化</button
+          ><button
+            type="button"
+            :aria-pressed="editorMode === 'source'"
+            :disabled="composing || editorSwitching"
+            @click="switchEditor('source')"
+          >
+            源码
+          </button>
+        </div>
+        <button type="button" @click="showTemplates = !showTemplates">
+          {{ showTemplates ? '收起模板' : '写作模板' }}
+        </button>
+        <button type="button" @click="toggleAssets">
+          {{ showAssets ? '收起附件' : '插入音视频或附件' }}
+        </button>
         <button type="button" @click="toggleMedia">
           {{ showMedia ? '收起媒体' : '插入图片' }}</button
         ><button type="button" @click="downloadDraft">下载正文</button
         ><button
-          v-if="kind === 'post'"
+          v-if="kind === 'post' && permissions.manageSite"
           type="button"
           :disabled="
             !record ||
@@ -1186,7 +1465,11 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <p
-        v-if="kind === 'post' && (!ai?.enabled || !ai.configured)"
+        v-if="
+          kind === 'post' &&
+          permissions.manageSite &&
+          (!ai?.enabled || !ai.configured)
+        "
         class="muted"
       >
         <RouterLink to="/plugins?plugin=ai">配置 AI 摘要</RouterLink
@@ -1234,6 +1517,12 @@ onBeforeUnmount(() => {
           >
             核对并重试</button
           ><button
+            v-if="task.state === 'ready' && task.anchor.valid === false"
+            type="button"
+            @click="selectUploadPosition(task)"
+          >
+            上传完成，在当前位置插入</button
+          ><button
             v-if="task.state === 'failed' || task.state === 'ready'"
             type="button"
             @click="cancelUpload(task)"
@@ -1242,6 +1531,18 @@ onBeforeUnmount(() => {
           </button>
         </p>
       </div>
+      <TemplatePicker
+        v-if="showTemplates"
+        :content="content"
+        :allow-apply="!record"
+        @apply="applyWritingTemplate"
+        @close="showTemplates = false"
+      />
+      <AssetPicker
+        v-if="showAssets"
+        :kinds="['audio', 'video', 'pdf']"
+        @select="insertAsset"
+      />
       <div
         :class="[
           'editor-grid',
@@ -1264,12 +1565,21 @@ onBeforeUnmount(() => {
               >{{ content.body.length.toLocaleString() }} 字符</span
             >
           </div>
-          <CodeEditor
+          <component
+            :is="
+              editorMode === 'visual' && content.format === 'markdown'
+                ? VisualEditor
+                : CodeEditor
+            "
             ref="editor"
             v-model="content.body"
             :format="content.format"
             :disabled="busy || pluginDisabled || !!recovery"
             @upload="uploadFiles"
+            @composition="composing = $event"
+            @source="switchEditor('source', $event)"
+            @ready="editorReady"
+            @failed="editorSwitching = false"
           />
         </section>
         <Preview
@@ -1372,14 +1682,16 @@ onBeforeUnmount(() => {
       </details>
     </fieldset>
     <SchedulePublish
-      v-if="record"
+      v-if="record && permissions.publish"
       :content-id="record.id"
       :revision="chosenRevision"
       :disabled="busy || saving || record.withdrawn || pluginDisabled"
     />
     <details v-if="record" class="settings-section">
-      <summary>修订记录与发布版本</summary>
-      <p class="muted">
+      <summary>
+        {{ session?.role === 'author' ? '修订记录' : '修订记录与发布版本' }}
+      </summary>
+      <p v-if="permissions.publish" class="muted">
         选择一个已保存版本用于发布，或把历史内容载入编辑器后继续修改。
       </p>
       <div class="field-row">
@@ -1448,6 +1760,7 @@ onBeforeUnmount(() => {
         >
           <label class="checkbox-label"
             ><input
+              v-if="permissions.publish"
               v-model.number="chosenRevision"
               type="radio"
               name="revision"
@@ -1484,7 +1797,12 @@ onBeforeUnmount(() => {
       </details>
     </details>
     <div
-      v-if="record?.publishedRevision !== null && record && !record.withdrawn"
+      v-if="
+        permissions.manageSite &&
+        record?.publishedRevision !== null &&
+        record &&
+        !record.withdrawn
+      "
       class="withdraw-area"
     >
       <button class="danger-text" @click="withdraw" :disabled="busy || saving">
@@ -1495,6 +1813,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.editor-mode {
+  display: flex;
+  gap: 0.2rem;
+}
+.editor-mode button[aria-pressed='true'] {
+  background: var(--accent, #286044);
+  color: white;
+  border-color: var(--accent, #286044);
+}
+
 .compare-body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

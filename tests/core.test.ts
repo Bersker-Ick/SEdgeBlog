@@ -266,6 +266,7 @@ test('登录鉴权与CSRF、公共回执所有权、预览鉴权', async () => {
       app.request(path, {
         method,
         headers: {
+          Origin: 'http://localhost:3000',
           ...(body ? { 'Content-Type': 'application/json' } : {}),
           ...headers,
         },
@@ -684,4 +685,18 @@ test('完整备份校验并恢复原稿、图片和数据库，拒绝覆盖目�
   } finally {
     await f.close();
   }
+});
+
+
+test('admin CSP permits bounded WASM file hashing and HTTPS media without JavaScript eval', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sedge-csp-'));
+  const db = openDb(join(dir, 'blog.sqlite'));
+  try {
+    const response = await createApp(db).request('/admin/');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    const csp = response.headers.get('content-security-policy') || '';
+    assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/);
+    assert.doesNotMatch(csp, /(?:^|\s)'unsafe-eval'(?:;|\s|$)/);
+    assert.match(csp, /media-src 'self' https:/);
+  } finally { db.close(); await rm(dir, {recursive:true,force:true}); }
 });

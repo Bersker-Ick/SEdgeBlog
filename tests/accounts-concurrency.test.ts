@@ -1,3 +1,4 @@
+import { initAuthorization } from '../apps/server/src/authorization.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -65,7 +66,7 @@ for (const mutation of ['password-change', 'delete-recreate'] as const) {
     try {
       const response = await app.request('/api/auth/login', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', Origin:'http://localhost:3000' },
         body: JSON.stringify({
           username: 'owner',
           password: 'original-password',
@@ -211,6 +212,7 @@ test('deleting and recreating a username invalidates old sessions, draft receipt
     const password = 'current-password',
       encoded = await passwordHash(password);
     db.prepare('INSERT INTO admins VALUES(?,?)').run('owner', encoded);
+    initAuthorization(db);
     db.prepare('INSERT INTO admins VALUES(?,?)').run('writer', encoded);
     const owner = newSession(db, 'owner'),
       writer = newSession(db, 'writer');

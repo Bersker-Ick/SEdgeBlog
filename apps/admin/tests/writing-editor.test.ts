@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import ts from 'typescript';
 import * as vue from 'vue';
 import { openDb } from '../../../apps/server/src/db.ts';
+import { initAuthorization } from '../../../apps/server/src/authorization.ts';
 import { saveContent, getContent } from '../../../apps/server/src/content.ts';
 import {
   saveWriting,
@@ -25,7 +26,7 @@ const source = (
 ).match(/<script setup lang="ts">([\s\S]*?)<\/script>/)![1];
 const code = ts.transpileModule(
   source +
-    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor});`,
+    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision});`,
   {
     compilerOptions: {
       target: ts.ScriptTarget.ES2023,
@@ -70,6 +71,16 @@ const post = (path = '/editor') =>
 async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), 'sedge-editor-'));
   const db = openDb(join(directory, 'test.sqlite'));
+  db.prepare('INSERT INTO admins VALUES(?,?)').run(
+    'alice',
+    'unused-test-password',
+  );
+  initAuthorization(db);
+  db.prepare('INSERT INTO admins VALUES(?,?)').run(
+    'bob',
+    'unused-test-password',
+  );
+  initAuthorization(db);
   return {
     db,
     directory,
@@ -104,10 +115,11 @@ async function harness(
     send?: () => Promise<void>;
     afterSend?: (result: any) => Promise<void>;
     upload?: (file: File, options: any) => Promise<any>;
+    publish?: (request: unknown) => Promise<unknown>;
   } = {};
   const exports: any = {};
   const api = async (path: string) => {
-    if (path === '/admin/plugins') return listPlugins(db);
+    if (path === '/admin/writing/plugins') return listPlugins(db);
     if (path.startsWith('/admin/writing/operations/'))
       return writingReceipt(
         db,
@@ -130,6 +142,7 @@ async function harness(
     throw Error('unexpected read ' + path);
   };
   const send = async (path: string, method: string, body: any) => {
+    if (path === '/admin/publish') return hook.publish?.(body);
     assert.equal(path, '/admin/writing/save');
     sends++;
     await hook.send?.();
@@ -612,6 +625,31 @@ test('前一张上传失败时后一张暂不插入，原操作重试成功后�
     assert.equal(inserted.length, 2);
     assert(inserted[0].includes('first.png'));
     assert(inserted[1].includes('second.png'));
+  } finally {
+    h.close();
+    await f.close();
+  }
+});
+
+test('单篇发布按角色限制并提交选中修订的覆盖审核原因', async () => {
+  const f = await fixture();
+  const c = saveContent(f.db, post());
+  const h = await harness(f.db, c.id);
+  try {
+    const requests: any[] = [];
+    h.hook.publish = async (request) => {
+      requests.push(request);
+      return {};
+    };
+    h.session.value.role = 'author';
+    await h.state.publish();
+    assert.equal(requests.length, 0);
+    h.session.value.role = 'admin';
+    h.state.publishReason.value = '  已复查本次修正  ';
+    await h.state.publish();
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].reason, '已复查本次修正');
+    assert.equal(requests[0].selections[0].revision, c.revision);
   } finally {
     h.close();
     await f.close();

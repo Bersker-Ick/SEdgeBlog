@@ -1,6 +1,6 @@
 # 五项进阶能力实施规格
 
-本文件对应[设计总览](advanced-capabilities-design.md)，描述建议实现，不代表功能已开发。下列数值是初始工程预算，须通过目标机测量后调整；数据库迁移版本在实际实施时顺序分配。
+本文件对应[设计总览](advanced-capabilities-design.md)，保留实施前的设计规格。后续已完成开发，实际共享接口见[实施契约](advanced-implementation-contract.md)，已验证范围见[验收记录](evidence/advanced-capabilities-2026-09-06.md)。下列数值是初始工程预算，须通过目标机测量后调整；数据库迁移版本在实际实施时顺序分配。
 
 ## 1. 与现有代码的连接
 

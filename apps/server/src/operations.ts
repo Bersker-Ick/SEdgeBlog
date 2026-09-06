@@ -1,3 +1,15 @@
+import {
+  bindTask,
+  validateTask,
+  backgroundTasksReady,
+  type TaskIdentity,
+} from './task-authorization.ts';
+import { resolveActor, authorize, type AccountActor } from './authorization.ts';
+import {
+  createPublicationGrant,
+  validateGrant,
+  queueAuthorizedRelease,
+} from './reviews.ts';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, rm, mkdir, statfs } from 'node:fs/promises';
@@ -90,6 +102,8 @@ function future(value: string) {
 }
 export function schedulePublish(db: Db, actor: string, raw: unknown) {
   const input = SchedulePublishInputSchema.parse(raw);
+  const account = resolveActor(db, actor);
+  authorize(db, account, 'content.publish', { contentId: input.contentId });
   return receipt(db, actor, input.operationId, input, () => {
     const scheduledAt = future(input.scheduledAt);
     const r = db
@@ -124,6 +138,14 @@ export function schedulePublish(db: Db, actor: string, raw: unknown) {
       JSON.stringify(targets),
       now(),
     );
+    const grantId = createPublicationGrant(
+      db,
+      account,
+      [{ id: input.contentId, revision: input.revision }],
+      targets,
+      input.reason,
+    );
+    db.prepare('INSERT INTO schedule_grants VALUES(?,?)').run(id, grantId);
     audit(db, 'schedule.create', id);
     return rowSchedule(
       db.prepare('SELECT * FROM ops_schedules WHERE id=?').get(id),
@@ -152,10 +174,28 @@ export function reschedulePublish(
       operationId: z.uuid(),
       baseRevision: z.number().int().positive(),
       scheduledAt: z.iso.datetime(),
+      reason: z.string().trim().max(2000).default(''),
     })
     .strict()
     .parse(raw);
+  const account = resolveActor(db, actor);
+  authorize(db, account, 'content.publish');
   return receipt(db, actor, input.operationId, { id, ...input }, () => {
+    const row = db
+      .prepare('SELECT * FROM ops_schedules WHERE id=?')
+      .get(id) as any;
+    if (!row) fail(404, 'NOT_FOUND', '计划不存在');
+    const grantId = createPublicationGrant(
+      db,
+      account,
+      [{ id: row.content_id, revision: row.content_revision }],
+      JSON.parse(row.targets),
+      input.reason,
+    );
+    db.prepare('INSERT OR REPLACE INTO schedule_grants VALUES(?,?)').run(
+      id,
+      grantId,
+    );
     const scheduledAt = future(input.scheduledAt);
     const changed = db
       .prepare(
@@ -198,21 +238,33 @@ export function updateOperations(db: Db, raw: unknown) {
     return operationsState(db);
   })();
 }
-function newBackup(db: Db, trigger: string) {
+function newBackup(db: Db, trigger: string, identity: TaskIdentity) {
   const id = uid(),
     config = JSON.parse(settingsRow(db).value);
   db.prepare(
     "INSERT INTO ops_backups(id,trigger,state,created_at,remote_required) VALUES(?,?,'queued',?,?)",
   ).run(id, trigger, now(), Number(config.remoteEnabled));
+  bindTask(db, 'backup', id, identity, 'backup.manage');
   return { id };
 }
-export function enqueueBackup(db: Db, actor: string, operationId: string) {
+export function enqueueBackup(
+  db: Db,
+  actor: string | AccountActor,
+  operationId: string,
+) {
   z.uuid().parse(operationId);
-  return receipt(db, actor, operationId, { kind: 'backup' }, () =>
-    newBackup(db, 'manual'),
+  const identity = typeof actor === 'string' ? resolveActor(db, actor) : actor;
+  authorize(db, identity, 'backup.manage');
+  return receipt(db, identity.accountId, operationId, { kind: 'backup' }, () =>
+    newBackup(db, 'manual', identity),
   );
 }
-export function retryBackup(db: Db, id: string, reconcile = false) {
+export function retryBackup(
+  db: Db,
+  id: string,
+  reconcile = false,
+  actor?: AccountActor,
+) {
   return db
     .transaction(() => {
       const row = db
@@ -225,6 +277,8 @@ export function retryBackup(db: Db, id: string, reconcile = false) {
           : row.state !== 'failed' || row.attempts >= 3
       )
         fail(409, 'BACKUP_STATE', '此备份当前不能执行该操作');
+      if (actor) bindTask(db, 'backup', id, actor, 'backup.manage');
+      else validateTask(db, 'backup', id, 'backup-scheduler');
       db.prepare(
         "UPDATE ops_backups SET state='queued',action=?,error=NULL WHERE id=?",
       ).run(reconcile ? 'check' : 'backup', id);
@@ -631,7 +685,7 @@ export async function runOperations(
     ),
     owner = options.owner || uid(),
     external = options.owns || (() => true);
-  if (!external()) return false;
+  if (!external() || !backgroundTasksReady(db)) return false;
   const acquired = db
     .prepare(
       'INSERT INTO ops_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at WHERE ops_lock.expires_at<?',
@@ -681,8 +735,15 @@ export async function runOperations(
           const targets = JSON.parse(row.targets);
           if (targets.some((t: string) => !deploymentTargets().includes(t)))
             fail(409, 'TARGET_UNAVAILABLE', '发布目标已变更，请恢复配置后重排');
-          const release = queueRelease(
+          const link = db
+            .prepare('SELECT grant_id FROM schedule_grants WHERE schedule_id=?')
+            .get(row.id) as any;
+          if (!link) fail(409, 'PUBLISH_RECONFIRM', '旧计划需要重新确认发布');
+          validateGrant(db, link.grant_id);
+          const grant = validateGrant(db, link.grant_id);
+          const release = queueAuthorizedRelease(
             db,
+            resolveActor(db, grant.username),
             [{ id: row.content_id, revision: row.content_revision }],
             targets,
           );
@@ -719,7 +780,7 @@ export async function runOperations(
           latest.next_backup_at > now()
         )
           return;
-        newBackup(db, 'scheduled');
+        newBackup(db, 'scheduled', { service: 'backup-scheduler' });
         db.prepare('UPDATE ops_settings SET next_backup_at=? WHERE id=1').run(
           new Date(Date.now() + current.intervalHours * 3600000).toISOString(),
         );
@@ -740,12 +801,20 @@ export async function runOperations(
       'UPDATE ops_backups SET state=?,started_at=?,attempts=attempts+1,error=NULL WHERE id=?',
     ).run(row.action === 'check' ? 'checking' : 'running', now(), row.id);
     let remoteStarted = row.action === 'check';
+    const check = () => validateTask(db, 'backup', row.id, 'backup-scheduler');
+    const authorizedOwns = () => {
+      if (!owns()) return false;
+      check();
+      return true;
+    };
     try {
+      check();
       let remote: BackupRemote | undefined;
       if (row.remote_required) {
         remote = (options.remote || backupRemote)();
         await remote.assertPrivate();
         if (!owns()) return worked;
+        check();
         if (row.remote_target && row.remote_target !== remote.identity)
           throw new RemoteMismatch('target changed');
         if (!row.remote_target) {
@@ -761,13 +830,15 @@ export async function runOperations(
         if (row.action === 'check') throw new RemoteMismatch('missing receipt');
         const backup = await createFullBackup(db, root, {
           getMedia: options.getMedia,
-          owns,
+          owns: authorizedOwns,
         });
         if (!owns()) return worked;
+        check();
         const path = resolve(root, 'backups', backup.id + '.tar.gz'),
           digest = await fileDigest(path),
           meta = await fileDigest(path + '.json');
         if (!owns()) return worked;
+        check();
         db.prepare(
           'UPDATE ops_backups SET backup_id=?,size=?,sha256=?,metadata_sha256=?,metadata_size=? WHERE id=?',
         ).run(
@@ -798,6 +869,7 @@ export async function runOperations(
           [path + '.json', row.metadata_sha256, row.metadata_size],
         ]) {
           const digest = await fileDigest(file);
+          check();
           if (digest.sha256 !== sha || digest.size !== size)
             throw new RemoteMismatch('local changed');
         }
@@ -813,9 +885,11 @@ export async function runOperations(
           ],
         ]) {
           if (!owns()) return worked;
+          check();
           const expected = { owner: row.id, sha256, size };
           const present = await remote.inspect(key, expected);
           if (!owns()) return worked;
+          check();
           if (!present) {
             if (row.action === 'check')
               throw new RemoteMismatch('missing object');
@@ -825,12 +899,14 @@ export async function runOperations(
             remoteStarted = true;
             await remote.put(key, file, expected);
             if (!owns()) return worked;
+            check();
             if (!(await remote.inspect(key, expected)))
               throw new Error('verification pending');
           }
         }
       }
       if (!owns()) return worked;
+      check();
       db.prepare(
         "UPDATE ops_backups SET state='succeeded',remote_verified=?,finished_at=?,error=NULL,action='backup' WHERE id=?",
       ).run(Number(!!remote), now(), row.id);

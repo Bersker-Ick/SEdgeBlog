@@ -13,7 +13,7 @@ import type { ThemePageModel } from '../../../../packages/contracts/src/index';
 export async function pageModel(route?: Route): Promise<ThemePageModel> {
   const content = route?.content;
   const rendered = content
-    ? await renderContent(content.format, content.body)
+    ? await renderContent(content.format, content.body, {mediaManifest:bundle.mediaManifest})
     : null;
   const theme = bundle.schemaVersion === 2 ? bundle.theme : null;
   const preview = bundle.preview === true;

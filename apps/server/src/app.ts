@@ -1,3 +1,23 @@
+import { registerAssetRoutes } from './asset-routes.ts';
+import { assetMediaManifest } from './assets.ts';
+import { registerTemplateRoutes } from './templates.ts';
+import { registerAnalyticsRoutes } from './analytics.ts';
+import { registerSecurityRoutes } from './security-routes.ts';
+import { requireStepUp } from './security.ts';
+import type { Session } from './auth.ts';
+import {
+  resolveActor,
+  requestActor,
+  authorizeRoute,
+  authorize,
+  can,
+  ownContent,
+} from './authorization.ts';
+import {
+  queueAuthorizedRelease,
+  createPublicationGrant,
+  registerReviewRoutes,
+} from './reviews.ts';
 import { Hono } from 'hono';
 import { registerAccountRoutes } from './accounts.ts';
 import { registerModerationRoutes } from './moderation.ts';
@@ -57,12 +77,11 @@ const SelectionSchema = z.object({
     )
     .max(500),
   targets: z.array(z.string()).optional(),
+  reason: z.string().trim().max(2000).default(''),
 });
 export function createApp(db: Db) {
   ensureExtensions(db);
-  const app = new Hono<{
-    Variables: { session: { username: string; csrfToken: string } };
-  }>();
+  const app = new Hono<any>();
   const ip = (c: any) =>
     process.env.TRUST_PROXY === '1'
       ? String(c.req.header('x-forwarded-for') || 'unknown')
@@ -89,9 +108,22 @@ export function createApp(db: Db) {
     cors({
       origin: (o) => (origins().has(o) ? o : undefined),
       credentials: true,
-      allowHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Visitor-Token'],
+      allowHeaders: [
+        'Content-Type',
+        'X-CSRF-Token',
+        'X-Visitor-Token',
+        'X-Part-SHA256',
+      ],
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       maxAge: 600,
+    }),
+  );
+  app.use(
+    '/api/analytics/events',
+    bodyLimit({
+      maxSize: 8192,
+      onError: (c) =>
+        c.json({ error: { code: 'TOO_LARGE', message: '采集批次过大' } }, 413),
     }),
   );
   app.use(
@@ -165,37 +197,6 @@ export function createApp(db: Db) {
     );
   });
   app.get('/health', (c) => c.json({ status: 'ok' }));
-  app.post('/api/auth/login', async (c) => {
-    rateLimit(db, 'login:' + hash(ip(c)), 15, 900);
-    const input = z
-      .object({
-        username: z.string().min(1).max(100),
-        password: z.string().min(1).max(500),
-      })
-      .parse(await c.req.json());
-    const row = db
-      .prepare('SELECT password_hash FROM admins WHERE username=?')
-      .get(input.username) as { password_hash: string } | undefined;
-    if (!row || !(await verifyPassword(input.password, row.password_hash)))
-      fail(401, 'LOGIN_FAILED', '用户名或密码不正确');
-    const session = db.transaction(() => {
-      const current = db.prepare('SELECT password_hash FROM admins WHERE username=?').get(input.username) as { password_hash: string } | undefined;
-      if (!current || current.password_hash !== row.password_hash)
-        fail(401, 'LOGIN_CHANGED', '账号信息已更新，请重新登录');
-      return newSession(db, input.username);
-    })();
-    setCookie(c, cookieName, session.token, {
-      httpOnly: true,
-      sameSite: 'Strict',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 86400,
-    });
-    audit(db, 'auth.login');
-    return c.json({
-      data: { username: session.username, csrfToken: session.csrfToken, accountId: session.accountId },
-    });
-  });
   app.post('/api/auth/logout', (c) => {
     const token = getCookie(c, cookieName);
     const session = getSession(db, token);
@@ -213,15 +214,44 @@ export function createApp(db: Db) {
       c.req.header('x-csrf-token') !== session.csrfToken
     )
       fail(403, 'CSRF', '会话校验失败，请重新登录');
+    const actor = resolveActor(db, session.username);
+    authorizeRoute(db, actor, c.req.method, c.req.path);
     c.set('session', session);
+    // Re-check after asynchronous body consumption, before a route can mutate data.
+    for(const method of ['json','formData','parseBody','text','arrayBuffer'] as const){
+      const original=c.req[method].bind(c.req);
+      (c.req as any)[method]=async (...args:any[])=>{const result=await (original as any)(...args);requestActor(db,session);return result;};
+    }
+    if (
+      c.req.path === '/api/admin/export' ||
+      /^\/api\/admin\/backups\/[^/]+$/.test(c.req.path) ||
+      (!['GET', 'HEAD'].includes(c.req.method) &&
+        /^\/api\/admin\/(backups|operations)(?:\/|$)/.test(c.req.path))
+    )
+      requireStepUp(db, session);
     await next();
   });
-  app.get('/api/admin/session', (c) => c.json({ data: c.get('session') }));
+  app.get('/api/admin/session', (c) => {
+    const s = c.get('session') as any;
+    return c.json({
+      data: {
+        username: s.username,
+        csrfToken: s.csrfToken,
+        accountId: s.accountId,
+        role: resolveActor(db, s.username).role,
+      },
+    });
+  });
+  registerSecurityRoutes(app, db);
+  registerReviewRoutes(app, db);
+  registerTemplateRoutes(app, db);
+  registerAnalyticsRoutes(app, db, ip);
   registerThemeRoutes(app, db);
   registerAccountRoutes(app, db);
   registerModerationRoutes(app, db);
   registerWritingRoutes(app, db);
   registerMediaRoutes(app, db);
+  registerAssetRoutes(app, db);
   registerOperationsRoutes(app, db);
   registerExtensionRoutes(app, db, ip);
   app.get('/api/admin/contents', (c) =>
@@ -231,6 +261,11 @@ export function createApp(db: Db) {
           .prepare('SELECT id FROM contents ORDER BY updated_at DESC')
           .all() as { id: string }[]
       )
+        .filter((r) =>
+          can(db, requestActor(db, c.get('session')), 'content.read', {
+            contentId: r.id,
+          }),
+        )
         .map((r) => getContent(db, r.id))
         .filter(
           (content) =>
@@ -242,12 +277,34 @@ export function createApp(db: Db) {
   app.get('/api/admin/contents/:id', (c) =>
     c.json({ data: getContent(db, c.req.param('id')) }),
   );
-  app.post('/api/admin/contents', async (c) =>
-    c.json({ data: saveContent(db, await c.req.json()) }, 201),
-  );
-  app.put('/api/admin/contents/:id', async (c) =>
-    c.json({ data: saveContent(db, await c.req.json(), c.req.param('id')) }),
-  );
+  app.post('/api/admin/contents', async (c) => {
+    const input = await c.req.json(),
+      actor = requestActor(db, c.get('session'));
+    return c.json(
+      {
+        data: db.transaction(() => {
+          authorize(db, actor, 'content.write');
+          const saved = saveContent(db, input);
+          ownContent(db, saved.id, actor);
+          return saved;
+        })(),
+      },
+      201,
+    );
+  });
+  app.put('/api/admin/contents/:id', async (c) => {
+    const input = await c.req.json(),
+      actor = requestActor(db, c.get('session')),
+      id = c.req.param('id');
+    return c.json({
+      data: db.transaction(() => {
+        authorize(db, actor, 'content.write', { contentId: id });
+        const saved = saveContent(db, input, id);
+        ownContent(db, id, actor);
+        return saved;
+      })(),
+    });
+  });
   app.get('/api/admin/contents/:id/revisions', (c) => {
     rowOf(db, c.req.param('id'));
     return c.json({
@@ -276,7 +333,11 @@ export function createApp(db: Db) {
       })
       .parse(await c.req.json());
     const { renderContent } = await import('@sedge/render');
-    return c.json({ data: await renderContent(input.format, input.body) });
+    return c.json({
+      data: await renderContent(input.format, input.body, {
+        mediaManifest: assetMediaManifest(db),
+      }),
+    });
   });
   app.get('/api/admin/settings', (c) => c.json({ data: settings(db) }));
   app.put('/api/admin/settings', async (c) => {
@@ -296,13 +357,52 @@ export function createApp(db: Db) {
   app.post('/api/admin/publish', async (c) => {
     const input = SelectionSchema.parse(await c.req.json());
     return c.json(
-      { data: queueRelease(db, input.selections, targets(input.targets)) },
+      {
+        data: queueAuthorizedRelease(
+          db,
+          requestActor(db, c.get('session')),
+          input.selections,
+          targets(input.targets),
+          input.reason,
+        ),
+      },
       202,
     );
   });
-  app.post('/api/admin/contents/:id/withdraw', (c) =>
-    c.json({ data: withdrawContent(db, c.req.param('id'), targets()) }, 202),
-  );
+  app.post('/api/admin/contents/:id/withdraw', (c) => {
+    const a = requestActor(db, c.get('session')),
+      configured = targets();
+    return c.json(
+      {
+        data: db.transaction(() => {
+          authorize(db, a, 'content.override');
+          const result = withdrawContent(db, c.req.param('id'), configured);
+          const bundle = JSON.parse(
+            (
+              db
+                .prepare('SELECT bundle FROM releases WHERE id=?')
+                .get(result.releaseId) as any
+            ).bundle,
+          );
+          const grant = createPublicationGrant(
+            db,
+            a,
+            bundle.contents.map((x: any) => ({
+              id: x.id,
+              revision: x.revision,
+            })),
+            configured,
+          );
+          db.prepare('INSERT INTO release_review_links VALUES(?,?)').run(
+            result.releaseId,
+            grant,
+          );
+          return result;
+        })(),
+      },
+      202,
+    );
+  });
   app.get('/api/admin/releases', (c) =>
     c.json({
       data: (
@@ -332,10 +432,47 @@ export function createApp(db: Db) {
       })),
     }),
   );
-  app.post('/api/admin/releases/:id/rollback', (c) =>
-    c.json({ data: rollback(db, c.req.param('id'), targets()) }, 202),
-  );
-  app.post('/api/admin/releases/:id/retry', (c) => {
+  app.post('/api/admin/releases/:id/rollback', async (c) => {
+    const input = z
+        .object({ reason: z.string().trim().max(2000).default('') })
+        .parse(c.req.raw.body ? await c.req.json() : {}),
+      a = requestActor(db, c.get('session')),
+      configured = targets();
+    return c.json(
+      {
+        data: db.transaction(() => {
+          authorize(db, a, 'content.override');
+          const r = db
+            .prepare('SELECT bundle FROM releases WHERE id=?')
+            .get(c.req.param('id')) as any;
+          if (!r) fail(404, 'NOT_FOUND', '发布记录不存在');
+          const selections = JSON.parse(r.bundle).contents.map((x: any) => ({
+            id: x.id,
+            revision: x.revision,
+          }));
+          const grant = createPublicationGrant(
+            db,
+            a,
+            selections,
+            configured,
+            input.reason,
+          );
+          const result = rollback(db, c.req.param('id'), configured);
+          db.prepare('INSERT INTO release_review_links VALUES(?,?)').run(
+            result.releaseId,
+            grant,
+          );
+          return result;
+        })(),
+      },
+      202,
+    );
+  });
+  app.post('/api/admin/releases/:id/retry', async (c) => {
+    const input = z
+      .object({ reason: z.string().trim().max(2000).default('') })
+      .parse(c.req.raw.body ? await c.req.json() : {});
+    const actor = requestActor(db, c.get('session'));
     const id = c.req.param('id');
     db.transaction(() => {
       const row = db
@@ -365,8 +502,25 @@ export function createApp(db: Db) {
         ).run(id);
       }
       db.prepare(
-        "UPDATE deployments SET state='queued',error=NULL WHERE release_id=? AND state='failed' AND generation=(SELECT max(generation) FROM deployments d2 WHERE d2.target=deployments.target)",
+        "UPDATE deployments SET state='queued',error=NULL WHERE release_id=? AND state IN ('failed','blocked') AND generation=(SELECT max(generation) FROM deployments d2 WHERE d2.target=deployments.target)",
       ).run(id);
+      const release = db
+        .prepare('SELECT bundle,targets FROM releases WHERE id=?')
+        .get(id) as any;
+      const grant = createPublicationGrant(
+        db,
+        actor,
+        JSON.parse(release.bundle).contents.map((x: any) => ({
+          id: x.id,
+          revision: x.revision,
+        })),
+        targets(JSON.parse(release.targets)),
+        input.reason,
+      );
+      db.prepare('INSERT OR REPLACE INTO release_review_links VALUES(?,?)').run(
+        id,
+        grant,
+      );
       audit(db, 'release.retry', id);
     })();
     return c.json({ data: { queued: true } }, 202);
@@ -396,7 +550,14 @@ export function createApp(db: Db) {
         status: r.status,
         isAdmin: !!r.is_admin,
         createdAt: r.created_at,
-        moderationReason: (db.prepare('SELECT reason FROM comment_preferences WHERE comment_id=?').get(r.id) as any)?.reason || '',
+        moderationReason:
+          (
+            db
+              .prepare(
+                'SELECT reason FROM comment_preferences WHERE comment_id=?',
+              )
+              .get(r.id) as any
+          )?.reason || '',
         subjectTitle: revisionOf(
           db,
           r.subject_id,
@@ -572,10 +733,11 @@ export function createApp(db: Db) {
   const adminRoot = resolve(process.env.SEDGE_ADMIN_DIR || 'apps/admin/dist');
   app.use('/admin/*', async (c, next) => {
     c.header('X-Frame-Options', 'DENY');
+    c.header('Referrer-Policy', 'no-referrer');
     c.header('Cache-Control', 'no-store');
     c.header(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'",
     );
     await next();
   });

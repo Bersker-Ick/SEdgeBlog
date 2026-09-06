@@ -1,3 +1,4 @@
+import type { AssetMediaManifest } from '../../contracts/src/assets.ts';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -68,6 +69,7 @@ const schema: SanitizeOptions = {
 export async function renderContent(
   format: 'markdown' | 'html',
   body: string,
+  options: { mediaManifest?: AssetMediaManifest } = {},
 ): Promise<RenderResult> {
   const result: RenderResult = { html: '', toc: [], text: '', warnings: [] };
   if (format !== 'markdown' && format !== 'html')
@@ -109,6 +111,35 @@ export async function renderContent(
   });
   processor
     .use(rehypeSanitize, schema)
+    .use(() => (tree: Root) => {
+      const images = options.mediaManifest?.images ?? [];
+      visit(tree, 'element', (node: Element) => {
+        if (node.tagName !== 'img' || typeof node.properties.src !== 'string')
+          return;
+        const registered = images.find(
+          (image) =>
+            image.url === node.properties.src ||
+            image.originalUrl === node.properties.src,
+        );
+        if (!registered) return;
+        const safe = registered.variants.filter(
+          (v) =>
+            /^https?:\/\//.test(v.url) &&
+            Number.isInteger(v.width) &&
+            v.width > 0,
+        );
+        if (safe.length) {
+          node.properties.srcSet = safe
+            .map((v) => `${v.url} ${v.width}w`)
+            .join(', ');
+          node.properties.sizes = '(max-width: 760px) 100vw, 760px';
+        }
+        if (registered.width && registered.height) {
+          node.properties.width = registered.width;
+          node.properties.height = registered.height;
+        }
+      });
+    })
     .use(() => (tree: Root) => {
       result.text = toText(tree as Root);
       const ids = new Map<string, number>();

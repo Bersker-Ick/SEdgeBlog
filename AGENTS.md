@@ -2,7 +2,7 @@
 
 ## 阅读顺序与当前阶段
 
-先阅读 `findings.md`、`task_plan.md`、`progress.md`，再按当前任务阅读 `资料/ARCHITECTURE.md`、`资料/AGENTS.md` 等原始设计。当前进入完整实现阶段。用户已授权自主开发、安装修复和将代码保存到 GitHub；原始资料第 6 节的契约冻结后并行协作要求适用。
+先阅读 `findings.md`、`task_plan.md`、`progress.md`，再按当前任务阅读 `资料/ARCHITECTURE.md`、`资料/AGENTS.md` 等原始设计。五项进阶能力已完成实现及本地验收，当前操作和验证边界见 `docs/codex-handoff.md` 与 `docs/evidence/advanced-capabilities-2026-09-06.md`。用户已授权自主开发、安装修复和将代码保存到 GitHub；原始资料第 6 节的契约冻结后并行协作要求适用。
 
 `资料/` 的 v0.3 原包保留为来源证据。本文件记录用户后续明确决定，冲突时以用户最新指示及下列覆盖项为准，不能恢复旧版已取消的要求。
 

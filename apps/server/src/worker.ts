@@ -1,3 +1,8 @@
+import { backgroundTasksReady } from './task-authorization.ts';
+import { runAssetJob } from './assets.ts';
+import { maintainAnalytics } from './analytics.ts';
+import { runSecurityJobs } from './security-jobs.ts';
+import { validateReleaseGrant, queueServiceRefresh } from './reviews.ts';
 import { runOperations } from './operations.ts';
 import { runReplyNotification } from './moderation.ts';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -69,6 +74,7 @@ export async function runWorkerOnce(
     extensionHooks?: ExtensionHooks;
   } = {},
 ) {
+  if(!backgroundTasksReady(db))return false;
   const owner = options.owner || uid(),
     hooks = options.hooks || defaults;
   const acquired = acquireWorker(db, owner);
@@ -92,8 +98,13 @@ export async function runWorkerOnce(
   try {
     const targets = options.targets || (await readTargets());
     const targetMap = new Map(targets.map((t) => [t.id, t]));
-    if (await runOperations(db, {owner, owns, dataDir: options.dataDir})) return true;
+    if (await runOperations(db, { owner, owns, dataDir: options.dataDir }))
+      return true;
     if (!owns()) return false;
+    if (await runAssetJob(db, { owner, owns, dataDir: options.dataDir }))
+      return true;
+    maintainAnalytics(db);
+    if (await runSecurityJobs(db, undefined, owns)) return true;
     if (await runReplyNotification(db, undefined, owns)) return true;
     if (!owns()) return false;
     // A dead uploader may already have reached the provider: never automatically replay it.
@@ -275,10 +286,19 @@ export async function runWorkerOnce(
         );
         continue;
       }
+      try {
+        validateReleaseGrant(db, d.release_id);
+      } catch {
+        db.prepare(
+          "UPDATE deployments SET state='blocked',error='发布授权已失效，请重新确认发布' WHERE id=?",
+        ).run(d.id);
+        continue;
+      }
       db.prepare(
         "UPDATE deployments SET state='uploading',lease_owner=?,lease_until=? WHERE id=?",
       ).run(owner, Date.now() + 45000, d.id);
       try {
+        validateReleaseGrant(db, d.release_id);
         const result = await hooks.deploy(target, d.artifact_dir, d.release_id);
         if (!owns()) return true;
         db.prepare(
@@ -409,9 +429,8 @@ export async function runWorkerOnce(
       Date.now() - dirty.changed_at >
         Number(process.env.SNAPSHOT_INTERVAL_SECONDS || 900) * 1000
     ) {
-      queueRelease(
+      queueServiceRefresh(
         db,
-        [],
         targets.map((t) => t.id),
       );
       return true;

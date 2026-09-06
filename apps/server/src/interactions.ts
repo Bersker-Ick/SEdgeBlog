@@ -1,3 +1,4 @@
+import { queueServiceRefresh } from './reviews.ts';
 import { z } from 'zod';
 import { CommentInputSchema, LikeInputSchema } from '@sedge/contracts';
 import { type Db, uid, now, audit } from './db.ts';
@@ -10,7 +11,11 @@ import {
 } from './content.ts';
 import { hash, rateLimit } from './auth.ts';
 import { fail } from './errors.ts';
-import { spamReason, recordCommentPreferences, queueReplyNotification } from './moderation.ts';
+import {
+  spamReason,
+  recordCommentPreferences,
+  queueReplyNotification,
+} from './moderation.ts';
 function previous(db: Db, actor: string, op: string, digest: string) {
   const r = db
     .prepare(
@@ -48,7 +53,14 @@ export function addComment(
 ) {
   const input = CommentInputSchema.parse(raw);
   const { notifyReplies, ...legacyInput } = input;
-  const digest = hash(JSON.stringify({ kind: 'comment', subjectId, ...legacyInput, ...(notifyReplies ? { notifyReplies } : {}) }));
+  const digest = hash(
+    JSON.stringify({
+      kind: 'comment',
+      subjectId,
+      ...legacyInput,
+      ...(notifyReplies ? { notifyReplies } : {}),
+    }),
+  );
   return db.transaction(() => {
     const existing = previous(db, actor, input.operationId, digest);
     if (existing) return { data: existing, repeated: true };
@@ -149,7 +161,7 @@ export function moderate(
     );
     if (row.status === 'approved' && status !== 'approved') {
       invalidateReleases(db, 'comment', id);
-      return queueRelease(db, [], targets);
+      return { updated: true, refreshes: queueServiceRefresh(db, targets) };
     }
     return { updated: true };
   })();

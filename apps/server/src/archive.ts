@@ -1,3 +1,17 @@
+import { createReadStream } from 'node:fs';
+import {
+  assetBackupFiles,
+  assetRoot,
+  resetAssetsAfterRestore,
+  verifyAssetBackupFiles,
+} from './assets.ts';
+import {
+  prepareAnalyticsBackup,
+  resetAnalyticsAfterRestore,
+  aggregateAnalytics,
+} from './analytics.ts';
+import { resetSecurityAfterRestore } from './security.ts';
+import { resetReviewsAfterRestore } from './reviews.ts';
 import { resetOperationsAfterRestore } from './operations.ts';
 import { resetModerationAfterRestore } from './moderation.ts';
 import { resetExtensionsAfterRestore } from './extensions.ts';
@@ -35,6 +49,11 @@ export interface ArchiveManifest {
 }
 const digest = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex');
+async function fileDigest(path: string) {
+  const hash = createHash('sha256');
+  for await (const bytes of createReadStream(path)) hash.update(bytes);
+  return hash.digest('hex');
+}
 async function filesAt(root: string) {
   const files: ArchiveManifest['files'] = [];
   async function walk(dir: string) {
@@ -44,11 +63,11 @@ async function filesAt(root: string) {
         throw Error('Archive source cannot contain symbolic links');
       if (entry.isDirectory()) await walk(path);
       else if (entry.isFile()) {
-        const bytes = await readFile(path);
+        const size = (await stat(path)).size;
         files.push({
           path: relative(root, path).split(sep).join('/'),
-          sha256: digest(bytes),
-          size: bytes.length,
+          sha256: await fileDigest(path),
+          size,
         });
       }
     }
@@ -59,8 +78,15 @@ async function filesAt(root: string) {
 export async function createFullBackup(
   db: Db,
   root = process.env.SEDGE_DATA_DIR || '.local/data',
-  options: { getMedia?: (key: string) => Promise<Buffer>; owns?: () => boolean } = {},
+  options: {
+    getMedia?: (key: string) => Promise<Buffer>;
+    owns?: () => boolean;
+  } = {},
 ) {
+  const checkOwnership = () => {
+    if (options.owns && !options.owns()) throw Error('Backup ownership lost');
+  };
+  checkOwnership();
   const id = uid(),
     stamp = now(),
     directory = resolve(root, 'backups');
@@ -69,9 +95,32 @@ export async function createFullBackup(
   const destination = join(directory, id + '.tar.gz');
   let snapshot: Database.Database | undefined;
   try {
+    checkOwnership();
     await db.backup(join(stage, 'blog.sqlite'));
+    checkOwnership();
     snapshot = new Database(join(stage, 'blog.sqlite'));
     snapshot.pragma('journal_mode = DELETE');
+    while (aggregateAnalytics(snapshot)) {}
+    prepareAnalyticsBackup(snapshot);
+    await mkdir(join(stage, 'assets'));
+    for (const file of assetBackupFiles(snapshot)) {
+      if (
+        file.path.startsWith('/') ||
+        file.path.split('/').includes('..') ||
+        file.path.includes('\\')
+      )
+        throw Error('Unsafe asset path');
+      const source = join(assetRoot(db), file.path),
+        destination = join(stage, 'assets', file.path);
+      if (
+        (await stat(source)).size !== file.size ||
+        (await fileDigest(source)) !== file.sha256
+      )
+        throw Error('Asset source mismatch');
+      await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
+      await cp(source, destination, { errorOnExist: true, force: false });
+    }
+    await verifyAssetBackupFiles(snapshot, join(stage, 'assets'));
     const media = snapshot
       .prepare('SELECT id,object_key,sha256,size FROM media')
       .all() as {
@@ -83,10 +132,18 @@ export async function createFullBackup(
     await mkdir(join(stage, 'media'));
     let client: ReturnType<typeof ossClient> | undefined;
     for (const item of media) {
+      checkOwnership();
       if (!/^[\w-]+$/.test(item.id)) throw Error('Invalid media identity');
       let bytes: Buffer;
       try {
-        if (options.getMedia) bytes = await options.getMedia(item.object_key);
+        const local = snapshot
+          .prepare(
+            'SELECT path FROM asset_files WHERE object_key=? AND sha256=?',
+          )
+          .get(item.object_key, item.sha256) as any;
+        if (local) bytes = await readFile(join(stage, 'assets', local.path));
+        else if (options.getMedia)
+          bytes = await options.getMedia(item.object_key);
         else {
           client ??= ossClient();
           bytes = (await client.get(item.object_key)).content;
@@ -98,6 +155,7 @@ export async function createFullBackup(
           '有图片尚未完成备份，请检查媒体服务后重试',
         );
       }
+      checkOwnership();
       if (digest(bytes) !== item.sha256 || bytes.length !== item.size)
         fail(502, 'BACKUP_MEDIA_MISMATCH', '图片与保存记录不一致，备份未完成');
       await writeFile(join(stage, 'media', item.id), bytes, { mode: 0o600 });
@@ -273,6 +331,7 @@ export async function createFullBackup(
       [
         'blog.sqlite',
         'media',
+        'assets',
         'releases',
         'code',
         'themes',
@@ -283,7 +342,7 @@ export async function createFullBackup(
     await rename(destination + '.partial', destination);
     await chmod(destination, 0o600);
     const size = (await stat(destination)).size;
-    const sha256 = digest(await readFile(destination));
+    const sha256 = await fileDigest(destination);
     await writeFile(
       destination + '.json',
       JSON.stringify({ id, createdAt: stamp, size, sha256, format: 'tar.gz' }),
@@ -381,9 +440,14 @@ export async function restoreFullBackup(source: string, destination: string) {
       )
         throw Error('Restored database failed integrity checks');
       db.prepare('DELETE FROM sessions').run();
+      await verifyAssetBackupFiles(db, join(stage, 'assets'));
+      resetAssetsAfterRestore(db);
+      resetAnalyticsAfterRestore(db);
+      resetSecurityAfterRestore(db);
+      resetReviewsAfterRestore(db);
       resetExtensionsAfterRestore(db);
-  resetModerationAfterRestore(db);
-  resetOperationsAfterRestore(db);
+      resetModerationAfterRestore(db);
+      resetOperationsAfterRestore(db);
       db.prepare('DELETE FROM theme_preview_sessions').run();
       db.prepare('DELETE FROM theme_preview_tickets').run();
       db.prepare(

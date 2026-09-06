@@ -1,3 +1,8 @@
+import { recoverAccount } from '../tools/recover-account.ts';
+import {
+  initAuthorization,
+  resolveActor,
+} from '../apps/server/src/authorization.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -56,6 +61,11 @@ import type { PluginId } from '@sedge/contracts';
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'sedge-extensions-'));
   const db = openDb(join(root, 'blog.sqlite'));
+  db.prepare('INSERT INTO admins VALUES(?,?)').run(
+    'owner',
+    'synthetic-test-only',
+  );
+  initAuthorization(db);
   return {
     db,
     root,
@@ -383,13 +393,19 @@ test('AI未配置不排队，冻结修订生成新草稿且不发布；编辑冲
   try {
     const c = saveContent(f.db, post());
     enable(f.db, 'ai');
-    assert.throws(() => queueSummary(f.db, c.id, 1), /配置/);
+    assert.throws(
+      () => queueSummary(f.db, c.id, 1, resolveActor(f.db, 'owner')),
+      /配置/,
+    );
     enable(f.db, 'ai', {
       endpoint: 'https://ai.example/chat/completions',
       model: 'test',
     });
-    const job = queueSummary(f.db, c.id, 1);
-    assert.equal(queueSummary(f.db, c.id, 1).jobId, job.jobId);
+    const job = queueSummary(f.db, c.id, 1, resolveActor(f.db, 'owner'));
+    assert.equal(
+      queueSummary(f.db, c.id, 1, resolveActor(f.db, 'owner')).jobId,
+      job.jobId,
+    );
     let sent = '';
     await runExtensionJob(f.db, {
       hooks: {
@@ -410,7 +426,7 @@ test('AI未配置不排队，冻结修订生成新草稿且不发布；编辑冲
     assert.equal(getContent(f.db, c.id).revision, 2);
     assert.equal(getContent(f.db, c.id).publishedRevision, null);
     assert.equal(getContent(f.db, c.id).content.features?.summary, '生成摘要');
-    const next = queueSummary(f.db, c.id, 2);
+    const next = queueSummary(f.db, c.id, 2, resolveActor(f.db, 'owner'));
     await runExtensionJob(f.db, {
       hooks: {
         request: async (url) => {
@@ -671,7 +687,9 @@ test('扩展API鉴权、CSRF、kind筛选与jobs详情不泄露邮件payload', a
       (await app.request('http://localhost/api/admin/plugins')).status,
       401,
     );
-    f.db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run('synthetic','synthetic-session-only');
+    f.db
+      .prepare('INSERT OR IGNORE INTO admins VALUES(?,?)')
+      .run('synthetic', 'synthetic-session-only');
     const session = newSession(f.db, 'synthetic');
     const headers = {
       cookie: `sedge_session=${session.token}`,
@@ -1085,6 +1103,8 @@ test('恢复点早于通知排队也不会补发原库已发送的旧文章', as
         .length,
       0,
     );
+    // Exercise the offline owner confirmation before accepting new background work.
+    recoverAccount(restored, 'owner', [], true);
     const later = saveContent(restored, post('/after-restore'));
     const next = queueRelease(
       restored,

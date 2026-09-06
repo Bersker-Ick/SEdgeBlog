@@ -143,7 +143,10 @@ registerPageMount((signal) => {
         // Pagefind is generated after Astro and is served from the same static artifact.
         const pagefindPath = '/pagefind/pagefind.js';
         const pagefind = await import(/* @vite-ignore */ pagefindPath);
+        const searchStarted=performance.now();
         const results = await pagefind.search(query);
+        const duration=performance.now()-searchStarted;
+        document.dispatchEvent(new CustomEvent('sedge:search',{detail:{resultCount:results.results.length,duration:duration<250?'fast':duration<1000?'medium':'slow',term:query}}));
         const entries = await Promise.all(
           results.results.slice(0, 30).map((r: any) => r.data()),
         );

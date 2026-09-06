@@ -79,6 +79,8 @@ export function codeEditorHarness(
         }
       },
       defineExpose: () => {},
+      crypto,
+      queueMicrotask,
       console,
     }),
   );

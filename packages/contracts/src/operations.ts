@@ -19,6 +19,7 @@ export type OperationsSettings = z.infer<typeof OperationsSettingsSchema>;
 export const SchedulePublishInputSchema = z
   .object({
     operationId: z.uuid(),
+    reason: z.string().trim().max(2000).default(''),
     contentId: z.uuid(),
     revision: z.number().int().positive(),
     scheduledAt: z.iso.datetime(),

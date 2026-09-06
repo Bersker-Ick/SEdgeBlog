@@ -1,3 +1,5 @@
+import { assetMediaManifest } from './assets.ts';
+import { publicAnalytics } from './analytics.ts';
 import {
   ContentInputSchema,
   SiteSettingsSchema,
@@ -254,6 +256,8 @@ export function makeContentBundle(
 ): ContentBundle {
   const bundle: ContentBundle = {
     schemaVersion: 2,
+    analytics: publicAnalytics(db),
+    mediaManifest: assetMediaManifest(db),
     ...identity,
     theme,
     settings: settings(db),
@@ -299,12 +303,14 @@ export function persistRelease(
   db: Db,
   bundle: ContentBundle,
   targets: string[],
+  select = true,
 ) {
-  for (const content of bundle.contents)
-    db.prepare('UPDATE contents SET selected_revision=? WHERE id=?').run(
-      content.revision,
-      content.id,
-    );
+  if (select)
+    for (const content of bundle.contents)
+      db.prepare('UPDATE contents SET selected_revision=? WHERE id=?').run(
+        content.revision,
+        content.id,
+      );
   db.prepare(
     'INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,?,?,?,?)',
   ).run(

@@ -1,3 +1,5 @@
+import Database from 'better-sqlite3';
+import { prepareAnalyticsBackup, aggregateAnalytics } from './analytics.ts';
 import {
   mkdir,
   stat,
@@ -19,6 +21,14 @@ export async function createBackup(
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const path = join(directory, `${id}.sqlite`);
   await db.backup(path);
+  const snapshot = new Database(path);
+  try {
+    snapshot.pragma('journal_mode=DELETE');
+    while (aggregateAnalytics(snapshot)) {}
+    prepareAnalyticsBackup(snapshot);
+  } finally {
+    snapshot.close();
+  }
   const size = (await stat(path)).size;
   const sha256 = createHash('sha256')
     .update(await readFile(path))

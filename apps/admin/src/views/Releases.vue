@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { confirmAction } from '../confirmation';
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import type {
   ReleaseSummary,
   DeploymentState,
@@ -9,8 +9,14 @@ import type {
   ThemeSnapshot,
   ThemeState,
 } from '../../../../packages/contracts/src/themes';
-import { api, send, dateText, session } from '../api';
+import { api, send, dateText, session, ApiFailure } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import { publicationPermissions } from '../publication-permissions';
+
+import PublishReason from '../components/PublishReason.vue';
+const permissions = computed(() => publicationPermissions(session.value?.role));
+const publishReason = ref('');
+
 type ReleaseItem = ReleaseSummary & { theme?: ThemeSnapshot | null };
 const themeNames = ref<Record<string, string>>({});
 const items = ref<ReleaseItem[]>([]),
@@ -27,7 +33,7 @@ const deploymentLabels: Record<DeploymentState, string> = {
   failed: '发布失败',
   unknown: '结果待核对',
   superseded: '已被后续发布替代',
-  blocked: '等待前序发布完成',
+  blocked: '需要重新确认发布',
 };
 function status(item: ReleaseItem) {
   if (item.state === 'failed') return '构建失败';
@@ -37,6 +43,8 @@ function status(item: ReleaseItem) {
   if (item.deployments.every((x) => x.state === 'succeeded')) return '发布完成';
   if (item.deployments.some((x) => x.state === 'unknown'))
     return '需要核对发布结果';
+  if (item.deployments.some((x) => x.state === 'blocked'))
+    return '需要重新确认发布';
   if (item.deployments.some((x) => x.state === 'failed'))
     return '部分目标发布失败';
   if (item.deployments.every((x) => x.state === 'superseded'))
@@ -62,6 +70,7 @@ async function load(silent = false) {
   }
 }
 async function action(item: ReleaseItem, kind: 'retry' | 'rollback') {
+  if (!permissions.value.override || busy.value) return;
   if (
     kind === 'rollback' &&
     !(await confirmAction(
@@ -73,7 +82,10 @@ async function action(item: ReleaseItem, kind: 'retry' | 'rollback') {
   error.value = null;
   message.value = '';
   try {
-    await send(`/admin/releases/${item.id}/${kind}`, 'POST');
+    await send(`/admin/releases/${item.id}/${kind}`, 'POST', {
+      reason: publishReason.value.trim(),
+    });
+    publishReason.value = '';
     message.value =
       kind === 'rollback'
         ? '恢复已加入发布队列。'
@@ -87,13 +99,17 @@ async function action(item: ReleaseItem, kind: 'retry' | 'rollback') {
 }
 onMounted(() => {
   void load();
-  void api<ThemeState>('/admin/themes')
-    .then((state) => {
-      themeNames.value = Object.fromEntries(
-        state.themes.map((theme) => [theme.packageDigest, theme.manifest.name]),
-      );
-    })
-    .catch(() => {});
+  if (permissions.value.manageSite)
+    void api<ThemeState>('/admin/themes')
+      .then((state) => {
+        themeNames.value = Object.fromEntries(
+          state.themes.map((theme) => [
+            theme.packageDigest,
+            theme.manifest.name,
+          ]),
+        );
+      })
+      .catch(() => {});
   timer = setInterval(() => {
     if (!document.hidden && !busy.value && session.value) void load(true);
   }, 5000);
@@ -108,6 +124,14 @@ onBeforeUnmount(() => clearInterval(timer));
     </button>
   </header>
   <ErrorMessage :error="error" />
+  <PublishReason
+    v-if="permissions.override"
+    v-model="publishReason"
+    :disabled="busy !== null"
+    :required="
+      error instanceof ApiFailure && error.code === 'OVERRIDE_REASON_REQUIRED'
+    "
+  />
   <p v-if="message" class="notice" role="status">{{ message }}</p>
   <p v-if="loading && !items.length" class="empty" role="status">
     正在读取发布记录…
@@ -164,11 +188,13 @@ onBeforeUnmount(() => clearInterval(timer));
       >
         发布结果仍在核对，请稍后刷新。若持续没有更新，可展开详情检查对应平台的发布记录。
       </p>
-      <div class="actions">
+      <div v-if="permissions.override" class="actions">
         <button
           v-if="
             item.state === 'failed' ||
-            item.deployments.some((d) => d.state === 'failed')
+            item.deployments.some((d) =>
+              ['failed', 'blocked'].includes(d.state),
+            )
           "
           @click="action(item, 'retry')"
           :disabled="busy !== null"
@@ -182,6 +208,18 @@ onBeforeUnmount(() => clearInterval(timer));
           恢复文章版本
         </button>
       </div>
+      <p
+        v-if="
+          !permissions.override &&
+          (item.state === 'failed' ||
+            item.deployments.some((d) =>
+              ['failed', 'blocked'].includes(d.state),
+            ))
+        "
+        class="notice"
+      >
+        请联系站点所有者或管理员处理此发布任务。
+      </p>
       <details class="release-details">
         <summary>发布详情</summary>
         <p>

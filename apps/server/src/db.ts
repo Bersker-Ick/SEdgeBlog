@@ -5,6 +5,12 @@ import { randomUUID } from 'node:crypto';
 import { SiteSettingsSchema } from '@sedge/contracts';
 import { initModeration } from './moderation.ts';
 import { initWriting } from './writing.ts';
+import { initAuthorization } from './authorization.ts';
+import { initSecurity } from './security.ts';
+import { initAnalytics } from './analytics.ts';
+import { initTemplates } from './templates.ts';
+import { initAssets } from './assets.ts';
+import { initReviews } from './reviews.ts';
 import { initAccounts } from './auth.ts';
 import { initMedia } from './media.ts';
 import { initOperations } from './operations.ts';
@@ -80,9 +86,16 @@ export function openDb(
   initModeration(db);
   initWriting(db);
   initAccounts(db);
+  initAuthorization(db);
+  initSecurity(db);
+  initReviews(db);
+  initAnalytics(db);
+  initTemplates(db);
   initMedia(db);
+  initAssets(db);
   initOperations(db);
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (4,?)').run(now());
+  db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (5,?)').run(now());
   return db;
 }
 export function audit(db: Db, action: string, entityId: string | null = null) {

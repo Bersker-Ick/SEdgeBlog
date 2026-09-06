@@ -20,7 +20,7 @@ const groups = ref<string[]>([]);
 async function load() {
   try {
     const result = await Promise.all([
-      api<SiteSettings>('/admin/settings'),
+      api<SiteSettings>('/admin/writing/settings'),
       props.kind === 'link'
         ? api<AdminContent[]>('/admin/contents?kind=link')
         : Promise.resolve([]),

@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。本轮写作、媒体与日常维护扩展的实施和远端验证状态见 `progress.md`，分层证据见[本轮验收](evidence/writing-operations-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。本轮五项进阶能力的实施和远端验证状态见 `progress.md`，操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 
@@ -23,7 +23,7 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
 - 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0 与 Dream 1.0.0 已安装，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
 - 本机独立 runner：`http://127.0.0.1:4371`，秘密配置 `.local/theme-runner.env`，启动命令 `node --env-file=.local/theme-runner.env --import tsx tools/theme-runner.ts serve`。Docker Desktop 需运行，核心与 runner 各保留一个进程。预览使用每任务独立的 `http://{id}.localhost:4340` 主机。
-- 当前 builder 为 `sedgeblog-theme-builder:writing-20260906`，配置内使用固定 image ID，环境摘要 `c307f83167654fecb08362b4b99ba6b218acdb9dc4b1d7776f6e90671c77e9d3`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
+- 当前 builder 为 `sedgeblog-theme-builder:advanced-20260906`，配置内使用固定 image ID，环境摘要 `7308ffd3f3a8284cb0e137de9e6822d4b2b42042d786d7019a382309ed5dd8b1`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
 - 独立主题起步包 `.local/exports/sedge-theme-starter-extensions-20260906.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
 - 数据库和冻结产物：`.local/data/`。`.local/preview-bundle.json` 是本地预览输入。
 - 云测试项目配置：`.local/targets.json`，密钥：`.local/cloud.env`。不要把这份目标配置直接连到真实文章数据库后启动自动发布。
@@ -69,6 +69,10 @@ GitHub Actions 运行类型检查、全量回归和管理端构建，不持有�
 
 任何继续开发先核对 Git 分支与未提交改动，保护私有输入。不要重置数据库、覆盖原稿、强推、切换 DNS、删除原站、修改 OSS Bucket 策略，或将合成 fixture 当成历史数据导入。
 
-## 待实施的五项进阶能力设计
+## 五项进阶能力（已实施）
 
-用户已要求研究设计登录安全、媒体处理、编辑体验、访问统计和多人协作。本轮仅形成[设计总览](advanced-capabilities-design.md)、[实施规格](advanced-capabilities-spec.md)和[选型研究](advanced-capabilities-research.md)。尚未授权本轮方案进入实现；不要把提议接口/表结构当成当前代码。建议先落权限基础，再做认证、媒体、编辑、统计和审核工作流。具体依赖版本及高风险原型须在实施阶段核对。
+登录安全、素材处理、双模式编辑、原生统计和投稿审核已实现。共享接口见[实施契约](advanced-implementation-contract.md)，设计背景保留在[设计总览](advanced-capabilities-design.md)、[实施规格](advanced-capabilities-spec.md)和[选型研究](advanced-capabilities-research.md)。实际行为与验证边界以代码、操作指南和本轮验收为准。
+
+主库迁移前后35条内容、31条选定修订、0评论保留，原账号成为所有者并已重新登录。统计默认关闭；没有为用户真实账号登记TOTP或通行密钥。独立认证密钥环位于 `.local/keys/security-keyring.json`，不在数据备份内，必须单独安全保管；恢复后的认证解锁步骤见[安全运维](security-operations.md)。本机认证来源和RP仅适用于localhost，正式域名须另行配置。
+
+素材使用受保护原件与不可变派生版本，操作和扫描配置见[素材运维](asset-operations.md)。当前媒体域附件响应缺少nosniff，音视频/PDF仍不可交付，不能据图片上传成功判断附件已可用。编辑器无损切换支持范围见[编辑器支持矩阵](editor-support-matrix.md)。实体Passkey、输入法和辅助设备仍需对应设备验收。隔离数据和验收证据在 `.local/advanced-e2e/`，隔离服务已停止。

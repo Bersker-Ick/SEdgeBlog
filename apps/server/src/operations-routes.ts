@@ -1,3 +1,4 @@
+import { requestActor } from './authorization.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import type { Db } from './db.ts';
@@ -25,15 +26,35 @@ export function registerOperationsRoutes(app: Hono<any>, db: Db) {
       .strict()
       .parse(await c.req.json());
     return c.json(
-      { data: enqueueBackup(db, c.get('session').username, body.operationId) },
+      {
+        data: enqueueBackup(
+          db,
+          requestActor(db, c.get('session')),
+          body.operationId,
+        ),
+      },
       201,
     );
   });
   app.post('/api/admin/operations/backups/:id/retry', (c) =>
-    c.json({ data: retryBackup(db, z.uuid().parse(c.req.param('id'))) }),
+    c.json({
+      data: retryBackup(
+        db,
+        z.uuid().parse(c.req.param('id')),
+        false,
+        requestActor(db, c.get('session')),
+      ),
+    }),
   );
   app.post('/api/admin/operations/backups/:id/reconcile', (c) =>
-    c.json({ data: retryBackup(db, z.uuid().parse(c.req.param('id')), true) }),
+    c.json({
+      data: retryBackup(
+        db,
+        z.uuid().parse(c.req.param('id')),
+        true,
+        requestActor(db, c.get('session')),
+      ),
+    }),
   );
   app.post('/api/admin/operations/alerts/:id/acknowledge', (c) =>
     c.json({ data: acknowledgeAlert(db, z.uuid().parse(c.req.param('id'))) }),

@@ -1,5 +1,6 @@
+import { analyticsAttribution, trackAnalytics } from './analytics';
 import { registerPageMount } from './lifecycle';
-type Pending = { operationId: string; email: string; honeypot: string };
+type Pending = { operationId: string; email: string; honeypot: string; attribution?: ReturnType<typeof analyticsAttribution> };
 registerPageMount((signal) => {
   for (const root of document.querySelectorAll<HTMLElement>(
     '[data-subscription]',
@@ -46,6 +47,7 @@ registerPageMount((signal) => {
         if (busy) return;
         if (!pending) {
           pending = {
+            attribution: analyticsAttribution(),
             email: email.value.trim(),
             operationId: crypto.randomUUID(),
             honeypot: (form.elements.namedItem('honeypot') as HTMLInputElement)
@@ -58,6 +60,7 @@ registerPageMount((signal) => {
           status.textContent = '无法保存提交记录，尚未发送。请允许存储后重试。';
           return;
         }
+        trackAnalytics('subscription_submit');
         busy = true;
         button.disabled = true;
         email.readOnly = true;

@@ -1,7 +1,10 @@
 import { ref } from 'vue';
-export const session = ref<{ username: string; csrfToken: string; accountId?: string } | null>(
-  null,
-);
+export const session = ref<{
+  username: string;
+  csrfToken: string;
+  accountId?: string;
+  role?: 'owner' | 'admin' | 'editor' | 'author';
+} | null>(null);
 export class ApiFailure extends Error {
   constructor(
     public status: number,

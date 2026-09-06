@@ -130,7 +130,7 @@ const noindex =
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
-    <div data-sedge-page><slot /><Enhancements /></div>
+    <div data-sedge-page data-sedge-analytics={page.preview ? undefined : JSON.stringify(bundle.analytics)} data-analytics-content={page.content?.id}><slot /><Enhancements /></div>
     <MusicPlayer page={page} />
   </body>
 </html>

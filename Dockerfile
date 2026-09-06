@@ -29,12 +29,14 @@ COPY packages/theme-tools ./packages/theme-tools
 COPY themes ./themes
 COPY tools/theme-runner-entry.ts tools/theme-runner.ts ./tools/
 COPY Dockerfile.theme-builder ./Dockerfile.theme-builder
-COPY tools/manage.ts tools/import-halo.ts ./tools/
+COPY tools/manage.ts tools/import-halo.ts tools/recover-account.ts ./tools/
 RUN npm run build -w @sedge/admin
 
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 SEDGE_DB=/data/blog.sqlite SEDGE_DATA_DIR=/data SEDGE_ADMIN_DIR=/app/apps/admin/dist
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg clamav util-linux ca-certificates && rm -rf /var/lib/apt/lists/*
+ENV SEDGE_ASSET_FFPROBE=/usr/bin/ffprobe SEDGE_ASSET_CLAMSCAN=/usr/bin/clamscan SEDGE_ASSET_SCAN_DATABASE=/var/lib/clamav
 COPY --from=build /app /app
 RUN mkdir -p /data && chown node:node /data
 USER node

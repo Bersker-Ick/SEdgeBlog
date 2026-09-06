@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue';
-import { api, send, dateText } from '../api';
+import { ref, computed, watch, onUnmounted } from 'vue';
+import { api, send, dateText, session, ApiFailure } from '../api';
 import ErrorMessage from './ErrorMessage.vue';
-import type {
-  PublishSchedule,
-  OperationsState,
-} from '../../../../packages/contracts/src/operations';
+import PublishReason from './PublishReason.vue';
+import { publicationPermissions } from '../publication-permissions';
+import type { PublishSchedule } from '../../../../packages/contracts/src/operations';
+const permissions = computed(() => publicationPermissions(session.value?.role));
+const publishReason = ref('');
+
 const props = defineProps<{
   contentId: string;
   revision: number;
@@ -18,6 +20,7 @@ const items = ref<PublishSchedule[]>([]),
   busy = ref(false),
   error = ref<unknown>(null),
   message = ref('');
+const targetsReady = ref(false);
 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const labels = {
   scheduled: '等待发布',
@@ -30,7 +33,8 @@ let requestKey = '',
   version = 0;
 async function load() {
   const v = ++version;
-  if (!props.contentId) {
+  targetsReady.value = false;
+  if (!props.contentId || !permissions.value.publish) {
     items.value = [];
     return;
   }
@@ -39,12 +43,14 @@ async function load() {
       api<PublishSchedule[]>(
         `/admin/publish-schedules?contentId=${encodeURIComponent(props.contentId)}`,
       ),
-      api<OperationsState>('/admin/operations'),
+      api<{ availableTargets: string[] }>('/admin/writing/settings'),
     ]);
     if (v !== version) return;
     items.value = rows;
     targets.value = state.availableTargets;
     selected.value = state.availableTargets;
+    targetsReady.value = true;
+    error.value = null;
   } catch (e) {
     if (v === version) error.value = e;
   }
@@ -53,6 +59,7 @@ watch(
   () => props.contentId,
   () => {
     scheduledAt.value = '';
+    publishReason.value = '';
     message.value = '';
     error.value = null;
     void load();
@@ -64,6 +71,12 @@ async function action(
   kind: 'create' | 'cancel' | 'reschedule',
   row?: PublishSchedule,
 ) {
+  if (
+    !permissions.value.publish ||
+    busy.value ||
+    (kind === 'create' && (props.disabled || !targetsReady.value))
+  )
+    return;
   busy.value = true;
   error.value = null;
   message.value = '';
@@ -88,8 +101,17 @@ async function action(
               revision: props.revision,
               scheduledAt: date.toISOString(),
               targets: selected.value,
+              ...(permissions.value.override
+                ? { reason: publishReason.value.trim() }
+                : {}),
             }
-          : { baseRevision: row!.revision, scheduledAt: date.toISOString() };
+          : {
+              baseRevision: row!.revision,
+              scheduledAt: date.toISOString(),
+              ...(permissions.value.override
+                ? { reason: publishReason.value.trim() }
+                : {}),
+            };
       const key = JSON.stringify({ kind, id: row?.id, input });
       if (key !== requestKey) {
         requestKey = key;
@@ -103,6 +125,7 @@ async function action(
         { ...input, operationId: requestId },
       );
       requestKey = '';
+      publishReason.value = '';
       message.value = kind === 'create' ? '发布计划已保存' : '已重新安排原修订';
     }
     await load();
@@ -114,9 +137,24 @@ async function action(
 }
 </script>
 <template>
-  <section class="schedule" aria-labelledby="schedule-heading">
+  <section
+    v-if="permissions.publish"
+    class="schedule"
+    aria-labelledby="schedule-heading"
+  >
     <h3 id="schedule-heading">定时发布</h3>
     <ErrorMessage :error="error" />
+    <button v-if="error" type="button" :disabled="busy" @click="load">
+      刷新发布计划
+    </button>
+    <PublishReason
+      v-if="permissions.override"
+      v-model="publishReason"
+      :disabled="busy"
+      :required="
+        error instanceof ApiFailure && error.code === 'OVERRIDE_REASON_REQUIRED'
+      "
+    />
     <p v-if="message" role="status">{{ message }}</p>
     <p v-if="disabled" class="muted">先保存当前修改，再安排发布时间。</p>
     <form @submit.prevent="action('create')">
@@ -143,7 +181,9 @@ async function action(
       </p>
       <button
         type="submit"
-        :disabled="busy || disabled || !contentId || !scheduledAt"
+        :disabled="
+          busy || disabled || !targetsReady || !contentId || !scheduledAt
+        "
       >
         安排已保存修订
       </button>

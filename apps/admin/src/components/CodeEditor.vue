@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { EditorView, basicSetup } from 'codemirror';
-import { Compartment, EditorState } from '@codemirror/state';
+import { Compartment, EditorState, MapMode } from '@codemirror/state';
+import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
+import type { EditorDocument } from '../../../../packages/contracts/src/editor.ts';
+export type { InsertionAnchor } from '../editor/adapter';
 import { markdown } from '@codemirror/lang-markdown';
 import { html } from '@codemirror/lang-html';
 const props = defineProps<{
@@ -9,30 +12,55 @@ const props = defineProps<{
   format: 'markdown' | 'html';
   disabled?: boolean;
 }>();
-export interface InsertionAnchor {
-  from: number;
-  to: number;
-}
 const emit = defineEmits<{
   'update:modelValue': [value: string];
   upload: [files: File[], anchor: InsertionAnchor];
+  composition: [active: boolean];
+  ready: [];
 }>();
 const anchors = new Set<InsertionAnchor>();
+const listeners = new Set<(document: EditorDocument) => void>();
+let composing = false,
+  version = 0,
+  applying = false;
+function changed() {
+  if (!view || composing || applying) return;
+  const document = { body: view.state.doc.toString(), format: props.format };
+  emit('update:modelValue', document.body);
+  for (const listener of listeners) listener(document);
+}
 function capture(position?: number): InsertionAnchor {
   const selection = view?.state.selection.main;
   const anchor = {
     from: position ?? selection?.from ?? 0,
     to: position ?? selection?.from ?? 0,
+    id: crypto.randomUUID(),
+    mode: 'source' as const,
+    valid: true,
+    documentVersion: version,
   };
   anchors.add(anchor);
   return anchor;
 }
 function track(anchor: InsertionAnchor) {
+  if (
+    anchor.mode === 'visual' ||
+    anchor.from > (view?.state.doc.length ?? props.modelValue.length)
+  )
+    anchor.valid = false;
+  anchor.mode = 'source';
   anchors.add(anchor);
   return anchor;
 }
 function insertAt(anchor: InsertionAnchor, text: string) {
-  if (!view || props.disabled) return false;
+  if (
+    !view ||
+    props.disabled ||
+    anchor.valid === false ||
+    anchor.mode === 'visual' ||
+    anchor.from > view.state.doc.length
+  )
+    return false;
   const from = Math.min(anchor.from, view.state.doc.length),
     to = Math.min(Math.max(from, anchor.to), view.state.doc.length);
   anchors.delete(anchor);
@@ -82,6 +110,19 @@ function mount() {
     extensions: [
       basicSetup,
       EditorView.domEventHandlers({
+        compositionstart() {
+          composing = true;
+          emit('composition', true);
+          return false;
+        },
+        compositionend() {
+          queueMicrotask(() => {
+            composing = false;
+            emit('composition', false);
+            changed();
+          });
+          return false;
+        },
         paste(event) {
           const selected = files(event);
           if (!selected.length || props.disabled) return false;
@@ -115,10 +156,19 @@ function mount() {
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           for (const anchor of anchors) {
-            anchor.from = update.changes.mapPos(anchor.from, 1);
-            anchor.to = update.changes.mapPos(anchor.to, 1);
+            const from = update.changes.mapPos(
+                anchor.from,
+                1,
+                MapMode.TrackDel,
+              ),
+              to = update.changes.mapPos(anchor.to, 1, MapMode.TrackDel);
+            if (from === null || to === null) anchor.valid = false;
+            anchor.from = from ?? update.changes.mapPos(anchor.from, 1);
+            anchor.to = to ?? update.changes.mapPos(anchor.to, 1);
+            anchor.documentVersion = version + 1;
           }
-          emit('update:modelValue', update.state.doc.toString());
+          version++;
+          changed();
         }
       }),
       EditorView.theme({
@@ -138,14 +188,22 @@ function mount() {
     ],
   });
   view.scrollDOM.scrollTop = scrollTop;
+  emit('ready');
 }
 watch(
   () => props.modelValue,
   (value) => {
-    if (view && view.state.doc.toString() !== value)
-      view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: value },
-      });
+    if (view && view.state.doc.toString() !== value) {
+      applying = true;
+      try {
+        view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: value },
+        });
+        for (const anchor of anchors) anchor.valid = false;
+      } finally {
+        applying = false;
+      }
+    }
   },
 );
 watch(
@@ -174,7 +232,48 @@ function insert(text: string) {
 function release(anchor: InsertionAnchor) {
   anchors.delete(anchor);
 }
-defineExpose({ insert, capture, track, insertAt, release });
+const adapter: EditorAdapter = {
+  insert,
+  capture,
+  track,
+  insertAt,
+  release,
+  getDocument: () => ({
+    body: view?.state.doc.toString() ?? props.modelValue,
+    format: props.format,
+  }),
+  applyDocument(document) {
+    if (view && document.body !== view.state.doc.toString()) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: document.body },
+      });
+    }
+  },
+  focus: (position) => {
+    if (view && position !== undefined)
+      view.dispatch({
+        selection: { anchor: Math.min(position, view.state.doc.length) },
+      });
+    view?.focus();
+  },
+  captureInsertion: capture,
+  insertUploadedAsset: insertAt,
+  cancelInsertion: release,
+  onChange(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  destroy: () => view?.destroy(),
+  exportInsertion: (anchor) =>
+    anchor.valid === false ? undefined : { ...anchor, mode: 'source' },
+  importInsertion: (anchor) =>
+    anchor.valid === false ||
+    anchor.mode === 'visual' ||
+    anchor.from > (view?.state.doc.length ?? props.modelValue.length)
+      ? undefined
+      : { ...anchor, mode: 'source' },
+};
+defineExpose(adapter);
 onMounted(mount);
 onBeforeUnmount(() => view?.destroy());
 </script>

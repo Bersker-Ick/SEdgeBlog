@@ -10,7 +10,13 @@ import type {
 import { api, send, dateText, ApiFailure, session } from '../api';
 import { WritingBatchSchema } from '../../../../packages/contracts/src/writing';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import { publicationPermissions } from '../publication-permissions';
+
+import PublishReason from '../components/PublishReason.vue';
 import { contentMeta } from '../content-meta';
+const permissions = computed(() => publicationPermissions(session.value?.role));
+const publishReason = ref('');
+
 const props = defineProps<{ kind: ContentInput['kind'] }>();
 const router = useRouter(),
   items = ref<AdminContent[]>([]),
@@ -99,7 +105,7 @@ async function load() {
   try {
     const result = await Promise.all([
       api<AdminContent[]>('/admin/contents'),
-      api<PluginState[]>('/admin/plugins'),
+      api<PluginState[]>('/admin/writing/plugins'),
     ]);
     if (version !== loadId) return;
     try {
@@ -132,7 +138,12 @@ function selections() {
 }
 async function submitBatch(request: Record<string, unknown>) {
   const owner = currentOwner();
-  if (!owner || busy.value) return;
+  if (
+    !owner ||
+    busy.value ||
+    (request.action === 'publish' && !permissions.value.publish)
+  )
+    return;
   busy.value = true;
   error.value = null;
   message.value = '';
@@ -147,6 +158,7 @@ async function submitBatch(request: Record<string, unknown>) {
     localStorage.removeItem(batchKey(owner));
     if (owner !== currentOwner()) return;
     batchPending.value = null;
+    if (request.action === 'publish') publishReason.value = '';
     if (result.contents) {
       const changed = new Map(result.contents.map((x) => [x.id, x]));
       items.value = items.value.map((x) => changed.get(x.id) || x);
@@ -202,6 +214,7 @@ async function editSelected() {
   });
 }
 async function publish() {
+  if (!permissions.value.publish) return;
   if (
     busy.value ||
     disabled.value ||
@@ -219,6 +232,9 @@ async function publish() {
     operationId: crypto.randomUUID(),
     action: 'publish',
     selections: selections(),
+    ...(permissions.value.override
+      ? { reason: publishReason.value.trim() }
+      : {}),
   });
 }
 
@@ -252,16 +268,23 @@ onMounted(load);
   <ErrorMessage :error="error" />
   <div v-if="batchPending" class="notice">
     <p>这批操作的结果尚未核对。重试会使用同一操作，不会重复创建修订或发布。</p>
-    <button :disabled="busy" @click="submitBatch(batchPending!)">
+    <button
+      :disabled="
+        busy || (batchPending.action === 'publish' && !permissions.publish)
+      "
+      @click="submitBatch(batchPending!)"
+    >
       核对并重试
     </button>
   </div>
   <p v-if="message" class="notice" role="status">{{ message }}</p>
   <p v-if="disabled" class="notice">
-    {{ title }}功能尚未启用，现有内容保留。<RouterLink
-      :to="`/plugins?plugin=${meta.plugin}`"
-      >启用功能</RouterLink
-    >后可保存和发布。
+    {{ title }}功能尚未启用，现有内容保留。
+    <template v-if="permissions.manageSite"
+      ><RouterLink :to="`/plugins?plugin=${meta.plugin}`">启用功能</RouterLink
+      >后可继续编辑。</template
+    >
+    <template v-else>请联系站点所有者或管理员启用后继续编辑。</template>
   </p>
   <div class="toolbar">
     <label v-if="kind === 'link'"
@@ -292,7 +315,11 @@ onMounted(load);
   </div>
   <div v-if="selected.length" class="selection-bar">
     <span>已选择 {{ selected.length }} 项（每批最多 100 项）</span
-    ><button @click="publish" :disabled="busy || disabled">
+    ><button
+      v-if="permissions.publish"
+      @click="publish"
+      :disabled="busy || disabled || !!batchPending"
+    >
       {{ busy ? '正在提交…' : '发布所选' }}</button
     ><button :disabled="busy" @click="selected = []">取消选择</button
     ><template v-if="kind === 'link'"
@@ -312,6 +339,17 @@ onMounted(load);
       </button></template
     >
   </div>
+  <PublishReason
+    v-if="selected.length && permissions.override"
+    v-model="publishReason"
+    :disabled="busy || !!batchPending"
+    :required="
+      error instanceof ApiFailure && error.code === 'OVERRIDE_REASON_REQUIRED'
+    "
+  />
+  <p v-if="selected.length && session?.role === 'editor'" class="muted">
+    所选修订须先通过审核。<RouterLink to="/reviews">查看投稿审核</RouterLink>
+  </p>
   <div v-if="selected.length" class="toolbar">
     <label
       >批量修改<select v-model="batchField" :disabled="busy || !!batchPending">

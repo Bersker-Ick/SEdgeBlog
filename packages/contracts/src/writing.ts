@@ -4,6 +4,8 @@ export const WritingSaveSchema = z
   .object({
     operationId: z.string().uuid(),
     contentId: z.string().uuid().optional(),
+    templateId: z.string().min(1).max(100).optional(),
+    templateRevision: z.number().int().positive().optional(),
     content: z.lazy(() => ContentInputSchema),
   })
   .strict();
@@ -41,6 +43,7 @@ export const WritingBatchSchema = z.discriminatedUnion('action', [
     .object({
       operationId: z.string().uuid(),
       action: z.literal('publish'),
+      reason: z.string().trim().max(2000).default(''),
       selections,
       targets: z.array(z.string()).optional(),
     })

@@ -5,7 +5,10 @@ test('上传锚点随正文编辑映射，成功后插入当前位置且不删�
   const h = codeEditorHarness('Alpha\nOmega', { anchor: 6, head: 11 });
   try {
     const anchor = h.capture();
-    assert.deepEqual({ ...anchor }, { from: 6, to: 6 });
+    assert.deepEqual({ from: anchor.from, to: anchor.to }, { from: 6, to: 6 });
+    assert.equal(anchor.mode, 'source');
+    assert.equal(anchor.valid, true);
+    assert.ok(anchor.id);
     h.getView().dispatch({ changes: { from: 0, insert: 'Start\n' } });
     assert.equal(anchor.from, 12);
     assert(h.insertAt(anchor, '[图片]'));

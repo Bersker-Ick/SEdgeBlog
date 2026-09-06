@@ -29,8 +29,14 @@ import {
 import { confirmAction } from '../confirmation';
 import { initialThemeOptions, themeOptionErrors } from '../theme-form';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import { publicationPermissions } from '../publication-permissions';
+
+import PublishReason from '../components/PublishReason.vue';
 import ThemeFields from '../components/ThemeFields.vue';
 import { migrateThemeOptions } from '../../../../packages/theme-tools/src/settings';
+
+const permissions = computed(() => publicationPermissions(session.value?.role));
+const publishReason = ref('');
 
 const route = useRoute(),
   router = useRouter();
@@ -143,6 +149,7 @@ const previewInProgress = computed(
 );
 const canGenerate = computed(
   () =>
+    permissions.value.manageSite &&
     !!editingTheme.value?.enabled &&
     !!state.value?.previewAvailable &&
     !dirty.value &&
@@ -170,6 +177,7 @@ const accessReady = computed(
 );
 const canPublish = computed(
   () =>
+    permissions.value.manageSite &&
     canUsePreview.value &&
     !busy.value &&
     !previewChecking.value &&
@@ -603,8 +611,9 @@ async function publishPreview() {
     const result = await send<{ releaseId: string; generation: number }>(
       `/admin/theme-previews/${id}/publish`,
       'POST',
-      {},
+      { reason: publishReason.value.trim() },
     );
+    publishReason.value = '';
     if (preview.value?.id === id)
       preview.value = {
         ...preview.value,
@@ -1011,6 +1020,15 @@ onBeforeUnmount(() => {
             <p v-else-if="preview.state === 'ready'" class="muted">
               可查看至 {{ dateText(preview.expiresAt) }}。
             </p>
+            <PublishReason
+              v-if="permissions.override && !preview.publishedReleaseId"
+              v-model="publishReason"
+              :disabled="!!busy"
+              :required="
+                error instanceof ApiFailure &&
+                error.code === 'OVERRIDE_REASON_REQUIRED'
+              "
+            />
             <div class="actions theme-preview-actions">
               <button
                 v-if="!accessReady"
@@ -1029,7 +1047,7 @@ onBeforeUnmount(() => {
                 >在新窗口打开预览 ↗</a
               >
               <button
-                v-if="!preview.publishedReleaseId"
+                v-if="permissions.manageSite && !preview.publishedReleaseId"
                 class="primary"
                 :disabled="!canPublish"
                 @click="publishPreview"

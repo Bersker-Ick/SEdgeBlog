@@ -1,3 +1,6 @@
+import { templateSnapshot } from './templates.ts';
+import { resolveActor, authorize, ownContent } from './authorization.ts';
+import { queueAuthorizedRelease } from './reviews.ts';
 import {
   WritingSaveSchema,
   WritingBatchSchema,
@@ -18,7 +21,18 @@ export function writingReceipt(db: Db, username: string, operationId: string) {
       'SELECT result FROM writing_operations WHERE username=? AND operation_id=?',
     )
     .get(username, operationId) as { result: string } | undefined;
-  return row ? JSON.parse(row.result) : null;
+  const actor = resolveActor(db, username);
+  if (!row) return null;
+  const result = JSON.parse(row.result);
+  authorizeResult(db, username, result);
+  return result;
+}
+function authorizeResult(db: Db, username: string, result: any) {
+  const actor = resolveActor(db, username);
+  if (result.id) authorize(db, actor, 'content.read', { contentId: result.id });
+  for (const content of result.contents ?? [])
+    authorize(db, actor, 'content.read', { contentId: content.id });
+  if (result.release) authorize(db, actor, 'content.publish');
 }
 function operate<T>(
   db: Db,
@@ -42,7 +56,9 @@ function operate<T>(
           'OPERATION_CONFLICT',
           '此保存操作对应不同内容，请先核对之前的结果',
         );
-      return JSON.parse(row.result);
+      const result = JSON.parse(row.result);
+      authorizeResult(db, username, result);
+      return result;
     }
     const result = run();
     db.prepare('INSERT INTO writing_operations VALUES(?,?,?,?,?)').run(
@@ -57,16 +73,33 @@ function operate<T>(
 }
 export function saveWriting(db: Db, username: string, raw: unknown) {
   const input = WritingSaveSchema.parse(raw);
+  const actor = resolveActor(db, username);
+  authorize(db, actor, 'content.write', { contentId: input.contentId });
+  if (!input.contentId && input.templateId)
+    templateSnapshot(db, actor, input.templateId, input.templateRevision ?? 0);
   return operate(
     db,
     username,
     input.operationId,
     { kind: 'save', ...input },
-    () => saveContent(db, input.content, input.contentId),
+    () => {
+      authorize(db, actor, 'content.write', { contentId: input.contentId });
+      const saved = saveContent(db, input.content, input.contentId);
+      ownContent(db, saved.id, actor);
+      return saved;
+    },
   );
 }
 export function batchWriting(db: Db, username: string, raw: unknown) {
   const input = WritingBatchSchema.parse(raw);
+  const actor = resolveActor(db, username);
+  for (const selection of input.selections)
+    authorize(
+      db,
+      actor,
+      input.action === 'publish' ? 'content.publish' : 'content.write',
+      { contentId: selection.id },
+    );
   return operate(
     db,
     username,
@@ -90,10 +123,12 @@ export function batchWriting(db: Db, username: string, raw: unknown) {
         if (input.targets?.some((t) => !configured.includes(t)))
           fail(400, 'TARGET_UNKNOWN', '发布目标未配置');
         return {
-          release: queueRelease(
+          release: queueAuthorizedRelease(
             db,
+            actor,
             input.selections,
             input.targets || configured,
+            input.reason,
           ),
         };
       }
@@ -106,11 +141,13 @@ export function batchWriting(db: Db, username: string, raw: unknown) {
             fail(400, 'GROUP_LINK_ONLY', '分组仅适用于友链，整批未修改');
           features.link = { ...features.link, group };
         }
-        return saveContent(
+        const saved = saveContent(
           db,
           { ...item.content, ...patch, features, baseRevision: item.revision },
           item.id,
         );
+        ownContent(db, saved.id, actor);
+        return saved;
       });
       return { contents: saved };
     },

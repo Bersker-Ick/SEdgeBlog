@@ -1,3 +1,5 @@
+import { newSession } from '../apps/server/src/auth.ts';
+import { initAuthorization } from '../apps/server/src/authorization.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
@@ -36,6 +38,10 @@ async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'sedge-writing-'));
   const db = openDb(join(dir, 'test.sqlite'));
   initWriting(db);
+  db.prepare('INSERT INTO admins VALUES(?,?)').run('alice','not-a-login-fixture');
+  initAuthorization(db);
+  db.prepare('INSERT INTO admins VALUES(?,?)').run('bob','not-a-login-fixture');
+  initAuthorization(db);
   return {
     db,
     dir,
@@ -237,7 +243,7 @@ test('写作路由按当前会话账号读取操作回执', async () => {
   try {
     const app = new Hono<any>();
     app.use('*', async (c, next) => {
-      c.set('session', { username: c.req.header('x-test-account') || 'alice' });
+      c.set('session', newSession(f.db,c.req.header('x-test-account') || 'alice'));
       await next();
     });
     registerWritingRoutes(app, f.db);

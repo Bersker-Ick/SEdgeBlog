@@ -484,6 +484,8 @@ async function subscriptionController(
     {
       exports: {},
       require: () => ({
+        analyticsAttribution: () => undefined,
+        trackAnalytics: () => {},
         registerPageMount: (mount: any) => mount(new AbortController().signal),
       }),
       document: { querySelectorAll: () => [root] },

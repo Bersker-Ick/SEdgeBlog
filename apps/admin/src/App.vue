@@ -2,6 +2,7 @@
 import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { api, send, session, ApiFailure } from './api';
+import Login from './components/Login.vue';
 import ErrorMessage from './components/ErrorMessage.vue';
 import ConfirmDialog from './components/ConfirmDialog.vue';
 import { confirmAction } from './confirmation';
@@ -27,21 +28,6 @@ async function bootstrap() {
     loading.value = false;
   }
 }
-async function login() {
-  busy.value = true;
-  error.value = null;
-  try {
-    session.value = await send('/auth/login', 'POST', {
-      username: username.value,
-      password: password.value,
-    });
-    password.value = '';
-  } catch (e) {
-    error.value = e;
-  } finally {
-    busy.value = false;
-  }
-}
 async function logout() {
   if (!(await confirmAction('退出当前写作会话？请先保存正在编辑的内容。')))
     return;
@@ -64,29 +50,14 @@ onMounted(bootstrap);
   <ConfirmDialog />
   <div v-if="loading" class="login-wrap" role="status">正在打开工作台…</div>
   <div v-else-if="!session" class="login-wrap">
-    <form class="login-form" @submit.prevent="login">
-      <span class="brand">SEdgeBlog</span>
-      <h1>{{ entered ? '继续写作' : '登录工作台' }}</h1>
-      <p v-if="entered" class="muted">会话已结束。重新登录后可继续当前编辑。</p>
-      <ErrorMessage :error="error" />
-      <label
-        >用户名<input
-          v-model="username"
-          autocomplete="username"
-          required
-          autofocus
-      /></label>
-      <label
-        >密码<input
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          required
-      /></label>
-      <button class="primary" :disabled="busy">
-        {{ busy ? '正在登录…' : '登录' }}
-      </button>
-    </form>
+    <Login
+      :entered="entered"
+      @authenticated="
+        (value) => {
+          session = value;
+        }
+      "
+    />
   </div>
   <div v-if="entered" v-show="session" class="app-shell">
     <a href="#main" class="skip-link">跳到主要内容</a>
@@ -114,16 +85,44 @@ onMounted(bootstrap);
           to="/albums"
           :class="{ 'is-active': route.path.startsWith('/albums') }"
           >相册</RouterLink
-        ><RouterLink to="/feeds">订阅源</RouterLink
-        ><RouterLink to="/plugins">扩展功能</RouterLink>
-        <RouterLink to="/comments">留言审核</RouterLink
+        ><RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/feeds"
+          >订阅源</RouterLink
+        ><RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/plugins"
+          >扩展功能</RouterLink
+        >
+        <RouterLink v-if="session?.role !== 'author'" to="/comments"
+          >留言审核</RouterLink
         ><RouterLink to="/media">媒体</RouterLink>
-        <RouterLink to="/themes">主题与外观</RouterLink>
-        <RouterLink to="/releases">发布记录</RouterLink
-        ><RouterLink to="/settings">站点设置</RouterLink>
-        <RouterLink to="/backups">备份与导出</RouterLink>
-        <RouterLink to="/operations">日常维护</RouterLink>
-        <RouterLink to="/accounts">账号</RouterLink>
+        <RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/themes"
+          >主题与外观</RouterLink
+        >
+        <RouterLink v-if="session?.role !== 'author'" to="/releases"
+          >发布记录</RouterLink
+        ><RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/settings"
+          >站点设置</RouterLink
+        >
+        <RouterLink v-if="session?.role === 'owner'" to="/backups"
+          >备份与导出</RouterLink
+        >
+        <RouterLink v-if="session?.role === 'owner'" to="/operations"
+          >日常维护</RouterLink
+        >
+        <RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/accounts"
+          >团队</RouterLink
+        >
+        <RouterLink to="/security">账号安全</RouterLink>
+        <RouterLink to="/reviews">投稿审核</RouterLink>
+        <RouterLink to="/analytics">访问统计</RouterLink>
       </nav>
       <div class="account">
         <span>{{ session?.username }}</span

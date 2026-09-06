@@ -1,3 +1,14 @@
+import {
+  bindTask,
+  validateTask,
+  backgroundTasksReady,
+  type TaskIdentity,
+} from './task-authorization.ts';
+import { authorize, type AccountActor } from './authorization.ts';
+import {
+  recordSubscriptionAccepted,
+  recordSubscriptionConfirmed,
+} from './analytics.ts';
 import { randomBytes } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
@@ -87,12 +98,22 @@ export function enqueueExtension(
   key: string,
   payload: unknown,
   contentId?: string,
+  identity?: TaskIdentity,
 ) {
   return db.transaction(() => {
     const existing = db
       .prepare('SELECT id FROM extension_jobs WHERE idempotency_key=?')
       .get(key) as { id: string } | undefined;
-    if (existing) return { jobId: existing.id };
+    if (existing) {
+      if (identity)
+        validateTask(
+          db,
+          'extension',
+          existing.id,
+          'service' in identity ? identity.service : undefined,
+        );
+      return { jobId: existing.id };
+    }
     const id = uid();
     db.prepare(
       'INSERT INTO extension_jobs(id,plugin_id,kind,idempotency_key,payload,created_at,content_id) VALUES(?,?,?,?,?,?,?)',
@@ -105,6 +126,19 @@ export function enqueueExtension(
       now(),
       contentId || null,
     );
+    if (identity)
+      bindTask(db, 'extension', id, identity, 'settings.manage', contentId);
+    else if (pluginId === 'mail')
+      bindTask(
+        db,
+        'extension',
+        id,
+        {
+          service:
+            kind === 'mail.notify' ? 'publication-mail' : 'subscription-mail',
+        },
+        'settings.manage',
+      );
     return { jobId: id };
   })();
 }
@@ -127,7 +161,7 @@ export function extensionJobDetail(db: Db, id: string) {
     result: row.pluginId === 'ai' && row.result ? JSON.parse(row.result) : null,
   };
 }
-export function retryExtensionJob(db: Db, id: string) {
+export function retryExtensionJob(db: Db, id: string, actor?: AccountActor) {
   const row = db
     .prepare('SELECT * FROM extension_jobs WHERE id=?')
     .get(id) as any;
@@ -141,22 +175,59 @@ export function retryExtensionJob(db: Db, id: string) {
         ? '发送结果未知，不能重复发送；请先核对收件端'
         : '此任务不能重试，请重新创建任务',
     );
+  if (actor)
+    bindTask(
+      db,
+      'extension',
+      id,
+      actor,
+      'settings.manage',
+      row.content_id || undefined,
+    );
+  else
+    validateTask(
+      db,
+      'extension',
+      id,
+      row.kind === 'feed.refresh'
+        ? 'feed-scheduler'
+        : row.kind === 'mail.notify'
+          ? 'publication-mail'
+          : ['mail.confirm', 'mail.manage'].includes(row.kind)
+            ? 'subscription-mail'
+            : undefined,
+    );
   db.prepare(
     "UPDATE extension_jobs SET state='queued',error=NULL,next_attempt=0 WHERE id=? AND state='failed' AND attempts<3",
   ).run(id);
   audit(db, 'extension.retry', id);
   return { jobId: id };
 }
-export function queueFeedRefresh(db: Db, id: string) {
+export function queueFeedRefresh(
+  db: Db,
+  id: string,
+  identity: TaskIdentity = { service: 'feed-scheduler' },
+) {
   return db.transaction(() => {
     requirePlugin(db, 'feeds');
     const source = feedOf(db, id);
     if (!source.enabled) fail(409, 'FEED_DISABLED', '请先启用订阅源');
-    const active = db
+    if (!('service' in identity)) authorize(db, identity, 'settings.manage');
+    let active = db
       .prepare(
         "SELECT id FROM extension_jobs WHERE kind='feed.refresh' AND json_extract(payload,'$.sourceId')=? AND state IN ('queued','running')",
       )
       .get(id) as { id: string } | undefined;
+    if (active) {
+      try {
+        validateTask(db, 'extension', active.id, 'feed-scheduler');
+      } catch {
+        db.prepare(
+          "UPDATE extension_jobs SET state='failed',error='操作账号已失效，请重新创建任务',lease_owner=NULL,lease_until=NULL WHERE id=?",
+        ).run(active.id);
+        active = undefined;
+      }
+    }
     return active
       ? { jobId: active.id }
       : enqueueExtension(
@@ -165,10 +236,18 @@ export function queueFeedRefresh(db: Db, id: string) {
           'feed.refresh',
           `feed:${id}:${source.revision}:${uid()}`,
           { sourceId: id, revision: source.revision },
+          undefined,
+          identity,
         );
   })();
 }
-export function queueSummary(db: Db, id: string, revision: number) {
+export function queueSummary(
+  db: Db,
+  id: string,
+  revision: number,
+  actor?: AccountActor,
+) {
+  if (!actor) fail(403, 'TASK_ACTOR_REQUIRED', '请重新确认生成摘要的操作账号');
   const plugin = requirePlugin(db, 'ai', true),
     row = rowOf(db, id);
   if (row.withdrawn) fail(409, 'WITHDRAWN', '撤回内容不能生成摘要');
@@ -186,6 +265,7 @@ export function queueSummary(db: Db, id: string, revision: number) {
       model: plugin.settings.model,
     },
     id,
+    actor,
   );
 }
 const received = {
@@ -194,6 +274,7 @@ const received = {
 export function subscribe(db: Db, raw: unknown) {
   const input = z
     .object({
+      attribution: z.unknown().optional(),
       email: z.email().max(254),
       operationId: z.uuid(),
       honeypot: z.string().max(200).default(''),
@@ -257,6 +338,7 @@ export function subscribe(db: Db, raw: unknown) {
       );
     else
       db.prepare("UPDATE subscribers SET state='pending' WHERE id=?").run(id);
+    recordSubscriptionAccepted(db, id, input.operationId, input.attribution);
     const key = `mail:confirm:${id}:${input.operationId}`;
     if (
       db
@@ -313,6 +395,8 @@ export function consumeSubscriptionToken(
       now(),
       record.subscriber_id,
     );
+    if (purpose === 'confirm')
+      recordSubscriptionConfirmed(db, record.subscriber_id);
     if (purpose === 'unsubscribe')
       db.prepare(
         "UPDATE extension_jobs SET state='failed',error='收件人已退订' WHERE plugin_id='mail' AND json_extract(payload,'$.subscriberId')=? AND state='queued'",
@@ -418,6 +502,8 @@ export async function runExtensionJob(
     owns?: () => boolean;
   } = {},
 ) {
+  if (!backgroundTasksReady(db) || (options.owns && !options.owns()))
+    return false;
   const owner = options.owner || uid(),
     hooks = options.hooks || {};
   // Expired mail leases might have reached SMTP. Reads can retry, external writes cannot.
@@ -453,8 +539,22 @@ export async function runExtensionJob(
           "SELECT id FROM extension_jobs WHERE id=? AND state='running' AND lease_owner=?",
         )
         .get(job.id, owner);
+  const check = () =>
+    validateTask(
+      db,
+      'extension',
+      job.id,
+      job.kind === 'feed.refresh'
+        ? 'feed-scheduler'
+        : job.kind === 'mail.notify'
+          ? 'publication-mail'
+          : ['mail.confirm', 'mail.manage'].includes(job.kind)
+            ? 'subscription-mail'
+            : undefined,
+    );
   let result: unknown = null;
   try {
+    check();
     const plugin = requirePlugin(db, job.plugin_id, true);
     if (job.kind === 'feed.refresh') {
       const source = feedOf(db, payload.sourceId);
@@ -469,6 +569,7 @@ export async function runExtensionJob(
         url: response.url,
       });
       if (!owns()) return true;
+      check();
       requirePlugin(db, 'feeds');
       const current = feedOf(db, source.id);
       if (current.revision !== source.revision || !current.enabled)
@@ -552,6 +653,7 @@ export async function runExtensionJob(
         generated = { summary: summary.data, sourceRevision: payload.revision };
       }
       if (!owns()) return true;
+      check();
       db.prepare('UPDATE extension_jobs SET result=? WHERE id=?').run(
         JSON.stringify(generated),
         job.id,
@@ -566,6 +668,7 @@ export async function runExtensionJob(
           '文章已修改，生成的摘要已保留，请在任务详情中取回',
         );
       db.transaction(() => {
+        check();
         const saved = saveContent(
           db,
           {

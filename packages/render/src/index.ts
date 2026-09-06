@@ -153,6 +153,7 @@ export async function renderContent(
     .use(() => (tree: Root) => {
       result.text = toText(tree as Root);
       const ids = new Map<string, number>();
+      const usedIds = new Set<string>();
       const anchors = new Map<string, string>();
       const addAnchor = (legacy: string, current: string) => {
         const original = legacy.replace(/^user-content-/, '');
@@ -172,9 +173,14 @@ export async function renderContent(
               .replace(/[^\p{L}\p{N}_-]+/gu, '-')
               .replace(/^-|-$/g, '') || 'section'
           }`;
-          const occurrence = (ids.get(base) ?? 0) + 1;
+          let occurrence = (ids.get(base) ?? 0) + 1;
+          let id = occurrence === 1 ? base : `${base}-${occurrence}`;
+          while (usedIds.has(id)) {
+            occurrence++;
+            id = `${base}-${occurrence}`;
+          }
           ids.set(base, occurrence);
-          const id = occurrence === 1 ? base : `${base}-${occurrence}`;
+          usedIds.add(id);
           if (node.properties.id)
             node.properties['data-legacy-id'] = addAnchor(
               String(node.properties.id),

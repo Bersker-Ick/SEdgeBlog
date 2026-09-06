@@ -50,12 +50,12 @@ function listAccounts(db: Db, actor: AccountActor) {
       ).n,
     }));
 }
-function targetAccount(db: Db, id: string) {
+function targetAccount(db: Db, id: string, key: 'id' | 'username' = 'id') {
   const row = db
     .prepare(
-      'SELECT a.id,u.username,p.* FROM admins u JOIN account_ids a ON a.username=u.username JOIN account_profiles p ON p.account_id=a.id WHERE a.id=? OR u.username=?',
+      `SELECT a.id,u.username,p.* FROM admins u JOIN account_ids a ON a.username=u.username JOIN account_profiles p ON p.account_id=a.id WHERE ${key === 'id' ? 'a.id' : 'u.username'}=?`,
     )
-    .get(id, id) as any;
+    .get(id) as any;
   return row ?? fail(404, 'NOT_FOUND', '账号不存在');
 }
 function manageTarget(actor: AccountActor, target: any, role?: AccountRole) {
@@ -301,7 +301,7 @@ export function registerAccountRoutes(app: Hono<any>, db: Db) {
       authorize(db, a, 'team.manage');
       requireStepUp(db, c.get('session'));
       recheckPassword(db, a.username, expected);
-      const target = targetAccount(db, id);
+      const target = targetAccount(db, id, 'username');
       manageTarget(a, target);
       if (target.id === a.accountId)
         fail(400, 'ACCOUNT_SELF', '不能删除当前账号');

@@ -739,13 +739,13 @@ export async function runOperations(
             .prepare('SELECT grant_id FROM schedule_grants WHERE schedule_id=?')
             .get(row.id) as any;
           if (!link) fail(409, 'PUBLISH_RECONFIRM', '旧计划需要重新确认发布');
-          validateGrant(db, link.grant_id);
           const grant = validateGrant(db, link.grant_id);
           const release = queueAuthorizedRelease(
             db,
             resolveActor(db, grant.username),
             [{ id: row.content_id, revision: row.content_revision }],
             targets,
+            grant.reason,
           );
           db.prepare(
             "UPDATE ops_schedules SET state='queued',revision=revision+1,release_id=?,error=NULL WHERE id=? AND state='scheduled'",

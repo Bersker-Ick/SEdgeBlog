@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。本轮多存储能力的实施和远端验证状态见 `progress.md`，操作见[存储指南](storage-operations.md)，分层证据见[多存储验收](evidence/multi-storage-2026-09-06.md)。之前五项进阶能力操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。最新发布前检查完成9类问题修复、333项回归、核心容器与隔离构建恢复验收，详情见[发布前检查](evidence/preflight-2026-09-06.md)，GitHub状态见 `progress.md`。多存储操作见[存储指南](storage-operations.md)，分层证据见[多存储验收](evidence/multi-storage-2026-09-06.md)。之前五项进阶能力操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 
@@ -27,7 +27,7 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
 - 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0 与 Dream 1.0.0 已安装，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
 - 本机独立 runner：`http://127.0.0.1:4371`，秘密配置 `.local/theme-runner.env`，启动命令 `node --env-file=.local/theme-runner.env --import tsx tools/theme-runner.ts serve`。Docker Desktop 需运行，核心与 runner 各保留一个进程。预览使用每任务独立的 `http://{id}.localhost:4340` 主机。
-- 当前 builder 为 `sedgeblog-theme-builder:storage-final-20260906`，配置内使用固定 image ID，环境摘要 `febe8b635b1f1f6367895d52682212c3190709b0e59f921a665fb99b4ea24be8`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
+- 当前 builder 为 `sedgeblog-theme-builder:preflight-20260906`，配置内使用固定 image ID，环境摘要 `a8174b0384c6b3fa44b0c3d1fad46674b5a4b595fc1a95d30f739a6709a8bfaf`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。发布前检查的核心镜像为 `sedgeblog:preflight-20260906`，运行中的核心3000与runner4371已更新。
 - 独立主题起步包 `.local/exports/sedge-theme-starter-extensions-20260906.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
 - 数据库和冻结产物：`.local/data/`。`.local/preview-bundle.json` 是本地预览输入。
 - 云测试项目配置：`.local/targets.json`，密钥：`.local/cloud.env`。不要把这份目标配置直接连到真实文章数据库后启动自动发布。

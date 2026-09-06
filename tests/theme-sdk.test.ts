@@ -137,6 +137,12 @@ async function controller(
       },
     },
     localStorage: {
+      get length() {
+        return storage.size;
+      },
+      key(index: number) {
+        return [...storage.keys()][index] ?? null;
+      },
       getItem(key: string) {
         return storage.get(key) ?? null;
       },
@@ -203,6 +209,197 @@ async function fixture() {
   };
 }
 const settle = () => new Promise<void>((done) => setImmediate(done));
+
+test('SDK：过期访客并发初始化只重建一次身份，并继续正常互动', async () => {
+  const f = await fixture();
+  try {
+    const storage = new Map<string, string>();
+    await (
+      await controller(storage, f.fetcher)
+    )(controls('likes', f.post.id));
+    await settle();
+    const oldToken = storage.get('sedge-visitor:http://sdk.example.test');
+    const otherApiPending = `sedge:http://sdk.example.test:8443:${f.post.id}:pending`;
+    storage.set(
+      otherApiPending,
+      JSON.stringify({ operationId: randomUUID(), body: '其他来源的未知提交' }),
+    );
+    f.db.prepare("UPDATE visitors SET expires_at='2000-01-01T00:00:00Z'").run();
+    const initialize = await controller(storage, f.fetcher),
+      likes = controls('likes', f.post.id),
+      comments = controls('comments', f.post.id);
+    await Promise.all([initialize(likes), initialize(comments)]);
+    await settle();
+    assert.notEqual(
+      storage.get('sedge-visitor:http://sdk.example.test'),
+      oldToken,
+    );
+    assert.equal(storage.has(`${otherApiPending}:visitor`), false);
+    assert.equal(
+      f.requests.filter((r) => r.url.endsWith('/visitor')).length,
+      2,
+    );
+    await comments.querySelector('[data-comment-form]')!.fire('submit');
+    assert.equal(
+      (f.db.prepare('SELECT COUNT(*) n FROM comments').get() as any).n,
+      1,
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test('SDK：其他文章更新身份前绑定旧版未知留言和喜欢，刷新重试不能换身份重发', async () => {
+  const f = await fixture();
+  try {
+    const storage = new Map<string, string>(),
+      original = controls('comments', f.post.id);
+    const unreliable = (async (url: any, init: any) => {
+      const response = await f.fetcher(url, init);
+      if (String(url).endsWith('/comments') && init?.method === 'POST')
+        throw Error('lost response');
+      return response;
+    }) as typeof fetch;
+    await (
+      await controller(storage, unreliable)
+    )(original);
+    await settle();
+    await original.querySelector('[data-comment-form]')!.fire('submit');
+    const prefix = `sedge:http://sdk.example.test:${f.post.id}`;
+    storage.delete(`${prefix}:pending:visitor`); // Simulate a pending record from an older SDK.
+    const token = storage.get('sedge-visitor:http://sdk.example.test');
+    storage.set(
+      `${prefix}:like`,
+      JSON.stringify({ operationId: randomUUID(), liked: true, sequence: 1 }),
+    );
+    f.db.prepare("UPDATE visitors SET expires_at='2000-01-01T00:00:00Z'").run();
+    const other = saveContent(f.db, {
+      title: '其他文章',
+      path: '/other-sdk',
+      body: '正文',
+    });
+    queueRelease(f.db, [{ id: other.id, revision: 1 }], []);
+    await (
+      await controller(storage, f.fetcher)
+    )(controls('likes', other.id));
+    await settle();
+    assert.equal(storage.get(`${prefix}:pending:visitor`), token);
+    assert.equal(storage.get(`${prefix}:like:visitor`), token);
+    const reloaded = controls('comments', f.post.id),
+      likes = controls('likes', f.post.id),
+      initialize = await controller(storage, f.fetcher);
+    await Promise.all([initialize(reloaded), initialize(likes)]);
+    await reloaded.querySelector('[data-comment-form]')!.fire('submit');
+    await likes.querySelector('[data-like]')!.fire('click');
+    assert.equal(
+      (f.db.prepare('SELECT COUNT(*) n FROM comments').get() as any).n,
+      1,
+    );
+    assert.equal(
+      (f.db.prepare('SELECT COUNT(*) n FROM reactions').get() as any).n,
+      0,
+    );
+    assert.equal(
+      f.requests.filter(
+        (r) => r.url.endsWith('/comments') && r.method === 'POST',
+      ).length,
+      1,
+    );
+    assert.match(
+      reloaded.querySelector('[data-submit-status]')!.textContent,
+      /原发送身份已失效/,
+    );
+    assert.ok(storage.has(`${prefix}:pending`));
+    assert.ok(storage.has(`${prefix}:like`));
+    assert.equal(
+      reloaded.querySelector('[data-comment-form]')!.fields.get('body').value,
+      '独立组件提交的合成留言',
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test('SDK：页面保持打开期间身份过期，首次新留言和喜欢先安全更新身份', async () => {
+  const f = await fixture();
+  try {
+    const storage = new Map<string, string>(),
+      initialize = await controller(storage, f.fetcher),
+      comments = controls('comments', f.post.id),
+      likes = controls('likes', f.post.id);
+    await Promise.all([initialize(comments), initialize(likes)]);
+    await settle();
+    f.db.prepare("UPDATE visitors SET expires_at='2000-01-01T00:00:00Z'").run();
+    await comments.querySelector('[data-comment-form]')!.fire('submit');
+    f.db.prepare("UPDATE visitors SET expires_at='2000-01-01T00:00:00Z'").run();
+    await likes.querySelector('[data-like]')!.fire('click');
+    assert.equal(
+      (f.db.prepare('SELECT COUNT(*) n FROM comments').get() as any).n,
+      1,
+    );
+    assert.equal(
+      (
+        f.db
+          .prepare('SELECT COUNT(*) n FROM reactions WHERE liked=1')
+          .get() as any
+      ).n,
+      1,
+    );
+    assert.equal(
+      [...storage.keys()].filter((key) => /:(pending|like)$/.test(key)).length,
+      0,
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test('SDK：旧未知发送缺少原token时不能绑定新创建的身份', async () => {
+  const f = await fixture();
+  try {
+    const prefix = `sedge:http://sdk.example.test:${f.post.id}`,
+      storage = new Map<string, string>([
+        [
+          `${prefix}:pending`,
+          JSON.stringify({
+            operationId: randomUUID(),
+            name: '读者',
+            email: '',
+            website: '',
+            body: '必须保留的未知留言',
+            parentId: null,
+            honeypot: '',
+          }),
+        ],
+      ]),
+      root = controls('comments', f.post.id);
+    // Visiting a different article first must also protect this legacy record.
+    const other = saveContent(f.db, {
+      title: '另一文章',
+      path: '/missing-token-other',
+      body: '正文',
+    });
+    queueRelease(f.db, [{ id: other.id, revision: 1 }], []);
+    await (
+      await controller(storage, f.fetcher)
+    )(controls('likes', other.id));
+    await (
+      await controller(storage, f.fetcher)
+    )(root);
+    await root.querySelector('[data-comment-form]')!.fire('submit');
+    assert.equal(
+      (f.db.prepare('SELECT COUNT(*) n FROM comments').get() as any).n,
+      0,
+    );
+    assert.ok(storage.has(`${prefix}:pending`));
+    assert.match(
+      root.querySelector('[data-submit-status]')!.textContent,
+      /原发送身份已失效/,
+    );
+  } finally {
+    await f.close();
+  }
+});
 
 test('SDK：独立 Likes 与 Comments 并发初始化共享单个访客，均可真实提交', async () => {
   const f = await fixture();

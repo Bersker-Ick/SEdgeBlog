@@ -25,7 +25,8 @@ const base = {
   eventId: z.uuid(),
   pagePath: z
     .string()
-    .max(500)
+    // A valid 400-character content path can exceed 500 bytes when URL encoded.
+    .max(4000)
     .regex(/^\/(?!\/)[^?#]*$/),
   contentId: z.uuid().optional(),
   releaseId: z.uuid().optional(),

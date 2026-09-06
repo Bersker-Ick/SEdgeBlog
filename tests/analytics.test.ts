@@ -20,6 +20,7 @@ import {
 import { saveContent, queueRelease } from '../apps/server/src/content.ts';
 import {
   collectAnalytics,
+  analyticsAttribution,
   aggregateAnalytics,
   publicAnalytics,
   queryAnalytics,
@@ -107,6 +108,84 @@ test('committed collection deduplicates retries and aggregation cursor is atomic
     assert.equal(
       (f.db.prepare('SELECT count FROM analytics_daily').get() as any).count,
       1,
+    );
+  } finally {
+    await f.close();
+  }
+});
+
+test('browser-encoded Chinese article and taxonomy paths collect and attribute to the same published route', async () => {
+  const f = await fixture();
+  try {
+    const path = '/' + '中文长路径'.repeat(15);
+    const post = saveContent(f.db, {
+      title: '中文',
+      body: '正文',
+      path,
+      tags: ['中文标签'],
+    });
+    const r = queueRelease(f.db, [{ id: post.id, revision: 1 }], ['test']);
+    f.db
+      .prepare(
+        "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,?,?,'succeeded')",
+      )
+      .run(randomUUID(), r.releaseId, 'test', r.generation);
+    const encoded = new URL(path + '/', 'https://example.invalid').pathname;
+    assert.ok(encoded.length > 500);
+    assert.equal(
+      collectAnalytics(
+        f.db,
+        batch(f, [
+          event(f, {
+            contentId: post.id,
+            releaseId: r.releaseId,
+            pagePath: encoded,
+          }),
+        ]),
+      ).accepted,
+      1,
+    );
+    const attribution = analyticsAttribution(f.db, {
+      siteId: f.config.siteId,
+      epoch: f.config.epoch,
+      pagePath: encoded,
+      contentId: post.id,
+    });
+    assert.equal(attribution?.contentId, post.id);
+    assert.equal(attribution?.path, path);
+    const tag = taxonomyPath('tags', '中文标签');
+    assert.equal(
+      collectAnalytics(
+        f.db,
+        batch(f, [
+          event(f, {
+            pagePath: tag.toLowerCase(),
+            contentId: undefined,
+          }),
+        ]),
+      ).accepted,
+      1,
+    );
+    assert.throws(
+      () =>
+        collectAnalytics(
+          f.db,
+          batch(f, [
+            event(f, {
+              pagePath: '/%E4%ZZ',
+              contentId: undefined,
+            }),
+          ]),
+        ),
+      (e: any) => e.code === 'ANALYTICS_PATH',
+    );
+    assert.equal(
+      analyticsAttribution(f.db, {
+        siteId: f.config.siteId,
+        epoch: f.config.epoch,
+        pagePath: '/%E4%ZZ',
+      }),
+      null,
     );
   } finally {
     await f.close();

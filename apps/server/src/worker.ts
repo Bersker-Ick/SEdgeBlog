@@ -93,8 +93,10 @@ export async function runWorkerOnce(
   const heartbeat = setInterval(() => {
     try {
       const changed = db
-        .prepare('UPDATE worker_lock SET expires_at=? WHERE id=1 AND owner=?')
-        .run(Date.now() + 45000, owner).changes;
+        .prepare(
+          'UPDATE worker_lock SET expires_at=? WHERE id=1 AND owner=? AND expires_at>?',
+        )
+        .run(Date.now() + 45000, owner, Date.now()).changes;
       if (!changed) lockLost = true;
     } catch {
       lockLost = true;
@@ -103,8 +105,11 @@ export async function runWorkerOnce(
   heartbeat.unref();
   const owns = () =>
     !lockLost &&
-    (db.prepare('SELECT owner FROM worker_lock WHERE id=1').get() as any)
-      ?.owner === owner;
+    !!db
+      .prepare(
+        'SELECT 1 FROM worker_lock WHERE id=1 AND owner=? AND expires_at>?',
+      )
+      .get(owner, Date.now());
   try {
     const targets = options.targets || (await readTargets());
     const targetMap = new Map(targets.map((t) => [t.id, t]));

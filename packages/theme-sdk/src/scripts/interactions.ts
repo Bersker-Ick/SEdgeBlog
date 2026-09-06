@@ -56,6 +56,7 @@ async function getVisitor(api: string): Promise<string> {
     let token: string | null;
     try {
       token = localStorage.getItem(tokenKey);
+      if (!token) bindStoredOperations(api, null);
     } catch {
       throw new StorageError('storage');
     }
@@ -86,6 +87,35 @@ async function getVisitor(api: string): Promise<string> {
     return await current.pending;
   } finally {
     current.pending = null;
+  }
+}
+function bindStoredOperations(api: string, token: string | null) {
+  // Legacy pending operations did not store their actor. Bind every article's
+  // pending operation before rotating this API-wide identity, including tabs
+  // that are not currently mounted. Never replay an unknown write as a new actor.
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index);
+    // Content ids have no colons; parse from the operation suffix so an API's
+    // explicit port cannot be mistaken for the subject of its default-port peer.
+    const operation = key?.match(/^(sedge:.*):([^:]+):(pending|like)$/);
+    if (
+      operation?.[1] === `sedge:${api}` &&
+      !localStorage.getItem(`${key}:visitor`)
+    )
+      localStorage.setItem(`${key}:visitor`, token || '-');
+  }
+}
+function retireVisitor(api: string, token: string) {
+  const identity = visitors.get(api);
+  if (identity?.token === token) {
+    const persisted = localStorage.getItem(`sedge-visitor:${api}`);
+    if (persisted && persisted !== token) {
+      identity.token = persisted;
+      return;
+    }
+    bindStoredOperations(api, token);
+    identity.token = null;
+    localStorage.removeItem(`sedge-visitor:${api}`);
   }
 }
 function mountInteractions() {
@@ -162,15 +192,55 @@ async function initialize(root: HTMLElement) {
     path: string,
     method = 'GET',
     body?: unknown,
+    fixedVisitor?: string | null,
   ): Promise<T> {
     let visitor: string;
     try {
-      visitor = await getVisitor(api);
+      if (fixedVisitor === null)
+        throw new RequestError(401, 'VISITOR_REQUIRED', '原发送身份无法恢复');
+      visitor = fixedVisitor ?? (await getVisitor(api));
     } catch (error) {
       if (error instanceof StorageError) storageAvailable = false;
       throw error;
     }
-    return apiRequest<T>(api, path, method, body, visitor);
+    try {
+      return await apiRequest<T>(api, path, method, body, visitor);
+    } catch (error) {
+      if (
+        fixedVisitor !== undefined ||
+        !(error instanceof RequestError) ||
+        error.status !== 401 ||
+        error.code !== 'VISITOR_REQUIRED'
+      )
+        throw error;
+      try {
+        retireVisitor(api, visitor);
+      } catch {
+        storageAvailable = false;
+        throw new StorageError('storage');
+      }
+      return apiRequest<T>(api, path, method, body, await getVisitor(api));
+    }
+  }
+  function operationVisitor(key: string) {
+    const saved = read(`${key}:visitor`);
+    if (saved) return saved === '-' ? null : saved;
+    const current = read(`sedge-visitor:${api}`);
+    try {
+      localStorage.setItem(`${key}:visitor`, current || '-');
+    } catch {
+      storageAvailable = false;
+      return null;
+    }
+    return current;
+  }
+  function bindOperationVisitor(key: string, visitor: string) {
+    try {
+      localStorage.setItem(`${key}:visitor`, visitor);
+    } catch {
+      storageAvailable = false;
+      throw new StorageError('storage');
+    }
   }
   const subjectPath = `/api/public/subjects/${encodeURIComponent(subject)}`;
   function setLocked(locked: boolean) {
@@ -189,7 +259,9 @@ async function initialize(root: HTMLElement) {
   }
   function fill(draft: Partial<CommentInput>) {
     if (!form) return;
-    const notification = form.elements.namedItem('notifyReplies') as HTMLInputElement | null;
+    const notification = form.elements.namedItem(
+      'notifyReplies',
+    ) as HTMLInputElement | null;
     if (notification) notification.checked = !!draft.notifyReplies;
     for (const key of [
       'name',
@@ -240,6 +312,7 @@ async function initialize(root: HTMLElement) {
     if (draft) fill(draft);
     pending = parse<CommentInput>(read(`${prefix}:pending`));
     if (pending) {
+      operationVisitor(`${prefix}:pending`);
       fill(pending);
       setLocked(true);
       status!.textContent =
@@ -261,9 +334,15 @@ async function initialize(root: HTMLElement) {
       const button = form.querySelector<HTMLButtonElement>('[type=submit]')!;
       button.disabled = true;
       try {
+        if (!storageAvailable) throw new StorageError('storage');
         // Persist exact identity and payload before any mutation. Unknown responses retain both.
         if (!pending) {
+          // An open page can outlive its token. Refresh using a read before
+          // freezing a new operation's actor; unknown operations skip this.
+          await request(subjectPath);
+          const visitor = await getVisitor(api);
           const candidate = { ...values(), operationId: crypto.randomUUID() };
+          bindOperationVisitor(`${prefix}:pending`, visitor);
           if (!write(`${prefix}:pending`, candidate))
             throw new Error('storage');
           pending = candidate;
@@ -275,6 +354,9 @@ async function initialize(root: HTMLElement) {
         try {
           receipt = await request<OperationReceipt>(
             `/api/public/operations/${pending.operationId}`,
+            'GET',
+            undefined,
+            operationVisitor(`${prefix}:pending`),
           );
         } catch (error) {
           if (!(error instanceof RequestError && error.status === 404))
@@ -285,6 +367,7 @@ async function initialize(root: HTMLElement) {
             `${subjectPath}/comments`,
             'POST',
             pending,
+            operationVisitor(`${prefix}:pending`),
           );
         latestReceipt = receipt;
         write(`${prefix}:receipt`, receipt);
@@ -296,6 +379,7 @@ async function initialize(root: HTMLElement) {
               : '留言已收到，审核后会公开。';
         pending = null;
         remove(`${prefix}:pending`);
+        remove(`${prefix}:pending:visitor`);
         remove(`${prefix}:draft`);
         setLocked(false);
         (form.elements.namedItem('body') as HTMLTextAreaElement).value = '';
@@ -310,7 +394,14 @@ async function initialize(root: HTMLElement) {
           status!.textContent = `未能提交：${error.message}。内容已保留。`;
           pending = null;
           remove(`${prefix}:pending`);
+          remove(`${prefix}:pending:visitor`);
           setLocked(false);
+        } else if (
+          error instanceof RequestError &&
+          error.code === 'VISITOR_REQUIRED'
+        ) {
+          status!.textContent =
+            '原发送身份已失效，暂时无法核对上次留言。内容和发送记录已保留，请联系博主核对；不会用新身份重复发送。';
         } else if (!storageAvailable) {
           status!.textContent =
             '浏览器未允许保存发送记录。请允许此站点使用本地存储后重试，内容仍在表单中。';
@@ -412,16 +503,20 @@ async function initialize(root: HTMLElement) {
     }
   });
   pendingLike = parse<LikeRequest>(read(`${prefix}:like`));
+  if (pendingLike) operationVisitor(`${prefix}:like`);
   like?.addEventListener('click', async () => {
     like.disabled = true;
     try {
       if (!storageAvailable) throw new StorageError('storage');
       if (!pendingLike) {
+        await request(subjectPath);
+        const visitor = await getVisitor(api);
         const candidate = {
           operationId: crypto.randomUUID(),
           liked: !liked,
           sequence: sequence + 1,
         };
+        bindOperationVisitor(`${prefix}:like`, visitor);
         if (!write(`${prefix}:like`, candidate)) throw new Error('storage');
         pendingLike = candidate;
       }
@@ -429,18 +524,27 @@ async function initialize(root: HTMLElement) {
         likes: number;
         liked: boolean;
         sequence: number;
-      }>(`${subjectPath}/like`, 'PUT', pendingLike);
+      }>(
+        `${subjectPath}/like`,
+        'PUT',
+        pendingLike,
+        operationVisitor(`${prefix}:like`),
+      );
       liked = data.liked;
       sequence = data.sequence;
       if (likes) likes.textContent = String(data.likes);
       like.setAttribute('aria-pressed', String(liked));
       pendingLike = null;
       remove(`${prefix}:like`);
+      remove(`${prefix}:like:visitor`);
       connection.textContent = '';
-    } catch {
-      connection.textContent = storageAvailable
-        ? '喜欢状态尚未确认，再次点击会重试同一次操作。'
-        : '浏览器未允许保存互动记录。请允许本地存储后重新连接。';
+    } catch (error) {
+      connection.textContent =
+        error instanceof RequestError && error.code === 'VISITOR_REQUIRED'
+          ? '原发送身份已失效，无法核对上次喜欢操作；已保留记录，不会用新身份重复发送。'
+          : storageAvailable
+            ? '喜欢状态尚未确认，再次点击会重试同一次操作。'
+            : '浏览器未允许保存互动记录。请允许本地存储后重新连接。';
     } finally {
       like.disabled = false;
     }

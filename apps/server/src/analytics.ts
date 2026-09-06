@@ -87,6 +87,8 @@ function publicRoutes(db: Db) {
     )
     .all() as { bundle: string }[];
   const routes = new Map<string, string>();
+  const addRoute = (path: string, id = '') =>
+    routes.set(normalizedPath(path), id);
   for (const row of releases) {
     const b = JSON.parse(row.bundle) as ContentBundle;
     if (b.preview) continue;
@@ -100,22 +102,22 @@ function publicRoutes(db: Db) {
       '/404',
       '/ly',
     ])
-      routes.set(path, '');
-    if (b.settings.enhancements?.safeLinks) routes.set('/out', '');
+      addRoute(path);
+    if (b.settings.enhancements?.safeLinks) addRoute('/out');
     for (
       let page = 2;
       page <= Math.ceil(posts.length / b.settings.pageSize);
       page++
     )
-      routes.set(`/page/${page}`, '');
+      addRoute(`/page/${page}`);
     for (const tag of new Set(posts.flatMap((c) => c.tags)))
-      routes.set(taxonomyPath('tags', tag), '');
+      addRoute(taxonomyPath('tags', tag));
     for (const category of categoryEntries(
       b.contents,
       b.settings.categoryDefinitions,
     ))
-      routes.set(category.href, '');
-    for (const c of b.contents) routes.set(normalizedPath(c.path), c.id);
+      addRoute(category.href);
+    for (const c of b.contents) addRoute(c.path, c.id);
     for (const collection of collectionDefinitions(
       b.contents,
       b.extensions,
@@ -133,7 +135,7 @@ function publicRoutes(db: Db) {
         page <= Math.max(1, Math.ceil(count / collection.pageSize));
         page++
       )
-        routes.set(
+        addRoute(
           page === 1 ? collection.path : `${collection.path}/page/${page}`,
           container?.id ?? '',
         );
@@ -142,7 +144,15 @@ function publicRoutes(db: Db) {
   return routes;
 }
 function normalizedPath(path: string) {
-  return path === '/' ? '/' : path.replace(/\/$/, '');
+  // Browsers percent-encode Unicode paths; bundles contain both plain article
+  // paths and encoded taxonomy paths. Compare one decoded representation.
+  try {
+    const decoded = decodeURIComponent(path);
+    return decoded === '/' ? '/' : decoded.replace(/\/+$/, '');
+  } catch {
+    // Malformed encodings cannot match a published route.
+    return '';
+  }
 }
 function sourceHost(value?: string) {
   if (!value) return '';

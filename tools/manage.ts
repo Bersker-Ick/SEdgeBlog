@@ -197,6 +197,10 @@ if (command === 'setup') {
   db.prepare(
     "UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE state='running'",
   ).run();
+  // A database-only backup carries no build artifacts. Never follow absolute
+  // paths into the source installation after restoring into an isolated root.
+  db.prepare('UPDATE releases SET artifact_dir=NULL').run();
+  db.prepare('DELETE FROM backups').run();
   console.log(
     JSON.stringify({
       restored: true,

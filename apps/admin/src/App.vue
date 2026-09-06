@@ -14,8 +14,14 @@ const loading = ref(true),
   error = ref<unknown>(null);
 const username = ref(''),
   password = ref('');
+// Preserve drafts while the same account reauthenticates, but never reuse another
+// account's mounted pages (which can contain private cached records).
+const workspaceIdentity = ref('');
 watch(session, (value) => {
-  if (value) entered.value = true;
+  if (value) {
+    workspaceIdentity.value = `${value.accountId || value.username}:${value.role || ''}`;
+    entered.value = true;
+  }
 });
 async function bootstrap() {
   loading.value = true;
@@ -59,7 +65,12 @@ onMounted(bootstrap);
       "
     />
   </div>
-  <div v-if="entered" v-show="session" class="app-shell">
+  <div
+    v-if="entered"
+    v-show="session"
+    :key="workspaceIdentity"
+    class="app-shell"
+  >
     <a href="#main" class="skip-link">跳到主要内容</a>
     <aside class="sidebar">
       <a class="brand" href="/admin/">SEdgeBlog<span>写作工作台</span></a>

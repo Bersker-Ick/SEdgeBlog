@@ -19,6 +19,7 @@ export async function api<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  const requestSession = session.value;
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData))
     headers.set('Content-Type', 'application/json');
@@ -42,7 +43,8 @@ export async function api<T>(
   }
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401) session.value = null;
+    if (response.status === 401 && session.value === requestSession)
+      session.value = null;
     throw new ApiFailure(
       response.status,
       payload?.error?.code || 'REQUEST_FAILED',
@@ -90,9 +92,11 @@ export function downloadLocal(name: string, text: string, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export async function download(path: string, name: string) {
+  const requestSession = session.value;
   const response = await fetch(`/api${path}`, { credentials: 'same-origin' });
   if (!response.ok) {
-    if (response.status === 401) session.value = null;
+    if (response.status === 401 && session.value === requestSession)
+      session.value = null;
     throw new Error('下载未完成，请重新登录或稍后重试。');
   }
   const url = URL.createObjectURL(await response.blob());

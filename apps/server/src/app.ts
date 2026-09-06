@@ -98,8 +98,8 @@ export function createApp(db: Db) {
           process.env.ALLOWED_ORIGINS ||
           'http://localhost:5173,http://localhost:3000,http://localhost:4321,http://127.0.0.1:5173,http://127.0.0.1:3000,http://127.0.0.1:4321'
         ).split(','),
-        settings(db).siteUrl,
-      ].filter(Boolean),
+        new URL(settings(db).siteUrl).origin,
+      ].filter((origin) => !!origin && origin !== 'null'),
     );
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');

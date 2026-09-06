@@ -10,4 +10,6 @@ Paper 与 Column 的模板和样式由本项目编写，各自主题包声明 MI
 
 扩展功能复用 `fast-xml-parser 5.11.1`（MIT）解析 RSS/Atom、`nodemailer 10.0.0`（MIT-0）发送 SMTP 邮件、`qrcode 1.5.4`（MIT）在构建时生成分享二维码。准确依赖树与许可见上述清单，随包保留原许可文件。新增 Dream 参考主题同样由本项目编写，并附有 [Dream 许可](themes/dream/LICENSE)。
 
+进阶能力复用 `@simplewebauthn/server 14.0.1`、`@simplewebauthn/browser 14.0.0`、`otplib 13.5.0`（均 MIT）处理认证，`sharp 0.35.4`（Apache-2.0）处理图片，`file-type 22.0.2`（MIT）识别类型，`@milkdown/kit 7.22.1`（MIT）提供可视化编辑，`hash-wasm 4.12.0`（MIT）校验上传。完整依赖与传递依赖许可已更新到依赖清单；Sharp 原生组件随包许可继续保留。核心镜像使用系统 ClamAV 扫描附件，其程序及病毒库按各自随附条款提供，不随本项目许可改变。
+
 本文件记录组件来源及已存在的主题包许可，不改变仓库整体许可。仓库目前为私有仓库；公开发布及其余自有代码许可仍由项目所有者决定。

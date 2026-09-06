@@ -10,6 +10,10 @@ import {
 } from './extensions.ts';
 export * from './extensions.ts';
 export * from './themes.ts';
+export * from './moderation.ts';
+export * from './writing.ts';
+export * from './operations.ts';
+export * from './media.ts';
 export const SCHEMA_VERSION = 2 as const;
 export const normalizePath = (path: string) =>
   path === '/' ? '/' : path.replace(/\/+$/, '');
@@ -242,6 +246,7 @@ export const CommentInputSchema = z.object({
   body: z.string().trim().min(1).max(5000),
   parentId: z.string().nullable().default(null),
   honeypot: z.string().max(100).default(''),
+  notifyReplies: z.boolean().default(false),
 });
 export const LikeInputSchema = z.object({
   operationId: z.string().uuid(),

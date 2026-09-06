@@ -189,6 +189,8 @@ async function initialize(root: HTMLElement) {
   }
   function fill(draft: Partial<CommentInput>) {
     if (!form) return;
+    const notification = form.elements.namedItem('notifyReplies') as HTMLInputElement | null;
+    if (notification) notification.checked = !!draft.notifyReplies;
     for (const key of [
       'name',
       'email',
@@ -209,6 +211,7 @@ async function initialize(root: HTMLElement) {
       body: String(data.get('body') || '').trim(),
       parentId: String(data.get('parentId') || '') || null,
       honeypot: String(data.get('honeypot') || ''),
+      notifyReplies: data.get('notifyReplies') === 'on',
     };
   }
   function replyTo(id: string, name: string) {

@@ -63,6 +63,7 @@ function published(db: Db) {
   return post;
 }
 function requestAsAdmin(db: Db, path: string, body: unknown) {
+  db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run('acceptance','synthetic-session-only');
   const session = newSession(db, 'acceptance');
   return createApp(db).request(path, {
     method: 'POST',

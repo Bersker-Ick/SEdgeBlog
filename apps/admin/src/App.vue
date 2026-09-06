@@ -122,6 +122,8 @@ onMounted(bootstrap);
         <RouterLink to="/releases">发布记录</RouterLink
         ><RouterLink to="/settings">站点设置</RouterLink>
         <RouterLink to="/backups">备份与导出</RouterLink>
+        <RouterLink to="/operations">日常维护</RouterLink>
+        <RouterLink to="/accounts">账号</RouterLink>
       </nav>
       <div class="account">
         <span>{{ session?.username }}</span

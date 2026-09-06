@@ -39,7 +39,7 @@ export type ExtensionHooks = {
   request?: PublicRequester;
   sendMail?: (message: MailMessage) => Promise<void>;
 };
-async function sendSmtp(message: MailMessage) {
+export async function sendSmtp(message: MailMessage) {
   const port = Number(process.env.SEDGE_SMTP_PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new MailSendError(false);

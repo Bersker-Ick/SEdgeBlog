@@ -7,6 +7,7 @@ import {
   nextTick,
   onMounted,
   onBeforeUnmount,
+  shallowRef,
 } from 'vue';
 import { useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import {
@@ -16,11 +17,36 @@ import {
   type ExtensionJob,
   type ContentInput,
   type AdminContent,
+  type MediaItem,
 } from '../../../../packages/contracts/src/index';
-import { api, send, ApiFailure, dateText, downloadLocal } from '../api';
-import CodeEditor from '../components/CodeEditor.vue';
+import {
+  api,
+  send,
+  ApiFailure,
+  dateText,
+  downloadLocal,
+  session,
+} from '../api';
+import {
+  recoveryKey,
+  discoverRecoveries,
+  type RecoveryCandidate,
+  recoveryTab,
+  metadataLabel,
+  revisionDifference,
+  type RecoveryDraft,
+  type PendingWriting,
+  type UploadRecovery,
+} from '../writing-draft';
+import SchedulePublish from '../components/SchedulePublish.vue';
+import CodeEditor, { type InsertionAnchor } from '../components/CodeEditor.vue';
+import {
+  uploadMediaFile,
+  retryMediaUpload,
+  discardMediaUpload,
+} from '../media-upload';
 import Preview from '../components/Preview.vue';
-import MediaPicker, { type MediaItem } from '../components/MediaPicker.vue';
+import MediaPicker from '../components/MediaPicker.vue';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import ContentFeaturesEditor from '../components/ContentFeatures.vue';
 import { contentMeta } from '../content-meta';
@@ -73,6 +99,299 @@ const chosenRevision = ref(0),
 let allowNavigation = false,
   skipNextLoad = false,
   loadVersion = 0;
+type UploadTask = UploadRecovery & {
+  file?: File;
+  state: 'waiting' | 'uploading' | 'ready' | 'failed';
+  batchId?: string;
+  order?: number;
+  media?: MediaItem;
+  error: string;
+  progress: number;
+};
+const uploads = shallowRef<UploadTask[]>([]);
+let mediaAnchor: InsertionAnchor | undefined;
+function toggleMedia() {
+  if (!showMedia.value) mediaAnchor = editor.value?.capture();
+  showMedia.value = !showMedia.value;
+}
+function imageText(item: MediaItem, format: 'markdown' | 'html') {
+  const url = item.url
+    .replace(/\s/g, (c) => encodeURIComponent(c))
+    .replace(/\(/g, '%28')
+    .replace(/\)/g, '%29');
+  const name = (item.alt || item.name).replace(/[\r\n]/g, ' '),
+    escape = (value: string) =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+  return format === 'html'
+    ? `\n<img src="${escape(url)}" alt="${escape(name)}">\n`
+    : `\n![${name.replace(/[\\[\]]/g, '\\$&')}](${url})\n`;
+}
+function selectedFiles(files: File[]) {
+  const anchor = mediaAnchor || editor.value?.capture();
+  mediaAnchor = undefined;
+  showMedia.value = false;
+  if (anchor) void uploadFiles(files, anchor);
+}
+async function uploadFiles(files: File[], anchor: InsertionAnchor) {
+  const batchId = crypto.randomUUID();
+  for (const [order, file] of files.entries()) {
+    const position = editor.value?.track({ ...anchor }) || { ...anchor };
+    const task: UploadTask = {
+      operationId: crypto.randomUUID(),
+      batchId,
+      order,
+      name: file.name,
+      anchor: position,
+      format: content.value.format,
+      file,
+      state: 'waiting',
+      error: '',
+      progress: 0,
+    };
+    uploads.value = [...uploads.value, task];
+    persistRecovery();
+    void runUpload(task);
+  }
+  editor.value?.release(anchor);
+}
+const uploadBatch = (task: UploadTask) => task.batchId || task.operationId;
+function flushUploads(batchId: string) {
+  if (
+    currentOwner() !== owner.value ||
+    busy.value ||
+    recovery.value ||
+    pluginDisabled.value
+  )
+    return;
+  const batch = uploads.value
+    .filter((task) => uploadBatch(task) === batchId)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  for (const task of batch) {
+    if (task.state !== 'ready' || !task.media) break;
+    try {
+      if (
+        !editor.value?.insertAt(
+          task.anchor,
+          imageText(task.media, content.value.format),
+        )
+      )
+        break;
+      uploads.value = uploads.value.filter((item) => item !== task);
+      void discardMediaUpload(task.operationId).catch(() => {});
+    } catch (error) {
+      task.state = 'failed';
+      task.error =
+        error instanceof Error ? error.message : '插入未完成，请重试';
+      uploads.value = [...uploads.value];
+      break;
+    }
+  }
+  persistRecovery();
+}
+function cancelUpload(task: UploadTask) {
+  if (task.state === 'uploading') return;
+  uploads.value = uploads.value.filter((x) => x !== task);
+  editor.value?.release(task.anchor);
+  flushUploads(uploadBatch(task));
+  persistRecovery();
+  void discardMediaUpload(task.operationId).catch(() => {});
+}
+async function runUpload(task: UploadTask) {
+  if (task.state === 'uploading' || currentOwner() !== owner.value) return;
+  const version = loadVersion;
+  task.state = 'uploading';
+  task.error = '';
+  uploads.value = [...uploads.value];
+  try {
+    const callbacks = {
+      onProgress: (p: { percent: number }) => {
+        if (version !== loadVersion) return;
+        task.progress = p.percent;
+        uploads.value = [...uploads.value];
+      },
+    };
+    const item = task.file
+      ? await uploadMediaFile(task.file, {
+          operationId: task.operationId,
+          ...callbacks,
+        })
+      : await retryMediaUpload(task.operationId, callbacks);
+    if (version !== loadVersion) return;
+    if (currentOwner() !== owner.value) {
+      task.state = 'failed';
+      task.error = '请登录原账号后核对并重试。';
+      uploads.value = [...uploads.value];
+      return;
+    }
+    if (!uploads.value.includes(task)) return;
+    task.media = item;
+    task.state = 'ready';
+    task.error = '';
+    uploads.value = [...uploads.value];
+    flushUploads(uploadBatch(task));
+  } catch (e) {
+    if (version !== loadVersion) return;
+    task.state = 'failed';
+    task.error = e instanceof Error ? e.message : '上传未完成，请重试';
+    uploads.value = [...uploads.value];
+    persistRecovery();
+  }
+}
+const saving = ref(false),
+  autoPaused = ref(false),
+  saveConflict = ref(false),
+  recovery = ref<RecoveryDraft | null>(null),
+  recoveryWarning = ref('');
+const recoveryChoices = ref<RecoveryCandidate[]>([]),
+  selectedRecoveryKey = ref('');
+const currentOwner = () =>
+  session.value?.accountId || session.value?.username || '';
+const owner = ref(''),
+  pendingSave = ref<PendingWriting | null>(null);
+let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+let tabId = '';
+try {
+  tabId = recoveryTab(sessionStorage);
+} catch {
+  tabId = crypto.randomUUID();
+}
+const draftId = () => `${props.id || `new-${props.kind}`}:${tabId}`;
+function persistRecovery() {
+  if (
+    !ready.value ||
+    !owner.value ||
+    currentOwner() !== owner.value ||
+    recovery.value
+  )
+    return;
+  try {
+    if (!dirty.value && !pendingSave.value && !uploads.value.length)
+      localStorage.removeItem(recoveryKey(owner.value, draftId()));
+    else
+      localStorage.setItem(
+        recoveryKey(owner.value, draftId()),
+        JSON.stringify({
+          owner: owner.value,
+          kind: props.kind,
+          content: content.value,
+          baseline: baseline.value,
+          updatedAt: new Date().toISOString(),
+          pending: pendingSave.value,
+          uploads: uploads.value.map(
+            ({ operationId, name, anchor, format, batchId, order }) => ({
+              operationId,
+              name,
+              anchor,
+              format,
+              batchId,
+              order,
+            }),
+          ),
+        }),
+      );
+    recoveryWarning.value = '';
+  } catch {
+    recoveryWarning.value =
+      '浏览器恢复副本无法保存，请保持此页打开或下载完整草稿。';
+  }
+}
+function selectRecovery(key: string) {
+  selectedRecoveryKey.value = key;
+  recovery.value =
+    recoveryChoices.value.find((item) => item.key === key)?.draft || null;
+}
+function offerRecovery() {
+  try {
+    recoveryChoices.value = discoverRecoveries(
+      localStorage,
+      owner.value,
+      props.id || `new-${props.kind}`,
+      tabId,
+    ).filter(
+      ({ draft }) =>
+        JSON.stringify(draft.content) !== baseline.value ||
+        draft.pending ||
+        draft.uploads?.length,
+    );
+    selectRecovery(recoveryChoices.value[0]?.key || '');
+  } catch {
+    recoveryWarning.value = '浏览器恢复副本无法读取。';
+  }
+}
+
+async function restoreRecovery() {
+  const value = recovery.value;
+  if (!value) return;
+  if (
+    dirty.value &&
+    !(await confirmAction(
+      '用所选恢复副本替换当前编辑？请先下载需要另存的修改。',
+    ))
+  )
+    return;
+  content.value = clone(value.content);
+  pendingSave.value = value.pending;
+  recovery.value = null;
+  saveConflict.value =
+    !pendingSave.value &&
+    !!record.value &&
+    content.value.baseRevision !== record.value.revision;
+  uploads.value = (value.uploads || []).map((task) => ({
+    ...task,
+    state: 'failed',
+    error: '上传尚未完成，请重试以核对图片。',
+    progress: 0,
+  }));
+  await nextTick();
+  for (const task of uploads.value) editor.value?.track(task.anchor);
+  autoPaused.value = saveConflict.value;
+  syncTaxonomy();
+  persistRecovery();
+  scheduleAutosave();
+}
+function discardRecovery() {
+  recovery.value = null;
+  try {
+    const ownKey = recoveryKey(owner.value, draftId());
+    localStorage.removeItem(ownKey);
+    recoveryChoices.value = recoveryChoices.value.filter(
+      (item) => item.key !== ownKey,
+    );
+  } catch {
+    recoveryWarning.value = '无法移除恢复副本。';
+  }
+}
+function scheduleAutosave() {
+  clearTimeout(autosaveTimer);
+  persistRecovery();
+  if (
+    ready.value &&
+    dirty.value &&
+    !saving.value &&
+    !busy.value &&
+    !autoPaused.value &&
+    !saveConflict.value &&
+    !recovery.value &&
+    !pluginDisabled.value &&
+    currentOwner() === owner.value
+  )
+    autosaveTimer = setTimeout(() => void save(true), 1200);
+}
+const compareFrom = ref(0),
+  compareTo = ref(0);
+const comparison = computed(() => {
+  const before = revisions.value.find(
+    (x) => x.revision === compareFrom.value,
+  )?.content;
+  const after = compareTo.value
+    ? revisions.value.find((x) => x.revision === compareTo.value)?.content
+    : content.value;
+  return before && after ? revisionDifference(before, after) : null;
+});
 const meta = computed(() => contentMeta[props.kind]);
 const section = computed(() => meta.value.section);
 const plugins = ref<PluginState[]>([]),
@@ -166,6 +485,22 @@ function syncTaxonomy() {
   tagsText.value = content.value.tags.join(', ');
   categoriesText.value = content.value.categories.join(', ');
 }
+const seo = computed({
+  get: () =>
+    content.value.features?.seo || {
+      title: '',
+      description: '',
+      canonical: '',
+      noindex: false,
+    },
+  set: (value) => {
+    content.value.features = {
+      ...ContentFeaturesSchema.parse({}),
+      ...content.value.features,
+      seo: value,
+    };
+  },
+});
 const publishDate = computed({
   get: () => {
     if (!content.value.publishedAt) return '';
@@ -185,6 +520,18 @@ async function load() {
   }
   const version = ++loadVersion,
     id = props.id;
+  clearTimeout(autosaveTimer);
+  uploads.value = [];
+  mediaAnchor = undefined;
+  conflictServer.value = null;
+  saving.value = false;
+  autoPaused.value = false;
+  saveConflict.value = false;
+  recovery.value = null;
+  recoveryChoices.value = [];
+  selectedRecoveryKey.value = '';
+  pendingSave.value = null;
+  owner.value = currentOwner();
   loading.value = true;
   ready.value = false;
   record.value = null;
@@ -224,17 +571,31 @@ async function load() {
     syncTaxonomy();
     baseline.value = JSON.stringify(content.value);
     ready.value = true;
+    compareFrom.value =
+      history.length > 1 ? history[1].revision : loaded?.revision || 0;
+    compareTo.value = 0;
+    offerRecovery();
   } catch (e) {
     if (version === loadVersion) error.value = e;
   } finally {
     if (version === loadVersion) loading.value = false;
   }
 }
-async function save() {
-  if (busy.value || createUnknown.value || pluginDisabled.value) return;
+async function save(automatic = false) {
+  if (
+    busy.value ||
+    saving.value ||
+    saveConflict.value ||
+    recovery.value ||
+    pluginDisabled.value ||
+    !session.value ||
+    currentOwner() !== owner.value
+  )
+    return;
   fieldErrors.value = {};
   const result = ContentInputSchema.safeParse(content.value);
-  if (!result.success) {
+  if (!result.success && !pendingSave.value) {
+    if (automatic) return;
     const names: Record<string, string> = {
       title: '请输入标题，不超过 240 个字符。',
       path: '请输入以 / 开头的内容路径，仅使用文字、数字、短横线或下划线，并避开系统路径。',
@@ -261,20 +622,75 @@ async function save() {
     );
     return;
   }
-  busy.value = true;
+  saving.value = true;
   error.value = null;
-  message.value = '';
-  const submitted = clone(result.data),
-    localAtSubmission = JSON.stringify(content.value);
+  autoPaused.value = false;
+  const version = loadVersion,
+    oldKey = recoveryKey(owner.value, draftId());
+  if (!pendingSave.value) {
+    if (!result.success) {
+      saving.value = false;
+      return;
+    }
+    pendingSave.value = {
+      operationId: crypto.randomUUID(),
+      ...(record.value ? { contentId: record.value.id } : {}),
+      content: clone(result.data),
+    };
+  }
+  const request = clone(pendingSave.value),
+    localAtSubmission = JSON.stringify(request.content);
+  persistRecovery();
   try {
-    const saved = await send<AdminContent>(
-      record.value ? `/admin/contents/${record.value.id}` : '/admin/contents',
-      record.value ? 'PUT' : 'POST',
-      submitted,
+    const receipt = await api<AdminContent | null>(
+      `/admin/writing/operations/${request.operationId}`,
     );
-    const wasNew = !record.value,
-      changedDuringSave = JSON.stringify(content.value) !== localAtSubmission;
+    const saved =
+      receipt ||
+      (await send<AdminContent>('/admin/writing/save', 'POST', request));
+    if (version !== loadVersion || currentOwner() !== owner.value) return;
+    if (receipt) {
+      const latest = await api<AdminContent>(`/admin/contents/${saved.id}`);
+      if (version !== loadVersion || currentOwner() !== owner.value) return;
+      if (latest.revision > saved.revision) {
+        record.value = latest;
+        conflictServer.value = latest;
+        chosenRevision.value = latest.revision;
+        pendingSave.value = null;
+        createUnknown.value = false;
+        content.value = { ...content.value, baseRevision: saved.revision };
+        baseline.value = JSON.stringify({
+          ...clone(latest.content),
+          baseRevision: latest.revision,
+        });
+        saveConflict.value = true;
+        autoPaused.value = true;
+        error.value = new ApiFailure(
+          409,
+          'REVISION_CONFLICT',
+          '之前的保存已成功，但服务器随后又有更新；请对照后合并。',
+        );
+        if (!props.id) {
+          skipNextLoad = true;
+          allowNavigation = true;
+          await router.replace(`/${section.value}/${saved.id}`);
+          allowNavigation = false;
+          try {
+            localStorage.removeItem(oldKey);
+          } catch {}
+        }
+        persistRecovery();
+        return;
+      }
+    }
+    const wasNew = !record.value;
+    // Compare normalized inputs: defaults and baseRevision must not hide edits made during a request.
+    const current = ContentInputSchema.safeParse(content.value);
+    const changedDuringSave =
+      !current.success || JSON.stringify(current.data) !== localAtSubmission;
     record.value = saved;
+    pendingSave.value = null;
+    createUnknown.value = false;
     const savedDraft = {
       ...clone(saved.content),
       baseRevision: saved.revision,
@@ -288,26 +704,44 @@ async function save() {
     baseline.value = JSON.stringify(savedDraft);
     chosenRevision.value = saved.revision;
     message.value = changedDuringSave
-      ? '提交时的草稿已保存，之后添加的内容仍未保存。'
-      : '草稿已保存';
+      ? '已保存上一刻的草稿，后续修改正在等待保存。'
+      : `草稿已保存 · ${dateText(saved.updatedAt)}`;
     if (wasNew) {
       skipNextLoad = true;
       allowNavigation = true;
       await router.replace(`/${section.value}/${saved.id}`);
       allowNavigation = false;
+      try {
+        localStorage.removeItem(oldKey);
+      } catch {}
     }
-    revisions.value = await api(`/admin/contents/${saved.id}/revisions`);
+    persistRecovery();
+    try {
+      revisions.value = await api(`/admin/contents/${saved.id}/revisions`);
+    } catch {
+      message.value += ' 修订列表暂时无法刷新。';
+    }
   } catch (e) {
+    if (version !== loadVersion) return;
     error.value = e;
-    if (!record.value && e instanceof ApiFailure && e.status === 0)
-      createUnknown.value = true;
+    autoPaused.value = true;
+    if (e instanceof ApiFailure && e.status >= 400 && e.status < 500) {
+      pendingSave.value = null;
+      saveConflict.value = e.code === 'REVISION_CONFLICT';
+    } else createUnknown.value = !record.value;
+    persistRecovery();
   } finally {
-    busy.value = false;
+    if (version === loadVersion) {
+      saving.value = false;
+      if (!autoPaused.value) scheduleAutosave();
+    }
   }
 }
+
 async function publish() {
   if (
     busy.value ||
+    saving.value ||
     !ready.value ||
     !record.value ||
     record.value.withdrawn ||
@@ -335,6 +769,7 @@ async function publish() {
 async function withdraw() {
   if (
     !record.value ||
+    saving.value ||
     !(await confirmAction(
       '撤回这篇内容？系统将生成清理发布，包含它的历史版本将禁止回滚。',
     ))
@@ -375,27 +810,15 @@ async function restore(revision: Revision) {
   message.value = '已载入历史内容，保存后会创建新版本。';
 }
 async function insert(item: MediaItem) {
-  const url = item.url
-    .replace(/\s/g, (c) => encodeURIComponent(c))
-    .replace(/\(/g, '%28')
-    .replace(/\)/g, '%29');
-  const name = item.name.replace(/[\r\n]/g, ' ');
-  const escapeHtml = (value: string) =>
-    value
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  const alt = name.replace(/[\\[\]]/g, '\\$&');
-  const text =
-    content.value.format === 'html'
-      ? `\n<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}">\n`
-      : `\n![${alt}](${url})\n`;
   mobilePanel.value = 'edit';
   showMedia.value = false;
   await nextTick();
-  editor.value?.insert(text);
+  if (mediaAnchor) {
+    editor.value?.insertAt(mediaAnchor, imageText(item, content.value.format));
+    mediaAnchor = undefined;
+  } else editor.value?.insert(imageText(item, content.value.format));
 }
+
 function chooseTemplate(template: string) {
   if (props.kind !== 'page') return;
   const path = (
@@ -422,21 +845,59 @@ function downloadDraft() {
     content.value.body,
   );
 }
+const conflictServer = ref<AdminContent | null>(null);
+const conflictDiff = computed(() =>
+  conflictServer.value
+    ? revisionDifference(conflictServer.value.content, content.value)
+    : null,
+);
+async function inspectConflict() {
+  if (!record.value) return;
+  try {
+    conflictServer.value = await api(`/admin/contents/${record.value.id}`);
+  } catch (e) {
+    error.value = e;
+  }
+}
+async function keepMyEdits() {
+  if (
+    !conflictServer.value ||
+    !(await confirmAction(
+      '已对照服务器最新版本，确定将当前编辑保存为新的草稿？',
+    ))
+  )
+    return;
+  record.value = conflictServer.value;
+  content.value.baseRevision = conflictServer.value.revision;
+  saveConflict.value = false;
+  autoPaused.value = false;
+  pendingSave.value = null;
+  await save(false);
+}
 async function reload() {
   if (
     dirty.value &&
     !(await confirmAction('放弃当前未保存修改，重新读取服务器上的最新版本？'))
   )
     return;
+  try {
+    localStorage.removeItem(recoveryKey(owner.value, draftId()));
+  } catch {}
   await load();
 }
 function confirmLeave() {
   if (allowNavigation) return true;
-  if (busy.value) return false;
+  if (
+    busy.value ||
+    saving.value ||
+    uploads.value.some((x) => x.state === 'uploading')
+  )
+    return false;
   return !dirty.value || confirmAction('还有未保存的修改，确定离开编辑器？');
 }
 function beforeUnload(event: BeforeUnloadEvent) {
-  if (dirty.value) {
+  if (dirty.value || uploads.value.length || pendingSave.value) {
+    persistRecovery();
     event.preventDefault();
     event.returnValue = '';
   }
@@ -450,6 +911,22 @@ function shortcut(event: KeyboardEvent) {
 onBeforeRouteLeave(confirmLeave);
 onBeforeRouteUpdate(confirmLeave);
 watch(() => [props.id, props.kind], load, { immediate: true });
+watch(content, scheduleAutosave, { deep: true });
+watch([busy, recovery, pluginDisabled], () => {
+  if (!busy.value && !recovery.value && !pluginDisabled.value) {
+    for (const batch of new Set(uploads.value.map(uploadBatch)))
+      flushUploads(batch);
+    scheduleAutosave();
+  }
+});
+watch(
+  () => currentOwner(),
+  (username) => {
+    clearTimeout(autosaveTimer);
+    if (username && username !== owner.value) void load();
+    else if (username) scheduleAutosave();
+  },
+);
 onMounted(() => {
   window.addEventListener('beforeunload', beforeUnload);
   window.addEventListener('keydown', shortcut);
@@ -457,6 +934,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   loadVersion++;
   clearTimeout(aiTimer);
+  clearTimeout(autosaveTimer);
+  persistRecovery();
   window.removeEventListener('beforeunload', beforeUnload);
   window.removeEventListener('keydown', shortcut);
 });
@@ -473,11 +952,32 @@ onBeforeUnmount(() => {
     </div>
     <div class="actions">
       <span class="save-state" role="status">{{
-        busy ? '正在处理…' : dirty ? '尚未保存' : record ? '已保存' : ''
+        saving
+          ? '正在保存…'
+          : busy
+            ? '正在处理…'
+            : saveConflict
+              ? '保存已暂停：版本冲突'
+              : autoPaused
+                ? '自动保存已暂停'
+                : dirty
+                  ? ContentInputSchema.safeParse(content).success
+                    ? '等待自动保存'
+                    : '补全必填项后自动保存'
+                  : record
+                    ? '已保存'
+                    : ''
       }}</span
       ><button
-        @click="save"
-        :disabled="busy || !ready || createUnknown || pluginDisabled"
+        @click="save(false)"
+        :disabled="
+          busy ||
+          saving ||
+          !ready ||
+          saveConflict ||
+          !!recovery ||
+          pluginDisabled
+        "
       >
         保存草稿</button
       ><button
@@ -485,6 +985,7 @@ onBeforeUnmount(() => {
         @click="publish"
         :disabled="
           busy ||
+          saving ||
           !ready ||
           !record ||
           record.withdrawn ||
@@ -509,32 +1010,86 @@ onBeforeUnmount(() => {
       >查看发布记录</RouterLink
     >
   </p>
-  <div
-    v-if="error instanceof ApiFailure && error.code === 'REVISION_CONFLICT'"
-    class="notice"
-  >
+  <div v-if="saveConflict" class="notice">
     <p>
       服务器已有更新，你的编辑仍保留在这里。先下载完整草稿，再读取最新版本进行合并。
     </p>
     <div class="actions">
-      <button @click="downloadContentDraft">下载完整草稿</button
-      ><button @click="reload">读取最新版本</button>
+      <button @click="downloadContentDraft">下载完整草稿</button>
+      <button @click="inspectConflict">对照服务器最新版本</button>
+      <button @click="reload">读取最新版本</button>
     </div>
+  </div>
+  <div v-if="saveConflict && conflictServer && conflictDiff" class="notice">
+    <p>服务器版本 {{ conflictServer.revision }} 与当前编辑的差异</p>
+    <p v-for="field in conflictDiff.fields" :key="field.path">
+      {{ metadataLabel(field.path) }}：{{ field.before }} → {{ field.after }}
+    </p>
+    <div v-if="conflictDiff.bodyChanged" class="compare-body">
+      <section>
+        <h3>服务器正文变化部分</h3>
+        <pre>{{ conflictDiff.before.slice(0, 30000) }}</pre>
+      </section>
+      <section>
+        <h3>当前编辑变化部分</h3>
+        <pre>{{ conflictDiff.after.slice(0, 30000) }}</pre>
+      </section>
+    </div>
+    <button @click="keepMyEdits" :disabled="saving">
+      使用当前编辑建立新草稿
+    </button>
   </div>
   <div v-if="createUnknown" class="notice">
     <p>
-      新建请求的结果尚未核对。请先下载完整草稿，到内容列表查找刚才的草稿，避免重复创建。
+      新建请求的结果尚未核对，编辑和恢复副本仍保留。再次保存会先核对同一次操作，避免重复创建。
     </p>
-    <button @click="downloadContentDraft">下载完整草稿</button
-    ><RouterLink :to="`/${section}`">核对内容列表</RouterLink>
+    <button @click="save(false)" :disabled="saving">核对并继续保存</button>
+    <button @click="downloadContentDraft">下载完整草稿</button>
   </div>
+  <p v-if="recoveryWarning" class="notice">
+    {{ recoveryWarning }}
+    <button @click="downloadContentDraft">下载完整草稿</button>
+  </p>
+  <div v-if="recovery" class="notice">
+    <p>此账号有未完成的编辑副本，恢复前可选择来源。</p>
+    <label
+      >恢复副本<select
+        :value="selectedRecoveryKey"
+        @change="selectRecovery(($event.target as HTMLSelectElement).value)"
+      >
+        <option
+          v-for="item in recoveryChoices"
+          :key="item.key"
+          :value="item.key"
+        >
+          {{ dateText(item.draft.updatedAt) }} ·
+          {{ item.ownTab ? '当前标签页' : '其他标签页' }} ·
+          {{ item.draft.content.title || '未命名草稿' }}
+        </option>
+      </select></label
+    >
+    <p class="muted">
+      选择要继续编辑的副本；若服务器已有新版，请先核对并合并修改。
+    </p>
+    <button @click="restoreRecovery">恢复编辑</button>
+    <button @click="discardRecovery">使用服务器版本</button>
+  </div>
+  <button
+    v-if="!recovery && recoveryChoices.length"
+    @click="selectRecovery(recoveryChoices[0]!.key)"
+  >
+    查看本机恢复副本（{{ recoveryChoices.length }}）
+  </button>
   <p v-if="loading" role="status">正在读取内容…</p>
   <button v-else-if="!ready" @click="load">重新读取</button>
   <template v-if="ready"
     ><p v-if="record?.withdrawn" class="notice">
       这篇内容已申请撤回，可继续保存草稿；如需重新公开，请新建内容。
     </p>
-    <fieldset class="editor-fields" :disabled="busy || pluginDisabled">
+    <fieldset
+      class="editor-fields"
+      :disabled="busy || pluginDisabled || !!recovery"
+    >
       <label class="title-field"
         >{{
           kind === 'link'
@@ -597,7 +1152,7 @@ onBeforeUnmount(() => {
         原稿编辑，切换格式不会自动转换正文。保存会创建新版本，旧版本可从修订记录恢复。
       </p>
       <div class="editor-tools">
-        <button type="button" @click="showMedia = !showMedia">
+        <button type="button" @click="toggleMedia">
           {{ showMedia ? '收起媒体' : '插入图片' }}</button
         ><button type="button" @click="downloadDraft">下载正文</button
         ><button
@@ -655,7 +1210,38 @@ onBeforeUnmount(() => {
           读取最新版本</button
         ><RouterLink to="/plugins?tab=jobs&plugin=ai">查看摘要任务</RouterLink>
       </p>
-      <MediaPicker v-if="showMedia" selectable @select="insert" />
+      <MediaPicker
+        v-if="showMedia"
+        selectable
+        delegate-uploads
+        @files="selectedFiles"
+        @select="insert"
+      />
+      <div v-if="uploads.length" class="upload-tasks" role="status">
+        <p v-for="task in uploads" :key="task.operationId">
+          {{ task.name }} ·
+          {{
+            task.state === 'uploading'
+              ? `正在上传 ${task.progress}%`
+              : task.state === 'ready'
+                ? '已上传，等待按选择顺序插入'
+                : task.error || '等待上传'
+          }}
+          <button
+            v-if="task.state === 'failed'"
+            type="button"
+            @click="runUpload(task)"
+          >
+            核对并重试</button
+          ><button
+            v-if="task.state === 'failed' || task.state === 'ready'"
+            type="button"
+            @click="cancelUpload(task)"
+          >
+            取消插入
+          </button>
+        </p>
+      </div>
       <div
         :class="[
           'editor-grid',
@@ -682,7 +1268,8 @@ onBeforeUnmount(() => {
             ref="editor"
             v-model="content.body"
             :format="content.format"
-            :disabled="busy"
+            :disabled="busy || pluginDisabled || !!recovery"
+            @upload="uploadFiles"
           />
         </section>
         <Preview
@@ -691,6 +1278,61 @@ onBeforeUnmount(() => {
           :title="content.title"
         />
       </div>
+      <details class="settings-section">
+        <summary>搜索展示</summary>
+        <div class="form-grid">
+          <label
+            >搜索标题<input
+              :value="seo.title"
+              maxlength="240"
+              :placeholder="content.title"
+              @input="
+                seo = {
+                  ...seo,
+                  title: ($event.target as HTMLInputElement).value,
+                }
+              " /></label
+          ><label
+            >规范网址<input
+              :value="seo.canonical"
+              type="url"
+              placeholder="留空使用当前公开网址"
+              @input="
+                seo = {
+                  ...seo,
+                  canonical: ($event.target as HTMLInputElement).value,
+                }
+              " /></label
+          ><label class="full-width"
+            >搜索描述<textarea
+              :value="seo.description"
+              maxlength="1000"
+              rows="3"
+              :placeholder="content.excerpt || '留空使用阅读摘要或站点描述'"
+              @input="
+                seo = {
+                  ...seo,
+                  description: ($event.target as HTMLTextAreaElement).value,
+                }
+              "
+            /></label
+          ><label class="checkbox-label"
+            ><input
+              :checked="seo.noindex"
+              type="checkbox"
+              @change="
+                seo = {
+                  ...seo,
+                  noindex: ($event.target as HTMLInputElement).checked,
+                }
+              "
+            />请求搜索引擎不收录此内容</label
+          >
+        </div>
+        <small
+          >保存并发布所选版本后生效；不收录设置不会限制读者直接访问。</small
+        >
+      </details>
       <details class="settings-section">
         <summary>内容信息</summary>
         <div class="form-grid">
@@ -729,11 +1371,75 @@ onBeforeUnmount(() => {
         </div>
       </details>
     </fieldset>
+    <SchedulePublish
+      v-if="record"
+      :content-id="record.id"
+      :revision="chosenRevision"
+      :disabled="busy || saving || record.withdrawn || pluginDisabled"
+    />
     <details v-if="record" class="settings-section">
       <summary>修订记录与发布版本</summary>
       <p class="muted">
         选择一个已保存版本用于发布，或把历史内容载入编辑器后继续修改。
       </p>
+      <div class="field-row">
+        <label
+          >对比起点<select v-model.number="compareFrom">
+            <option v-for="r in revisions" :value="r.revision">
+              版本 {{ r.revision }}
+            </option>
+          </select></label
+        ><label
+          >对比终点<select v-model.number="compareTo">
+            <option :value="0">当前编辑内容</option>
+            <option v-for="r in revisions" :value="r.revision">
+              版本 {{ r.revision }}
+            </option>
+          </select></label
+        >
+      </div>
+      <div v-if="comparison" class="revision-comparison">
+        <p v-if="!comparison.bodyChanged && !comparison.fields.length">
+          正文与内容信息相同。
+        </p>
+        <template v-if="comparison.bodyChanged"
+          ><p>正文从第 {{ comparison.startLine }} 行开始变化</p>
+          <div class="compare-body">
+            <section>
+              <h3>修改前</h3>
+              <pre>{{ comparison.before.slice(0, 30000) || '（空）' }}</pre>
+            </section>
+            <section>
+              <h3>修改后</h3>
+              <pre>{{ comparison.after.slice(0, 30000) || '（空）' }}</pre>
+            </section>
+          </div>
+          <p
+            v-if="
+              comparison.before.length > 30000 ||
+              comparison.after.length > 30000
+            "
+          >
+            此处显示前 30000 字符，可载入对应版本查看完整正文。
+          </p></template
+        >
+        <table v-if="comparison.fields.length">
+          <thead>
+            <tr>
+              <th>内容信息</th>
+              <th>修改前</th>
+              <th>修改后</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="field in comparison.fields" :key="field.path">
+              <th>{{ metadataLabel(field.path) }}</th>
+              <td>{{ field.before }}</td>
+              <td>{{ field.after }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div class="revision-list">
         <div
           v-for="revision in revisions"
@@ -781,9 +1487,38 @@ onBeforeUnmount(() => {
       v-if="record?.publishedRevision !== null && record && !record.withdrawn"
       class="withdraw-area"
     >
-      <button class="danger-text" @click="withdraw" :disabled="busy">
+      <button class="danger-text" @click="withdraw" :disabled="busy || saving">
         撤回公开内容
       </button>
     </div>
   </template>
 </template>
+
+<style scoped>
+.compare-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.compare-body pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 28rem;
+  overflow: auto;
+  background: var(--surface, #f5f6f3);
+  padding: 1rem;
+}
+.revision-comparison td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 30rem;
+}
+.revision-comparison {
+  overflow: auto;
+}
+@media (max-width: 700px) {
+  .compare-body {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

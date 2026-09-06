@@ -1,3 +1,5 @@
+import { runOperations } from './operations.ts';
+import { runReplyNotification } from './moderation.ts';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -90,6 +92,10 @@ export async function runWorkerOnce(
   try {
     const targets = options.targets || (await readTargets());
     const targetMap = new Map(targets.map((t) => [t.id, t]));
+    if (await runOperations(db, {owner, owns, dataDir: options.dataDir})) return true;
+    if (!owns()) return false;
+    if (await runReplyNotification(db, undefined, owns)) return true;
+    if (!owns()) return false;
     // A dead uploader may already have reached the provider: never automatically replay it.
     db.prepare(
       "UPDATE deployments SET state='unknown',error='进程中断后需要核对远端结果',lease_owner=NULL WHERE state='uploading'",

@@ -7,8 +7,10 @@ import type {
 } from '../../../../packages/contracts/src/index';
 import { api, send, dateText } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import ModerationSettingsPanel from '../components/ModerationSettings.vue';
 interface AdminComment extends PublicComment {
   email: string;
+  moderationReason?: string;
   status: 'pending' | 'approved' | 'hidden';
 }
 const comments = ref<AdminComment[]>([]),
@@ -95,6 +97,7 @@ onMounted(async () => {
     <h1>留言审核</h1>
     <button @click="load" :disabled="loading">刷新</button>
   </header>
+  <ModerationSettingsPanel />
   <div class="tabs" aria-label="审核状态">
     <button
       v-for="item in [
@@ -128,6 +131,7 @@ onMounted(async () => {
         {{ titles.get(comment.subjectId) || '对应内容'
         }}<span v-if="comment.parentId"> · 回复留言</span>
       </p>
+      <p v-if="comment.moderationReason" class="muted">筛选原因：{{comment.moderationReason}}</p>
       <p class="comment-body">{{ comment.body }}</p>
       <details class="comment-contact">
         <summary>联系信息</summary>

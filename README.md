@@ -21,6 +21,8 @@ SEDGE_ENV_FILE=.env npm run dev
 
 ## 写作与发布
 
+写作时自动保存草稿，支持浏览器副本恢复、版本对比、批量整理和定时发布。图片可直接粘贴、拖入或多选上传，成功后插入正文；媒体库可搜索、分组、编辑替代文本和查看引用。操作说明见[写作与站点维护](docs/writing-operations.md)和[媒体管理](docs/media-management.md)。
+
 保存生成新修订；选择修订后发布。其余草稿不进入公共内容包。后台显示各平台的独立部署结果，超时会继续核对，结果未知时禁止重复上传。未配置云目标时仅构建本地产物。
 
 Cloudflare Pages 与 EdgeOne 使用同一份冻结文件。新图片通过后端上传指定 OSS，旧文章媒体 URL 原样保留。留言板使用独立页面和统一评论流程。
@@ -46,6 +48,7 @@ AI 摘要先生成草稿，邮件订阅需读者确认后才发送新文章通�
 - [接口与数据约定](docs/api-contract.md)
 - [部署与故障处理](docs/deployment.md)
 - [Docker 运行与备份恢复](docs/operations.md)
+- [自动备份与日常维护配置](docs/operations-configuration.md)
 - [开源组件](docs/open-source-reuse.md)
 - [输入与迁移记录](docs/input-validation.md)
 - [迁移与切换操作](docs/migration.md)

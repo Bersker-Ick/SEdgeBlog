@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-05。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。内容与主题扩展实现提交 `513c81a` 已推送，GitHub Validate `34017219621` 成功，117 项测试通过；后续交接文字不改变该实现，最新记录见 `progress.md`。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。本轮写作、媒体与日常维护扩展的实施和远端验证状态见 `progress.md`，分层证据见[本轮验收](evidence/writing-operations-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 
@@ -14,6 +14,8 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 
 本机已读取 34 份导出并保留原件，30 份公开文章加新留言页用于本地阅读预览，另 4 份继续私有。导入后的数据库没有合成评论，界面测试产生的临时草稿已清理。全量媒体与差量说明见 [迁移操作](migration.md)。
 
+新增自动保存与跨标签页恢复、版本对照、SEO、内容批量整理；图片粘贴/多选/拖拽上传、失败恢复、媒体搜索分组与引用；定时发布、账号会话、计划备份和站内告警、反垃圾及读者自选回复通知。操作见[写作维护](writing-operations.md)、[媒体管理](media-management.md)和[私有备份配置](operations-configuration.md)。独立私有备份桶和 SMTP 尚未配置；不要将图片桶用作备份桶。
+
 ## 本机入口与私有文件
 
 - 前台预览：`http://localhost:4327/` 保留原外观；新增 Dream 本地阅读预览 `http://localhost:4381/`，包含本机 31 条公开内容，没有上传到生产域名。
@@ -21,7 +23,7 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
 - 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0 与 Dream 1.0.0 已安装，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
 - 本机独立 runner：`http://127.0.0.1:4371`，秘密配置 `.local/theme-runner.env`，启动命令 `node --env-file=.local/theme-runner.env --import tsx tools/theme-runner.ts serve`。Docker Desktop 需运行，核心与 runner 各保留一个进程。预览使用每任务独立的 `http://{id}.localhost:4340` 主机。
-- 当前 builder 为 `sedgeblog-theme-builder:extensions-final2-20260906`，配置内使用固定 image ID，环境摘要 `0de21f0201f5445a11cb125c18ce0d08dc2b3e4e5f71e2fb6c7caf9f1484c6b7`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
+- 当前 builder 为 `sedgeblog-theme-builder:writing-20260906`，配置内使用固定 image ID，环境摘要 `c307f83167654fecb08362b4b99ba6b218acdb9dc4b1d7776f6e90671c77e9d3`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
 - 独立主题起步包 `.local/exports/sedge-theme-starter-extensions-20260906.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
 - 数据库和冻结产物：`.local/data/`。`.local/preview-bundle.json` 是本地预览输入。
 - 云测试项目配置：`.local/targets.json`，密钥：`.local/cloud.env`。不要把这份目标配置直接连到真实文章数据库后启动自动发布。
@@ -44,7 +46,7 @@ npm run preview -w @sedge/site -- --port 4327
 3. 原站停止写入后的最终导出，以及 4 份私有内容的去向。旧评论没有可用导出，本轮不伪造历史评论。
 4. 72 个原来源失败的媒体链接如何恢复；不经确认批量换域名或向旧图床上传。
 5. EdgeOne 可长期公开访问的域名和历史副本清理方式。其临时域需要访问凭据并可能注入平台提示脚本，不能作为正式公开入口。
-6. 每日备份和异地保存位置、保留周期、磁盘告警。当前完整备份支持手动创建和恢复，同盘备份不覆盖磁盘故障。主题镜像单独保存一次，再与数据归档一起异地保留；完整数据包内的环境描述不等于镜像 tar。
+6. 每日备份和异地保存位置、保留周期、磁盘告警。当前支持计划与手动完整备份、私有 OSS 异地保存和恢复；实际私有桶尚待配置，同盘备份不覆盖磁盘故障。主题镜像单独保存一次，再与数据归档一起异地保留；完整数据包内的环境描述不等于镜像 tar。
 7. 测试结束后按原计划轮换已提供的云密钥，并为正式部署配置最小所需权限；私有文件中的旧值不会自动轮换。
 
 Cloudflare 的历史部署即使在删除 API 中已不存在，旧 CDN 地址也可能继续可读；系统保持清理待核对。EdgeOne 历史删除暂需控制台处理。两者都不能据当前首页已替换推断全部历史内容已撤回。
@@ -63,6 +65,6 @@ npm run theme -- check themes/column
 npm run theme -- check themes/dream
 ```
 
-GitHub Actions 运行类型检查、117 项回归和管理端构建，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
+GitHub Actions 运行类型检查、全量回归和管理端构建，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
 
 任何继续开发先核对 Git 分支与未提交改动，保护私有输入。不要重置数据库、覆盖原稿、强推、切换 DNS、删除原站、修改 OSS Bucket 策略，或将合成 fixture 当成历史数据导入。

@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-export const session = ref<{ username: string; csrfToken: string } | null>(
+export const session = ref<{ username: string; csrfToken: string; accountId?: string } | null>(
   null,
 );
 export class ApiFailure extends Error {

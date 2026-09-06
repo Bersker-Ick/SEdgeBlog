@@ -55,6 +55,8 @@ const router = createRouter({
     { path: '/themes', component: Themes },
     { path: '/releases', component: Releases },
     { path: '/backups', component: Backups },
+    { path: '/operations', component: () => import('./views/Operations.vue') },
+    { path: '/accounts', component: () => import('./views/Accounts.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/posts' },
   ],
   scrollBehavior: () => ({ top: 0 }),

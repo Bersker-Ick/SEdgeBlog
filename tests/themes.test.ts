@@ -378,6 +378,7 @@ test('主题管理沿用登录和CSRF，预览来源即使误配白名单也不�
       (await app.request('http://localhost:3000/api/admin/themes')).status,
       401,
     );
+    f.db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run('owner','synthetic-session-only');
     const session = newSession(f.db, 'owner'),
       cookie = `sedge_session=${session.token}`;
     const listing = await app.request(

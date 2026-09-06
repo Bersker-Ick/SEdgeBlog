@@ -9,13 +9,16 @@ const { page, redirect } = Astro.props as {
   redirect?: string;
 };
 const settings = page.site;
+const seo = page.content?.features?.seo;
 const pageTitle =
-  page.path === '/' ? settings.title : `${page.title} · ${settings.title}`;
+  seo?.title ||
+  (page.path === '/' ? settings.title : `${page.title} · ${settings.title}`);
 const description =
+  seo?.description ||
   page.content?.features?.summary ||
   page.content?.excerpt ||
   settings.description;
-const canonicalUrl = page.canonical;
+const canonicalUrl = seo?.canonical || page.canonical;
 const author = settings.authors?.find(
   (a) => a.id === page.content?.features?.authorId,
 );
@@ -40,6 +43,7 @@ const structured =
     : null;
 
 const noindex =
+  seo?.noindex ||
   page.preview ||
   page.path === '/out' ||
   page.content?.features?.template === 'safe-link' ||

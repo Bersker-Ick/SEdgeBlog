@@ -10,6 +10,7 @@ import {
 } from './content.ts';
 import { hash, rateLimit } from './auth.ts';
 import { fail } from './errors.ts';
+import { spamReason, recordCommentPreferences, queueReplyNotification } from './moderation.ts';
 function previous(db: Db, actor: string, op: string, digest: string) {
   const r = db
     .prepare(
@@ -46,7 +47,8 @@ export function addComment(
   raw: unknown,
 ) {
   const input = CommentInputSchema.parse(raw);
-  const digest = hash(JSON.stringify({ kind: 'comment', subjectId, ...input }));
+  const { notifyReplies, ...legacyInput } = input;
+  const digest = hash(JSON.stringify({ kind: 'comment', subjectId, ...legacyInput, ...(notifyReplies ? { notifyReplies } : {}) }));
   return db.transaction(() => {
     const existing = previous(db, actor, input.operationId, digest);
     if (existing) return { data: existing, repeated: true };
@@ -69,6 +71,7 @@ export function addComment(
     }
     const id = uid();
     const stamp = now();
+    const reason = spamReason(db, input, subjectId);
     db.prepare('INSERT INTO comments VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(
       id,
       subjectId,
@@ -78,10 +81,11 @@ export function addComment(
       input.email,
       input.website,
       input.body,
-      'pending',
+      reason ? 'hidden' : 'pending',
       0,
       stamp,
     );
+    recordCommentPreferences(db, id, input.notifyReplies, reason);
     const result = {
       operationId: input.operationId,
       commentId: id,
@@ -193,6 +197,7 @@ export function replyToComment(
       stamp,
     );
     audit(db, 'comment.reply', id);
+    queueReplyNotification(db, id, parentId);
     db.prepare('INSERT OR IGNORE INTO snapshot_dirty VALUES(1,?)').run(
       Date.now(),
     );

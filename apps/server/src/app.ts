@@ -1,4 +1,7 @@
 import { Hono } from 'hono';
+import { registerAccountRoutes } from './accounts.ts';
+import { registerModerationRoutes } from './moderation.ts';
+import { registerWritingRoutes } from './writing-routes.ts';
 import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -33,7 +36,8 @@ import {
   snapshot,
 } from './content.ts';
 import { addComment, like, moderate, replyToComment } from './interactions.ts';
-import { uploadMedia } from './media.ts';
+import { registerMediaRoutes } from './media-routes.ts';
+import { registerOperationsRoutes } from './operations-routes.ts';
 import { createFullBackup } from './archive.ts';
 import { createBackup, exportData } from './backup.ts';
 import { deploymentTargets } from './config.ts';
@@ -174,7 +178,12 @@ export function createApp(db: Db) {
       .get(input.username) as { password_hash: string } | undefined;
     if (!row || !(await verifyPassword(input.password, row.password_hash)))
       fail(401, 'LOGIN_FAILED', '用户名或密码不正确');
-    const session = newSession(db, input.username);
+    const session = db.transaction(() => {
+      const current = db.prepare('SELECT password_hash FROM admins WHERE username=?').get(input.username) as { password_hash: string } | undefined;
+      if (!current || current.password_hash !== row.password_hash)
+        fail(401, 'LOGIN_CHANGED', '账号信息已更新，请重新登录');
+      return newSession(db, input.username);
+    })();
     setCookie(c, cookieName, session.token, {
       httpOnly: true,
       sameSite: 'Strict',
@@ -184,7 +193,7 @@ export function createApp(db: Db) {
     });
     audit(db, 'auth.login');
     return c.json({
-      data: { username: session.username, csrfToken: session.csrfToken },
+      data: { username: session.username, csrfToken: session.csrfToken, accountId: session.accountId },
     });
   });
   app.post('/api/auth/logout', (c) => {
@@ -209,6 +218,11 @@ export function createApp(db: Db) {
   });
   app.get('/api/admin/session', (c) => c.json({ data: c.get('session') }));
   registerThemeRoutes(app, db);
+  registerAccountRoutes(app, db);
+  registerModerationRoutes(app, db);
+  registerWritingRoutes(app, db);
+  registerMediaRoutes(app, db);
+  registerOperationsRoutes(app, db);
   registerExtensionRoutes(app, db, ip);
   app.get('/api/admin/contents', (c) =>
     c.json({
@@ -382,6 +396,7 @@ export function createApp(db: Db) {
         status: r.status,
         isAdmin: !!r.is_admin,
         createdAt: r.created_at,
+        moderationReason: (db.prepare('SELECT reason FROM comment_preferences WHERE comment_id=?').get(r.id) as any)?.reason || '',
         subjectTitle: revisionOf(
           db,
           r.subject_id,
@@ -409,21 +424,6 @@ export function createApp(db: Db) {
       201,
     ),
   );
-  app.get('/api/admin/media', (c) =>
-    c.json({
-      data: db
-        .prepare(
-          'SELECT id,url,original_url as originalUrl,name,mime,size,created_at as createdAt FROM media ORDER BY created_at DESC',
-        )
-        .all(),
-    }),
-  );
-  app.post('/api/admin/media', async (c) => {
-    const form = await c.req.formData();
-    const file = form.get('file');
-    if (!(file instanceof File)) fail(400, 'FILE_REQUIRED', '请选择图片');
-    return c.json({ data: await uploadMedia(db, file) }, 201);
-  });
   app.get('/api/admin/export', (c) => {
     c.header(
       'Content-Disposition',

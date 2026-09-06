@@ -90,6 +90,7 @@ onMounted(load);
       {{ busy ? '正在处理…' : '创建备份' }}
     </button>
   </header>
+  <p class="muted"><RouterLink to="/operations">设置自动备份与查看维护告警</RouterLink></p>
   <ErrorMessage :error="error" />
   <p v-if="message" class="notice" role="status">{{ message }}</p>
   <p class="muted">备份与导出包含草稿及留言联系信息，请存放在私有位置。</p>

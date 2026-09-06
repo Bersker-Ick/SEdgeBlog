@@ -9,7 +9,48 @@ const props = defineProps<{
   format: 'markdown' | 'html';
   disabled?: boolean;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
+export interface InsertionAnchor {
+  from: number;
+  to: number;
+}
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+  upload: [files: File[], anchor: InsertionAnchor];
+}>();
+const anchors = new Set<InsertionAnchor>();
+function capture(position?: number): InsertionAnchor {
+  const selection = view?.state.selection.main;
+  const anchor = {
+    from: position ?? selection?.from ?? 0,
+    to: position ?? selection?.from ?? 0,
+  };
+  anchors.add(anchor);
+  return anchor;
+}
+function track(anchor: InsertionAnchor) {
+  anchors.add(anchor);
+  return anchor;
+}
+function insertAt(anchor: InsertionAnchor, text: string) {
+  if (!view || props.disabled) return false;
+  const from = Math.min(anchor.from, view.state.doc.length),
+    to = Math.min(Math.max(from, anchor.to), view.state.doc.length);
+  anchors.delete(anchor);
+  view.dispatch({
+    changes: { from, to, insert: text },
+    selection: { anchor: from + text.length },
+  });
+  view.focus();
+  return true;
+}
+function files(event: ClipboardEvent | DragEvent) {
+  return [
+    ...(event instanceof ClipboardEvent
+      ? event.clipboardData?.files || []
+      : event.dataTransfer?.files || []),
+  ].filter((file) => file.type.startsWith('image/'));
+}
+
 const host = ref<HTMLElement>();
 let view: EditorView | undefined;
 const language = new Compartment(),
@@ -40,13 +81,45 @@ function mount() {
     parent: host.value,
     extensions: [
       basicSetup,
+      EditorView.domEventHandlers({
+        paste(event) {
+          const selected = files(event);
+          if (!selected.length || props.disabled) return false;
+          event.preventDefault();
+          emit('upload', selected, capture());
+          return true;
+        },
+        drop(event, editor) {
+          const selected = files(event);
+          if (!selected.length || props.disabled) return false;
+          event.preventDefault();
+          const position = editor.posAtCoords({
+            x: event.clientX,
+            y: event.clientY,
+          });
+          emit('upload', selected, capture(position ?? undefined));
+          return true;
+        },
+        dragover(event) {
+          if (event.dataTransfer?.types.includes('Files') && !props.disabled) {
+            event.preventDefault();
+            return true;
+          }
+          return false;
+        },
+      }),
       language.of(props.format === 'markdown' ? markdown() : html()),
       EditorView.lineWrapping,
       editing.of(editExtensions()),
       attributes.of(contentAttributes()),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged)
+        if (update.docChanged) {
+          for (const anchor of anchors) {
+            anchor.from = update.changes.mapPos(anchor.from, 1);
+            anchor.to = update.changes.mapPos(anchor.to, 1);
+          }
           emit('update:modelValue', update.state.doc.toString());
+        }
       }),
       EditorView.theme({
         '&': { fontSize: '15px', height: '100%' },
@@ -98,7 +171,10 @@ function insert(text: string) {
   });
   view.focus();
 }
-defineExpose({ insert });
+function release(anchor: InsertionAnchor) {
+  anchors.delete(anchor);
+}
+defineExpose({ insert, capture, track, insertAt, release });
 onMounted(mount);
 onBeforeUnmount(() => view?.destroy());
 </script>

@@ -1,8 +1,17 @@
 import { scrypt, randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { type Db, now } from './db.ts';
+import { type Db, now, uid } from './db.ts';
 import { fail } from './errors.ts';
 const derive = promisify(scrypt);
+export function initAccounts(db: Db) {
+  db.exec('CREATE TABLE IF NOT EXISTS account_ids(username TEXT PRIMARY KEY REFERENCES admins(username) ON DELETE CASCADE, id TEXT NOT NULL UNIQUE)');
+}
+function accountId(db: Db, username: string) {
+  const existing = db.prepare('SELECT id FROM account_ids WHERE username=?').get(username) as {id:string} | undefined;
+  if (existing) return existing.id;
+  db.prepare('INSERT OR IGNORE INTO account_ids VALUES(?,?)').run(username, uid());
+  return (db.prepare('SELECT id FROM account_ids WHERE username=?').get(username) as {id:string}).id;
+}
 export const hash = (text: string) =>
   createHash('sha256').update(text).digest('hex');
 export async function passwordHash(password: string) {
@@ -35,6 +44,8 @@ export function rateLimit(db: Db, key: string, limit: number, seconds: number) {
   })();
 }
 export function newSession(db: Db, username: string) {
+  if (!db.prepare('SELECT username FROM admins WHERE username=?').get(username))
+    fail(401, 'ACCOUNT_MISSING', '账号不存在，请重新登录');
   const token = randomBytes(32).toString('base64url');
   const csrfToken = randomBytes(32).toString('base64url');
   db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(
@@ -43,7 +54,7 @@ export function newSession(db: Db, username: string) {
     csrfToken,
     new Date(Date.now() + 86400_000).toISOString(),
   );
-  return { token, username, csrfToken };
+  return { token, username, csrfToken, accountId: accountId(db, username) };
 }
 export function getSession(db: Db, token?: string) {
   if (!token) return null;
@@ -51,8 +62,8 @@ export function getSession(db: Db, token?: string) {
     .prepare('SELECT username,csrf,expires_at FROM sessions WHERE token_hash=?')
     .get(hash(token)) as
     { username: string; csrf: string; expires_at: string } | undefined;
-  return row && row.expires_at > now()
-    ? { username: row.username, csrfToken: row.csrf }
+  return row && row.expires_at > now() && db.prepare('SELECT username FROM admins WHERE username=?').get(row.username)
+    ? { username: row.username, csrfToken: row.csrf, accountId: accountId(db, row.username) }
     : null;
 }
 export function newVisitor(db: Db) {

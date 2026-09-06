@@ -2,7 +2,9 @@
 
 所有 JSON 成功响应为 `{data: ...}`，错误 `{error:{code,message,details?}}`。字段定义以 `packages/contracts/src/index.ts` 和其导出的 `themes.ts` 为准。下列路径挂在核心根地址；管理界面同源部署 `/admin/`。
 
-管理会话使用 HttpOnly SameSite=Strict Cookie。GET `/api/admin/session` 返回 `{username,csrfToken}`，未登录 401。POST `/api/auth/login` `{username,password}` 同样返回会话；POST `/api/auth/logout` 注销。所有管理写操作发送 `X-CSRF-Token`。浏览器不存管理员令牌。
+管理会话使用 HttpOnly SameSite=Strict Cookie。GET `/api/admin/session` 返回 `{username,accountId,csrfToken}`，未登录 401。POST `/api/auth/login` `{username,password}` 同样返回会话；POST `/api/auth/logout` 注销。所有管理写操作发送 `X-CSRF-Token`。账号稳定标识用于隔离浏览器恢复副本和操作回执，删除并重建同名账号不会继承旧副本。
+
+写作操作幂等、媒体分页与引用、定时发布、自动备份和账号管理的新增接口见[写作与维护契约](writing-operations-contract.md)，类型由 `packages/contracts/src/index.ts` 导出。
 
 - GET `/api/admin/contents` → `AdminContent[]`；GET `/api/admin/contents/:id` → `AdminContent`。
 - POST `/api/admin/contents` `ContentInput` → 新 `AdminContent`；PUT `/api/admin/contents/:id` `ContentInput`（必须 baseRevision，冲突409）→ 新修订。

@@ -35,9 +35,9 @@ async function fixture() {
     previous.set(name, process.env[name]);
     process.env[name] = value;
   }
-  const db = openDb(join(directory, 'blog.sqlite')),
-    app = createApp(db),
-    session = newSession(db, 'admin-contract-test');
+  const db = openDb(join(directory, 'blog.sqlite'));
+  db.prepare('INSERT INTO admins VALUES(?,?)').run('admin-contract-test','synthetic-session-only');
+  const app = createApp(db), session = newSession(db, 'admin-contract-test');
   async function request<T>(
     path: string,
     method = 'GET',

@@ -671,6 +671,7 @@ test('扩展API鉴权、CSRF、kind筛选与jobs详情不泄露邮件payload', a
       (await app.request('http://localhost/api/admin/plugins')).status,
       401,
     );
+    f.db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run('synthetic','synthetic-session-only');
     const session = newSession(f.db, 'synthetic');
     const headers = {
       cookie: `sedge_session=${session.token}`,

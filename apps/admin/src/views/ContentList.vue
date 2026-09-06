@@ -7,8 +7,8 @@ import type {
   ContentInput,
   PluginState,
 } from '../../../../packages/contracts/src/index';
-import { api, send, dateText } from '../api';
-import { ContentFeaturesSchema } from '../../../../packages/contracts/src/index';
+import { api, send, dateText, ApiFailure, session } from '../api';
+import { WritingBatchSchema } from '../../../../packages/contracts/src/writing';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import { contentMeta } from '../content-meta';
 const props = defineProps<{ kind: ContentInput['kind'] }>();
@@ -76,14 +76,24 @@ const allSelected = computed(
     filtered.value.some((x) => !x.withdrawn) &&
     filtered.value
       .filter((x) => !x.withdrawn)
+      .slice(0, 100)
       .every((x) => selected.value.includes(x.id)),
 );
 function selectAll() {
   selected.value = allSelected.value
     ? []
-    : filtered.value.filter((x) => !x.withdrawn).map((x) => x.id);
+    : filtered.value
+        .filter((x) => !x.withdrawn)
+        .slice(0, 100)
+        .map((x) => x.id);
 }
+let loadId = 0;
+const currentOwner = () =>
+  session.value?.accountId || session.value?.username || '';
+const batchKey = (owner: string) =>
+  `sedge-writing-batch:${encodeURIComponent(owner)}`;
 async function load() {
+  const version = ++loadId;
   loading.value = true;
   error.value = null;
   try {
@@ -91,6 +101,17 @@ async function load() {
       api<AdminContent[]>('/admin/contents'),
       api<PluginState[]>('/admin/plugins'),
     ]);
+    if (version !== loadId) return;
+    try {
+      const pending = JSON.parse(
+        localStorage.getItem(batchKey(currentOwner())) || 'null',
+      );
+      batchPending.value = WritingBatchSchema.safeParse(pending).success
+        ? pending
+        : null;
+    } catch {
+      batchPending.value = null;
+    }
     items.value = result[0];
     plugins.value = result[1];
     selected.value = [];
@@ -100,67 +121,107 @@ async function load() {
     loading.value = false;
   }
 }
-async function moveGroup() {
-  const name = destinationGroup.value.trim();
-  if (busy.value || disabled.value || !name || name.length > 80) return;
-  const targets = items.value.filter(
-    (item) => selected.value.includes(item.id) && !item.withdrawn,
-  );
-  if (
-    !(await confirmAction(
-      `将选中的 ${targets.length} 条友链移至“${name}”分组？将保存为新草稿，发布后才会更新网站。`,
-    ))
-  )
-    return;
+const batchField = ref('tags'),
+  batchText = ref(''),
+  batchToggle = ref(true);
+const batchPending = ref<Record<string, unknown> | null>(null);
+function selections() {
+  return items.value
+    .filter((x) => selected.value.includes(x.id))
+    .map((x) => ({ id: x.id, revision: x.revision }));
+}
+async function submitBatch(request: Record<string, unknown>) {
+  const owner = currentOwner();
+  if (!owner || busy.value) return;
   busy.value = true;
   error.value = null;
   message.value = '';
-  let completed = 0;
+  batchPending.value = request;
   try {
-    for (const item of targets) {
-      const features = ContentFeaturesSchema.parse({
-        ...item.content.features,
-        link: { ...item.content.features?.link, group: name },
-      });
-      const saved = await send<AdminContent>(
-        `/admin/contents/${item.id}`,
-        'PUT',
-        { ...item.content, features, baseRevision: item.revision },
-      );
-      items.value = items.value.map((x) => (x.id === saved.id ? saved : x));
-      selected.value = selected.value.filter((id) => id !== saved.id);
-      completed++;
-    }
+    localStorage.setItem(batchKey(owner), JSON.stringify(request));
+    const result = await send<{ contents?: AdminContent[]; release?: unknown }>(
+      '/admin/writing/batch',
+      'POST',
+      request,
+    );
+    localStorage.removeItem(batchKey(owner));
+    if (owner !== currentOwner()) return;
+    batchPending.value = null;
+    if (result.contents) {
+      const changed = new Map(result.contents.map((x) => [x.id, x]));
+      items.value = items.value.map((x) => changed.get(x.id) || x);
+      selected.value = [];
+      message.value = `已保存 ${result.contents.length} 项草稿，发布后生效。`;
+    } else await router.push('/releases');
   } catch (e) {
+    if (owner !== currentOwner()) return;
     error.value = e;
+    if (e instanceof ApiFailure && e.status >= 400 && e.status < 500) {
+      batchPending.value = null;
+      try {
+        localStorage.removeItem(batchKey(owner));
+      } catch {}
+    }
   } finally {
-    message.value = `已保存 ${completed} 条友链的新分组。${completed < targets.length ? '其余内容尚未确认，请刷新列表核对后继续。' : '发布这些草稿后，读者才能看到更改。'}`;
     busy.value = false;
   }
 }
-async function publish() {
-  if (busy.value || disabled.value || !selected.value.length) return;
+async function updateBatch(patch: Record<string, unknown>) {
+  if (
+    busy.value ||
+    disabled.value ||
+    !selected.value.length ||
+    batchPending.value
+  )
+    return;
   if (
     !(await confirmAction(
-      `发布选中的 ${selected.value.length} 项${title.value}？仅使用已保存的版本。`,
+      `修改选中的 ${selected.value.length} 项内容？全部保存为新草稿，发布后生效。`,
     ))
   )
     return;
-  busy.value = true;
-  error.value = null;
-  try {
-    await send('/admin/publish', 'POST', {
-      selections: items.value
-        .filter((x) => selected.value.includes(x.id))
-        .map((x) => ({ id: x.id, revision: x.revision })),
-    });
-    await router.push('/releases');
-  } catch (e) {
-    error.value = e;
-  } finally {
-    busy.value = false;
-  }
+  await submitBatch({
+    operationId: crypto.randomUUID(),
+    action: 'update',
+    selections: selections(),
+    patch,
+  });
 }
+async function moveGroup() {
+  await updateBatch({ group: destinationGroup.value.trim() });
+}
+async function editSelected() {
+  const field = batchField.value;
+  await updateBatch({
+    [field]: ['tags', 'categories'].includes(field)
+      ? batchText.value
+          .split(/[,，]/)
+          .map((x) => x.trim())
+          .filter(Boolean)
+      : batchToggle.value,
+  });
+}
+async function publish() {
+  if (
+    busy.value ||
+    disabled.value ||
+    !selected.value.length ||
+    batchPending.value
+  )
+    return;
+  if (
+    !(await confirmAction(
+      `发布选中的 ${selected.value.length} 项${title.value}？仅使用列表中的已保存版本。`,
+    ))
+  )
+    return;
+  await submitBatch({
+    operationId: crypto.randomUUID(),
+    action: 'publish',
+    selections: selections(),
+  });
+}
+
 watch(
   () => props.kind,
   () => {
@@ -173,6 +234,12 @@ watch(
 watch([query, filter, group], () => {
   selected.value = [];
 });
+watch(currentOwner, () => {
+  batchPending.value = null;
+  items.value = [];
+  selected.value = [];
+  if (currentOwner()) void load();
+});
 onMounted(load);
 </script>
 <template>
@@ -183,6 +250,12 @@ onMounted(load);
     }}</RouterLink>
   </header>
   <ErrorMessage :error="error" />
+  <div v-if="batchPending" class="notice">
+    <p>这批操作的结果尚未核对。重试会使用同一操作，不会重复创建修订或发布。</p>
+    <button :disabled="busy" @click="submitBatch(batchPending!)">
+      核对并重试
+    </button>
+  </div>
   <p v-if="message" class="notice" role="status">{{ message }}</p>
   <p v-if="disabled" class="notice">
     {{ title }}功能尚未启用，现有内容保留。<RouterLink
@@ -218,7 +291,7 @@ onMounted(load);
     </button>
   </div>
   <div v-if="selected.length" class="selection-bar">
-    <span>已选择 {{ selected.length }} 项</span
+    <span>已选择 {{ selected.length }} 项（每批最多 100 项）</span
     ><button @click="publish" :disabled="busy || disabled">
       {{ busy ? '正在提交…' : '发布所选' }}</button
     ><button :disabled="busy" @click="selected = []">取消选择</button
@@ -238,6 +311,32 @@ onMounted(load);
         保存分组
       </button></template
     >
+  </div>
+  <div v-if="selected.length" class="toolbar">
+    <label
+      >批量修改<select v-model="batchField" :disabled="busy || !!batchPending">
+        <option value="tags">替换标签</option>
+        <option value="categories">替换分类</option>
+        <option value="commentEnabled">留言开关</option>
+        <option value="pinned">置顶</option>
+      </select></label
+    ><label v-if="['tags', 'categories'].includes(batchField)"
+      >新值<input
+        v-model="batchText"
+        placeholder="以逗号分隔；留空清除"
+        :disabled="busy || !!batchPending" /></label
+    ><label v-else class="checkbox-label"
+      ><input
+        v-model="batchToggle"
+        type="checkbox"
+        :disabled="busy || !!batchPending"
+      />开启</label
+    ><button
+      @click="editSelected"
+      :disabled="busy || disabled || !!batchPending"
+    >
+      保存所选草稿
+    </button>
   </div>
   <p v-if="loading" role="status" class="empty">正在读取{{ title }}…</p>
   <div v-else-if="!filtered.length && !error" class="empty">
@@ -291,7 +390,12 @@ onMounted(load);
               type="checkbox"
               v-model="selected"
               :value="item.id"
-              :disabled="busy || item.withdrawn || disabled"
+              :disabled="
+                busy ||
+                item.withdrawn ||
+                disabled ||
+                (selected.length >= 100 && !selected.includes(item.id))
+              "
               :aria-label="`选择 ${item.content.title}`"
             />
           </td>

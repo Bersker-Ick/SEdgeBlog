@@ -3,6 +3,11 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { SiteSettingsSchema } from '@sedge/contracts';
+import { initModeration } from './moderation.ts';
+import { initWriting } from './writing.ts';
+import { initAccounts } from './auth.ts';
+import { initMedia } from './media.ts';
+import { initOperations } from './operations.ts';
 export type Db = Database.Database;
 export const now = () => new Date().toISOString();
 export const uid = () => randomUUID();
@@ -72,6 +77,12 @@ export function openDb(
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (1,?)').run(now());
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (2,?)').run(now());
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (3,?)').run(now());
+  initModeration(db);
+  initWriting(db);
+  initAccounts(db);
+  initMedia(db);
+  initOperations(db);
+  db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (4,?)').run(now());
   return db;
 }
 export function audit(db: Db, action: string, entityId: string | null = null) {

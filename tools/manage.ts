@@ -1,3 +1,5 @@
+import { resetOperationsAfterRestore } from '../apps/server/src/operations.ts';
+import { resetModerationAfterRestore } from '../apps/server/src/moderation.ts';
 import { readFile, writeFile, mkdir, copyFile, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
@@ -86,6 +88,8 @@ if (command === 'setup') {
   db.prepare('DELETE FROM sessions').run();
   db.prepare('DELETE FROM theme_preview_sessions').run();
   resetExtensionsAfterRestore(db);
+  resetModerationAfterRestore(db);
+  resetOperationsAfterRestore(db);
   db.prepare('DELETE FROM theme_preview_tickets').run();
   db.prepare(
     "UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'",

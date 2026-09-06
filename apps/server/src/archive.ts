@@ -1,3 +1,5 @@
+import { resetOperationsAfterRestore } from './operations.ts';
+import { resetModerationAfterRestore } from './moderation.ts';
 import { resetExtensionsAfterRestore } from './extensions.ts';
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
@@ -57,7 +59,7 @@ async function filesAt(root: string) {
 export async function createFullBackup(
   db: Db,
   root = process.env.SEDGE_DATA_DIR || '.local/data',
-  options: { getMedia?: (key: string) => Promise<Buffer> } = {},
+  options: { getMedia?: (key: string) => Promise<Buffer>; owns?: () => boolean } = {},
 ) {
   const id = uid(),
     stamp = now(),
@@ -287,6 +289,7 @@ export async function createFullBackup(
       JSON.stringify({ id, createdAt: stamp, size, sha256, format: 'tar.gz' }),
       { mode: 0o600 },
     );
+    if (options.owns && !options.owns()) throw Error('Backup ownership lost');
     db.prepare('INSERT INTO backups VALUES(?,?,?,?)').run(
       id,
       destination,
@@ -379,6 +382,8 @@ export async function restoreFullBackup(source: string, destination: string) {
         throw Error('Restored database failed integrity checks');
       db.prepare('DELETE FROM sessions').run();
       resetExtensionsAfterRestore(db);
+  resetModerationAfterRestore(db);
+  resetOperationsAfterRestore(db);
       db.prepare('DELETE FROM theme_preview_sessions').run();
       db.prepare('DELETE FROM theme_preview_tickets').run();
       db.prepare(

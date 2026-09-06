@@ -39,6 +39,14 @@ export const AuthorSchema = z.object({
   website: PublicUrlSchema.default(''),
 });
 export const ContentFeaturesSchema = z.object({
+  seo: z
+    .object({
+      title: z.string().max(240).default(''),
+      description: z.string().max(1000).default(''),
+      canonical: PublicUrlSchema.default(''),
+      noindex: z.boolean().default(false),
+    })
+    .optional(),
   pinned: z.boolean().default(false),
   authorId: z.string().max(80).default(''),
   locale: z.enum(['zh-CN', 'en']).default('zh-CN'),

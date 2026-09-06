@@ -6,7 +6,8 @@ export function GET() {
         (r) =>
           r.type !== 'redirect' &&
           r.type !== 'search' &&
-          r.type !== 'safe-link',
+          r.type !== 'safe-link' &&
+          !r.content?.features?.seo?.noindex,
       )
       .map(
         (r) =>

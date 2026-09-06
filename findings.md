@@ -1,6 +1,14 @@
 # SEdgeBlog 当前决策与发现
 
-更新：2026-09-06。当前任务为发布前仓库整理；历史研究、早期假设和逐轮发现见[历史归档](docs/archive/findings-2026-09-06.md)。当前操作入口见[文档导航](docs/README.md)，部署条件见[发布准备](docs/release-readiness.md)。
+更新：2026-09-06。当前任务为 Go 核心与按需执行器迁移设计；发布前仓库整理已完成。历史研究、早期假设和逐轮发现见[历史归档](docs/archive/findings-2026-09-06.md)。当前操作入口见[文档导航](docs/README.md)，部署条件见[发布准备](docs/release-readiness.md)。
+
+## Go 迁移设计发现
+
+- 用户选择 Go 核心与按需 Node 构建方向，要求资源策略可配置，兼顾 2 核 2 GB 与高配置，不为了小机器削减功能。本轮为设计，当前代码仍是 Node/Hono。
+- 基线 `8176e69`，`main`，开始时工作区干净。Node 除构建还承担统一正文渲染、Sharp 与 Wrangler 上传；采用 Go 控制器加按需执行器保留成熟算法，不在同轮重写全部依赖。
+- 当前 runner 固定 1536 MiB、2 CPU、270 秒，核心 Compose 上限 6 GB；worker 全局串行、runner busy 标记及 base64/ZIP 整包内存路径需要分别改造。ClamAV 调用上限 2048 MiB，2 GB 完整本机流程必须实测。
+- 跨语言高风险在历史 JSON.stringify 摘要、scrypt 文本盐、AES-GCM 编码、Zod 正常化、SQLite 每连接 pragma 与旧任务核对；先建立向量和真实 HTTP 测试，再接管写入。
+- 方案采用资源预设与显式覆盖、统一内存/CPU/磁盘准入、零最小热实例、单写者交接及保留新数据的回退要求。预算是待验收目标，不是已测结果。详见[架构方案](docs/go-core-migration-design.md)和[实施验收](docs/go-core-migration-validation.md)。
 
 ## 已确定的实现与约束
 

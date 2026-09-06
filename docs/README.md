@@ -26,6 +26,7 @@
 ## 开发与协作
 
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
+- [Go 核心迁移方案](go-core-migration-design.md)、[迁移实施与验收](go-core-migration-validation.md)：可配置资源预算、按需执行器、兼容迁移和回退设计；尚未实施。
 - [项目代理约定](../AGENTS.md)：授权、协作边界及不可破坏的规则。
 - [界面设计规则](../DESIGN.md)、[主题开发](theme-development.md)、[主题 SDK](../packages/theme-sdk/README.md)。
 - 共享契约：[API](api-contract.md)、[主题](theme-implementation-contract.md)、[写作与维护](writing-operations-contract.md)、[进阶能力](advanced-implementation-contract.md)、[多存储](multi-storage-implementation-contract.md)、[Dream 升级](dream-upgrade-contract.md)。

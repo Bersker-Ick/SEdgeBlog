@@ -1,5 +1,15 @@
 # SEdgeBlog 执行进度
 
+## 2026-09-06 Go 核心与按需执行器迁移设计
+
+用户要求认真设计 Go 核心与按需 Node 改造，资源配置适配不同服务器，不因 2 核 2 GB 削减功能。基线 `8176e69`，`main`，工作区干净。只读核对现有代码、契约和官方技术资料，并行复核兼容与资源边界；本轮没有实施 Go 业务、变更依赖/Compose、迁移数据库或重启服务。
+
+新增[迁移方案](docs/go-core-migration-design.md)及[实施验收](docs/go-core-migration-validation.md)，同步导航、发现、计划和交接。覆盖 Go/Node 职责、四档资源预算与覆盖、流式任务协议、按需预览/媒体/上传、SQLite/编码/认证兼容、M0–M5 阶段与 T0–T7 对应、实际 HTTP 差分、性能矩阵和保留新写入的回退。
+
+设计复核修正任务唯一键与 fence 的区分、旧快照恢复后的 executionEpoch、嵌套事务/savepoint、minWarm 与 idle TTL 的关系、任务磁盘强制配额。2 GiB 构建与 ClamAV 内存预算仍是待实测条件，没有把参数表当作性能结果。
+
+本轮 `npm run check:repository`、`npm run check:private` 与 `git diff --check` 通过；私有检查为路径模式，未读取私有资料或秘密。按文档变更矩阵未重跑业务测试或构建，未执行 Go 压测与目标服务器验收。
+
 ## 2026-09-06 发布前仓库整理
 
 用户要求整理整个博客项目、合理清理和 Git 忽略、补齐文档与协作规范。基线 `2ebd119`，`main` 跟踪私有 `Sorkai/SEdgeBlog`，工作区干净。沿用既有契约并行核对文档及仓库检查，集成负责忽略、清理、发布入口和最终验收。

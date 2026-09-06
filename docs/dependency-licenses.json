@@ -98,6 +98,114 @@
       "location": "node_modules/@astrojs/telemetry"
     },
     {
+      "name": "@aws-sdk/checksums",
+      "version": "3.1000.29",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/checksums"
+    },
+    {
+      "name": "@aws-sdk/client-s3",
+      "version": "3.1127.0",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/client-s3"
+    },
+    {
+      "name": "@aws-sdk/core",
+      "version": "3.977.9",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/core"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-env",
+      "version": "3.972.70",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-env"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-http",
+      "version": "3.972.72",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-http"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-ini",
+      "version": "3.973.15",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-ini"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-login",
+      "version": "3.972.77",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-login"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-node",
+      "version": "3.972.82",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-node"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-process",
+      "version": "3.972.70",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-process"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-sso",
+      "version": "3.973.14",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-sso"
+    },
+    {
+      "name": "@aws-sdk/credential-provider-web-identity",
+      "version": "3.972.76",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/credential-provider-web-identity"
+    },
+    {
+      "name": "@aws-sdk/middleware-sdk-s3",
+      "version": "3.972.75",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/middleware-sdk-s3"
+    },
+    {
+      "name": "@aws-sdk/nested-clients",
+      "version": "3.997.44",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/nested-clients"
+    },
+    {
+      "name": "@aws-sdk/signature-v4-multi-region",
+      "version": "3.996.46",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/signature-v4-multi-region"
+    },
+    {
+      "name": "@aws-sdk/token-providers",
+      "version": "3.1116.0",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/token-providers"
+    },
+    {
+      "name": "@aws-sdk/types",
+      "version": "3.974.5",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/types"
+    },
+    {
+      "name": "@aws-sdk/xml-builder",
+      "version": "3.972.40",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws-sdk/xml-builder"
+    },
+    {
+      "name": "@aws/lambda-invoke-store",
+      "version": "0.3.0",
+      "license": "Apache-2.0",
+      "location": "node_modules/@aws/lambda-invoke-store"
+    },
+    {
       "name": "@babel/helper-string-parser",
       "version": "7.29.7",
       "license": "MIT",
@@ -1610,6 +1718,42 @@
       "location": "node_modules/@sindresorhus/is"
     },
     {
+      "name": "@smithy/core",
+      "version": "3.33.3",
+      "license": "Apache-2.0",
+      "location": "node_modules/@smithy/core"
+    },
+    {
+      "name": "@smithy/credential-provider-imds",
+      "version": "4.5.2",
+      "license": "Apache-2.0",
+      "location": "node_modules/@smithy/credential-provider-imds"
+    },
+    {
+      "name": "@smithy/fetch-http-handler",
+      "version": "5.8.0",
+      "license": "Apache-2.0",
+      "location": "node_modules/@smithy/fetch-http-handler"
+    },
+    {
+      "name": "@smithy/node-http-handler",
+      "version": "4.12.1",
+      "license": "Apache-2.0",
+      "location": "node_modules/@smithy/node-http-handler"
+    },
+    {
+      "name": "@smithy/signature-v4",
+      "version": "5.7.3",
+      "license": "Apache-2.0",
+      "location": "node_modules/@smithy/signature-v4"
+    },
+    {
+      "name": "@smithy/types",
+      "version": "4.18.0",
+      "license": "Apache-2.0",
+      "location": "node_modules/@smithy/types"
+    },
+    {
       "name": "@speed-highlight/core",
       "version": "1.2.24",
       "license": "CC0-1.0",
@@ -2010,6 +2154,12 @@
       "version": "1.0.0",
       "license": "ISC",
       "location": "node_modules/boolbase"
+    },
+    {
+      "name": "bowser",
+      "version": "2.14.1",
+      "license": "MIT",
+      "location": "node_modules/@aws-sdk/core/node_modules/bowser"
     },
     {
       "name": "bowser",
@@ -3766,10 +3916,7 @@
     {
       "name": "pause-stream",
       "version": "0.0.11",
-      "license": [
-        "MIT",
-        "Apache2"
-      ],
+      "license": ["MIT", "Apache2"],
       "location": "node_modules/pause-stream"
     },
     {
@@ -4337,16 +4484,16 @@
       "location": "node_modules/stream-wormhole"
     },
     {
-      "name": "string-width",
-      "version": "4.2.3",
-      "license": "MIT",
-      "location": "node_modules/string-width"
-    },
-    {
       "name": "string_decoder",
       "version": "1.1.1",
       "license": "MIT",
       "location": "node_modules/string_decoder"
+    },
+    {
+      "name": "string-width",
+      "version": "4.2.3",
+      "license": "MIT",
+      "location": "node_modules/string-width"
     },
     {
       "name": "stringify-entities",

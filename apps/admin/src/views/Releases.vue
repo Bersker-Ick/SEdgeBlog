@@ -14,8 +14,12 @@ import ErrorMessage from '../components/ErrorMessage.vue';
 import { publicationPermissions } from '../publication-permissions';
 
 import PublishReason from '../components/PublishReason.vue';
+import ReleaseCapacity from '../components/ReleaseCapacity.vue';
 const permissions = computed(() => publicationPermissions(session.value?.role));
 const publishReason = ref('');
+const capacities = ref<Record<string, { blocked: boolean; pending: boolean }>>(
+  {},
+);
 
 type ReleaseItem = ReleaseSummary & { theme?: ThemeSnapshot | null };
 const themeNames = ref<Record<string, string>>({});
@@ -188,13 +192,24 @@ onBeforeUnmount(() => clearInterval(timer));
       >
         发布结果仍在核对，请稍后刷新。若持续没有更新，可展开详情检查对应平台的发布记录。
       </p>
+      <ReleaseCapacity
+        v-if="item.state === 'built' || item.state === 'failed'"
+        :release-id="item.id"
+        :refresh-key="
+          item.state + item.deployments.map((d) => d.state).join(',')
+        "
+        :can-publish="session?.role !== 'author'"
+        @changed="load(true)"
+        @state="capacities[item.id] = $event"
+      />
       <div v-if="permissions.override" class="actions">
         <button
           v-if="
-            item.state === 'failed' ||
-            item.deployments.some((d) =>
-              ['failed', 'blocked'].includes(d.state),
-            )
+            !(capacities[item.id]?.blocked || capacities[item.id]?.pending) &&
+            (item.state === 'failed' ||
+              item.deployments.some((d) =>
+                ['failed', 'blocked'].includes(d.state),
+              ))
           "
           @click="action(item, 'retry')"
           :disabled="busy !== null"

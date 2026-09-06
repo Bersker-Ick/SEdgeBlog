@@ -13,7 +13,12 @@ const momentBodies = new Map(
           async (content) =>
             [
               content.id,
-              (await renderContent(content.format, content.body)).html
+              (
+                await renderContent(content.format, content.body, {
+                  mediaManifest: page.mediaManifest,
+                  siteUrl: page.site.siteUrl,
+                })
+              ).html
                 .replace(/ id="[^"]*"/g, '')
                 .replace(/href="#/g, `href="${content.path}#`),
             ] as const,

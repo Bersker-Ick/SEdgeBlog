@@ -5,6 +5,7 @@ export interface PendingWriting {
   content: ContentInput;
 }
 export interface UploadRecovery {
+  storagePolicyId?: string;
   operationId: string;
   name: string;
   anchor: { from: number; to: number };

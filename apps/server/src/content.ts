@@ -1,4 +1,4 @@
-import { assetMediaManifest } from './assets.ts';
+import { freezeBundleMedia } from './bundled-media.ts';
 import { publicAnalytics } from './analytics.ts';
 import {
   ContentInputSchema,
@@ -72,7 +72,7 @@ function checkPath(db: Db, path: string, id?: string) {
       path,
     ) ||
     /^\/(page|index)\//.test(path) ||
-    /^\/_themes(?:\/|$)/.test(path)
+    /^\/(?:_themes|_media)(?:\/|$)/.test(path)
   )
     fail(409, 'RESERVED_PATH', '该地址已由站点导航使用');
   if (
@@ -257,7 +257,6 @@ export function makeContentBundle(
   const bundle: ContentBundle = {
     schemaVersion: 2,
     analytics: publicAnalytics(db),
-    mediaManifest: assetMediaManifest(db),
     ...identity,
     theme,
     settings: settings(db),
@@ -269,6 +268,7 @@ export function makeContentBundle(
       .prepare('SELECT path as "from",destination as "to" FROM redirects')
       .all() as { from: string; to: string }[],
   };
+  freezeBundleMedia(db, bundle);
   assertPublishingCompatibility(db, bundle.theme!, bundle.extensions);
   try {
     validatePublicPaths(

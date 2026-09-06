@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import {
   cp,
   mkdir,
@@ -23,6 +24,12 @@ import {
   validateArtifactFiles,
   writeArtifactFiles,
 } from '../../theme-tools/src/build.ts';
+import {
+  mergeBundledAssets,
+  publicBuildBundle,
+  writeDeliveryHeaders,
+} from './bundled-assets.ts';
+import { ARTIFACT_LIMITS, safePath } from '../../theme-tools/src/zip.ts';
 export const repositoryRoot = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../..',
@@ -41,6 +48,7 @@ export interface BuiltArtifact {
   manifest: ArtifactManifest;
 }
 export class DeploymentError extends Error {
+  capacityFiles?: ArtifactManifest['files'];
   constructor(
     public code: string,
     message: string,
@@ -150,8 +158,14 @@ export async function inventory(directory: string) {
             'PRIVATE_ARTIFACT',
             '产物包含不允许发布的文件',
           );
-        const body = await readFile(full);
-        files.push({ path: name, bytes: body.length, sha256: sha256(body) });
+        safePath(name, true);
+        const hash = createHash('sha256');
+        let bytes = 0;
+        for await (const chunk of createReadStream(full)) {
+          bytes += chunk.length;
+          hash.update(chunk);
+        }
+        files.push({ path: name, bytes, sha256: hash.digest('hex') });
       } else throw new DeploymentError('UNSAFE_ARTIFACT', '产物包含特殊文件');
     }
   }
@@ -175,6 +189,7 @@ export async function verifyArtifact(directory: string, releaseId: string) {
 export async function buildRelease(
   bundle: ContentBundle,
   outputDir: string,
+  options: { assetRoot?: string } = {},
 ): Promise<BuiltArtifact> {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(bundle.releaseId))
     throw new DeploymentError('INVALID_RELEASE', '发布身份格式错误');
@@ -256,17 +271,24 @@ export async function buildRelease(
   const work = await mkdtemp(join(dirname(directory), '.build-'));
   try {
     let dist: string;
+    const publicBundle = publicBuildBundle(bundle);
     if (process.env.SEDGE_THEME_BUILD_MODE === 'trusted-local') {
       const theme = readThemePackage(bundle.theme.packageDigest);
-      const result = await executeSiteBuild(bundle, theme.directory, work);
+      const result = await executeSiteBuild(
+        publicBundle,
+        theme.directory,
+        work,
+      );
       await writeFile(`${directory}.build.log`, result.log, { mode: 0o600 });
       dist = result.directory;
       validateArtifactFiles(await collectArtifact(dist), bundle);
     } else {
-      const files = await requestIsolatedBuild(bundle);
+      const files = await requestIsolatedBuild(publicBundle);
       dist = join(work, 'output');
       await writeArtifactFiles(files, dist);
     }
+    await mergeBundledAssets(dist, bundle.localAssets, options.assetRoot);
+    await writeDeliveryHeaders(dist);
     await writeFile(
       join(dist, 'release.json'),
       JSON.stringify({
@@ -276,6 +298,18 @@ export async function buildRelease(
       }),
     );
     const files = await inventory(dist);
+    if (
+      files.length > ARTIFACT_LIMITS.count ||
+      files.some((f) => f.bytes > ARTIFACT_LIMITS.file) ||
+      files.reduce((n, f) => n + f.bytes, 0) > ARTIFACT_LIMITS.expanded
+    ) {
+      const error = new DeploymentError(
+        'ARTIFACT_SIZE',
+        '最终站点超过当前部署包处理预算，请减少随站素材或转存到对象存储',
+      );
+      error.capacityFiles = files;
+      throw error;
+    }
     const manifest: ArtifactManifest = {
       schemaVersion: 1,
       releaseId: bundle.releaseId,

@@ -1,3 +1,6 @@
+import { registerCapacityRoutes } from './capacity-routes.ts';
+import { registerLocalMediaRoutes } from './local-media-routes.ts';
+import { registerStorageRoutes } from './storage-routes.ts';
 import { registerAssetRoutes } from './asset-routes.ts';
 import { assetMediaManifest } from './assets.ts';
 import { registerTemplateRoutes } from './templates.ts';
@@ -218,9 +221,19 @@ export function createApp(db: Db) {
     authorizeRoute(db, actor, c.req.method, c.req.path);
     c.set('session', session);
     // Re-check after asynchronous body consumption, before a route can mutate data.
-    for(const method of ['json','formData','parseBody','text','arrayBuffer'] as const){
-      const original=c.req[method].bind(c.req);
-      (c.req as any)[method]=async (...args:any[])=>{const result=await (original as any)(...args);requestActor(db,session);return result;};
+    for (const method of [
+      'json',
+      'formData',
+      'parseBody',
+      'text',
+      'arrayBuffer',
+    ] as const) {
+      const original = c.req[method].bind(c.req);
+      (c.req as any)[method] = async (...args: any[]) => {
+        const result = await (original as any)(...args);
+        requestActor(db, session);
+        return result;
+      };
     }
     if (
       c.req.path === '/api/admin/export' ||
@@ -252,6 +265,9 @@ export function createApp(db: Db) {
   registerWritingRoutes(app, db);
   registerMediaRoutes(app, db);
   registerAssetRoutes(app, db);
+  registerLocalMediaRoutes(app, db);
+  registerStorageRoutes(app, db);
+  registerCapacityRoutes(app, db);
   registerOperationsRoutes(app, db);
   registerExtensionRoutes(app, db, ip);
   app.get('/api/admin/contents', (c) =>
@@ -333,10 +349,15 @@ export function createApp(db: Db) {
       })
       .parse(await c.req.json());
     const { renderContent } = await import('@sedge/render');
+    const siteUrl = settings(db).siteUrl;
     return c.json({
-      data: await renderContent(input.format, input.body, {
-        mediaManifest: assetMediaManifest(db),
-      }),
+      data: {
+        ...(await renderContent(input.format, input.body, {
+          mediaManifest: assetMediaManifest(db),
+          siteUrl,
+        })),
+        siteUrl,
+      },
     });
   });
   app.get('/api/admin/settings', (c) => c.json({ data: settings(db) }));

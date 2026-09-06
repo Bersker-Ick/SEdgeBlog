@@ -1,3 +1,4 @@
+import { frozenTestArtifact } from './helpers/frozen-artifact.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -63,7 +64,10 @@ function published(db: Db) {
   return post;
 }
 function requestAsAdmin(db: Db, path: string, body: unknown) {
-  db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run('acceptance','synthetic-session-only');
+  db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run(
+    'acceptance',
+    'synthetic-session-only',
+  );
   const session = newSession(db, 'acceptance');
   return createApp(db).request(path, {
     method: 'POST',
@@ -78,9 +82,9 @@ function requestAsAdmin(db: Db, path: string, body: unknown) {
 
 test('验收：旧失败构建重试不能跨过较新同目标的未知部署', async () => {
   const f = await fixture();
-  const previousTargets=process.env.SEDGE_TARGETS_FILE;
-  await writeFile(join(f.root,'targets.json'),JSON.stringify([target]));
-  process.env.SEDGE_TARGETS_FILE=join(f.root,'targets.json');
+  const previousTargets = process.env.SEDGE_TARGETS_FILE;
+  await writeFile(join(f.root, 'targets.json'), JSON.stringify([target]));
+  process.env.SEDGE_TARGETS_FILE = join(f.root, 'targets.json');
   try {
     const post = saveContent(f.db, input());
     const older = queueRelease(f.db, [{ id: post.id, revision: 1 }], ['cf']);
@@ -92,7 +96,7 @@ test('验收：旧失败构建重试不能跨过较新同目标的未知部署',
           firstBuild = false;
           throw new DeploymentError('BUILD_FAILED', '合成构建故障');
         }
-        return { directory, manifest: {} as ArtifactManifest };
+        return frozenTestArtifact(bundle, directory);
       },
       deploy: async (_target, _directory, releaseId) => {
         uploads.push(releaseId);
@@ -123,7 +127,8 @@ test('验收：旧失败构建重试不能跨过较新同目标的未知部署',
       '旧发布不能在较新发布结果未知时再次上传',
     );
   } finally {
-    if(previousTargets===undefined)delete process.env.SEDGE_TARGETS_FILE;else process.env.SEDGE_TARGETS_FILE=previousTargets;
+    if (previousTargets === undefined) delete process.env.SEDGE_TARGETS_FILE;
+    else process.env.SEDGE_TARGETS_FILE = previousTargets;
     await f.close();
   }
 });

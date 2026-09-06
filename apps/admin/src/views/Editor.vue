@@ -62,6 +62,9 @@ import {
 } from '../media-upload';
 import Preview from '../components/Preview.vue';
 import MediaPicker from '../components/MediaPicker.vue';
+import StorageSelect from '../components/StorageSelect.vue';
+const uploadStoragePolicyId = ref(''),
+  uploadStorageReady = ref(false);
 import ErrorMessage from '../components/ErrorMessage.vue';
 import { publicationPermissions } from '../publication-permissions';
 
@@ -304,13 +307,19 @@ function imageText(item: MediaItem, format: 'markdown' | 'html') {
     ? `\n<img src="${escape(url)}" alt="${escape(name)}">\n`
     : `\n![${name.replace(/[\\[\]]/g, '\\$&')}](${url})\n`;
 }
-function selectedFiles(files: File[]) {
+function selectedFiles(files: File[], storagePolicyId?: string) {
+  if (storagePolicyId) uploadStoragePolicyId.value = storagePolicyId;
   const anchor = mediaAnchor || editor.value?.capture();
   mediaAnchor = undefined;
   showMedia.value = false;
   if (anchor) void uploadFiles(files, anchor);
 }
 async function uploadFiles(files: File[], anchor: InsertionAnchor) {
+  if (!uploadStoragePolicyId.value) {
+    error.value = new Error('请先选择图片保存位置，再粘贴或选择文件');
+    editor.value?.release(anchor);
+    return;
+  }
   const batchId = crypto.randomUUID();
   for (const [order, file] of files.entries()) {
     const position = editor.value?.track({ ...anchor }) || { ...anchor };
@@ -319,6 +328,7 @@ async function uploadFiles(files: File[], anchor: InsertionAnchor) {
       batchId,
       order,
       name: file.name,
+      storagePolicyId: uploadStoragePolicyId.value,
       anchor: position,
       format: content.value.format,
       file,
@@ -397,6 +407,7 @@ async function runUpload(task: UploadTask) {
     const item = task.file
       ? await uploadMediaFile(task.file, {
           operationId: task.operationId,
+          storagePolicyId: task.storagePolicyId,
           ...callbacks,
         })
       : await retryMediaUpload(task.operationId, callbacks);
@@ -464,9 +475,18 @@ function persistRecovery() {
           pending: pendingSave.value,
           templateUse: templateUse.value,
           uploads: uploads.value.map(
-            ({ operationId, name, anchor, format, batchId, order }) => ({
+            ({
               operationId,
               name,
+              anchor,
+              format,
+              batchId,
+              order,
+              storagePolicyId,
+            }) => ({
+              operationId,
+              name,
+              storagePolicyId,
               anchor: (!anchor.mode || anchor.mode === 'source'
                 ? { ...anchor, mode: 'source' }
                 : editor.value?.exportInsertion(anchor)) || {
@@ -1405,6 +1425,13 @@ onBeforeUnmount(() => {
         保留 HTML
         原稿编辑，切换格式不会自动转换正文。保存会创建新版本，旧版本可从修订记录恢复。
       </p>
+      <StorageSelect
+        v-model="uploadStoragePolicyId"
+        kind="image"
+        label="新图片保存到"
+        :disabled="uploads.some((task) => task.state === 'uploading')"
+        @ready="uploadStorageReady = $event"
+      />
       <div class="editor-tools">
         <div class="editor-mode" role="group" aria-label="正文编辑模式">
           <button
@@ -1497,6 +1524,7 @@ onBeforeUnmount(() => {
         v-if="showMedia"
         selectable
         delegate-uploads
+        v-model:storage-policy-id="uploadStoragePolicyId"
         @files="selectedFiles"
         @select="insert"
       />

@@ -28,6 +28,7 @@ export interface AssetStorage {
 }
 export class AssetObjectMismatch extends Error {}
 export class AssetDeliveryError extends Error {}
+export class AssetWriteConflict extends AssetObjectMismatch {}
 export function assetStorage(): AssetStorage {
   const client = ossClient(),
     prefix = (process.env.OSS_PREFIX || 'sorkai').replace(/^\/+|\/+$/g, ''),
@@ -144,3 +145,63 @@ export function assetStorage(): AssetStorage {
     },
   };
 }
+
+// Policy-bound tasks never consult the current default or current environment location.
+export function storageAdapter(
+  db: import('./db.ts').Db,
+  binding: import('@sedge/contracts').StoragePolicyBinding,
+  options?: { forProbe?: boolean },
+): import('./storage-object-driver.ts').ManagedAssetStorage {
+  const config = getStoragePolicyConfig(db, binding);
+  if (!options?.forProbe) assertStorageWriteCapability(db, binding);
+  if (binding.driver === 'local-bundle')
+    fail(409, 'LOCAL_DELIVERY', '本地素材由站点构建交付');
+  const adapter = objectStorage(
+    binding.identity,
+    config.prefix,
+    config.publicBaseUrl,
+    cloudDriver(
+      binding.driver,
+      config,
+      storageCredentials(db, config.credentialRef),
+    ),
+  );
+  if (binding.driver === 'oss') {
+    const write = adapter.write.bind(adapter);
+    adapter.write = async (key, path, expected, checkpoint, onCheckpoint) => {
+      const old = checkpoint as any;
+      if (
+        old &&
+        old.version === undefined &&
+        typeof old.uploadId === 'string' &&
+        Array.isArray(old.doneParts)
+      ) {
+        if (
+          old.name !== key ||
+          old.fileSize !== expected.size ||
+          old.partSize !== 5 * 1024 * 1024
+        )
+          throw new AssetObjectMismatch('原续传记录与素材绑定不一致');
+        checkpoint = {
+          version: 1,
+          identity: binding.identity,
+          key,
+          sha256: expected.sha256,
+          size: expected.size,
+          uploadId: old.uploadId,
+          parts: [...old.doneParts].sort((a, b) => a.number - b.number),
+        };
+        await onCheckpoint(checkpoint);
+      }
+      return write(key, path, expected, checkpoint, onCheckpoint);
+    };
+  }
+  return adapter;
+}
+import {
+  getStoragePolicyConfig,
+  assertStorageWriteCapability,
+} from './storage-policies.ts';
+import { storageCredentials } from './storage-secrets.ts';
+import { objectStorage } from './storage-object-driver.ts';
+import { cloudDriver } from './storage-cloud-drivers.ts';

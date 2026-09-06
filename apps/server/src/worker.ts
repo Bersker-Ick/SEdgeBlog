@@ -1,5 +1,11 @@
 import { backgroundTasksReady } from './task-authorization.ts';
-import { runAssetJob } from './assets.ts';
+import { runAssetJob, assetRoot } from './assets.ts';
+import {
+  initReleaseCapacity,
+  ensureReleaseCapacity,
+  capacityFailure,
+  storeReleaseCapacityReports,
+} from './release-capacity.ts';
 import { maintainAnalytics } from './analytics.ts';
 import { runSecurityJobs } from './security-jobs.ts';
 import { validateReleaseGrant, queueServiceRefresh } from './reviews.ts';
@@ -12,6 +18,9 @@ import { createHash } from 'node:crypto';
 import { type ContentBundle } from '@sedge/contracts';
 import {
   buildRelease,
+  preflightBundleInput,
+  capacityReportsForFiles,
+  sha256,
   deployArtifact,
   reconcileDeployment,
   removeDeployment,
@@ -74,7 +83,8 @@ export async function runWorkerOnce(
     extensionHooks?: ExtensionHooks;
   } = {},
 ) {
-  if(!backgroundTasksReady(db))return false;
+  if (!backgroundTasksReady(db)) return false;
+  initReleaseCapacity(db);
   const owner = options.owner || uid(),
     hooks = options.hooks || defaults;
   const acquired = acquireWorker(db, owner);
@@ -148,12 +158,37 @@ export async function runWorkerOnce(
       })();
       try {
         const bundle = JSON.parse(job.bundle) as ContentBundle;
+        const selectedTargets = JSON.parse(
+          (
+            db
+              .prepare('SELECT targets FROM releases WHERE id=?')
+              .get(bundle.releaseId) as { targets: string }
+          ).targets,
+        ) as string[];
+        const inputReports = preflightBundleInput(
+          bundle,
+          targets.filter((target) => selectedTargets.includes(target.id)),
+        );
+        if (inputReports.length) {
+          storeReleaseCapacityReports(
+            db,
+            bundle.releaseId,
+            targets,
+            inputReports,
+          );
+          throw new DeploymentError(
+            'DEPLOYMENT_CAPACITY_BLOCKED',
+            '随站素材超过已知部署限制，请查看发布容量并转存对应素材',
+          );
+        }
         const directory = resolve(
           options.dataDir || process.env.SEDGE_DATA_DIR || '.local/data',
           'releases',
           bundle.releaseId,
         );
-        const result = await hooks.build(bundle, directory);
+        const result = await hooks.build(bundle, directory, {
+          assetRoot: assetRoot(db, options.dataDir),
+        });
         if (!owns()) return true;
         db.transaction(() => {
           const revoked = (
@@ -190,6 +225,25 @@ export async function runWorkerOnce(
         })();
       } catch (error) {
         if (owns()) {
+          if (error instanceof DeploymentError && error.capacityFiles) {
+            const selectedTargets = JSON.parse(
+              (
+                db
+                  .prepare('SELECT targets FROM releases WHERE id=?')
+                  .get(job.release_id) as { targets: string }
+              ).targets,
+            ) as string[];
+            storeReleaseCapacityReports(
+              db,
+              job.release_id,
+              targets,
+              capacityReportsForFiles(
+                error.capacityFiles,
+                targets.filter((target) => selectedTargets.includes(target.id)),
+                { artifactSha256: sha256(JSON.stringify(error.capacityFiles)) },
+              ),
+            );
+          }
           const message =
             error instanceof DeploymentError
               ? error.message
@@ -216,7 +270,7 @@ export async function runWorkerOnce(
       return true;
     const rows = db
       .prepare(
-        "SELECT d.*,r.artifact_dir,r.revoked,r.bundle FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.state IN ('unknown','verifying','queued') ORDER BY CASE WHEN d.state IN ('unknown','verifying') THEN 0 ELSE 1 END,d.generation,d.target",
+        "SELECT d.*,r.artifact_dir,r.revoked,r.bundle FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.state IN ('unknown','verifying','queued') OR (d.state='blocked' AND d.error LIKE '容量检查：%' AND EXISTS(SELECT 1 FROM release_capacity_state cs WHERE cs.release_id=d.release_id AND cs.state IN ('blocked','awaiting_ack'))) ORDER BY CASE WHEN d.state IN ('unknown','verifying') THEN 0 ELSE 1 END,d.generation,d.target",
       )
       .all() as DeploymentRow[];
     const seen = new Set<string>();
@@ -292,6 +346,26 @@ export async function runWorkerOnce(
         db.prepare(
           "UPDATE deployments SET state='blocked',error='发布授权已失效，请重新确认发布' WHERE id=?",
         ).run(d.id);
+        continue;
+      }
+      try {
+        const capacity = await ensureReleaseCapacity(
+          db,
+          d.release_id,
+          targets,
+          { owns },
+        );
+        if (!owns()) return true;
+        if (!capacity.allowed) {
+          // A corrected later release may proceed; this frozen release still
+          // requires its own acknowledgement and will be superseded if needed.
+          seen.delete(d.target);
+          continue;
+        }
+      } catch (error) {
+        if (!owns()) return true;
+        capacityFailure(db, d.release_id, error);
+        seen.delete(d.target);
         continue;
       }
       db.prepare(

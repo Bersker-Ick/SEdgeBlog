@@ -52,6 +52,7 @@ const router = createRouter({
     { path: '/comments', component: Comments },
     { path: '/media', component: Media },
     { path: '/settings', component: Settings },
+    { path: '/storage', component: () => import('./views/Storage.vue') },
     { path: '/themes', component: Themes },
     { path: '/releases', component: Releases },
     { path: '/backups', component: Backups },

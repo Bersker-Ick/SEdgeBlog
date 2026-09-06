@@ -29,8 +29,10 @@
     "theme:bootstrap": "tsx tools/theme-bootstrap.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1127.0",
     "@hono/node-server": "^2.1.1",
     "@simplewebauthn/server": "14.0.1",
+    "@smithy/node-http-handler": "4.12.1",
     "ali-oss": "^6.23.0",
     "better-sqlite3": "^13.0.3",
     "fast-xml-parser": "^5.11.1",

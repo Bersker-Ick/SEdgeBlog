@@ -1,3 +1,4 @@
+import { resetStoragePoliciesAfterRestore } from './storage-policies.ts';
 import { createReadStream } from 'node:fs';
 import {
   assetBackupFiles,
@@ -442,6 +443,7 @@ export async function restoreFullBackup(source: string, destination: string) {
       db.prepare('DELETE FROM sessions').run();
       await verifyAssetBackupFiles(db, join(stage, 'assets'));
       resetAssetsAfterRestore(db);
+      resetStoragePoliciesAfterRestore(db);
       resetAnalyticsAfterRestore(db);
       resetSecurityAfterRestore(db);
       resetReviewsAfterRestore(db);

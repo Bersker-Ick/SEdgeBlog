@@ -230,5 +230,8 @@ export function writeZip(files: ArchiveFiles, artifact = false): Uint8Array {
       { mtime: new Date('2000-01-01T00:00:00Z'), level: 0 },
     ];
   }
-  return zipSync(record);
+  const output = zipSync(record);
+  if (artifact && output.byteLength > ARTIFACT_LIMITS.archive)
+    fail('THEME_OUTPUT_SIZE', '构建归档超过当前 96 MiB 传输预算');
+  return output;
 }

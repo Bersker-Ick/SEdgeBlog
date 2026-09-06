@@ -19,6 +19,7 @@ export type Capability =
   | 'media.read'
   | 'media.write'
   | 'settings.manage'
+  | 'storage.manage'
   | 'team.manage'
   | 'backup.manage'
   | 'analytics.read'
@@ -38,6 +39,7 @@ const capabilities: Record<AccountRole, Set<Capability>> = {
     'media.read',
     'media.write',
     'settings.manage',
+    'storage.manage',
     'team.manage',
     'backup.manage',
     'analytics.read',
@@ -56,6 +58,7 @@ const capabilities: Record<AccountRole, Set<Capability>> = {
     'media.read',
     'media.write',
     'settings.manage',
+    'storage.manage',
     'team.manage',
     'analytics.read',
     'analytics.manage',
@@ -169,10 +172,29 @@ export function resolveActor(db: Db, username: string): AccountActor {
     permissionsVersion: row.permissions_version,
   };
 }
-export function requestActor(db:Db,session:{username:string;accountId:string;tokenHash:string;securityVersion:number;permissionsVersion:number}):AccountActor{
- const actor=resolveActor(db,session.username);
- if(actor.accountId!==session.accountId||actor.securityVersion!==session.securityVersion||actor.permissionsVersion!==session.permissionsVersion||!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND username=? AND expires_at>?').get(session.tokenHash,session.username,now()))fail(401,'ACCOUNT_CHANGED','会话或权限已改变，请重新登录');
- return {...actor,sessionTokenHash:session.tokenHash};
+export function requestActor(
+  db: Db,
+  session: {
+    username: string;
+    accountId: string;
+    tokenHash: string;
+    securityVersion: number;
+    permissionsVersion: number;
+  },
+): AccountActor {
+  const actor = resolveActor(db, session.username);
+  if (
+    actor.accountId !== session.accountId ||
+    actor.securityVersion !== session.securityVersion ||
+    actor.permissionsVersion !== session.permissionsVersion ||
+    !db
+      .prepare(
+        'SELECT 1 FROM sessions WHERE token_hash=? AND username=? AND expires_at>?',
+      )
+      .get(session.tokenHash, session.username, now())
+  )
+    fail(401, 'ACCOUNT_CHANGED', '会话或权限已改变，请重新登录');
+  return { ...actor, sessionTokenHash: session.tokenHash };
 }
 export function can(
   db: Db,
@@ -211,7 +233,15 @@ export function authorize(
   action: Capability,
   resource: Resource = {},
 ) {
-  if(actor.sessionTokenHash&&!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND username=? AND expires_at>?').get(actor.sessionTokenHash,actor.username,now()))fail(401,'ACCOUNT_CHANGED','会话已结束，请重新登录');
+  if (
+    actor.sessionTokenHash &&
+    !db
+      .prepare(
+        'SELECT 1 FROM sessions WHERE token_hash=? AND username=? AND expires_at>?',
+      )
+      .get(actor.sessionTokenHash, actor.username, now())
+  )
+    fail(401, 'ACCOUNT_CHANGED', '会话已结束，请重新登录');
   const fresh = resolveActor(db, actor.username);
   if (
     fresh.accountId !== actor.accountId ||
@@ -277,6 +307,18 @@ const routes: [string, RegExp, Capability][] = [
   ['POST', /^publish$/, 'content.publish'],
   ['POST', /^contents\/[^/]+\/withdraw$/, 'content.override'],
   ['GET', /^releases$/, 'content.publish'],
+  [
+    'GET|POST',
+    /^releases\/[^/]+\/capacity(?:\/acknowledge)?$/,
+    'content.publish',
+  ],
+  ['GET', /^storage-policies$/, 'media.read'],
+  [
+    'POST|PATCH',
+    /^storage-policies(?:\/[^/]+(?:\/(?:default|probe))?)?$/,
+    'storage.manage',
+  ],
+  ['POST', /^assets\/[^/]+\/versions\/[^/]+\/transfer$/, 'media.write'],
   ['POST', /^releases\/[^/]+\/(rollback|retry)$/, 'content.override'],
   [
     'GET|POST|PUT|PATCH|DELETE',

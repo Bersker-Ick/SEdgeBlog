@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。本轮五项进阶能力的实施和远端验证状态见 `progress.md`，操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
+更新：2026-09-06。代码位于私有仓库 `Sorkai/SEdgeBlog`，当前分支 `main`。本轮多存储能力的实施和远端验证状态见 `progress.md`，操作见[存储指南](storage-operations.md)，分层证据见[多存储验收](evidence/multi-storage-2026-09-06.md)。之前五项进阶能力操作见[进阶功能指南](advanced-operations.md)，分层证据见[本轮验收](evidence/advanced-capabilities-2026-09-06.md)。现站域名、DNS 和旧 Halo 服务未切换。
 
 ## 当前可使用的部分
 
@@ -16,6 +16,10 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 
 新增自动保存与跨标签页恢复、版本对照、SEO、内容批量整理；图片粘贴/多选/拖拽上传、失败恢复、媒体搜索分组与引用；定时发布、账号会话、计划备份和站内告警、反垃圾及读者自选回复通知。操作见[写作维护](writing-operations.md)、[媒体管理](media-management.md)和[私有备份配置](operations-configuration.md)。独立私有备份桶和 SMTP 尚未配置；不要将图片桶用作备份桶。
 
+多存储支持 owner/admin 管理 OSS/COS/S3/本地策略、角色及素材类型范围、默认位置和连接测试。上传及重试固定绑定修订，转存生成新版本，文章不会自动换地址。本地发布只打包被引用的处理后文件；正文预览的图片通过鉴权读取后转为受预算限制的 data URL，副本不写入正文。正文沙箱中的本地音视频提供素材详情播放入口，完整站点预览和静态站点仍用原生媒体元素。
+
+存储凭据文件与 keyring 独立于 `/data` 和整站备份；恢复禁用外部写入策略并清除 S3 能力回执，保留待清理探针信息。发布容量报告在任何目标上传前生成，硬超限阻断全部目标，警告需确认当前产物指纹；内容、目标、限制或确认者权限变更会使旧确认失效。COS/AWS 实云验收仍缺专用配置，不能用本地 TLS 协议测试代替；OSS 源站测试通过但现有公开媒体域对本次探针 HEAD 返回404，未修改桶和 CDN 配置。
+
 ## 本机入口与私有文件
 
 - 前台预览：`http://localhost:4327/` 保留原外观；新增 Dream 本地阅读预览 `http://localhost:4381/`，包含本机 31 条公开内容，没有上传到生产域名。
@@ -23,7 +27,7 @@ SQLite 使用 WAL 与 FULL。发布冻结选定修订；草稿和私有评论信
 - 本机服务配置：`.local/dev.env` 包含 OSS 配置和本机允许来源，目标文件 `.local/local-only-targets.json` 为空数组。核心 worker 可构建本地发布，不会向云端上传这些真实文章。启动命令：`SEDGE_ENV_FILE=.local/dev.env npm run dev`。
 - 主题入口：`http://localhost:3000/admin/themes`。Paper/Column 1.1.0 与 Dream 1.0.0 已安装，原主题选择与发布配置保留。构建环境升级后，请选择支持扩展的版本、重新预览并发布外观，再发布新增内容；4 篇未发表内容仍保持私有。
 - 本机独立 runner：`http://127.0.0.1:4371`，秘密配置 `.local/theme-runner.env`，启动命令 `node --env-file=.local/theme-runner.env --import tsx tools/theme-runner.ts serve`。Docker Desktop 需运行，核心与 runner 各保留一个进程。预览使用每任务独立的 `http://{id}.localhost:4340` 主机。
-- 当前 builder 为 `sedgeblog-theme-builder:advanced-20260906`，配置内使用固定 image ID，环境摘要 `7308ffd3f3a8284cb0e137de9e6822d4b2b42042d786d7019a382309ed5dd8b1`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
+- 当前 builder 为 `sedgeblog-theme-builder:storage-final-20260906`，配置内使用固定 image ID，环境摘要 `febe8b635b1f1f6367895d52682212c3190709b0e59f921a665fb99b4ea24be8`，Linux/arm64、Node 24.20.0。镜像已保存到 `.local/theme-runtimes/<runtimeDigest>/` 并完成加载验证；变更运行时源码或锁文件后须重新构建，旧镜像仍保留用于旧发布恢复。
 - 独立主题起步包 `.local/exports/sedge-theme-starter-extensions-20260906.tgz` 已在仓库外完成安装、开发热更新、检查和打包。可用 `npm run theme:bootstrap -- <输出文件>` 重新生成。
 - 数据库和冻结产物：`.local/data/`。`.local/preview-bundle.json` 是本地预览输入。
 - 云测试项目配置：`.local/targets.json`，密钥：`.local/cloud.env`。不要把这份目标配置直接连到真实文章数据库后启动自动发布。

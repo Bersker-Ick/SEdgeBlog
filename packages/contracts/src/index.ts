@@ -1,3 +1,6 @@
+import { isBundledMediaReference, isBundledMediaUrl } from './storage.ts';
+export * from './storage.ts';
+import type { BundledAssetFile } from './storage.ts';
 export * from './assets.ts';
 import type { AssetMediaManifest } from './assets.ts';
 export * from './editor.ts';
@@ -39,14 +42,19 @@ export const PathSchema = z
   .regex(/^\/(?:[\p{L}\p{N}_~-]+\/?)*$/u)
   .refine(
     (p) =>
-      !/^\/(api|admin|_astro|_themes|pagefind|release\.json)(\/|$)/.test(p),
+      !/^\/(api|admin|_media|_astro|_themes|pagefind|release\.json)(\/|$)/.test(
+        p,
+      ),
     '路径为系统保留',
   )
   .transform(normalizePath);
 export const SafeUrl = z
   .string()
   .max(2000)
-  .refine((v) => !v || /^https?:\/\//.test(v), '仅支持 HTTP(S) 地址');
+  .refine(
+    (v) => !v || isBundledMediaReference(v) || /^https?:\/\//.test(v),
+    '仅支持 HTTP(S) 地址',
+  );
 export const ContentInputSchema = z
   .object({
     title: z.string().trim().min(1).max(240),
@@ -129,7 +137,7 @@ const siteSettingsObject = z.object({
   siteUrl: z.string().url().default('http://localhost:4321'),
   apiUrl: z
     .string()
-    .refine((v) => !v || /^https?:\/\//.test(v))
+    .refine((v) => !v || isBundledMediaUrl(v) || /^https?:\/\//.test(v))
     .default('http://localhost:3000'),
   accent: z
     .string()
@@ -230,6 +238,7 @@ export interface PublicContent extends Omit<ContentInput, 'baseRevision'> {
   snapshot: Snapshot;
 }
 interface ContentBundleBase {
+  localAssets?: BundledAssetFile[];
   analytics?: PublicAnalytics;
   mediaManifest?: AssetMediaManifest;
   extensions?: PublishedExtensions;

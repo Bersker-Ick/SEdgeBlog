@@ -109,6 +109,11 @@ onMounted(bootstrap);
           to="/settings"
           >站点设置</RouterLink
         >
+        <RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/storage"
+          >存储位置</RouterLink
+        >
         <RouterLink v-if="session?.role === 'owner'" to="/backups"
           >备份与导出</RouterLink
         >

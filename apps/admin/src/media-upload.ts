@@ -10,6 +10,7 @@ export interface MediaUploadOptions {
   operationId: string;
   alt?: string;
   group?: string;
+  storagePolicyId?: string;
   signal?: AbortSignal;
   onProgress?: (progress: MediaUploadProgress) => void;
 }
@@ -20,6 +21,7 @@ export interface StoredMediaUpload {
   file?: File;
   alt: string;
   group: string;
+  storagePolicyId?: string;
   digest: string;
   state: 'queued' | 'uploading' | 'unknown' | 'failed' | 'succeeded';
   media?: MediaItem;
@@ -127,6 +129,8 @@ function transfer(
     form.set('operationId', record.operationId);
     form.set('alt', record.alt);
     form.set('group', record.group);
+    if (record.storagePolicyId)
+      form.set('storagePolicyId', record.storagePolicyId);
     xhr.open('POST', '/api/admin/media');
     xhr.withCredentials = true;
     xhr.timeout = 120000;
@@ -223,6 +227,7 @@ export async function uploadMediaFile(
     file,
     alt: options.alt || '',
     group: options.group || '',
+    storagePolicyId: options.storagePolicyId,
     digest,
     state: 'queued',
     createdAt: new Date().toISOString(),

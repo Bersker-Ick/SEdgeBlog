@@ -1,3 +1,4 @@
+import { assetRoot } from './assets.ts';
 import { randomBytes } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import {
@@ -197,6 +198,7 @@ export async function runThemePreviewJob(
     const artifact = await (options.build || buildRelease)(
       bundle,
       join(resolve(options.dataDir || dataRoot(db)), 'previews', row.id),
+      { assetRoot: assetRoot(db, options.dataDir) },
     );
     if (options.owns && !options.owns()) return true;
     if (

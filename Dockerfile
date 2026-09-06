@@ -38,7 +38,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg clamav util-linux ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV SEDGE_ASSET_FFPROBE=/usr/bin/ffprobe SEDGE_ASSET_CLAMSCAN=/usr/bin/clamscan SEDGE_ASSET_SCAN_DATABASE=/var/lib/clamav
 COPY --from=build /app /app
-RUN mkdir -p /data && chown node:node /data
+RUN mkdir -p /data /storage-secrets && chown node:node /data /storage-secrets
 USER node
 EXPOSE 3000
 VOLUME ["/data"]

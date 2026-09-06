@@ -1,3 +1,7 @@
+import {
+  isBundledMediaUrl,
+  bundledMediaReferencePath,
+} from '../../contracts/src/storage.ts';
 import type { AssetMediaManifest } from '../../contracts/src/assets.ts';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -69,7 +73,7 @@ const schema: SanitizeOptions = {
 export async function renderContent(
   format: 'markdown' | 'html',
   body: string,
-  options: { mediaManifest?: AssetMediaManifest } = {},
+  options: { mediaManifest?: AssetMediaManifest; siteUrl?: string } = {},
 ): Promise<RenderResult> {
   const result: RenderResult = { html: '', toc: [], text: '', warnings: [] };
   if (format !== 'markdown' && format !== 'html')
@@ -113,18 +117,24 @@ export async function renderContent(
     .use(rehypeSanitize, schema)
     .use(() => (tree: Root) => {
       const images = options.mediaManifest?.images ?? [];
+      const reference = (url: string) =>
+        bundledMediaReferencePath(url, options.siteUrl) ?? url;
       visit(tree, 'element', (node: Element) => {
         if (node.tagName !== 'img' || typeof node.properties.src !== 'string')
           return;
-        const registered = images.find(
-          (image) =>
-            image.url === node.properties.src ||
-            image.originalUrl === node.properties.src,
+        const registered = images.find((image) =>
+          [
+            image.url,
+            image.originalUrl,
+            ...image.variants.map((v) => v.url),
+          ].some(
+            (url) => reference(url) === reference(String(node.properties.src)),
+          ),
         );
         if (!registered) return;
         const safe = registered.variants.filter(
           (v) =>
-            /^https?:\/\//.test(v.url) &&
+            (/^https?:\/\//.test(v.url) || isBundledMediaUrl(v.url)) &&
             Number.isInteger(v.width) &&
             v.width > 0,
         );

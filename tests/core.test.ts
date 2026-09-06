@@ -1,3 +1,4 @@
+import { frozenTestArtifact } from './helpers/frozen-artifact.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -418,7 +419,7 @@ test('持久worker隔离未知平台；恢复不重发上传，另一个平台�
     const targets = [target('cf'), target('eo')];
     let deployCalls: string[] = [];
     const hooks: WorkerHooks = {
-      build: async (_b, d) => ({ directory: d, manifest: {} as any }),
+      build: frozenTestArtifact,
       deploy: async (t) => {
         deployCalls.push(t.id);
         return {
@@ -499,7 +500,7 @@ test('目标配置短暂缺失不能解除未知部署屏障', async () => {
     };
     let uploads = 0;
     const hooks: WorkerHooks = {
-      build: async (_b, d) => ({ directory: d, manifest: {} as any }),
+      build: frozenTestArtifact,
       deploy: async () => {
         uploads++;
         return { state: 'unknown', deploymentId: null, url: null };
@@ -541,7 +542,9 @@ test('撤回持久记录历史清理，清理发布成功后才删除旧副本',
           'index.html',
           'archives/test/index.html',
           'pagefind/chunk.pf_fragment',
-        ].map((path) => ({ path, bytes: 1, sha256: sha256('x') }));
+        ]
+          .sort((a, b) => a.localeCompare(b, 'en'))
+          .map((path) => ({ path, bytes: 1, sha256: sha256('x') }));
         const manifest = {
           schemaVersion: 1 as const,
           releaseId: b.releaseId,
@@ -550,7 +553,11 @@ test('撤回持久记录历史清理，清理发布成功后才删除旧副本',
           files,
           sha256: sha256(JSON.stringify(files)),
         };
-        await mkdir(dirname(d), { recursive: true });
+        for (const file of files) {
+          const path = join(d, file.path);
+          await mkdir(dirname(path), { recursive: true });
+          await writeFile(path, 'x');
+        }
         await writeFile(d + '.manifest.json', JSON.stringify(manifest));
         return { directory: d, manifest };
       },
@@ -687,7 +694,6 @@ test('完整备份校验并恢复原稿、图片和数据库，拒绝覆盖目�
   }
 });
 
-
 test('admin CSP permits bounded WASM file hashing and HTTPS media without JavaScript eval', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sedge-csp-'));
   const db = openDb(join(dir, 'blog.sqlite'));
@@ -698,5 +704,8 @@ test('admin CSP permits bounded WASM file hashing and HTTPS media without JavaSc
     assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/);
     assert.doesNotMatch(csp, /(?:^|\s)'unsafe-eval'(?:;|\s|$)/);
     assert.match(csp, /media-src 'self' https:/);
-  } finally { db.close(); await rm(dir, {recursive:true,force:true}); }
+  } finally {
+    db.close();
+    await rm(dir, { recursive: true, force: true });
+  }
 });

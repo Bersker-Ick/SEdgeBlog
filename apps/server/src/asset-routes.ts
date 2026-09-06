@@ -17,6 +17,7 @@ import {
   retryAssetJob,
   patchAsset,
   shareAsset,
+  transferAssetVersion,
   assetSourceDownload,
 } from './assets.ts';
 export function registerAssetRoutes(app: Hono<any>, db: Db) {
@@ -77,6 +78,22 @@ export function registerAssetRoutes(app: Hono<any>, db: Db) {
     const who = actor(c),
       input = await c.req.json();
     return c.json({ data: createAssetVersion(db, who, id(c), input) }, 201);
+  });
+  app.post('/api/admin/assets/:id/versions/:versionId/transfer', async (c) => {
+    const who = actor(c),
+      input = await c.req.json();
+    return c.json(
+      {
+        data: transferAssetVersion(
+          db,
+          who,
+          id(c),
+          z.uuid().parse(c.req.param('versionId')),
+          input,
+        ),
+      },
+      201,
+    );
   });
   app.get('/api/admin/assets/:id/source', async (c) => {
     const file = await assetSourceDownload(db, actor(c), id(c));

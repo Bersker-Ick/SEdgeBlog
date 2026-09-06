@@ -55,7 +55,25 @@ export function getMedia(db: Db, id: string): MediaItem {
   const item = db.prepare(`${mediaSelect} WHERE m.id=?`).get(id) as
     MediaItem | undefined;
   if (!item) fail(404, 'MEDIA_NOT_FOUND', '图片不存在');
-  return item;
+  return mediaStorageFields(db, item);
+}
+function mediaStorageFields(db: Db, item: MediaItem): MediaItem {
+  const row = db
+    .prepare(
+      "SELECT b.binding FROM asset_versions v JOIN asset_storage_bindings b ON b.entity_type='version' AND b.entity_id=v.id WHERE v.media_id=?",
+    )
+    .get(item.id) as any;
+  if (!row) return item;
+  const binding = JSON.parse(row.binding),
+    policy = db
+      .prepare('SELECT name FROM storage_policies WHERE id=?')
+      .get(binding.policyId) as any;
+  return {
+    ...item,
+    storagePolicyId: binding.policyId,
+    storageName: policy?.name || '原存储',
+    deliveryMode: binding.driver === 'local-bundle' ? 'bundled' : 'external',
+  };
 }
 export function queryMedia(
   db: Db,
@@ -105,7 +123,8 @@ export function queryMedia(
       .prepare(
         `${mediaSelect}${where} ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?`,
       )
-      .all(...values, q.pageSize, (q.page - 1) * q.pageSize) as MediaItem[],
+      .all(...values, q.pageSize, (q.page - 1) * q.pageSize)
+      .map((item) => mediaStorageFields(db, item as MediaItem)),
     page: q.page,
     pageSize: q.pageSize,
     total,

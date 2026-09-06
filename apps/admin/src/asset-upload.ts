@@ -12,6 +12,7 @@ export interface PendingAssetUpload {
   size: number;
   sha256: string;
   createdAt: string;
+  storagePolicyId?: string;
   state: string;
   error?: string;
 }
@@ -146,6 +147,7 @@ export async function transferAsset(
   file: File,
   options: {
     record?: PendingAssetUpload;
+    storagePolicyId?: string;
     signal?: AbortSignal;
     onProgress?: (progress: AssetTransferProgress) => void;
   } = {},
@@ -167,6 +169,7 @@ export async function transferAsset(
       mime: file.type,
       size: file.size,
       sha256,
+      storagePolicyId: options.storagePolicyId,
       createdAt: new Date().toISOString(),
       state: 'receiving',
     };
@@ -181,6 +184,9 @@ export async function transferAsset(
         mime: record.mime,
         size: record.size,
         sha256: record.sha256,
+        ...(record.storagePolicyId
+          ? { storagePolicyId: record.storagePolicyId }
+          : {}),
       },
     );
     guard(owner);

@@ -1,3 +1,5 @@
+import { initReleaseCapacity } from './release-capacity.ts';
+import { initStoragePolicies } from './storage-policies.ts';
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -92,10 +94,13 @@ export function openDb(
   initAnalytics(db);
   initTemplates(db);
   initMedia(db);
+  initStoragePolicies(db);
   initAssets(db);
   initOperations(db);
+  initReleaseCapacity(db);
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (4,?)').run(now());
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (5,?)').run(now());
+  db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (6,?)').run(now());
   return db;
 }
 export function audit(db: Db, action: string, entityId: string | null = null) {

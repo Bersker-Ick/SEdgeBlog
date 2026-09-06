@@ -38,6 +38,9 @@ export function registerMediaRoutes(app: Hono<any>, db: Db) {
         : undefined,
       input = {
         operationId,
+        storagePolicyId: form.get('storagePolicyId')
+          ? z.string().min(1).max(100).parse(form.get('storagePolicyId'))
+          : undefined,
         alt: String(form.get('alt') || ''),
         group: String(form.get('group') || ''),
       };

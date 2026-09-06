@@ -18,14 +18,27 @@ import {
   type MediaUploadProgress,
 } from '../media-upload';
 import ErrorMessage from './ErrorMessage.vue';
+import StorageSelect from './StorageSelect.vue';
+import { isBundledMedia } from '../storage';
 const props = defineProps<{
   selectable?: boolean;
   delegateUploads?: boolean;
+  storagePolicyId?: string;
 }>();
 const emit = defineEmits<{
   select: [item: MediaItem];
-  files: [files: File[]];
+  files: [files: File[], storagePolicyId?: string];
+  'update:storagePolicyId': [id: string];
 }>();
+const chosenStorage = ref(props.storagePolicyId || ''),
+  storageReady = ref(false);
+watch(
+  () => props.storagePolicyId,
+  (value) => {
+    if (value !== undefined) chosenStorage.value = value;
+  },
+);
+watch(chosenStorage, (value) => emit('update:storagePolicyId', value));
 const items = ref<MediaItem[]>([]),
   groups = ref<MediaGroup[]>([]),
   queue = ref<StoredMediaUpload[]>([]),
@@ -115,9 +128,12 @@ async function runUpload(operationId: string, file?: File) {
           ...options,
           operationId,
           group: group.value === '*' ? '' : group.value,
+          storagePolicyId: chosenStorage.value,
         })
       : await retryMediaUpload(operationId, options);
-    status.value = `已上传 ${result.name}`;
+    status.value = isBundledMedia(result)
+      ? `${result.name}已保存，待随站发布`
+      : `已上传 ${result.name}`;
     if (props.selectable) emit('select', result);
     await load();
   } catch (e) {
@@ -133,9 +149,13 @@ async function runUpload(operationId: string, file?: File) {
 }
 async function uploadFiles(files: FileList | File[] | null) {
   if (!files) return;
+  if (!storageReady.value || !chosenStorage.value) {
+    error.value = new Error('请先选择可用的存储位置');
+    return;
+  }
   const selectedFiles = Array.from(files);
   if (props.delegateUploads) {
-    emit('files', selectedFiles);
+    emit('files', selectedFiles, chosenStorage.value);
     return;
   }
   for (const file of props.selectable
@@ -271,10 +291,17 @@ watch(
 </script>
 <template>
   <section class="media-library" @dragover.prevent @drop="drop">
+    <StorageSelect
+      v-model="chosenStorage"
+      kind="image"
+      :disabled="activeUploads.length > 0"
+      @ready="storageReady = $event"
+    />
     <div class="toolbar">
       <label class="upload-control"
         >上传图片<input
           type="file"
+          :disabled="!storageReady"
           :multiple="!selectable || delegateUploads"
           accept="image/jpeg,image/png,image/webp,image/gif"
           @change="choose" /></label

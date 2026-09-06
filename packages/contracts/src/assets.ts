@@ -56,6 +56,7 @@ export type ImageRecipe = z.infer<typeof ImageRecipeSchema>;
 export const AssetUploadSchema = z
   .object({
     operationId: z.uuid(),
+    storagePolicyId: z.string().min(1).max(100).optional(),
     name: z.string().trim().min(1).max(240),
     mime: z.string().min(1).max(100),
     size: z.number().int().positive().max(ASSET_LIMITS.video),
@@ -89,6 +90,9 @@ export interface AssetVariant {
   height: number | null;
 }
 export interface AssetVersion {
+  storagePolicyId?: string;
+  storageName?: string;
+  deliveryMode?: 'external' | 'bundled';
   id: string;
   jobId: string | null;
   sourceId: string;
@@ -101,6 +105,9 @@ export interface AssetVersion {
   variants: AssetVariant[];
 }
 export interface AssetItem {
+  storagePolicyId?: string;
+  storageName?: string;
+  deliveryMode?: 'external' | 'bundled';
   id: string;
   kind: AssetKind;
   name: string;

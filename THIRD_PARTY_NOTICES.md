@@ -12,4 +12,6 @@ Paper 与 Column 的模板和样式由本项目编写，各自主题包声明 MI
 
 进阶能力复用 `@simplewebauthn/server 14.0.1`、`@simplewebauthn/browser 14.0.0`、`otplib 13.5.0`（均 MIT）处理认证，`sharp 0.35.4`（Apache-2.0）处理图片，`file-type 22.0.2`（MIT）识别类型，`@milkdown/kit 7.22.1`（MIT）提供可视化编辑，`hash-wasm 4.12.0`（MIT）校验上传。完整依赖与传递依赖许可已更新到依赖清单；Sharp 原生组件随包许可继续保留。核心镜像使用系统 ClamAV 扫描附件，其程序及病毒库按各自随附条款提供，不随本项目许可改变。
 
+多存储功能新增 `@aws-sdk/client-s3 3.1127.0` 与 `@smithy/node-http-handler 4.12.1`，均声明 Apache-2.0；分别用于 S3 对象协议与可注入 DNS 校验的 Node.js HTTPS 传输。既有 `cos-nodejs-sdk-v5 3.0.0`（ISC）扩展用于独立媒体存储。相关传递依赖继续按各自包内 LICENSE/NOTICE 分发；准确版本与声明以 `package-lock.json` 及依赖包为准。
+
 本文件记录组件来源及已存在的主题包许可，不改变仓库整体许可。仓库目前为私有仓库；公开发布及其余自有代码许可仍由项目所有者决定。

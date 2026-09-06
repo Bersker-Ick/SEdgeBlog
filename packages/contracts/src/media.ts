@@ -1,3 +1,4 @@
+import { MediaUrlSchema } from './storage.ts';
 import { z } from 'zod';
 
 export const MEDIA_MAX_BYTES = 15 * 1024 * 1024;
@@ -8,9 +9,12 @@ export const MediaMimeSchema = z.enum([
   'image/webp',
 ]);
 export const MediaItemSchema = z.object({
+  storagePolicyId: z.string().optional(),
+  storageName: z.string().optional(),
+  deliveryMode: z.enum(['external', 'bundled']).optional(),
   id: z.string().uuid(),
-  url: z.string().url(),
-  originalUrl: z.string().url(),
+  url: MediaUrlSchema,
+  originalUrl: MediaUrlSchema,
   name: z.string().min(1).max(240),
   mime: MediaMimeSchema,
   size: z.number().int().nonnegative(),

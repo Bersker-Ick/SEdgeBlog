@@ -272,6 +272,60 @@ test('预览入口一次性、会话按主机隔离、匿名/过期/撤回均不
     assert.equal((await app.request(access.url)).status, 401);
     const cookie = entry.headers.get('set-cookie')!.split(';')[0];
     assert.match(entry.headers.get('set-cookie')!, /HttpOnly/i);
+    const artifactDirectory = (
+      f.db
+        .prepare('SELECT artifact_dir FROM theme_previews WHERE id=?')
+        .get(preview.id) as { artifact_dir: string }
+    ).artifact_dir;
+    await mkdir(join(artifactDirectory, '_media/v1/pdf'), { recursive: true });
+    await writeFile(
+      join(artifactDirectory, '_media/v1/video.mp4'),
+      Buffer.from('0123456789'),
+    );
+    await writeFile(
+      join(artifactDirectory, '_media/v1/pdf/document.pdf'),
+      Buffer.from('%PDF-1.7'),
+    );
+    const mediaUrl = origin + '/_media/v1/video.mp4';
+    assert.equal((await app.request(mediaUrl)).status, 401);
+    const partial = await app.request(mediaUrl, {
+      headers: { cookie, Range: 'bytes=2-5' },
+    });
+    assert.equal(partial.status, 206);
+    assert.equal(partial.headers.get('Content-Type'), 'video/mp4');
+    assert.equal(partial.headers.get('Content-Range'), 'bytes 2-5/10');
+    assert.equal(partial.headers.get('Content-Length'), '4');
+    assert.equal(await partial.text(), '2345');
+    assert.match(partial.headers.get('Cache-Control')!, /no-store/);
+    const suffix = await app.request(mediaUrl, {
+      headers: { cookie, Range: 'bytes=-3' },
+    });
+    assert.equal(await suffix.text(), '789');
+    for (const range of [
+      'bytes=100-',
+      'bytes=4-2',
+      'bytes=0-1,3-4',
+      'bytes=-0',
+    ]) {
+      const invalid = await app.request(mediaUrl, {
+        headers: { cookie, Range: range },
+      });
+      assert.equal(invalid.status, 416);
+      assert.equal(invalid.headers.get('Content-Range'), 'bytes */10');
+    }
+    const head = await app.request(mediaUrl, {
+      method: 'HEAD',
+      headers: { cookie },
+    });
+    assert.equal(head.headers.get('Content-Length'), '10');
+    assert.equal(await head.text(), '');
+    const pdf = await app.request(origin + '/_media/v1/pdf/document.pdf', {
+      headers: { cookie },
+    });
+    assert.equal(pdf.headers.get('Content-Type'), 'application/pdf');
+    assert.match(pdf.headers.get('Content-Disposition')!, /^attachment;/);
+    assert.match(pdf.headers.get('Content-Security-Policy')!, /sandbox/);
+    await pdf.arrayBuffer();
     const page = await app.request(origin, { headers: { cookie } });
     assert.match(await page.text(), /私有预览标题/);
     assert.match(
@@ -324,6 +378,11 @@ test('预览入口一次性、会话按主机隔离、匿名/过期/撤回均不
       405,
     );
     f.db.prepare('UPDATE contents SET withdrawn=1 WHERE id=?').run(draft.id);
+    assert.equal(
+      (await app.request(mediaUrl, { headers: { cookie, Range: 'bytes=0-2' } }))
+        .status,
+      401,
+    );
     assert.equal(
       (await app.request(origin, { headers: { cookie } })).status,
       401,
@@ -378,7 +437,9 @@ test('主题管理沿用登录和CSRF，预览来源即使误配白名单也不�
       (await app.request('http://localhost:3000/api/admin/themes')).status,
       401,
     );
-    f.db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?)').run('owner','synthetic-session-only');
+    f.db
+      .prepare('INSERT OR IGNORE INTO admins VALUES(?,?)')
+      .run('owner', 'synthetic-session-only');
     const session = newSession(f.db, 'owner'),
       cookie = `sedge_session=${session.token}`;
     const listing = await app.request(

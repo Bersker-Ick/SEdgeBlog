@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AssetMediaManifest } from './assets.ts';
 import type { PublicContent, SiteSettings } from './index.ts';
 import type { PublishedExtensions } from './extensions.ts';
 
@@ -203,6 +204,7 @@ export interface ThemeInteractionSubject {
   readOnly: boolean;
 }
 export interface ThemePageModel {
+  mediaManifest?: AssetMediaManifest;
   contentReferences?: PublicContent[];
   translations?: { locale: string; title: string; href: string }[];
   extensions?: PublishedExtensions;

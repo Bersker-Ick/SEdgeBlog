@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { serve } from '@hono/node-server';
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
 import { resolve, sep, extname } from 'node:path';
 import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -24,6 +26,14 @@ const types: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.pdf': 'application/pdf',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.ico': 'image/x-icon',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
@@ -48,7 +58,7 @@ export function createThemePreviewApp(db: Db) {
     c.header('X-Frame-Options', 'DENY');
     c.header(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' data:; connect-src 'self'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; worker-src ${requestOrigin(c.req.url)}/pagefind/pagefind-worker.js; sandbox allow-scripts allow-same-origin allow-forms`,
+      `default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' data:; media-src 'self' https:; connect-src 'self'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; worker-src ${requestOrigin(c.req.url)}/pagefind/pagefind-worker.js; sandbox allow-scripts allow-same-origin allow-forms`,
     );
     if (!['GET', 'HEAD'].includes(c.req.method))
       return c.text('预览仅供阅读。', 405);
@@ -140,7 +150,43 @@ export function createThemePreviewApp(db: Db) {
       'Content-Type',
       types[extname(file).toLowerCase()] || 'application/octet-stream',
     );
-    return c.body(new Uint8Array(await readFile(file)), code);
+    const info = await stat(file);
+    c.header('Accept-Ranges', 'bytes');
+    if (extname(file).toLowerCase() === '.pdf') {
+      c.header('Content-Disposition', 'attachment; filename="document.pdf"');
+      c.header('Content-Security-Policy', "default-src 'none'; sandbox");
+    }
+    let start = 0,
+      end = info.size - 1;
+    const range = c.req.header('Range');
+    if (range && code === 200) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match && (match[1] || match[2])) {
+        start = match[1]
+          ? Number(match[1])
+          : Math.max(0, info.size - Number(match[2]));
+        end =
+          match[1] && match[2]
+            ? Math.min(Number(match[2]), info.size - 1)
+            : info.size - 1;
+      } else start = -1;
+      if (
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < 0 ||
+        start >= info.size ||
+        end < start
+      ) {
+        c.header('Content-Range', `bytes */${info.size}`);
+        return c.body(null, 416);
+      }
+      c.header('Content-Range', `bytes ${start}-${end}/${info.size}`);
+    }
+    const status = range && code === 200 ? 206 : code;
+    c.header('Content-Length', String(Math.max(0, end - start + 1)));
+    if (c.req.method === 'HEAD' || info.size === 0) return c.body(null, status);
+    const stream = createReadStream(file, { start, end });
+    return c.body(Readable.toWeb(stream) as ReadableStream, status);
   });
   return app;
 }

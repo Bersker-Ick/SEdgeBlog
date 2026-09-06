@@ -258,6 +258,15 @@ export function validateArtifactFiles(
   files: ArchiveFiles,
   bundle: ContentBundle,
 ) {
+  for (const name of files.keys())
+    if (
+      /^_media(?:\/|$)/i.test(name) ||
+      ['_headers', 'edgeone.json'].includes(name.toLowerCase())
+    )
+      fail(
+        'THEME_OUTPUT_RESERVED',
+        '主题产物占用平台保留的素材路径或响应头配置',
+      );
   const paths = new Set([
     '/',
     '/archives',

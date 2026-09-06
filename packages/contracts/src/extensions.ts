@@ -1,3 +1,4 @@
+import { MediaUrlSchema } from './storage.ts';
 import { z } from 'zod';
 
 export const ContentKindSchema = z.enum([
@@ -34,7 +35,7 @@ export const PublicUrlSchema = z
 export const AuthorSchema = z.object({
   id: z.string().min(1).max(80),
   name: z.string().min(1).max(100),
-  avatar: PublicUrlSchema.default(''),
+  avatar: MediaUrlSchema.or(z.literal('')).default(''),
   bio: z.string().max(500).default(''),
   website: PublicUrlSchema.default(''),
 });
@@ -75,13 +76,13 @@ export const ContentFeaturesSchema = z.object({
     .object({
       url: PublicUrlSchema.refine(Boolean),
       group: z.string().max(80).default('朋友'),
-      logo: PublicUrlSchema.default(''),
+      logo: MediaUrlSchema.or(z.literal('')).default(''),
     })
     .optional(),
   photos: z
     .array(
       z.object({
-        url: PublicUrlSchema.refine(Boolean),
+        url: MediaUrlSchema,
         alt: z.string().max(300).default(''),
         caption: z.string().max(500).default(''),
       }),
@@ -117,7 +118,7 @@ export const PluginSettingsSchema = z
           title: z.string().min(1).max(200),
           artist: z.string().max(100).default(''),
           url: PublicUrlSchema.refine(Boolean),
-          cover: PublicUrlSchema.default(''),
+          cover: MediaUrlSchema.or(z.literal('')).default(''),
         }),
       )
       .max(100)

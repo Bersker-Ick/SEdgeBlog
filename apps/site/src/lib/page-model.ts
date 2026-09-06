@@ -13,7 +13,10 @@ import type { ThemePageModel } from '../../../../packages/contracts/src/index';
 export async function pageModel(route?: Route): Promise<ThemePageModel> {
   const content = route?.content;
   const rendered = content
-    ? await renderContent(content.format, content.body, {mediaManifest:bundle.mediaManifest})
+    ? await renderContent(content.format, content.body, {
+        mediaManifest: bundle.mediaManifest,
+        siteUrl: bundle.settings.siteUrl,
+      })
     : null;
   const theme = bundle.schemaVersion === 2 ? bundle.theme : null;
   const preview = bundle.preview === true;
@@ -127,6 +130,7 @@ export async function pageModel(route?: Route): Promise<ThemePageModel> {
           }))
       : [],
     site: bundle.settings,
+    mediaManifest: bundle.mediaManifest,
     title: route?.title ?? '页面未找到',
     path,
     canonical: new URL(route?.canonical ?? path, bundle.settings.siteUrl).href,

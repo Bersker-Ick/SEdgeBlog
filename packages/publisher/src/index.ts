@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdtemp, rm, cp } from 'node:fs/promises';
 import { join, dirname, resolve } from 'node:path';
+import { createReadStream } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -10,7 +11,9 @@ import {
   runProcess,
   safeEnvironment,
 } from './build.ts';
+import { preflightArtifact } from './storage-preflight.ts';
 export * from './build.ts';
+export * from './storage-preflight.ts';
 export interface DeploymentTarget {
   id: string;
   provider: 'cloudflare-pages' | 'edgeone';
@@ -202,6 +205,10 @@ const accessCookies = new Map<
   string,
   { until: number; value: Promise<string> }
 >();
+export interface DeploymentResourceOptions {
+  method?: 'GET' | 'HEAD';
+  range?: string;
+}
 export interface DeploymentResource {
   status: number;
   headers: Record<string, string>;
@@ -212,6 +219,7 @@ async function remoteResource(
   origin: string,
   path: string,
   requiresToken = false,
+  options: DeploymentResourceOptions = {},
 ): Promise<DeploymentResource> {
   if (!path.startsWith('/') || path.startsWith('//') || /[\\\r\n]/.test(path))
     throw new DeploymentError('RESOURCE_PATH', '无效的部署资源路径');
@@ -221,6 +229,11 @@ async function remoteResource(
   url.searchParams.delete('eo_token');
   url.searchParams.delete('eo_time');
   const headers: Record<string, string> = { 'Cache-Control': 'no-cache' };
+  if (options.range) {
+    if (!/^bytes=(?:\d+-\d*|-\d+)$/.test(options.range))
+      throw new DeploymentError('RESOURCE_RANGE', '资源读取范围无效');
+    headers.Range = options.range;
+  }
   if (requiresToken) {
     const key = `${target.id}:${origin}`;
     let cached = accessCookies.get(key);
@@ -244,6 +257,7 @@ async function remoteResource(
   let response: Response;
   try {
     response = await fetch(url, {
+      method: options.method || 'GET',
       headers,
       redirect: 'manual',
       signal: AbortSignal.timeout(30_000),
@@ -258,6 +272,13 @@ async function remoteResource(
     'content-encoding',
     'etag',
     'last-modified',
+    'content-length',
+    'content-range',
+    'accept-ranges',
+    'content-disposition',
+    'x-content-type-options',
+    'content-security-policy',
+    'referrer-policy',
   ]) {
     const value = response.headers.get(key);
     if (value && key !== 'content-encoding') clean[key] = value;
@@ -286,6 +307,7 @@ export async function readDeploymentResource(
   target: DeploymentTarget,
   path: string,
   deploymentId?: string,
+  options: DeploymentResourceOptions = {},
 ): Promise<DeploymentResource> {
   validate(target);
   if (target.provider === 'cloudflare-pages') {
@@ -297,7 +319,7 @@ export async function readDeploymentResource(
     );
     if (!origin)
       throw new DeploymentError('RESOURCE_ORIGIN', '部署访问地址无效');
-    return remoteResource(target, origin, path);
+    return remoteResource(target, origin, path, false, options);
   }
   const project = await eoProject(target);
   let origin = publicUrl(target.projectUrl ?? project.PresetDomain);
@@ -317,7 +339,7 @@ export async function readDeploymentResource(
     origin = publicUrl(d.PreviewUrl);
   }
   if (!origin) throw new DeploymentError('RESOURCE_ORIGIN', '部署访问地址无效');
-  return remoteResource(target, origin, path, project.IsTld !== 1);
+  return remoteResource(target, origin, path, project.IsTld !== 1, options);
 }
 export function redactProviderDiagnostic(text: string, secrets: string[] = []) {
   let clean = text;
@@ -496,27 +518,37 @@ async function eoDeploy(
   for (let offset = 0; offset < manifest.files.length; offset += 4) {
     await Promise.all(
       manifest.files.slice(offset, offset + 4).map(async (file) => {
-        const body = await readFile(join(directory, file.path));
+        const body = createReadStream(join(directory, file.path));
         await new Promise<void>((accept, reject) => {
-          const timer = setTimeout(
-            () =>
-              reject(
-                new DeploymentError(
-                  'UPLOAD_TIMEOUT',
-                  '临时文件上传超时，未提交部署',
-                ),
+          const timer = setTimeout(() => {
+            body.destroy();
+            reject(
+              new DeploymentError(
+                'UPLOAD_TIMEOUT',
+                '临时文件上传超时，未提交部署',
               ),
-            45_000,
-          );
+            );
+          }, 45_000);
+          body.on('error', () => {
+            clearTimeout(timer);
+            reject(
+              new DeploymentError(
+                'UPLOAD_FAILED',
+                '临时文件读取失败，未提交部署',
+              ),
+            );
+          });
           cos.putObject(
             {
               Bucket: temp.Bucket,
               Region: temp.Region,
               Key: `${prefix}/${file.path}`,
               Body: body,
+              ContentLength: file.bytes,
             },
             (error: unknown) => {
               clearTimeout(timer);
+              body.destroy();
               error
                 ? reject(
                     new DeploymentError(
@@ -564,6 +596,12 @@ export async function deployArtifact(
 ): Promise<DeploymentResult> {
   validate(target);
   await verifyArtifact(artifactDir, releaseId);
+  const [capacity] = await preflightArtifact(artifactDir, [target]);
+  if (capacity.blocked)
+    throw new DeploymentError(
+      'DEPLOYMENT_CAPACITY_BLOCKED',
+      capacity.issues.find((issue) => issue.severity === 'error')!.message,
+    );
   return target.provider === 'cloudflare-pages'
     ? cfDeploy(target, resolve(artifactDir), releaseId)
     : eoDeploy(target, resolve(artifactDir), releaseId);

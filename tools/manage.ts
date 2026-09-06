@@ -1,5 +1,10 @@
+import { resetStoragePoliciesAfterRestore } from '../apps/server/src/storage-policies.ts';
 import Database from 'better-sqlite3';
-import { assetBackupFiles, verifyAssetBackupFiles, resetAssetsAfterRestore } from '../apps/server/src/assets.ts';
+import {
+  assetBackupFiles,
+  verifyAssetBackupFiles,
+  resetAssetsAfterRestore,
+} from '../apps/server/src/assets.ts';
 import { resetAnalyticsAfterRestore } from '../apps/server/src/analytics.ts';
 import { resetReviewsAfterRestore } from '../apps/server/src/reviews.ts';
 import {
@@ -127,22 +132,40 @@ if (command === 'setup') {
   if (createHash('sha256').update(bytes).digest('hex') !== metadata.sha256)
     throw new Error('Backup checksum mismatch');
   const inspection = new Database(source, { readonly: true });
-  let assetFiles: {path:string;sha256:string;size:number}[] = [];
+  let assetFiles: { path: string; sha256: string; size: number }[] = [];
   try {
-    if (inspection.prepare("SELECT 1 FROM sqlite_master WHERE name='asset_sources'").get()) assetFiles = assetBackupFiles(inspection);
+    if (
+      inspection
+        .prepare("SELECT 1 FROM sqlite_master WHERE name='asset_sources'")
+        .get()
+    )
+      assetFiles = assetBackupFiles(inspection);
     if (assetFiles.length) {
-      if (!args.includes('--assets-source')) throw new Error('Backup contains media files. Use a full backup archive or provide --assets-source pointing to its matching assets directory.');
-      await verifyAssetBackupFiles(inspection, resolve(flag('--assets-source')));
+      if (!args.includes('--assets-source'))
+        throw new Error(
+          'Backup contains media files. Use a full backup archive or provide --assets-source pointing to its matching assets directory.',
+        );
+      await verifyAssetBackupFiles(
+        inspection,
+        resolve(flag('--assets-source')),
+      );
     }
-  } finally { inspection.close(); }
+  } finally {
+    inspection.close();
+  }
   if (assetFiles.length) {
-    const sourceRoot=resolve(flag('--assets-source')), destinationRoot=resolve(dirname(destination),'assets');
-    try { await stat(destinationRoot); throw new Error('Destination assets directory already exists'); }
-    catch(e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
+    const sourceRoot = resolve(flag('--assets-source')),
+      destinationRoot = resolve(dirname(destination), 'assets');
+    try {
+      await stat(destinationRoot);
+      throw new Error('Destination assets directory already exists');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+    }
     for (const file of assetFiles) {
-      const target=resolve(destinationRoot,file.path);
-      await mkdir(dirname(target), {recursive:true,mode:0o700});
-      await copyFile(resolve(sourceRoot,file.path),target);
+      const target = resolve(destinationRoot, file.path);
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+      await copyFile(resolve(sourceRoot, file.path), target);
     }
   }
   await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
@@ -156,6 +179,7 @@ if (command === 'setup') {
   db.prepare('DELETE FROM theme_preview_sessions').run();
   await verifyAssetBackupFiles(db, resolve(dirname(destination), 'assets'));
   resetAssetsAfterRestore(db);
+  resetStoragePoliciesAfterRestore(db);
   resetAnalyticsAfterRestore(db);
   resetReviewsAfterRestore(db);
   resetSecurityAfterRestore(db);

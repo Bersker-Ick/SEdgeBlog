@@ -52,9 +52,18 @@ import {
   AssetDeliveryError,
   type AssetStorage,
 } from './asset-storage.ts';
+import type { StoragePolicyBinding } from '../../../packages/contracts/src/storage.ts';
+import {
+  legacyStorageBinding,
+  selectStoragePolicy,
+  authorizeStorageBinding,
+} from './storage-policies.ts';
+import { storageAdapter } from './asset-storage.ts';
 import { getMedia, queryMedia, type MediaStorage } from './media.ts';
 export function initAssets(db: Db) {
   db.exec(`
+CREATE TABLE IF NOT EXISTS asset_storage_bindings(entity_type TEXT NOT NULL,entity_id TEXT NOT NULL,binding TEXT NOT NULL,PRIMARY KEY(entity_type,entity_id));
+CREATE TABLE IF NOT EXISTS asset_transfers(version_id TEXT PRIMARY KEY,source_version_id TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS asset_sources(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,kind TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,path TEXT NOT NULL,width INTEGER,height INTEGER,animated INTEGER NOT NULL DEFAULT 0,playable INTEGER NOT NULL DEFAULT 0,scan_state TEXT NOT NULL DEFAULT 'pending',scan_version TEXT,alt TEXT NOT NULL,group_name TEXT NOT NULL,shared INTEGER NOT NULL DEFAULT 0,archived INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 1,poster_media_id TEXT,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS asset_versions(id TEXT PRIMARY KEY,source_id TEXT NOT NULL REFERENCES asset_sources(id),recipe TEXT NOT NULL,processor_version TEXT NOT NULL,identity TEXT NOT NULL UNIQUE,state TEXT NOT NULL,media_id TEXT UNIQUE,created_at TEXT NOT NULL,error TEXT);
 CREATE TABLE IF NOT EXISTS asset_files(id TEXT PRIMARY KEY,version_id TEXT NOT NULL REFERENCES asset_versions(id),role TEXT NOT NULL,path TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,width INTEGER,height INTEGER,object_key TEXT,url TEXT,storage_id TEXT,remote_verified INTEGER NOT NULL DEFAULT 0,checkpoint TEXT,UNIQUE(version_id,role));
@@ -67,6 +76,44 @@ CREATE TABLE IF NOT EXISTS asset_requests(actor_id TEXT NOT NULL,operation_id TE
 CREATE TABLE IF NOT EXISTS asset_lock(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS asset_jobs_queue ON asset_jobs(state,created_at);
 `);
+}
+export function assetStorageBinding(
+  db: Db,
+  entity: 'upload' | 'version',
+  id: string,
+): StoragePolicyBinding {
+  const row = db
+    .prepare(
+      'SELECT binding FROM asset_storage_bindings WHERE entity_type=? AND entity_id=?',
+    )
+    .get(entity, id) as any;
+  return row ? JSON.parse(row.binding) : legacyStorageBinding(db);
+}
+function bindStorage(
+  db: Db,
+  entity: string,
+  id: string,
+  binding: StoragePolicyBinding,
+) {
+  db.prepare('INSERT INTO asset_storage_bindings VALUES(?,?,?)').run(
+    entity,
+    id,
+    JSON.stringify(binding),
+  );
+}
+function storageFields(db: Db, id: string) {
+  const binding = assetStorageBinding(db, 'version', id);
+  const policy = db
+    .prepare('SELECT name FROM storage_policies WHERE id=?')
+    .get(binding.policyId) as any;
+  return {
+    storagePolicyId: binding.policyId,
+    storageName: policy?.name || '原存储',
+    deliveryMode:
+      binding.driver === 'local-bundle'
+        ? ('bundled' as const)
+        : ('external' as const),
+  };
 }
 export function assetRoot(db: Db, dataDir?: string) {
   if (db.name === ':memory:' && !dataDir)
@@ -156,6 +203,7 @@ function request<T>(
 }
 function publicVersion(db: Db, row: any): AssetVersion {
   return {
+    ...storageFields(db, row.id),
     id: row.id,
     jobId:
       (
@@ -208,6 +256,11 @@ export function getAsset(db: Db, actor: AccountActor, id: string): AssetItem {
     } catch {}
   }
   return {
+    ...(ready
+      ? storageFields(db, ready.id)
+      : versions[0]
+        ? storageFields(db, versions[0].id)
+        : {}),
     id: source.id,
     kind: source.kind,
     name: source.name,
@@ -290,6 +343,8 @@ export async function listAssets(
     try {
       const item = getAsset(db, actor, row.id);
       if (
+        (!input.versionId ||
+          item.versions.some((v) => v.id === input.versionId)) &&
         (input.state === 'archived' ? item.archived : !item.archived) &&
         (!kinds.length || kinds.includes(item.kind)) &&
         (!search ||
@@ -425,6 +480,12 @@ export async function createAssetUpload(
     return assetUploadReceipt(db, actor, input.operationId);
   }
   const type = declaredAssetType(input.name, input.mime, input.size);
+  const binding = selectStoragePolicy(
+    db,
+    actor,
+    input.storagePolicyId,
+    type.kind,
+  );
   if (type.kind !== 'image' && !(await assetCapabilities()).scannerConfigured)
     fail(
       409,
@@ -483,6 +544,8 @@ export async function createAssetUpload(
         new Date(Date.now() + 86400000).toISOString(),
         stamp,
       );
+      authorizeStorageBinding(db, actor, binding);
+      bindStorage(db, 'upload', input.operationId, binding);
       audit(db, 'asset.upload.start', input.operationId);
       return assetUploadReceipt(db, actor, input.operationId);
     })
@@ -495,6 +558,12 @@ function receiving(db: Db, actor: AccountActor, id: string) {
     .get(id) as any;
   if (!row || row.account_id !== actor.accountId)
     fail(404, 'ASSET_UPLOAD_MISSING', '上传记录不存在');
+  authorizeStorageBinding(
+    db,
+    actor,
+    assetStorageBinding(db, 'upload', id),
+    declaredAssetType(row.name, row.mime, row.size).kind,
+  );
   if (row.expires_at <= now())
     fail(410, 'ASSET_UPLOAD_EXPIRED', '上传已过期，请重新选择文件');
   if (row.state !== 'receiving')
@@ -628,12 +697,20 @@ function enqueueVersion(
   actor: AccountActor,
   source: any,
   recipe: unknown,
+  binding: StoragePolicyBinding = legacyStorageBinding(db),
 ) {
+  authorizeStorageBinding(db, actor, binding);
   const normalized = ImageRecipeSchema.parse(recipe);
   normalized.widths = [...new Set(normalized.widths)].sort((a, b) => a - b);
   const processor = assetProcessorVersion(),
     identity = digest(
-      JSON.stringify([source.id, source.sha256, normalized, processor]),
+      JSON.stringify([
+        source.id,
+        source.sha256,
+        normalized,
+        processor,
+        binding,
+      ]),
     );
   const prior = db
     .prepare(
@@ -666,6 +743,7 @@ function enqueueVersion(
     stamp,
     stamp,
   );
+  bindStorage(db, 'version', versionId, binding);
   return { versionId, jobId };
 }
 export async function completeAssetUpload(
@@ -765,7 +843,13 @@ export async function completeAssetUpload(
           row.group_name,
           now(),
         );
-        const version = enqueueVersion(db, actor, sourceRow(db, sourceId), {});
+        const version = enqueueVersion(
+          db,
+          actor,
+          sourceRow(db, sourceId),
+          {},
+          assetStorageBinding(db, 'upload', id),
+        );
         db.prepare(
           "UPDATE asset_uploads SET state='processing',job_id=?,lease_owner=NULL,lease_until=NULL,error=NULL WHERE id=?",
         ).run(version.jobId, id);
@@ -824,8 +908,89 @@ export function createAssetVersion(
     );
   return request(db, actor, input.operationId, { id, ...input }, () => {
     authorizeAsset(db, actor, id, true);
-    return enqueueVersion(db, actor, source, input.recipe);
+    const latest = db
+      .prepare(
+        'SELECT id FROM asset_versions WHERE source_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1',
+      )
+      .get(id) as any;
+    return enqueueVersion(
+      db,
+      actor,
+      source,
+      input.recipe,
+      latest
+        ? assetStorageBinding(db, 'version', latest.id)
+        : legacyStorageBinding(db),
+    );
   });
+}
+export function transferAssetVersion(
+  db: Db,
+  actor: AccountActor,
+  id: string,
+  versionId: string,
+  raw: unknown,
+) {
+  const input = z
+    .object({
+      operationId: z.uuid(),
+      storagePolicyId: z.string().min(1).max(100),
+    })
+    .strict()
+    .parse(raw);
+  const source = authorizeAsset(db, actor, id, true);
+  return request(
+    db,
+    actor,
+    input.operationId,
+    { id, versionId, ...input },
+    () => {
+      const from = db
+        .prepare(
+          "SELECT * FROM asset_versions WHERE id=? AND source_id=? AND state='ready'",
+        )
+        .get(versionId, id) as any;
+      if (!from) fail(409, 'ASSET_TRANSFER_SOURCE', '请选择处理完成的素材版本');
+      const binding = selectStoragePolicy(
+        db,
+        actor,
+        input.storagePolicyId,
+        source.kind,
+      );
+      const identity = digest(JSON.stringify(['transfer', versionId, binding]));
+      const prior = db
+        .prepare(
+          'SELECT j.id FROM asset_versions v JOIN asset_jobs j ON j.version_id=v.id WHERE v.identity=?',
+        )
+        .get(identity) as any;
+      if (prior) return getAssetJob(db, actor, prior.id);
+      const next = uid(),
+        job = uid(),
+        stamp = now();
+      db.prepare(
+        "INSERT INTO asset_versions VALUES(?,?,?,?,?,'processing',NULL,?,NULL)",
+      ).run(next, id, from.recipe, from.processor_version, identity, stamp);
+      db.prepare(
+        "INSERT INTO asset_jobs(id,version_id,actor_id,username,security_version,permissions_version,state,action,created_at,updated_at) VALUES(?,?,?,?,?,?,'processing','transfer',?,?)",
+      ).run(
+        job,
+        next,
+        actor.accountId,
+        actor.username,
+        actor.securityVersion,
+        actor.permissionsVersion,
+        stamp,
+        stamp,
+      );
+      bindStorage(db, 'version', next, binding);
+      db.prepare('INSERT INTO asset_transfers VALUES(?,?)').run(
+        next,
+        versionId,
+      );
+      audit(db, 'asset.version.transfer', next);
+      return getAssetJob(db, actor, job);
+    },
+  );
 }
 export function patchAsset(
   db: Db,
@@ -1003,6 +1168,12 @@ function jobActor(db: Db, row: any) {
       '上传者的账号权限已改变，请由有权人员重新确认',
     );
   authorizeAsset(db, actor, row.source_id, true);
+  authorizeStorageBinding(
+    db,
+    actor,
+    assetStorageBinding(db, 'version', row.version_id),
+    sourceRow(db, row.source_id).kind,
+  );
   return actor;
 }
 export interface AssetJobOptions {
@@ -1111,6 +1282,68 @@ export async function runAssetJob(
     let files = db
       .prepare('SELECT * FROM asset_files WHERE version_id=? ORDER BY role')
       .all(job.version_id) as any[];
+    const transfer = db
+      .prepare(
+        'SELECT source_version_id FROM asset_transfers WHERE version_id=?',
+      )
+      .get(job.version_id) as any;
+    if (transfer) {
+      const originals = db
+        .prepare(
+          'SELECT * FROM asset_files WHERE version_id=? AND remote_verified=1 ORDER BY role',
+        )
+        .all(transfer.source_version_id) as any[];
+      if (!originals.length) throw new AssetObjectMismatch('原版本文件缺失');
+      await space(
+        db,
+        root,
+        originals
+          .filter((f) => !files.some((v) => v.role === f.role))
+          .reduce((n, f) => n + f.size, 0),
+      );
+      for (const file of originals) {
+        if (!owns()) return true;
+        actor = jobActor(db, job);
+        const actual = await digestAssetFile(filePath(root, file.path));
+        if (actual.sha256 !== file.sha256 || actual.size !== file.size)
+          throw new AssetObjectMismatch('原版本文件校验失败');
+        const existing = files.find((f) => f.role === file.role);
+        if (existing) {
+          if (existing.sha256 !== file.sha256 || existing.size !== file.size)
+            throw new AssetObjectMismatch('转存文件不一致');
+          continue;
+        }
+        const path = `versions/${job.version_id}/${file.path.split('/').at(-1)}`,
+          target = filePath(root, path);
+        await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+        try {
+          await link(filePath(root, file.path), target);
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+        }
+        const copied = await digestAssetFile(target);
+        if (copied.sha256 !== file.sha256 || copied.size !== file.size)
+          throw new AssetObjectMismatch('转存副本校验失败');
+        if (!owns()) return true;
+        actor = jobActor(db, job);
+        db.prepare(
+          'INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height) VALUES(?,?,?,?,?,?,?,?,?)',
+        ).run(
+          uid(),
+          job.version_id,
+          file.role,
+          path,
+          file.mime,
+          file.size,
+          file.sha256,
+          file.width,
+          file.height,
+        );
+      }
+      files = db
+        .prepare('SELECT * FROM asset_files WHERE version_id=? ORDER BY role')
+        .all(job.version_id) as any[];
+    }
     if (!files.length) {
       if (job.action === 'reconcile')
         throw new AssetObjectMismatch('没有可核对的上传记录');
@@ -1263,7 +1496,11 @@ export async function runAssetJob(
         .prepare('SELECT * FROM asset_files WHERE version_id=? ORDER BY role')
         .all(job.version_id) as any[];
     }
-    const storage = options.storage || assetStorage();
+    const binding = assetStorageBinding(db, 'version', job.version_id);
+    const storage =
+      binding.driver === 'local-bundle'
+        ? null
+        : options.storage || storageAdapter(db, binding);
     for (const file of files) {
       if (!owns()) return true;
       actor = jobActor(db, job);
@@ -1273,6 +1510,18 @@ export async function runAssetJob(
       actor = jobActor(db, job);
       if (actual.sha256 !== file.sha256 || actual.size !== file.size)
         throw new AssetObjectMismatch('版本文件校验失败，请从备份恢复');
+      if (!storage) {
+        const extension = file.path.split('.').at(-1);
+        const key = `_media/${job.version_id}/${source.kind === 'pdf' ? 'pdf/' : ''}${file.id}.${extension}`;
+        if (file.storage_id && file.storage_id !== binding.identity)
+          throw new AssetObjectMismatch('素材存储位置不一致');
+        file.object_key = key;
+        file.url = `/${key}`;
+        db.prepare(
+          'UPDATE asset_files SET object_key=?,url=?,storage_id=?,remote_verified=1,checkpoint=NULL WHERE id=?',
+        ).run(key, file.url, binding.identity, file.id);
+        continue;
+      }
       if (file.storage_id && file.storage_id !== storage.identity)
         throw new AssetObjectMismatch('素材存储位置已变更，请恢复原配置后核对');
       if (!file.object_key) {
@@ -1492,7 +1741,12 @@ export async function uploadAssetImage(
   db: Db,
   actor: AccountActor,
   file: File,
-  input: { operationId?: string; alt?: string; group?: string } = {},
+  input: {
+    operationId?: string;
+    alt?: string;
+    group?: string;
+    storagePolicyId?: string;
+  } = {},
 ) {
   if (file.size > ASSET_LIMITS.image || !file.size)
     fail(413, 'ASSET_SIZE', '请选择 15 MB 以内的非空图片');
@@ -1504,6 +1758,7 @@ export async function uploadAssetImage(
     mime: file.type,
     size: file.size,
     sha256,
+    storagePolicyId: input.storagePolicyId,
     alt: input.alt || '',
     group: input.group || '',
   });

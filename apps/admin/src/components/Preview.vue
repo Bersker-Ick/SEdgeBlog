@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
-import { api } from '../api';
+import { api, session } from '../api';
+import { preparePreviewMedia, type PreparedPreview } from '../preview-media';
 import ErrorMessage from './ErrorMessage.vue';
 import katexCss from 'katex/dist/katex.min.css?inline';
 const props = defineProps<{
@@ -15,6 +16,7 @@ const html = ref(''),
 let timer: ReturnType<typeof setTimeout>,
   controller: AbortController | undefined,
   sequence = 0;
+let prepared: PreparedPreview | undefined;
 function escape(value: string) {
   return value.replace(
     /[&<>"']/g,
@@ -32,21 +34,32 @@ async function render() {
   const current = ++sequence;
   controller?.abort();
   controller = new AbortController();
+  const signal = controller.signal;
   busy.value = true;
   error.value = null;
   try {
-    const result = await api<{ html: string; warnings: string[] }>(
-      '/admin/preview',
-      {
-        method: 'POST',
-        body: JSON.stringify({ body: props.body, format: props.format }),
-        signal: controller.signal,
-      },
-    );
-    if (current === sequence) {
-      html.value = result.html;
-      warnings.value = result.warnings;
+    const result = await api<{
+      html: string;
+      warnings: string[];
+      siteUrl?: string;
+    }>('/admin/preview', {
+      method: 'POST',
+      body: JSON.stringify({ body: props.body, format: props.format }),
+      signal,
+    });
+    if (current !== sequence) return;
+    const next = await preparePreviewMedia(result.html, {
+      signal,
+      siteUrl: result.siteUrl,
+    });
+    if (current !== sequence) {
+      next.dispose();
+      return;
     }
+    prepared?.dispose();
+    prepared = next;
+    html.value = next.html;
+    warnings.value = result.warnings;
   } catch (e) {
     if (
       current === sequence &&
@@ -65,9 +78,23 @@ watch(
   },
   { immediate: true },
 );
+watch(
+  () => session.value?.accountId || session.value?.username,
+  () => {
+    sequence++;
+    controller?.abort();
+    clearTimeout(timer);
+    prepared?.dispose();
+    prepared = undefined;
+    html.value = '';
+    warnings.value = [];
+    if (session.value) timer = setTimeout(render, 400);
+  },
+);
 onBeforeUnmount(() => {
   clearTimeout(timer);
   controller?.abort();
+  prepared?.dispose();
 });
 </script>
 <template>

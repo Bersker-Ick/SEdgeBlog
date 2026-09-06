@@ -11,8 +11,14 @@ import { api, send, download, sizeText, dateText, session } from '../api';
 import AssetUploader from './AssetUploader.vue';
 import AssetImageEditor from './AssetImageEditor.vue';
 import ErrorMessage from './ErrorMessage.vue';
+import AssetTransfer from './AssetTransfer.vue';
+import { isBundledMedia, storageStateText } from '../storage';
 const props = withDefaults(
-  defineProps<{ selectable?: boolean; kinds?: AssetKind[] }>(),
+  defineProps<{
+    selectable?: boolean;
+    kinds?: AssetKind[];
+    initialVersionId?: string;
+  }>(),
   { selectable: false, kinds: () => ['image', 'audio', 'video', 'pdf'] },
 );
 const emit = defineEmits<{ select: [asset: AssetItem] }>();
@@ -27,6 +33,7 @@ const data = ref<AssetPage | null>(null),
   editing = ref(false),
   saving = ref(false),
   status = ref(''),
+  transferJob = ref<AssetJob | null>(null),
   jobs = ref<AssetJob[]>([]),
   chosenVersion = ref(''),
   posterOptions = ref<AssetItem[]>([]),
@@ -34,6 +41,9 @@ const data = ref<AssetPage | null>(null),
 const form = ref({ name: '', alt: '', group: '' });
 const detailPanel = ref<HTMLElement | null>(null);
 let returnFocus: HTMLElement | null = null;
+let openedVersion = '';
+let jobsGeneration = 0,
+  detailGeneration = 0;
 let generation = 0,
   disposed = false,
   poll: ReturnType<typeof setInterval> | undefined;
@@ -91,10 +101,22 @@ async function load() {
       page: String(page.value),
       pageSize: '24',
     });
+    if (props.initialVersionId) params.set('versionId', props.initialVersionId);
     const result = await api<AssetPage>(`/admin/assets?${params}`);
     if (disposed || turn !== generation || account !== session.value?.accountId)
       return;
     data.value = result;
+    if (props.initialVersionId && openedVersion !== props.initialVersionId) {
+      const target = result.items.find((item) =>
+        item.versions.some((v) => v.id === props.initialVersionId),
+      );
+      if (target) {
+        openedVersion = props.initialVersionId;
+        await open(target);
+        chosenVersion.value = props.initialVersionId;
+      }
+    }
+    if (detail.value && !editing.value) await refreshDetail();
   } catch (e) {
     if (turn === generation && !disposed) error.value = e;
   } finally {
@@ -106,12 +128,48 @@ function search() {
   void load();
 }
 async function readJobs(asset: AssetItem) {
+  const turn = ++jobsGeneration,
+    account = session.value?.accountId;
   const result = await Promise.all(
     asset.versions
       .filter((v) => v.jobId && v.state !== 'ready')
       .map((v) => api<AssetJob>(`/admin/assets/jobs/${v.jobId}`)),
   );
-  if (detail.value?.id === asset.id && !disposed) jobs.value = result;
+  if (
+    detail.value?.id !== asset.id ||
+    disposed ||
+    turn !== jobsGeneration ||
+    account !== session.value?.accountId
+  )
+    return;
+  jobs.value = result;
+  if (transferJob.value?.sourceId === asset.id) {
+    const current = result.find((job) => job.id === transferJob.value!.id);
+    const state = asset.versions.find(
+      (version) => version.id === transferJob.value!.versionId,
+    )?.state;
+    transferJob.value = current || {
+      ...transferJob.value,
+      state: state || transferJob.value.state,
+    };
+    transferStatus();
+  }
+}
+function transferStatus() {
+  const job = transferJob.value;
+  if (!job) return;
+  status.value =
+    job.state === 'ready'
+      ? '转存完成，请选择新版本用于文章。'
+      : job.state === 'unknown'
+        ? '转存结果待核对，请在下方核对上传结果。'
+        : job.state === 'failed'
+          ? job.canRetry
+            ? '转存失败，可在下方重新处理。'
+            : '转存失败，请检查目标位置设置后再次转存。'
+          : job.state === 'cancelled'
+            ? '转存已取消，可重新选择目标位置开始转存。'
+            : '正在转存。完成后可选择新版本，已有文章地址保留。';
 }
 async function open(asset: AssetItem) {
   returnFocus =
@@ -121,6 +179,7 @@ async function open(asset: AssetItem) {
   editing.value = false;
   error.value = null;
   status.value = '';
+  transferJob.value = null;
   detail.value = asset;
   chosenVersion.value =
     asset.versions.find((v) => v.state === 'ready')?.id || '';
@@ -148,6 +207,9 @@ async function open(asset: AssetItem) {
   }
 }
 function close() {
+  jobsGeneration++;
+  detailGeneration++;
+  transferJob.value = null;
   detail.value = null;
   if (returnFocus?.isConnected) returnFocus.focus();
   editing.value = false;
@@ -156,8 +218,16 @@ function close() {
 async function refreshDetail() {
   const id = detail.value?.id;
   if (!id || detail.value?.legacy) return;
+  const turn = ++detailGeneration,
+    account = session.value?.accountId;
   const current = await api<AssetItem>(`/admin/assets/${id}`);
-  if (detail.value?.id !== id || disposed) return;
+  if (
+    detail.value?.id !== id ||
+    disposed ||
+    turn !== detailGeneration ||
+    account !== session.value?.accountId
+  )
+    return;
   detail.value = current;
   await readJobs(current);
 }
@@ -209,7 +279,11 @@ async function action(job: AssetJob, reconcile = false) {
     );
     await refreshDetail();
     await load();
-    status.value = reconcile ? '已安排核对，请稍后刷新状态' : '已安排重新处理';
+    if (transferJob.value?.id === job.id) transferStatus();
+    else
+      status.value = reconcile
+        ? '已安排核对，请稍后刷新状态'
+        : '已安排重新处理';
   } catch (e) {
     error.value = e;
   } finally {
@@ -232,6 +306,9 @@ function select() {
   emit('select', {
     ...detail.value,
     state: 'ready',
+    storagePolicyId: chosen?.storagePolicyId || detail.value.storagePolicyId,
+    storageName: chosen?.storageName || detail.value.storageName,
+    deliveryMode: chosen?.deliveryMode || detail.value.deliveryMode,
     url: previewUrl.value,
     originalUrl: previewUrl.value,
     versions: chosen
@@ -256,6 +333,25 @@ async function source() {
     error.value = e;
   }
 }
+async function transferred(job: AssetJob) {
+  transferJob.value = job;
+  transferStatus();
+  try {
+    await load();
+  } catch (e) {
+    error.value = e;
+  }
+}
+watch(
+  () => props.initialVersionId,
+  () => {
+    openedVersion = '';
+    q.value = '';
+    page.value = 1;
+    state.value = 'active';
+    void load();
+  },
+);
 function posterId(asset: AssetItem) {
   return asset.legacy
     ? asset.id
@@ -267,15 +363,21 @@ onMounted(() => {
     if (
       !saving.value &&
       !busy.value &&
-      data.value?.items.some((v) =>
-        ['processing', 'uploading', 'validating', 'receiving'].includes(
-          v.state,
-        ),
-      )
+      ((transferJob.value &&
+        [
+          'processing',
+          'uploading',
+          'validating',
+          'receiving',
+          'scanning',
+        ].includes(transferJob.value.state)) ||
+        data.value?.items.some((v) =>
+          ['processing', 'uploading', 'validating', 'receiving'].includes(
+            v.state,
+          ),
+        ))
     ) {
       void load();
-      if (detail.value && !editing.value)
-        void refreshDetail().catch((e) => (error.value = e));
     }
   }, 5000);
 });
@@ -338,7 +440,7 @@ watch(
           <tr>
             <th scope="col">素材</th>
             <th scope="col">类型与大小</th>
-            <th scope="col">状态</th>
+            <th scope="col">状态与位置</th>
             <th scope="col">添加时间</th>
             <th scope="col"><span class="sr-only">操作</span></th>
           </tr>
@@ -371,8 +473,12 @@ watch(
               }}<small>{{ sizeText(asset.size) }}</small>
             </td>
             <td>
-              {{ stateLabel[asset.state]
-              }}<small
+              {{
+                asset.state === 'ready'
+                  ? storageStateText(asset)
+                  : stateLabel[asset.state]
+              }}<small v-if="asset.storageName">{{ asset.storageName }}</small
+              ><small
                 v-if="
                   asset.versions.some((v) => v.state === 'ready') &&
                   asset.state !== 'ready'
@@ -416,12 +522,31 @@ watch(
         下一页
       </button>
     </nav>
-    <section v-if="detail" class="asset-detail" aria-label="素材详情">
+    <section
+      v-if="detail"
+      ref="detailPanel"
+      tabindex="-1"
+      class="asset-detail"
+      aria-label="素材详情"
+    >
       <header>
         <h3>{{ detail.name }}</h3>
         <button @click="close">关闭详情</button>
       </header>
       <p v-if="status" role="status">{{ status }}</p>
+      <p v-if="version?.storageName || detail.storageName" class="muted">
+        保存位置：{{ version?.storageName || detail.storageName }}
+      </p>
+      <p
+        v-if="
+          version?.state === 'ready' &&
+          (version.deliveryMode === 'bundled' ||
+            isBundledMedia({ url: previewUrl }))
+        "
+        class="notice"
+      >
+        已保存，待随站发布。可插入草稿；读者访问需要相应文章发布完成。
+      </p>
       <div class="preview">
         <img
           v-if="detail.kind === 'image' && previewUrl"
@@ -481,7 +606,10 @@ watch(
               :value="v.id"
               :disabled="v.state !== 'ready'"
             >
-              {{ dateText(v.createdAt) }} · {{ stateLabel[v.state]
+              {{ dateText(v.createdAt) }} ·
+              {{
+                v.state === 'ready' ? storageStateText(v) : stateLabel[v.state]
+              }}{{ v.storageName ? ` · ${v.storageName}` : ''
               }}{{ v.recipe.crop ? ' · 已裁剪' : ''
               }}{{ v.recipe.rotation ? ` · 旋转 ${v.recipe.rotation}°` : '' }}
             </option>
@@ -506,6 +634,13 @@ watch(
           </button>
         </p>
       </div>
+      <AssetTransfer
+        v-if="detail.canEdit && !detail.legacy && version?.state === 'ready'"
+        :asset="detail"
+        :version="version"
+        :disabled="saving"
+        @started="transferred"
+      />
       <form
         v-if="detail.canEdit && !detail.legacy"
         @submit.prevent="change(form)"

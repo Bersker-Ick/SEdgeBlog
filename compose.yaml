@@ -8,7 +8,7 @@ services:
     init: true
     restart: unless-stopped
     stop_grace_period: 6m
-    user: "1000:1000"
+    user: '1000:1000'
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -18,17 +18,19 @@ services:
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
-      PORT: "3000"
+      PORT: '3000'
       SEDGE_DB: /data/blog.sqlite
       SEDGE_DATA_DIR: /data
       SEDGE_ENV_FILE: /run/secrets/server_env
       SEDGE_TARGETS_FILE: /run/secrets/publish_targets
       SEDGE_ADMIN_DIR: /app/apps/admin/dist
-      TRUST_PROXY: "1"
+      SEDGE_STORAGE_SECRETS_FILE: /storage-secrets/credentials.json
+      TRUST_PROXY: '1'
     ports:
-      - "127.0.0.1:${SEDGE_PORT:-3000}:3000"
+      - '127.0.0.1:${SEDGE_PORT:-3000}:3000'
     volumes:
       - blog_data:/data
+      - storage_credentials:/storage-secrets
     tmpfs:
       - /tmp:rw,nosuid,size=512m,mode=1777
     secrets:
@@ -38,9 +40,10 @@ services:
       driver: json-file
       options:
         max-size: 10m
-        max-file: "3"
+        max-file: '3'
 volumes:
   blog_data:
+  storage_credentials:
 secrets:
   server_env:
     file: ${SEDGE_SERVER_ENV_FILE:-.local/deploy/server.env}

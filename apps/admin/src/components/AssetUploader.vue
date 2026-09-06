@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue';
+import type { StoragePolicyView } from '../../../../packages/contracts/src/storage';
+import StorageSelect from './StorageSelect.vue';
 import type { AssetKind } from '../../../../packages/contracts/src/assets';
 import {
   transferAsset,
@@ -27,21 +29,27 @@ const records = ref<PendingAssetUpload[]>([]),
   input = ref<HTMLInputElement | null>(null),
   message = ref('');
 const resume = ref<PendingAssetUpload>();
+const storagePolicyId = ref(''),
+  storageReady = ref(false),
+  storage = ref<StoragePolicyView | null>(null);
 let controller: AbortController | undefined;
 const accept = computed(() =>
-  props.kinds
-    .flatMap((kind) =>
-      kind === 'image'
-        ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
-        : !props.attachmentsEnabled
-          ? []
-          : kind === 'audio'
-            ? ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg']
-            : kind === 'video'
-              ? ['video/mp4', 'video/webm']
-              : ['application/pdf'],
-    )
-    .join(','),
+  resume.value
+    ? resume.value.mime
+    : props.kinds
+        .filter((kind) => storage.value?.allowedKinds.includes(kind))
+        .flatMap((kind) =>
+          kind === 'image'
+            ? ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+            : !props.attachmentsEnabled
+              ? []
+              : kind === 'audio'
+                ? ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg']
+                : kind === 'video'
+                  ? ['video/mp4', 'video/webm']
+                  : ['application/pdf'],
+        )
+        .join(','),
 );
 function load() {
   try {
@@ -68,6 +76,7 @@ async function selected(event: Event) {
       active.value = file.name;
       await transferAsset(file, {
         record: resume.value,
+        storagePolicyId: storagePolicyId.value,
         signal: controller.signal,
         onProgress: (value) => (progress.value = value),
       });
@@ -75,7 +84,10 @@ async function selected(event: Event) {
       load();
       emit('change');
     }
-    message.value = '文件已接收，处理完成后即可使用';
+    message.value =
+      storage.value?.driver === 'local-bundle'
+        ? '文件已接收，处理完成后可用于写作；文章发布时将随站部署'
+        : '文件已接收，处理完成后即可使用';
   } catch (e) {
     error.value = e;
     load();
@@ -125,8 +137,18 @@ defineExpose({ refresh });
 <template>
   <section class="asset-upload" aria-label="上传素材">
     <ErrorMessage :error="error" />
+    <StorageSelect
+      v-model="storagePolicyId"
+      :disabled="busy"
+      @ready="storageReady = $event"
+      @change="storage = $event"
+    />
     <div class="upload-actions">
-      <button class="primary" :disabled="busy || !accept" @click="choose()">
+      <button
+        class="primary"
+        :disabled="busy || !accept || !storageReady"
+        @click="choose()"
+      >
         上传素材</button
       ><button v-if="busy" @click="controller?.abort()">暂停上传</button
       ><button v-if="records.length" :disabled="busy" @click="refresh">
@@ -201,6 +223,10 @@ defineExpose({ refresh });
   </section>
 </template>
 <style scoped>
+.asset-upload > .storage-select {
+  margin-bottom: 0.8rem;
+  max-width: 38rem;
+}
 .upload-actions {
   display: flex;
   gap: 0.6rem;

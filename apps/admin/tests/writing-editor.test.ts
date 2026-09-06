@@ -26,7 +26,7 @@ const source = (
 ).match(/<script setup lang="ts">([\s\S]*?)<\/script>/)![1];
 const code = ts.transpileModule(
   source +
-    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision});`,
+    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision,uploadStoragePolicyId});`,
   {
     compilerOptions: {
       target: ts.ScriptTarget.ES2023,
@@ -216,6 +216,7 @@ async function harness(
     for (let i = 0; i < 10; i++) await vue.nextTick();
   };
   await settle();
+  exports.uploadStoragePolicyId.value = 'synthetic-storage-policy';
   return {
     state: exports,
     props,
@@ -380,6 +381,7 @@ test('选择多张图片全部进入独立上传队列，失败保留原操作�
       requests: {
         id: string;
         name: string;
+        storagePolicyId: string;
         resolve: (v: any) => void;
         reject: (e: Error) => void;
       }[] = [];
@@ -397,6 +399,7 @@ test('选择多张图片全部进入独立上传队列，失败保留原操作�
         requests.push({
           id: options.operationId,
           name: file.name,
+          storagePolicyId: options.storagePolicyId,
           resolve,
           reject,
         }),
@@ -407,6 +410,8 @@ test('选择多张图片全部进入独立上传队列，失败保留原操作�
     ]);
     await h.settle();
     assert.equal(requests.length, 2);
+    assert.equal(requests[0].storagePolicyId, 'synthetic-storage-policy');
+    assert.equal(requests[1].storagePolicyId, 'synthetic-storage-policy');
     assert.notEqual(requests[0].id, requests[1].id);
     assert.equal(inserted.length, 0);
     requests[0].resolve({
@@ -420,9 +425,11 @@ test('选择多张图片全部进入独立上传队列，失败保留原操作�
     assert(inserted[0].includes('https://images.example/a.png'));
     assert.equal(h.state.uploads.value.length, 1);
     assert.equal(h.state.uploads.value[0].state, 'failed');
+    h.state.uploadStoragePolicyId.value = 'changed-storage-policy';
     void h.state.runUpload(h.state.uploads.value[0]);
     await h.settle();
     assert.equal(requests[2].id, requests[1].id);
+    assert.equal(requests[2].storagePolicyId, requests[1].storagePolicyId);
     requests[2].resolve({ url: 'https://images.example/b.png', name: 'b.png' });
     await h.settle();
     assert.equal(inserted.length, 2);

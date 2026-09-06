@@ -30,3 +30,7 @@ Builder image ID：`sha256:9949b0fe172612b925368ec66e77e3ac2bde28a9111420706ea2d
 后台构建仍提示大型编辑器分包，构建成功；本轮不为文档整理扩大到编辑器优化。核心 smoke 的附件扫描器未挂病毒库，状态为 unavailable、附件未启用；真实扫描本机回归通过，生产仍须挂载有效病毒库。
 
 核心 smoke 使用明确的 `trusted-local` 模式，不替代独立 runner 的完整主题发布与恢复业务验收。本轮验证 builder 镜像身份和源码摘要；业务代码未变，隔离重建沿用[上一轮证据](full-review-2026-09-06.md)。本轮没有执行云部署、生产迁移、域名切换、邮件发送或设备登记。[发布准备](../release-readiness.md)维护后续步骤；Git 提交及 CI 结果见[执行进度](../../progress.md)。
+
+## Git 与 CI
+
+实现提交 `aa8f27d` 已推送私有 `origin/main`。对提交树的 405 个路径检查未发现私有输入或生成产物。[Validate 34051889295](https://github.com/Sorkai/SEdgeBlog/actions/runs/34051889295) 两项任务成功；Linux 的 397 项测试中 396 项通过、1 项实际 OGA/Opus + ffprobe/ClamAV 环境测试跳过，后者有本机通过结果。此后的提交只补充本记录与计划进度。

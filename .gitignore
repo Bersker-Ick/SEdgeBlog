@@ -13,3 +13,6 @@ dist/
 .astro/
 *.tsbuildinfo
 coverage/
+
+# Theme CLI build cache and packaged outputs.
+.sedge/

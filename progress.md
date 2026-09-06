@@ -185,3 +185,5 @@
 
 - Dream 1.1.0、宿主/SDK/后台配置集成完成，359项回归、类型检查、后台构建通过。四布局外部包构建、390/768/1440浏览器与隔离预览→发布→恢复重建一致验收通过。
 - 本机新版候选配置已保存，原主题选择和发布外观不变；35内容及业务表摘要保持。核心3000和runner4371已更新，固定环境已归档；阅读预览4382可用。操作与分层证据见 docs/dream-migration.md、docs/evidence/dream-upgrade-2026-09-06.md。准备提交推送并核对CI。
+
+- 实现提交 `b642b04` 已推送 origin/main；[Validate 34047491315](https://github.com/Sorkai/SEdgeBlog/actions/runs/34047491315) 成功，Linux CI 完成类型检查、359项回归和后台构建。补充忽略主题CLI生成的 `.sedge/` 缓存与主题ZIP，避免后续打包污染工作区。

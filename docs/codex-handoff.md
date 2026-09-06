@@ -68,3 +68,7 @@ npm run theme -- check themes/dream
 GitHub Actions 运行类型检查、全量回归和管理端构建，不持有云发布密钥。核心 Docker smoke 明确使用 `trusted-local` 验证镜像打包，主题容器隔离、真实 runner 构建与备份重建另有本机实测。Linux 生产部署使用独立宿主 runner 与 `compose.theme-runner.yaml`，仍需在目标服务器验证用户权限、Unix socket 和 TLS；macOS Docker Desktop 不能直接通过目录挂载连接宿主 Unix socket，本机核心使用回环 HTTP。Docker 操作、HTTPS 配置与归档恢复详见 [运行维护](operations.md)。依赖许可和固定版本见 [第三方来源](../THIRD_PARTY_NOTICES.md)。
 
 任何继续开发先核对 Git 分支与未提交改动，保护私有输入。不要重置数据库、覆盖原稿、强推、切换 DNS、删除原站、修改 OSS Bucket 策略，或将合成 fixture 当成历史数据导入。
+
+## 待实施的五项进阶能力设计
+
+用户已要求研究设计登录安全、媒体处理、编辑体验、访问统计和多人协作。本轮仅形成[设计总览](advanced-capabilities-design.md)、[实施规格](advanced-capabilities-spec.md)和[选型研究](advanced-capabilities-research.md)。尚未授权本轮方案进入实现；不要把提议接口/表结构当成当前代码。建议先落权限基础，再做认证、媒体、编辑、统计和审核工作流。具体依赖版本及高风险原型须在实施阶段核对。

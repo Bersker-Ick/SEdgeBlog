@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { z } from 'zod';
+import { CapacityAcknowledgeInputSchema as AcknowledgeInput } from '@sedge/contracts';
 import type { DeploymentCapacityReport } from '@sedge/contracts';
 import {
   CAPACITY_POLICIES,
@@ -245,15 +245,6 @@ export async function ensureReleaseCapacity(
     return storeReleaseCapacityReports(db, id, targets, reports);
   })();
 }
-const AcknowledgeInput = z
-  .object({
-    operationId: z.uuid(),
-    fingerprints: z
-      .array(z.string().regex(/^[a-f0-9]{64}$/))
-      .min(1)
-      .max(100),
-  })
-  .strict();
 export async function acknowledgeReleaseCapacity(
   db: Db,
   actor: AccountActor,

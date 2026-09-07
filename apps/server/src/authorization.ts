@@ -293,6 +293,7 @@ const routes: [string, RegExp, Capability][] = [
   ['POST', /^contents$/, 'content.write'],
   ['PUT', /^contents\/[^/]+$/, 'content.write'],
   ['POST', /^contents\/[^/]+\/summarize$/, 'settings.manage'],
+  ['GET', /^preview-context$/, 'content.write'],
   ['POST', /^preview$/, 'content.write'],
   ['POST', /^writing\/(save|batch)$/, 'content.write'],
   ['GET', /^writing\/operations\/[^/]+$/, 'content.read'],

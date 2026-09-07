@@ -23,6 +23,7 @@ export * from './themes.ts';
 export * from './moderation.ts';
 export * from './writing.ts';
 export * from './operations.ts';
+export * from './capacity-requests.ts';
 export * from './media.ts';
 export const SCHEMA_VERSION = 2 as const;
 export const normalizePath = (path: string) =>
@@ -509,3 +510,19 @@ export function collectionDefinitions(
       });
     });
 }
+export type { ExecutionRequest, ExecutionState, ExecutorOutputHeader, ExecutorInputManifest } from './execution.ts';
+export const PreviewInputSchema = z.object({
+  format: z.enum(['markdown', 'html']),
+  body: z.string().max(2_000_000),
+});
+
+export const ReviewSubmitInputSchema = z.object({ operationId: z.uuid(), revision: z.number().int().positive() }).strict();
+export const ReviewCancelInputSchema = z.object({ operationId: z.uuid(), baseVersion: z.number().int().positive() }).strict();
+export const ReviewDecisionInputSchema = ReviewCancelInputSchema.extend({ decision: z.enum(['approved', 'changes_requested']), note: z.string().trim().max(5000) }).strict();
+export const ReviewCommentInputSchema = ReviewCancelInputSchema.extend({ body: z.string().trim().min(1).max(5000) }).strict();
+
+export * from './theme-requests.ts';
+
+export * from './publication-requests.ts';
+
+export * from './moderation-requests.ts';

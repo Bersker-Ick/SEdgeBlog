@@ -15,6 +15,8 @@ import { resolve, dirname, join, relative } from 'node:path';
 import { z } from 'zod';
 import {
   ASSET_LIMITS,
+  AssetTransferInputSchema,
+  AssetShareInputSchema,
   ASSET_PART_BYTES,
   AssetUploadSchema,
   AssetVersionInputSchema,
@@ -931,13 +933,7 @@ export function transferAssetVersion(
   versionId: string,
   raw: unknown,
 ) {
-  const input = z
-    .object({
-      operationId: z.uuid(),
-      storagePolicyId: z.string().min(1).max(100),
-    })
-    .strict()
-    .parse(raw);
+  const input = AssetTransferInputSchema.parse(raw);
   const source = authorizeAsset(db, actor, id, true);
   return request(
     db,
@@ -1045,10 +1041,7 @@ export function shareAsset(
   id: string,
   raw: unknown,
 ) {
-  const input = z
-    .object({ baseRevision: z.number().int().positive(), shared: z.boolean() })
-    .strict()
-    .parse(raw);
+  const input = AssetShareInputSchema.parse(raw);
   return db
     .transaction(() => {
       const source = authorizeAsset(db, actor, id, true);
@@ -1124,9 +1117,11 @@ export async function assetSourceDownload(
   dataDir?: string,
 ) {
   const source = authorizeAsset(db, actor, id, true);
+  assertAssetScanAccepted(db, id);
   const path = filePath(assetRoot(db, dataDir), source.path),
     actual = await digestAssetFile(path);
   authorizeAsset(db, actor, id, true);
+  assertAssetScanAccepted(db, id);
   if (actual.sha256 !== source.sha256 || actual.size !== source.size)
     fail(409, 'ASSET_SOURCE_CHANGED', '原始文件已缺失或改变，请从备份恢复');
   return { path, name: source.name, size: source.size };
@@ -1168,6 +1163,7 @@ function jobActor(db: Db, row: any) {
       '上传者的账号权限已改变，请由有权人员重新确认',
     );
   authorizeAsset(db, actor, row.source_id, true);
+  assertAssetScanAccepted(db, row.source_id);
   authorizeStorageBinding(
     db,
     actor,
@@ -1656,12 +1652,23 @@ export async function runAssetJob(
     db.prepare('DELETE FROM asset_lock WHERE owner=?').run(owner);
   }
 }
+export function assertAssetScanAccepted(db: Db, sourceId: string) {
+  const source = db
+    .prepare('SELECT scan_state FROM asset_sources WHERE id=?')
+    .get(sourceId) as { scan_state: string } | undefined;
+  if (source?.scan_state === 'rejected')
+    fail(
+      422,
+      'ASSET_SCAN_REJECTED',
+      '附件未通过检查，请从内容中移除或使用可信来源重新导出',
+    );
+}
 export function assetMediaManifest(db: Db): AssetMediaManifest {
   const images: AssetMediaManifest['images'] = [],
     attachments: AssetMediaManifest['attachments'] = [];
   for (const row of db
     .prepare(
-      "SELECT v.*,s.kind,s.playable,s.animated,s.poster_media_id FROM asset_versions v JOIN asset_sources s ON s.id=v.source_id WHERE v.state='ready'",
+      "SELECT v.*,s.kind,s.playable,s.animated,s.poster_media_id FROM asset_versions v JOIN asset_sources s ON s.id=v.source_id WHERE v.state='ready' AND s.scan_state!='rejected'",
     )
     .all() as any[]) {
     const files = db

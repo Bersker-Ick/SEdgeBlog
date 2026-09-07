@@ -1,3 +1,4 @@
+import { BackupOperationInputSchema, ScheduleCancelInputSchema } from '@sedge/contracts';
 import { requestActor } from './authorization.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
@@ -21,10 +22,7 @@ export function registerOperationsRoutes(app: Hono<any>, db: Db) {
     c.json({ data: updateOperations(db, await c.req.json()) }),
   );
   app.post('/api/admin/operations/backups', async (c) => {
-    const body = z
-      .object({ operationId: z.uuid() })
-      .strict()
-      .parse(await c.req.json());
+    const body = BackupOperationInputSchema.parse(await c.req.json());
     return c.json(
       {
         data: enqueueBackup(
@@ -82,10 +80,7 @@ export function registerOperationsRoutes(app: Hono<any>, db: Db) {
     ),
   );
   app.delete('/api/admin/publish-schedules/:id', async (c) => {
-    const body = z
-      .object({ baseRevision: z.number().int().positive() })
-      .strict()
-      .parse(await c.req.json());
+    const body = ScheduleCancelInputSchema.parse(await c.req.json());
     return c.json({
       data: cancelSchedule(
         db,

@@ -1,0 +1,113 @@
+[
+  {
+    "schema": "ContentInputSchema",
+    "input": {
+      "title": "  合成文章  ",
+      "path": "/synthetic/",
+      "body": "# 合成正文\n\n$E=mc^2$",
+      "tags": [
+        " 标签 "
+      ]
+    },
+    "success": true,
+    "output": {
+      "title": "合成文章",
+      "path": "/synthetic",
+      "kind": "post",
+      "format": "markdown",
+      "body": "# 合成正文\n\n$E=mc^2$",
+      "excerpt": "",
+      "tags": [
+        "标签"
+      ],
+      "categories": [],
+      "cover": "",
+      "publishedAt": null,
+      "commentEnabled": true,
+      "license": "CC BY-NC-SA 4.0"
+    }
+  },
+  {
+    "schema": "ContentInputSchema",
+    "input": {
+      "title": "",
+      "path": "/empty",
+      "body": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "origin": "string",
+        "code": "too_small",
+        "minimum": 1,
+        "inclusive": true,
+        "path": [
+          "title"
+        ],
+        "message": "Too small: expected string to have >=1 characters"
+      }
+    ]
+  },
+  {
+    "schema": "ContentInputSchema",
+    "input": {
+      "title": "Link",
+      "path": "/link",
+      "body": "",
+      "kind": "link"
+    },
+    "success": false,
+    "issues": [
+      {
+        "code": "custom",
+        "path": [
+          "features",
+          "link",
+          "url"
+        ],
+        "message": "友链需要有效网址"
+      }
+    ]
+  },
+  {
+    "schema": "ContentInputSchema",
+    "input": {
+      "title": "Unsafe",
+      "path": "/unsafe",
+      "body": "",
+      "cover": "javascript:alert(1)"
+    },
+    "success": false,
+    "issues": [
+      {
+        "code": "custom",
+        "path": [
+          "cover"
+        ],
+        "message": "仅支持 HTTP(S) 地址"
+      }
+    ]
+  },
+  {
+    "schema": "ContentInputSchema",
+    "input": {
+      "title": "Revision",
+      "path": "/revision",
+      "body": "",
+      "baseRevision": -1
+    },
+    "success": false,
+    "issues": [
+      {
+        "origin": "number",
+        "code": "too_small",
+        "minimum": 0,
+        "inclusive": true,
+        "path": [
+          "baseRevision"
+        ],
+        "message": "Too small: expected number to be >=0"
+      }
+    ]
+  }
+]

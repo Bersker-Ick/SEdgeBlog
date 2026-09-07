@@ -1,5 +1,5 @@
+import { AdminCommentReplyInputSchema } from '@sedge/contracts';
 import { queueServiceRefresh } from './reviews.ts';
-import { z } from 'zod';
 import { CommentInputSchema, LikeInputSchema } from '@sedge/contracts';
 import { type Db, uid, now, audit } from './db.ts';
 import {
@@ -173,12 +173,7 @@ export function replyToComment(
   username: string,
   raw: unknown,
 ) {
-  const input = z
-    .object({
-      body: z.string().trim().min(1).max(5000),
-      operationId: z.string().uuid().optional(),
-    })
-    .parse(raw);
+  const input = AdminCommentReplyInputSchema.parse(raw);
   const operationId = input.operationId || uid(),
     actor = 'admin:' + username,
     digest = hash(

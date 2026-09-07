@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1
+ARG GO_IMAGE=golang:1.27.0-bookworm@sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS build
+RUN apt-get update && apt-get install -y --no-install-recommends gcc-x86-64-linux-gnu gcc-aarch64-linux-gnu libc6-dev-amd64-cross libc6-dev-arm64-cross && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY apps/core-go/go.mod apps/core-go/go.sum ./
+RUN go mod download
+COPY apps/core-go ./
+RUN mkdir -p /out/linux-amd64 /out/linux-arm64 \
+    && GOMAXPROCS=2 CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=x86_64-linux-gnu-gcc go build -p 2 -trimpath -ldflags='-s -w' -o /out/linux-amd64/sedge ./cmd/sedge \
+    && GOMAXPROCS=2 CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=x86_64-linux-gnu-gcc go build -p 2 -trimpath -ldflags='-s -w' -o /out/linux-amd64/sedge-runner ./cmd/sedge-runner \
+    && GOMAXPROCS=2 CGO_ENABLED=1 GOOS=linux GOARCH=arm64 CC=aarch64-linux-gnu-gcc go build -p 2 -trimpath -ldflags='-s -w' -o /out/linux-arm64/sedge ./cmd/sedge \
+    && GOMAXPROCS=2 CGO_ENABLED=1 GOOS=linux GOARCH=arm64 CC=aarch64-linux-gnu-gcc go build -p 2 -trimpath -ldflags='-s -w' -o /out/linux-arm64/sedge-runner ./cmd/sedge-runner
+FROM scratch AS binaries
+COPY --from=build /out/ /

@@ -1,0 +1,34 @@
+{
+  "syntheticOnly": true,
+  "warning": "Every listed value MUST be generated per new instance. Never install these synthetic placeholders.",
+  "timestamp": {
+    "fixtureValue": "2026-01-01T00:00:00.000Z",
+    "generation": "current initialization timestamp"
+  },
+  "fields": [
+    {
+      "table": "analytics_state",
+      "column": "site_id",
+      "generation": "random UUID",
+      "fixtureValue": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "table": "analytics_state",
+      "column": "epoch",
+      "generation": "random UUID",
+      "fixtureValue": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+      "table": "analytics_state",
+      "column": "secret",
+      "generation": "32 cryptographically random bytes as hex",
+      "fixtureValue": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "table": "ops_settings",
+      "column": "instance_id",
+      "generation": "random UUID",
+      "fixtureValue": "00000000-0000-4000-8000-000000000003"
+    }
+  ]
+}

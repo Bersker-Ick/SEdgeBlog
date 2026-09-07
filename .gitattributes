@@ -10,3 +10,5 @@
 *.woff2 binary
 *.zip binary
 *.pdf binary
+# 第三方许可合辑保留上游原始换行与空白，摘要必须跨平台一致。
+docs/go-third-party-notices.txt -text -whitespace

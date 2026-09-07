@@ -1,0 +1,1412 @@
+[
+  {
+    "type": "table",
+    "name": "schema_migrations",
+    "tbl_name": "schema_migrations",
+    "sql": "CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "settings",
+    "tbl_name": "settings",
+    "sql": "CREATE TABLE settings(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "admins",
+    "tbl_name": "admins",
+    "sql": "CREATE TABLE admins(username TEXT PRIMARY KEY,password_hash TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_admins_1",
+    "tbl_name": "admins",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "sessions",
+    "tbl_name": "sessions",
+    "sql": "CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,username TEXT NOT NULL,csrf TEXT NOT NULL,expires_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_sessions_1",
+    "tbl_name": "sessions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "visitors",
+    "tbl_name": "visitors",
+    "sql": "CREATE TABLE visitors(token_hash TEXT PRIMARY KEY,expires_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_visitors_1",
+    "tbl_name": "visitors",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "rate_limits",
+    "tbl_name": "rate_limits",
+    "sql": "CREATE TABLE rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_rate_limits_1",
+    "tbl_name": "rate_limits",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "contents",
+    "tbl_name": "contents",
+    "sql": "CREATE TABLE contents(id TEXT PRIMARY KEY,path TEXT NOT NULL UNIQUE,revision INTEGER NOT NULL,selected_revision INTEGER,withdrawn INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL,source_key TEXT UNIQUE,source_hash TEXT,import_revision INTEGER)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_contents_1",
+    "tbl_name": "contents",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_contents_2",
+    "tbl_name": "contents",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_contents_3",
+    "tbl_name": "contents",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "import_sources",
+    "tbl_name": "import_sources",
+    "sql": "CREATE TABLE import_sources(source_key TEXT PRIMARY KEY,filename TEXT NOT NULL,sha256 TEXT NOT NULL,payload BLOB NOT NULL,imported_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_import_sources_1",
+    "tbl_name": "import_sources",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "revisions",
+    "tbl_name": "revisions",
+    "sql": "CREATE TABLE revisions(content_id TEXT NOT NULL REFERENCES contents(id),revision INTEGER NOT NULL,value TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(content_id,revision))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_revisions_1",
+    "tbl_name": "revisions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "redirects",
+    "tbl_name": "redirects",
+    "sql": "CREATE TABLE redirects(path TEXT PRIMARY KEY,destination TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_redirects_1",
+    "tbl_name": "redirects",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "comments",
+    "tbl_name": "comments",
+    "sql": "CREATE TABLE comments(id TEXT PRIMARY KEY,subject_id TEXT NOT NULL REFERENCES contents(id),parent_id TEXT REFERENCES comments(id),actor TEXT NOT NULL,name TEXT NOT NULL,email TEXT NOT NULL,website TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','approved','hidden')),is_admin INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_comments_1",
+    "tbl_name": "comments",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "comments_subject",
+    "tbl_name": "comments",
+    "sql": "CREATE INDEX comments_subject ON comments(subject_id,status,created_at,id)"
+  },
+  {
+    "type": "table",
+    "name": "operations",
+    "tbl_name": "operations",
+    "sql": "CREATE TABLE operations(actor TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(actor,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_operations_1",
+    "tbl_name": "operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "reactions",
+    "tbl_name": "reactions",
+    "sql": "CREATE TABLE reactions(subject_id TEXT NOT NULL REFERENCES contents(id),actor TEXT NOT NULL,liked INTEGER NOT NULL,sequence INTEGER NOT NULL,PRIMARY KEY(subject_id,actor))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_reactions_1",
+    "tbl_name": "reactions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "views",
+    "tbl_name": "views",
+    "sql": "CREATE TABLE views(subject_id TEXT NOT NULL REFERENCES contents(id),actor TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(subject_id,actor,day))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_views_1",
+    "tbl_name": "views",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "media",
+    "tbl_name": "media",
+    "sql": "CREATE TABLE media(id TEXT PRIMARY KEY,object_key TEXT NOT NULL UNIQUE,url TEXT NOT NULL,original_url TEXT NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_1",
+    "tbl_name": "media",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_2",
+    "tbl_name": "media",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "releases",
+    "tbl_name": "releases",
+    "sql": "CREATE TABLE releases(id TEXT PRIMARY KEY,generation INTEGER NOT NULL UNIQUE,bundle TEXT NOT NULL,created_at TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',error TEXT,revoked INTEGER NOT NULL DEFAULT 0,artifact_dir TEXT,targets TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_releases_1",
+    "tbl_name": "releases",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_releases_2",
+    "tbl_name": "releases",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "jobs",
+    "tbl_name": "jobs",
+    "sql": "CREATE TABLE jobs(id TEXT PRIMARY KEY,release_id TEXT NOT NULL UNIQUE REFERENCES releases(id),state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,lease_owner TEXT,lease_until INTEGER,next_attempt INTEGER NOT NULL DEFAULT 0,error TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_jobs_1",
+    "tbl_name": "jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_jobs_2",
+    "tbl_name": "jobs",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "deployments",
+    "tbl_name": "deployments",
+    "sql": "CREATE TABLE deployments(id TEXT PRIMARY KEY,release_id TEXT NOT NULL REFERENCES releases(id),target TEXT NOT NULL,generation INTEGER NOT NULL,state TEXT NOT NULL DEFAULT 'queued',provider_id TEXT,url TEXT,error TEXT,lease_owner TEXT,lease_until INTEGER,UNIQUE(release_id,target))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_deployments_1",
+    "tbl_name": "deployments",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_deployments_2",
+    "tbl_name": "deployments",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "cleanup_jobs",
+    "tbl_name": "cleanup_jobs",
+    "sql": "CREATE TABLE cleanup_jobs(id TEXT PRIMARY KEY,deployment_id TEXT NOT NULL UNIQUE REFERENCES deployments(id),release_id TEXT NOT NULL REFERENCES releases(id),target TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'waiting',error TEXT,updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_cleanup_jobs_1",
+    "tbl_name": "cleanup_jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_cleanup_jobs_2",
+    "tbl_name": "cleanup_jobs",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "snapshot_dirty",
+    "tbl_name": "snapshot_dirty",
+    "sql": "CREATE TABLE snapshot_dirty(id INTEGER PRIMARY KEY CHECK(id=1),changed_at INTEGER NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "withdrawals",
+    "tbl_name": "withdrawals",
+    "sql": "CREATE TABLE withdrawals(kind TEXT NOT NULL,entity_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(kind,entity_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_withdrawals_1",
+    "tbl_name": "withdrawals",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "audit",
+    "tbl_name": "audit",
+    "sql": "CREATE TABLE audit(id TEXT PRIMARY KEY,action TEXT NOT NULL,entity_id TEXT,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_audit_1",
+    "tbl_name": "audit",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "backups",
+    "tbl_name": "backups",
+    "sql": "CREATE TABLE backups(id TEXT PRIMARY KEY,path TEXT NOT NULL,created_at TEXT NOT NULL,size INTEGER NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_backups_1",
+    "tbl_name": "backups",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "worker_lock",
+    "tbl_name": "worker_lock",
+    "sql": "CREATE TABLE worker_lock(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires_at INTEGER NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "themes",
+    "tbl_name": "themes",
+    "sql": "CREATE TABLE themes(package_digest TEXT PRIMARY KEY,theme_id TEXT NOT NULL,version TEXT NOT NULL,manifest TEXT NOT NULL,settings_schema TEXT NOT NULL,installed_at TEXT NOT NULL,builtin INTEGER NOT NULL DEFAULT 0,enabled INTEGER NOT NULL DEFAULT 1,trusted_by TEXT NOT NULL,UNIQUE(theme_id,version))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_themes_1",
+    "tbl_name": "themes",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_themes_2",
+    "tbl_name": "themes",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "theme_configs",
+    "tbl_name": "theme_configs",
+    "sql": "CREATE TABLE theme_configs(package_digest TEXT NOT NULL REFERENCES themes(package_digest),revision INTEGER NOT NULL,options TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(package_digest,revision))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_theme_configs_1",
+    "tbl_name": "theme_configs",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "theme_state",
+    "tbl_name": "theme_state",
+    "sql": "CREATE TABLE theme_state(id INTEGER PRIMARY KEY CHECK(id=1),selected_digest TEXT NOT NULL REFERENCES themes(package_digest),selection_revision INTEGER NOT NULL DEFAULT 1,published_snapshot TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "theme_previews",
+    "tbl_name": "theme_previews",
+    "sql": "CREATE TABLE theme_previews(id TEXT PRIMARY KEY,state TEXT NOT NULL DEFAULT 'queued',bundle TEXT NOT NULL,base_fingerprint TEXT NOT NULL,selection_revision INTEGER NOT NULL,package_digest TEXT NOT NULL REFERENCES themes(package_digest),config_revision INTEGER NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL,error TEXT,artifact_dir TEXT,published_release_id TEXT REFERENCES releases(id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_theme_previews_1",
+    "tbl_name": "theme_previews",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "theme_preview_tickets",
+    "tbl_name": "theme_preview_tickets",
+    "sql": "CREATE TABLE theme_preview_tickets(token_hash TEXT PRIMARY KEY,preview_id TEXT NOT NULL REFERENCES theme_previews(id),expires_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_theme_preview_tickets_1",
+    "tbl_name": "theme_preview_tickets",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "theme_preview_sessions",
+    "tbl_name": "theme_preview_sessions",
+    "sql": "CREATE TABLE theme_preview_sessions(token_hash TEXT PRIMARY KEY,preview_id TEXT NOT NULL REFERENCES theme_previews(id),expires_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_theme_preview_sessions_1",
+    "tbl_name": "theme_preview_sessions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "plugins",
+    "tbl_name": "plugins",
+    "sql": "CREATE TABLE plugins(id TEXT PRIMARY KEY,version TEXT NOT NULL,enabled INTEGER NOT NULL,revision INTEGER NOT NULL,settings TEXT NOT NULL,updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_plugins_1",
+    "tbl_name": "plugins",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "plugin_revisions",
+    "tbl_name": "plugin_revisions",
+    "sql": "CREATE TABLE plugin_revisions(plugin_id TEXT NOT NULL REFERENCES plugins(id),revision INTEGER NOT NULL,version TEXT NOT NULL,enabled INTEGER NOT NULL,settings TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(plugin_id,revision))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_plugin_revisions_1",
+    "tbl_name": "plugin_revisions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "feed_sources",
+    "tbl_name": "feed_sources",
+    "sql": "CREATE TABLE feed_sources(id TEXT PRIMARY KEY,title TEXT NOT NULL,url TEXT NOT NULL,enabled INTEGER NOT NULL,revision INTEGER NOT NULL,last_fetched_at TEXT,next_fetch_at TEXT,error TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_feed_sources_1",
+    "tbl_name": "feed_sources",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "feed_entries",
+    "tbl_name": "feed_entries",
+    "sql": "CREATE TABLE feed_entries(id TEXT PRIMARY KEY,source_id TEXT NOT NULL REFERENCES feed_sources(id) ON DELETE CASCADE,external_key TEXT NOT NULL,title TEXT NOT NULL,url TEXT NOT NULL,excerpt TEXT NOT NULL,published_at TEXT NOT NULL,UNIQUE(source_id,external_key))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_feed_entries_1",
+    "tbl_name": "feed_entries",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_feed_entries_2",
+    "tbl_name": "feed_entries",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "extension_jobs",
+    "tbl_name": "extension_jobs",
+    "sql": "CREATE TABLE extension_jobs(id TEXT PRIMARY KEY,plugin_id TEXT NOT NULL REFERENCES plugins(id),kind TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,idempotency_key TEXT NOT NULL UNIQUE,payload TEXT NOT NULL,result TEXT,created_at TEXT NOT NULL,error TEXT,content_id TEXT REFERENCES contents(id),lease_owner TEXT,lease_until INTEGER,next_attempt INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_extension_jobs_1",
+    "tbl_name": "extension_jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_extension_jobs_2",
+    "tbl_name": "extension_jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "extension_jobs_queue",
+    "tbl_name": "extension_jobs",
+    "sql": "CREATE INDEX extension_jobs_queue ON extension_jobs(state,next_attempt,created_at)"
+  },
+  {
+    "type": "table",
+    "name": "subscribers",
+    "tbl_name": "subscribers",
+    "sql": "CREATE TABLE subscribers(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,state TEXT NOT NULL CHECK(state IN ('pending','confirmed','unsubscribed')),created_at TEXT NOT NULL,confirmed_at TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_subscribers_1",
+    "tbl_name": "subscribers",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_subscribers_2",
+    "tbl_name": "subscribers",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "subscription_tokens",
+    "tbl_name": "subscription_tokens",
+    "sql": "CREATE TABLE subscription_tokens(token_hash TEXT PRIMARY KEY,subscriber_id TEXT NOT NULL REFERENCES subscribers(id),purpose TEXT NOT NULL,expires_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_subscription_tokens_1",
+    "tbl_name": "subscription_tokens",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "subscription_operations",
+    "tbl_name": "subscription_operations",
+    "sql": "CREATE TABLE subscription_operations(operation_id TEXT PRIMARY KEY,request_hash TEXT NOT NULL,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_subscription_operations_1",
+    "tbl_name": "subscription_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "mail_release_receipts",
+    "tbl_name": "mail_release_receipts",
+    "sql": "CREATE TABLE mail_release_receipts(release_id TEXT PRIMARY KEY REFERENCES releases(id),created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_mail_release_receipts_1",
+    "tbl_name": "mail_release_receipts",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "mail_notified_contents",
+    "tbl_name": "mail_notified_contents",
+    "sql": "CREATE TABLE mail_notified_contents(content_id TEXT PRIMARY KEY REFERENCES contents(id),release_id TEXT REFERENCES releases(id),created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_mail_notified_contents_1",
+    "tbl_name": "mail_notified_contents",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "moderation_settings",
+    "tbl_name": "moderation_settings",
+    "sql": "CREATE TABLE moderation_settings(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "comment_preferences",
+    "tbl_name": "comment_preferences",
+    "sql": "CREATE TABLE comment_preferences(comment_id TEXT PRIMARY KEY REFERENCES comments(id),notify INTEGER NOT NULL,reason TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_comment_preferences_1",
+    "tbl_name": "comment_preferences",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "reply_notifications",
+    "tbl_name": "reply_notifications",
+    "sql": "CREATE TABLE reply_notifications(reply_id TEXT PRIMARY KEY REFERENCES comments(id),state TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,error TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_reply_notifications_1",
+    "tbl_name": "reply_notifications",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "writing_operations",
+    "tbl_name": "writing_operations",
+    "sql": "CREATE TABLE writing_operations (\n username TEXT NOT NULL, operation_id TEXT NOT NULL, request_hash TEXT NOT NULL, result TEXT NOT NULL, created_at TEXT NOT NULL,\n PRIMARY KEY(username,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_writing_operations_1",
+    "tbl_name": "writing_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "account_ids",
+    "tbl_name": "account_ids",
+    "sql": "CREATE TABLE account_ids(username TEXT PRIMARY KEY REFERENCES admins(username) ON DELETE CASCADE, id TEXT NOT NULL UNIQUE)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_ids_1",
+    "tbl_name": "account_ids",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_ids_2",
+    "tbl_name": "account_ids",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "account_profiles",
+    "tbl_name": "account_profiles",
+    "sql": "CREATE TABLE account_profiles(account_id TEXT PRIMARY KEY,role TEXT NOT NULL CHECK(role IN ('owner','admin','editor','author')),status TEXT NOT NULL DEFAULT 'active',security_version INTEGER NOT NULL DEFAULT 1,permissions_version INTEGER NOT NULL DEFAULT 1,verified_email TEXT,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_profiles_1",
+    "tbl_name": "account_profiles",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "authorization_state",
+    "tbl_name": "authorization_state",
+    "sql": "CREATE TABLE authorization_state(id INTEGER PRIMARY KEY CHECK(id=1),maintenance INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+    "type": "table",
+    "name": "content_ownership",
+    "tbl_name": "content_ownership",
+    "sql": "CREATE TABLE content_ownership(content_id TEXT PRIMARY KEY REFERENCES contents(id),account_id TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_content_ownership_1",
+    "tbl_name": "content_ownership",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "media_ownership",
+    "tbl_name": "media_ownership",
+    "sql": "CREATE TABLE media_ownership(media_id TEXT PRIMARY KEY REFERENCES media(id),account_id TEXT NOT NULL,shared INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_ownership_1",
+    "tbl_name": "media_ownership",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "revision_audit",
+    "tbl_name": "revision_audit",
+    "sql": "CREATE TABLE revision_audit(content_id TEXT NOT NULL,revision INTEGER NOT NULL,actor_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(content_id,revision))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_revision_audit_1",
+    "tbl_name": "revision_audit",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "account_tombstones",
+    "tbl_name": "account_tombstones",
+    "sql": "CREATE TABLE account_tombstones(account_id TEXT PRIMARY KEY,username TEXT NOT NULL,deleted_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_tombstones_1",
+    "tbl_name": "account_tombstones",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "team_operations",
+    "tbl_name": "team_operations",
+    "sql": "CREATE TABLE team_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_team_operations_1",
+    "tbl_name": "team_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "security_state",
+    "tbl_name": "security_state",
+    "sql": "CREATE TABLE security_state(id INTEGER PRIMARY KEY CHECK(id=1),restore_locked INTEGER NOT NULL DEFAULT 0)"
+  },
+  {
+    "type": "table",
+    "name": "auth_challenges",
+    "tbl_name": "auth_challenges",
+    "sql": "CREATE TABLE auth_challenges(id TEXT PRIMARY KEY,purpose TEXT NOT NULL,account_id TEXT,expected TEXT NOT NULL,binding_hash TEXT NOT NULL,expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,consumed_at TEXT,security_version INTEGER,session_hash TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_auth_challenges_1",
+    "tbl_name": "auth_challenges",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "account_totp",
+    "tbl_name": "account_totp",
+    "sql": "CREATE TABLE account_totp(account_id TEXT PRIMARY KEY,encrypted_secret TEXT NOT NULL,key_id TEXT NOT NULL,last_accepted_step INTEGER NOT NULL DEFAULT -1,enabled_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_totp_1",
+    "tbl_name": "account_totp",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "account_passkeys",
+    "tbl_name": "account_passkeys",
+    "sql": "CREATE TABLE account_passkeys(credential_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,public_key BLOB NOT NULL,counter INTEGER NOT NULL,transports TEXT NOT NULL,device_type TEXT NOT NULL,backed_up INTEGER NOT NULL,name TEXT NOT NULL,created_at TEXT NOT NULL,last_used_at TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_passkeys_1",
+    "tbl_name": "account_passkeys",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "account_recovery_codes",
+    "tbl_name": "account_recovery_codes",
+    "sql": "CREATE TABLE account_recovery_codes(account_id TEXT NOT NULL,code_hash TEXT UNIQUE NOT NULL,used_at TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_account_recovery_codes_1",
+    "tbl_name": "account_recovery_codes",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "session_security",
+    "tbl_name": "session_security",
+    "sql": "CREATE TABLE session_security(token_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE,auth_method TEXT NOT NULL,auth_time TEXT NOT NULL,step_up_time TEXT,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,device_label TEXT NOT NULL,account_id TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_session_security_1",
+    "tbl_name": "session_security",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "security_events",
+    "tbl_name": "security_events",
+    "sql": "CREATE TABLE security_events(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,event TEXT NOT NULL,occurred_at TEXT NOT NULL,coarse_network TEXT NOT NULL,browser_family TEXT NOT NULL,result TEXT NOT NULL,acknowledged_at TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_security_events_1",
+    "tbl_name": "security_events",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "security_mail_jobs",
+    "tbl_name": "security_mail_jobs",
+    "sql": "CREATE TABLE security_mail_jobs(id TEXT PRIMARY KEY,event_id TEXT UNIQUE NOT NULL,account_id TEXT NOT NULL,recipient TEXT NOT NULL,subject TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,error TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_security_mail_jobs_1",
+    "tbl_name": "security_mail_jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_security_mail_jobs_2",
+    "tbl_name": "security_mail_jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "security_events_account",
+    "tbl_name": "security_events",
+    "sql": "CREATE INDEX security_events_account ON security_events(account_id,occurred_at)"
+  },
+  {
+    "type": "index",
+    "name": "auth_challenges_expiry",
+    "tbl_name": "auth_challenges",
+    "sql": "CREATE INDEX auth_challenges_expiry ON auth_challenges(expires_at)"
+  },
+  {
+    "type": "table",
+    "name": "review_requests",
+    "tbl_name": "review_requests",
+    "sql": "CREATE TABLE review_requests(id TEXT PRIMARY KEY,content_id TEXT NOT NULL,revision INTEGER NOT NULL,content_digest TEXT NOT NULL,submitted_by TEXT NOT NULL,state TEXT NOT NULL,assigned_to TEXT,reviewed_by TEXT,reviewed_at TEXT,decision_note TEXT NOT NULL DEFAULT '',version INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL, reviewer_permissions_version INTEGER)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_review_requests_1",
+    "tbl_name": "review_requests",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "review_active",
+    "tbl_name": "review_requests",
+    "sql": "CREATE UNIQUE INDEX review_active ON review_requests(content_id) WHERE state='submitted'"
+  },
+  {
+    "type": "table",
+    "name": "review_comments",
+    "tbl_name": "review_comments",
+    "sql": "CREATE TABLE review_comments(id TEXT PRIMARY KEY,request_id TEXT NOT NULL REFERENCES review_requests(id),actor_id TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_review_comments_1",
+    "tbl_name": "review_comments",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "review_operations",
+    "tbl_name": "review_operations",
+    "sql": "CREATE TABLE review_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_review_operations_1",
+    "tbl_name": "review_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "publication_grants",
+    "tbl_name": "publication_grants",
+    "sql": "CREATE TABLE publication_grants(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,username TEXT NOT NULL,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,selections TEXT NOT NULL,targets TEXT NOT NULL,review_links TEXT NOT NULL,reason TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_publication_grants_1",
+    "tbl_name": "publication_grants",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "release_review_links",
+    "tbl_name": "release_review_links",
+    "sql": "CREATE TABLE release_review_links(release_id TEXT PRIMARY KEY,grant_id TEXT NOT NULL REFERENCES publication_grants(id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_release_review_links_1",
+    "tbl_name": "release_review_links",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "service_release_sources",
+    "tbl_name": "service_release_sources",
+    "sql": "CREATE TABLE service_release_sources(release_id TEXT NOT NULL,target TEXT NOT NULL,source_release_id TEXT NOT NULL,PRIMARY KEY(release_id,target))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_service_release_sources_1",
+    "tbl_name": "service_release_sources",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "schedule_grants",
+    "tbl_name": "schedule_grants",
+    "sql": "CREATE TABLE schedule_grants(schedule_id TEXT PRIMARY KEY,grant_id TEXT NOT NULL REFERENCES publication_grants(id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_schedule_grants_1",
+    "tbl_name": "schedule_grants",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_state",
+    "tbl_name": "analytics_state",
+    "sql": "CREATE TABLE analytics_state(id INTEGER PRIMARY KEY CHECK(id=1),settings TEXT NOT NULL,site_id TEXT NOT NULL,epoch TEXT NOT NULL,secret TEXT NOT NULL,started_at TEXT,raw_available_from TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "analytics_events",
+    "tbl_name": "analytics_events",
+    "sql": "CREATE TABLE analytics_events(id INTEGER PRIMARY KEY AUTOINCREMENT,epoch TEXT NOT NULL,event_id TEXT NOT NULL,event_type TEXT NOT NULL,day TEXT NOT NULL,content_id TEXT NOT NULL,path TEXT NOT NULL,source TEXT NOT NULL,session_key TEXT,visitor_key TEXT,properties TEXT NOT NULL,received_at TEXT NOT NULL,UNIQUE(epoch,event_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_events_1",
+    "tbl_name": "analytics_events",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "sqlite_sequence",
+    "tbl_name": "sqlite_sequence",
+    "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+  },
+  {
+    "type": "index",
+    "name": "analytics_events_day",
+    "tbl_name": "analytics_events",
+    "sql": "CREATE INDEX analytics_events_day ON analytics_events(day)"
+  },
+  {
+    "type": "table",
+    "name": "analytics_daily",
+    "tbl_name": "analytics_daily",
+    "sql": "CREATE TABLE analytics_daily(day TEXT NOT NULL,content_id TEXT NOT NULL,path TEXT NOT NULL,event_type TEXT NOT NULL,source TEXT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(day,content_id,path,event_type,source))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_daily_1",
+    "tbl_name": "analytics_daily",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_daily_visitors",
+    "tbl_name": "analytics_daily_visitors",
+    "sql": "CREATE TABLE analytics_daily_visitors(day TEXT NOT NULL,content_id TEXT NOT NULL,kind TEXT NOT NULL,anonymous_key TEXT NOT NULL,PRIMARY KEY(day,content_id,kind,anonymous_key))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_daily_visitors_1",
+    "tbl_name": "analytics_daily_visitors",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_aggregation_cursor",
+    "tbl_name": "analytics_aggregation_cursor",
+    "sql": "CREATE TABLE analytics_aggregation_cursor(epoch TEXT PRIMARY KEY,last_id INTEGER NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_aggregation_cursor_1",
+    "tbl_name": "analytics_aggregation_cursor",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_search_daily",
+    "tbl_name": "analytics_search_daily",
+    "sql": "CREATE TABLE analytics_search_daily(day TEXT NOT NULL,term TEXT NOT NULL,duration TEXT NOT NULL,results_bucket TEXT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(day,term,duration,results_bucket))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_search_daily_1",
+    "tbl_name": "analytics_search_daily",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_conversion_receipts",
+    "tbl_name": "analytics_conversion_receipts",
+    "sql": "CREATE TABLE analytics_conversion_receipts(id TEXT PRIMARY KEY,subscriber_key TEXT NOT NULL,accepted_at TEXT NOT NULL,confirmed_at TEXT,content_id TEXT NOT NULL,path TEXT NOT NULL,source TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_conversion_receipts_1",
+    "tbl_name": "analytics_conversion_receipts",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "analytics_conversion_subscriber",
+    "tbl_name": "analytics_conversion_receipts",
+    "sql": "CREATE INDEX analytics_conversion_subscriber ON analytics_conversion_receipts(subscriber_key,accepted_at)"
+  },
+  {
+    "type": "table",
+    "name": "analytics_audience_history",
+    "tbl_name": "analytics_audience_history",
+    "sql": "CREATE TABLE analytics_audience_history(day TEXT NOT NULL,kind TEXT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(day,kind))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_audience_history_1",
+    "tbl_name": "analytics_audience_history",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_conversion_history",
+    "tbl_name": "analytics_conversion_history",
+    "sql": "CREATE TABLE analytics_conversion_history(day TEXT NOT NULL,content_id TEXT NOT NULL,path TEXT NOT NULL,source TEXT NOT NULL,accepted INTEGER NOT NULL,confirmed INTEGER NOT NULL,confirmed_seven INTEGER NOT NULL,PRIMARY KEY(day,content_id,path,source))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_conversion_history_1",
+    "tbl_name": "analytics_conversion_history",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "analytics_collection_days",
+    "tbl_name": "analytics_collection_days",
+    "sql": "CREATE TABLE analytics_collection_days(day TEXT PRIMARY KEY,accepted INTEGER NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_analytics_collection_days_1",
+    "tbl_name": "analytics_collection_days",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "writing_templates",
+    "tbl_name": "writing_templates",
+    "sql": "CREATE TABLE writing_templates(id TEXT PRIMARY KEY,name TEXT NOT NULL,description TEXT NOT NULL,kind TEXT NOT NULL,format TEXT NOT NULL,body TEXT NOT NULL,default_metadata TEXT NOT NULL,revision INTEGER NOT NULL,owner_id TEXT NOT NULL,shared INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_writing_templates_1",
+    "tbl_name": "writing_templates",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "writing_template_operations",
+    "tbl_name": "writing_template_operations",
+    "sql": "CREATE TABLE writing_template_operations(account_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,template_id TEXT NOT NULL,PRIMARY KEY(account_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_writing_template_operations_1",
+    "tbl_name": "writing_template_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "media_details",
+    "tbl_name": "media_details",
+    "sql": "CREATE TABLE media_details(media_id TEXT PRIMARY KEY REFERENCES media(id),alt TEXT NOT NULL DEFAULT '',group_name TEXT NOT NULL DEFAULT '',archived_at TEXT,revision INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_details_1",
+    "tbl_name": "media_details",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "media_upload_operations",
+    "tbl_name": "media_upload_operations",
+    "sql": "CREATE TABLE media_upload_operations(operation_id TEXT PRIMARY KEY,account_id TEXT NOT NULL DEFAULT 'legacy',media_id TEXT NOT NULL UNIQUE,sha256 TEXT NOT NULL,size INTEGER NOT NULL,mime TEXT NOT NULL,name TEXT NOT NULL,alt TEXT NOT NULL,group_name TEXT NOT NULL,object_key TEXT NOT NULL UNIQUE,url TEXT NOT NULL,original_url TEXT NOT NULL,storage_id TEXT NOT NULL,state TEXT NOT NULL,error TEXT,lease_owner TEXT,lease_until INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_upload_operations_1",
+    "tbl_name": "media_upload_operations",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_upload_operations_2",
+    "tbl_name": "media_upload_operations",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_media_upload_operations_3",
+    "tbl_name": "media_upload_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "storage_policies",
+    "tbl_name": "storage_policies",
+    "sql": "CREATE TABLE storage_policies(id TEXT PRIMARY KEY,name TEXT NOT NULL,driver TEXT NOT NULL,revision INTEGER NOT NULL,enabled INTEGER NOT NULL,allowed_roles TEXT NOT NULL,allowed_kinds TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_storage_policies_1",
+    "tbl_name": "storage_policies",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "storage_policy_revisions",
+    "tbl_name": "storage_policy_revisions",
+    "sql": "CREATE TABLE storage_policy_revisions(policy_id TEXT NOT NULL REFERENCES storage_policies(id),revision INTEGER NOT NULL,config TEXT NOT NULL,identity TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(policy_id,revision))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_storage_policy_revisions_1",
+    "tbl_name": "storage_policy_revisions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "storage_policy_state",
+    "tbl_name": "storage_policy_state",
+    "sql": "CREATE TABLE storage_policy_state(id INTEGER PRIMARY KEY CHECK(id=1),default_policy_id TEXT REFERENCES storage_policies(id))"
+  },
+  {
+    "type": "table",
+    "name": "storage_policy_operations",
+    "tbl_name": "storage_policy_operations",
+    "sql": "CREATE TABLE storage_policy_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_storage_policy_operations_1",
+    "tbl_name": "storage_policy_operations",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "storage_policy_capabilities",
+    "tbl_name": "storage_policy_capabilities",
+    "sql": "CREATE TABLE storage_policy_capabilities(policy_id TEXT NOT NULL,revision INTEGER NOT NULL,identity TEXT NOT NULL,credential_fingerprint TEXT NOT NULL,verified_at TEXT NOT NULL,PRIMARY KEY(policy_id,revision))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_storage_policy_capabilities_1",
+    "tbl_name": "storage_policy_capabilities",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "storage_policy_probes",
+    "tbl_name": "storage_policy_probes",
+    "sql": "CREATE TABLE storage_policy_probes(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,binding TEXT NOT NULL,object_key TEXT NOT NULL,expected TEXT NOT NULL,state TEXT NOT NULL,result TEXT,checkpoint TEXT,credential_fingerprint TEXT,lease_until INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(actor_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_storage_policy_probes_1",
+    "tbl_name": "storage_policy_probes",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_storage_bindings",
+    "tbl_name": "asset_storage_bindings",
+    "sql": "CREATE TABLE asset_storage_bindings(entity_type TEXT NOT NULL,entity_id TEXT NOT NULL,binding TEXT NOT NULL,PRIMARY KEY(entity_type,entity_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_storage_bindings_1",
+    "tbl_name": "asset_storage_bindings",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_transfers",
+    "tbl_name": "asset_transfers",
+    "sql": "CREATE TABLE asset_transfers(version_id TEXT PRIMARY KEY,source_version_id TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_transfers_1",
+    "tbl_name": "asset_transfers",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_sources",
+    "tbl_name": "asset_sources",
+    "sql": "CREATE TABLE asset_sources(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,kind TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,path TEXT NOT NULL,width INTEGER,height INTEGER,animated INTEGER NOT NULL DEFAULT 0,playable INTEGER NOT NULL DEFAULT 0,scan_state TEXT NOT NULL DEFAULT 'pending',scan_version TEXT,alt TEXT NOT NULL,group_name TEXT NOT NULL,shared INTEGER NOT NULL DEFAULT 0,archived INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 1,poster_media_id TEXT,created_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_sources_1",
+    "tbl_name": "asset_sources",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_versions",
+    "tbl_name": "asset_versions",
+    "sql": "CREATE TABLE asset_versions(id TEXT PRIMARY KEY,source_id TEXT NOT NULL REFERENCES asset_sources(id),recipe TEXT NOT NULL,processor_version TEXT NOT NULL,identity TEXT NOT NULL UNIQUE,state TEXT NOT NULL,media_id TEXT UNIQUE,created_at TEXT NOT NULL,error TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_versions_1",
+    "tbl_name": "asset_versions",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_versions_2",
+    "tbl_name": "asset_versions",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_versions_3",
+    "tbl_name": "asset_versions",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_files",
+    "tbl_name": "asset_files",
+    "sql": "CREATE TABLE asset_files(id TEXT PRIMARY KEY,version_id TEXT NOT NULL REFERENCES asset_versions(id),role TEXT NOT NULL,path TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,width INTEGER,height INTEGER,object_key TEXT,url TEXT,storage_id TEXT,remote_verified INTEGER NOT NULL DEFAULT 0,checkpoint TEXT,UNIQUE(version_id,role))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_files_1",
+    "tbl_name": "asset_files",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_files_2",
+    "tbl_name": "asset_files",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_jobs",
+    "tbl_name": "asset_jobs",
+    "sql": "CREATE TABLE asset_jobs(id TEXT PRIMARY KEY,version_id TEXT NOT NULL UNIQUE REFERENCES asset_versions(id),actor_id TEXT NOT NULL,username TEXT NOT NULL,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,state TEXT NOT NULL,action TEXT NOT NULL DEFAULT 'process',progress INTEGER NOT NULL DEFAULT 0,attempts INTEGER NOT NULL DEFAULT 0,error TEXT,lease_owner TEXT,lease_until INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_jobs_1",
+    "tbl_name": "asset_jobs",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_jobs_2",
+    "tbl_name": "asset_jobs",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_uploads",
+    "tbl_name": "asset_uploads",
+    "sql": "CREATE TABLE asset_uploads(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,request_hash TEXT NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,alt TEXT NOT NULL,group_name TEXT NOT NULL,state TEXT NOT NULL,source_id TEXT,job_id TEXT,expires_at TEXT NOT NULL,created_at TEXT NOT NULL,error TEXT,lease_owner TEXT,lease_until INTEGER)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_uploads_1",
+    "tbl_name": "asset_uploads",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_parts",
+    "tbl_name": "asset_parts",
+    "sql": "CREATE TABLE asset_parts(upload_id TEXT NOT NULL REFERENCES asset_uploads(id),part INTEGER NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,path TEXT NOT NULL,PRIMARY KEY(upload_id,part))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_parts_1",
+    "tbl_name": "asset_parts",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_part_leases",
+    "tbl_name": "asset_part_leases",
+    "sql": "CREATE TABLE asset_part_leases(upload_id TEXT NOT NULL,part INTEGER NOT NULL,owner TEXT NOT NULL,expires_at INTEGER NOT NULL,PRIMARY KEY(upload_id,part))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_part_leases_1",
+    "tbl_name": "asset_part_leases",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_upload_cleanup",
+    "tbl_name": "asset_upload_cleanup",
+    "sql": "CREATE TABLE asset_upload_cleanup(upload_id TEXT PRIMARY KEY,cleaned_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_upload_cleanup_1",
+    "tbl_name": "asset_upload_cleanup",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_requests",
+    "tbl_name": "asset_requests",
+    "sql": "CREATE TABLE asset_requests(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_asset_requests_1",
+    "tbl_name": "asset_requests",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "asset_lock",
+    "tbl_name": "asset_lock",
+    "sql": "CREATE TABLE asset_lock(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires_at INTEGER NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "asset_jobs_queue",
+    "tbl_name": "asset_jobs",
+    "sql": "CREATE INDEX asset_jobs_queue ON asset_jobs(state,created_at)"
+  },
+  {
+    "type": "table",
+    "name": "ops_settings",
+    "tbl_name": "ops_settings",
+    "sql": "CREATE TABLE ops_settings(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL,revision INTEGER NOT NULL,next_backup_at TEXT,instance_id TEXT NOT NULL,disk TEXT)"
+  },
+  {
+    "type": "table",
+    "name": "ops_schedules",
+    "tbl_name": "ops_schedules",
+    "sql": "CREATE TABLE ops_schedules(id TEXT PRIMARY KEY,revision INTEGER NOT NULL,content_id TEXT NOT NULL,content_revision INTEGER NOT NULL,title TEXT NOT NULL,scheduled_at TEXT NOT NULL,targets TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,error TEXT,release_id TEXT)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_ops_schedules_1",
+    "tbl_name": "ops_schedules",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "ops_schedules_due",
+    "tbl_name": "ops_schedules",
+    "sql": "CREATE INDEX ops_schedules_due ON ops_schedules(state,scheduled_at)"
+  },
+  {
+    "type": "table",
+    "name": "ops_requests",
+    "tbl_name": "ops_requests",
+    "sql": "CREATE TABLE ops_requests(actor TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(actor,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_ops_requests_1",
+    "tbl_name": "ops_requests",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "ops_backups",
+    "tbl_name": "ops_backups",
+    "sql": "CREATE TABLE ops_backups(id TEXT PRIMARY KEY,trigger TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL,started_at TEXT,finished_at TEXT,backup_id TEXT,size INTEGER,sha256 TEXT,metadata_sha256 TEXT,metadata_size INTEGER,remote_required INTEGER NOT NULL,remote_verified INTEGER NOT NULL DEFAULT 0,local_deleted_at TEXT,attempts INTEGER NOT NULL DEFAULT 0,error TEXT,remote_target TEXT,remote_key TEXT,action TEXT NOT NULL DEFAULT 'backup')"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_ops_backups_1",
+    "tbl_name": "ops_backups",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "ops_alerts",
+    "tbl_name": "ops_alerts",
+    "sql": "CREATE TABLE ops_alerts(id TEXT PRIMARY KEY,source TEXT NOT NULL UNIQUE,kind TEXT NOT NULL,severity TEXT NOT NULL,state TEXT NOT NULL,title TEXT NOT NULL,message TEXT NOT NULL,first_seen_at TEXT NOT NULL,last_seen_at TEXT NOT NULL,acknowledged_at TEXT,resolved_at TEXT,occurrences INTEGER NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_ops_alerts_1",
+    "tbl_name": "ops_alerts",
+    "sql": null
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_ops_alerts_2",
+    "tbl_name": "ops_alerts",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "ops_lock",
+    "tbl_name": "ops_lock",
+    "sql": "CREATE TABLE ops_lock(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires_at INTEGER NOT NULL)"
+  },
+  {
+    "type": "table",
+    "name": "deployment_preflights",
+    "tbl_name": "deployment_preflights",
+    "sql": "CREATE TABLE deployment_preflights(release_id TEXT NOT NULL REFERENCES releases(id),target_id TEXT NOT NULL,artifact_sha256 TEXT NOT NULL,fingerprint TEXT NOT NULL,report TEXT NOT NULL,target_snapshot TEXT NOT NULL,quota_snapshot TEXT NOT NULL,checked_at TEXT NOT NULL,PRIMARY KEY(release_id,target_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_deployment_preflights_1",
+    "tbl_name": "deployment_preflights",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "release_capacity_state",
+    "tbl_name": "release_capacity_state",
+    "sql": "CREATE TABLE release_capacity_state(release_id TEXT PRIMARY KEY REFERENCES releases(id),state TEXT NOT NULL,checked_at TEXT NOT NULL)"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_release_capacity_state_1",
+    "tbl_name": "release_capacity_state",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "release_capacity_acknowledgements",
+    "tbl_name": "release_capacity_acknowledgements",
+    "sql": "CREATE TABLE release_capacity_acknowledgements(release_id TEXT NOT NULL REFERENCES releases(id),fingerprint TEXT NOT NULL,actor_id TEXT NOT NULL,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(release_id,fingerprint))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_release_capacity_acknowledgements_1",
+    "tbl_name": "release_capacity_acknowledgements",
+    "sql": null
+  },
+  {
+    "type": "table",
+    "name": "release_capacity_operations",
+    "tbl_name": "release_capacity_operations",
+    "sql": "CREATE TABLE release_capacity_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,release_id TEXT NOT NULL REFERENCES releases(id),created_at TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id))"
+  },
+  {
+    "type": "index",
+    "name": "sqlite_autoindex_release_capacity_operations_1",
+    "tbl_name": "release_capacity_operations",
+    "sql": null
+  }
+]

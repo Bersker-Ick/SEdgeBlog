@@ -13,6 +13,7 @@ import { randomBytes } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import {
+  SubscriptionInputSchema,
   type ContentBundle,
   type ExtensionJob,
   type PluginId,
@@ -274,14 +275,7 @@ const received = {
   message: '若邮箱可以接收邮件，请按邮件中的说明确认或管理订阅。',
 };
 export function subscribe(db: Db, raw: unknown) {
-  const input = z
-    .object({
-      attribution: z.unknown().optional(),
-      email: z.email().max(254),
-      operationId: z.uuid(),
-      honeypot: z.string().max(200).default(''),
-    })
-    .parse(raw);
+  const input = SubscriptionInputSchema.parse(raw);
   requirePlugin(db, 'mail', true);
   if (input.honeypot) return received;
   const email = input.email.trim().toLowerCase(),

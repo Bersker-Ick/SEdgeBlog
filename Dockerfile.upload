@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+ARG GO_IMAGE=golang:1.27.0-bookworm@sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452
+FROM ${GO_IMAGE} AS build
+WORKDIR /src
+COPY apps/core-go/go.mod apps/core-go/go.sum ./
+RUN go mod download
+COPY apps/core-go ./
+RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags='-s -w' -o /sedge-upload ./cmd/sedge-upload
+FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171 AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=build /sedge-upload /usr/local/bin/sedge-upload
+COPY docs/go-third-party-notices.txt docs/go-dependency-licenses.json /usr/share/licenses/sedge/
+ENV GOMEMLIMIT=160MiB GOMAXPROCS=1
+USER 1000:1000
+WORKDIR /work
+LABEL org.sedge.executor-protocol="v2" org.sedge.executor-kind="upload"
+ENTRYPOINT ["/usr/local/bin/sedge-upload"]

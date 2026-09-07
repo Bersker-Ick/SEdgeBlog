@@ -2,7 +2,13 @@
 
 静态优先的个人博客。文章与搜索由 Astro 构建，写作、评论、主题和发布由自托管核心管理。已发布正文不依赖核心在线。
 
-## 本地运行
+## 运行入口
+
+Go 核心与 Go 执行控制器的配置、建号和容器启动见 [Go 容器运行](docs/go-container-deployment.md)，服务器预算选择见 [Go 资源配置](docs/go-resource-configuration.md)。核心处理 API 与持久任务，Node/Astro 仅在构建或服务端正文渲染时按需启动；新图片使用 Go/libvips，普通资源上传使用 Go。
+
+已有 Node 实例的升级、数据接管和回退按 [迁移实施与验收](docs/go-core-migration-validation.md) 准备隔离副本，再执行实例切换。
+
+## Node 兼容环境本地运行
 
 需要 Node.js 24.16+（24 LTS）、npm 与本机持久磁盘。以下步骤用于新环境；已有数据沿用原配置，不要重复初始化。
 
@@ -68,7 +74,10 @@ AI 摘要先生成草稿，邮件订阅需读者确认后才发送新文章通�
 
 ```sh
 npm run verify
+npm run verify:go
 ```
+
+Go 检查需要 `apps/core-go/go.mod` 指定的 Go 工具链和 C 编译器；原生媒体检查另需 libvips 与 ffprobe，运行 `npm run test:go:native`。
 
 测试使用隔离数据库与明确的合成 fixture；不向现站提交互动。完整备份与生产接入步骤在部署文档中记录。
 

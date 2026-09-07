@@ -37,3 +37,27 @@ jobs:
           node-version: '24'
       - run: docker build -t sedgeblog:local .
       - run: node tools/docker-smoke.mjs
+
+  go-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: apps/core-go/go.mod
+          cache-dependency-path: apps/core-go/go.sum
+      - run: sudo apt-get update && sudo apt-get install -y libvips-dev ffmpeg
+      - run: npm ci
+      - run: npm run build -w @sedge/admin
+      - run: cd apps/core-go && go mod download all
+      - run: python3 tools/generate-go-notices.py --check
+      - run: python3 tests/go-notices.test.py
+      - run: npm run verify:go
+      - run: npm run test:go:native

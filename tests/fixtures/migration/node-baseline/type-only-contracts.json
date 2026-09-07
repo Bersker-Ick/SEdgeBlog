@@ -1,0 +1,548 @@
+[
+  {
+    "file": "analytics.ts",
+    "name": "AnalyticsSettings",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type AnalyticsSettings = z.infer<typeof AnalyticsSettingsSchema>;"
+  },
+  {
+    "file": "analytics.ts",
+    "name": "PublicAnalytics",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type PublicAnalytics = {\n  schemaVersion: 1;\n  enabled: boolean;\n  siteId: string;\n  epoch: string;\n  endpoint: string;\n  allowedOrigins: string[];\n  estimateVisitors: boolean;\n  recordSearchTerms: boolean;\n  respectPrivacy: boolean;\n};"
+  },
+  {
+    "file": "analytics.ts",
+    "name": "AnalyticsEvent",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type AnalyticsEvent = z.infer<typeof AnalyticsEventSchema>;"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetKind",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type AssetKind = z.infer<typeof AssetKindSchema>;"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetState",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type AssetState = z.infer<typeof AssetStateSchema>;"
+  },
+  {
+    "file": "assets.ts",
+    "name": "ImageRecipe",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ImageRecipe = z.infer<typeof ImageRecipeSchema>;"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetUploadInput",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type AssetUploadInput = z.infer<typeof AssetUploadSchema>;"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetVariant",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetVariant {\n  id: string;\n  role: string;\n  url: string;\n  mime: string;\n  size: number;\n  sha256: string;\n  width: number | null;\n  height: number | null;\n}"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetVersion",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetVersion {\n  storagePolicyId?: string;\n  storageName?: string;\n  deliveryMode?: 'external' | 'bundled';\n  id: string;\n  jobId: string | null;\n  sourceId: string;\n  state: AssetState;\n  recipe: ImageRecipe;\n  processorVersion: string;\n  mediaId: string | null;\n  createdAt: string;\n  error: string | null;\n  variants: AssetVariant[];\n}"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetItem",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetItem {\n  storagePolicyId?: string;\n  storageName?: string;\n  deliveryMode?: 'external' | 'bundled';\n  id: string;\n  kind: AssetKind;\n  name: string;\n  mime: string;\n  size: number;\n  alt: string;\n  group: string;\n  width: number | null;\n  height: number | null;\n  animated: boolean;\n  playable: boolean;\n  state: AssetState;\n  scanState: 'pending' | 'clean' | 'rejected' | 'unavailable' | 'not-required';\n  archived: boolean;\n  shared: boolean;\n  revision: number;\n  createdAt: string;\n  legacy: boolean;\n  canEdit: boolean;\n  url: string | null;\n  originalUrl: string | null;\n  posterUrl: string | null;\n  versions: AssetVersion[];\n}"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetUploadReceipt",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetUploadReceipt {\n  id: string;\n  state: AssetState;\n  name: string;\n  mime: string;\n  size: number;\n  sha256: string;\n  partBytes: number;\n  partCount: number;\n  receivedParts: { part: number; sha256: string; size: number }[];\n  expiresAt: string;\n  sourceId: string | null;\n  jobId: string | null;\n  error: string | null;\n  asset?: AssetItem;\n}"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetJob",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetJob {\n  id: string;\n  sourceId: string;\n  versionId: string;\n  state: AssetState;\n  progress: number;\n  attempts: number;\n  createdAt: string;\n  error: string | null;\n  canRetry: boolean;\n  canReconcile: boolean;\n}"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetPage",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetPage {\n  items: AssetItem[];\n  total: number;\n  page: number;\n  pageSize: number;\n  totalPages: number;\n  uploads: AssetUploadReceipt[];\n  capabilities: {\n    images: boolean;\n    attachments: boolean;\n    scannerConfigured: boolean;\n    probeConfigured: boolean;\n    avif: boolean;\n  };\n}"
+  },
+  {
+    "file": "assets.ts",
+    "name": "AssetMediaManifest",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AssetMediaManifest {\n  schemaVersion: 1;\n  images: {\n    mediaId: string;\n    sourceId: string;\n    versionId: string;\n    url: string;\n    originalUrl: string;\n    width: number;\n    height: number;\n    variants: {\n      url: string;\n      width: number;\n      height: number;\n      mime: string;\n      sha256: string;\n    }[];\n  }[];\n  attachments: {\n    sourceId: string;\n    versionId: string;\n    url: string;\n    mime: string;\n    size: number;\n    sha256: string;\n    kind: 'audio' | 'video' | 'pdf';\n    playable: boolean;\n    posterUrl?: string;\n  }[];\n}"
+  },
+  {
+    "file": "editor.ts",
+    "name": "WritingTemplateInput",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type WritingTemplateInput = z.infer<typeof WritingTemplateInputSchema>;"
+  },
+  {
+    "file": "editor.ts",
+    "name": "WritingTemplate",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type WritingTemplate = WritingTemplateInput & {\n  id: string;\n  revision: number;\n  builtin: boolean;\n  editable: boolean;\n  createdAt?: string;\n  updatedAt?: string;\n};"
+  },
+  {
+    "file": "editor.ts",
+    "name": "WritingTemplateSnapshot",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface WritingTemplateSnapshot {\n  templateId: string;\n  templateRevision: number;\n  kind: WritingTemplateInput['kind'];\n  format: 'markdown' | 'html';\n  body: string;\n  defaultMetadata: WritingTemplateInput['defaultMetadata'];\n}"
+  },
+  {
+    "file": "editor.ts",
+    "name": "EditorDocument",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface EditorDocument {\n  body: string;\n  format: 'markdown' | 'html';\n}"
+  },
+  {
+    "file": "editor.ts",
+    "name": "EditorInsertion",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface EditorInsertion {\n  from: number;\n  to: number;\n  id?: string;\n  mode?: 'source' | 'visual';\n  valid?: boolean;\n  documentVersion?: number;\n  blockId?: string;\n}"
+  },
+  {
+    "file": "editor.ts",
+    "name": "EditorPreflightIssue",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface EditorPreflightIssue {\n  code: string;\n  message: string;\n  from?: number;\n  to?: number;\n}"
+  },
+  {
+    "file": "editor.ts",
+    "name": "EditorPreflight",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface EditorPreflight {\n  editable: boolean;\n  sourceBlocks: number;\n  issues: EditorPreflightIssue[];\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "PluginId",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type PluginId = z.infer<typeof PluginIdSchema>;"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "ContentFeatures",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ContentFeatures = z.infer<typeof ContentFeaturesSchema>;"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "NavigationItem",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface NavigationItem {\n  label: string;\n  href: string;\n  icon?: string;\n  newTab?: boolean;\n  children?: NavigationItem[];\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "TaxonomyDefinition",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface TaxonomyDefinition {\n  name: string;\n  parent?: string;\n  description?: string;\n  color?: string;\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "PluginSettings",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type PluginSettings = z.infer<typeof PluginSettingsSchema>;"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "PluginState",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface PluginState {\n  id: PluginId;\n  name: string;\n  description: string;\n  version: string;\n  enabled: boolean;\n  revision: number;\n  settings: PluginSettings;\n  capabilities: string[];\n  configured: boolean;\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "FeedEntry",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface FeedEntry {\n  id: string;\n  sourceId: string;\n  sourceTitle: string;\n  title: string;\n  url: string;\n  excerpt: string;\n  publishedAt: string;\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "FeedSource",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface FeedSource {\n  id: string;\n  title: string;\n  url: string;\n  enabled: boolean;\n  revision: number;\n  lastFetchedAt: string | null;\n  nextFetchAt: string | null;\n  error: string | null;\n  entryCount: number;\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "ExtensionJob",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ExtensionJob {\n  id: string;\n  pluginId: PluginId;\n  kind: string;\n  state: 'queued' | 'running' | 'succeeded' | 'failed' | 'unknown';\n  attempts: number;\n  createdAt: string;\n  error: string | null;\n  contentId?: string;\n}"
+  },
+  {
+    "file": "extensions.ts",
+    "name": "PublishedExtensions",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface PublishedExtensions {\n  schemaVersion: 1;\n  collections?: Partial<\n    Record<\n      'links' | 'moments' | 'photos' | 'feeds',\n      { title: string; pageSize: number }\n    >\n  >;\n  plugins: { id: PluginId; version: string; revision: number }[];\n  capabilities: string[];\n  feeds: FeedEntry[];\n  music: PluginSettings['tracks'];\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "ContentInput",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ContentInput = z.infer<typeof ContentInputSchema>;"
+  },
+  {
+    "file": "index.ts",
+    "name": "SiteSettings",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type SiteSettings = z.infer<typeof SiteSettingsSchema>;"
+  },
+  {
+    "file": "index.ts",
+    "name": "PublicComment",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface PublicComment {\n  id: string;\n  subjectId: string;\n  parentId: string | null;\n  name: string;\n  website: string;\n  body: string;\n  createdAt: string;\n  isAdmin: boolean;\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "Snapshot",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface Snapshot {\n  comments: PublicComment[];\n  likes: number;\n  views: number;\n  generatedAt: string;\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "PublicContent",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface PublicContent extends Omit<ContentInput, 'baseRevision'> {\n  id: string;\n  revision: number;\n  publishedAt: string;\n  updatedAt: string;\n  snapshot: Snapshot;\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "ContentBundle",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ContentBundle = ContentBundleBase &\n  (\n    | { schemaVersion: 1; theme?: never }\n    | { schemaVersion: 2; theme: ThemeSnapshot }\n  );"
+  },
+  {
+    "file": "index.ts",
+    "name": "OperationReceipt",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface OperationReceipt {\n  operationId: string;\n  commentId?: string;\n  status: 'pending' | 'approved' | 'hidden';\n  createdAt: string;\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "AdminContent",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface AdminContent {\n  id: string;\n  revision: number;\n  publishedRevision: number | null;\n  withdrawn: boolean;\n  updatedAt: string;\n  content: ContentInput;\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "DeploymentState",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type DeploymentState =\n  | 'queued'\n  | 'uploading'\n  | 'verifying'\n  | 'succeeded'\n  | 'failed'\n  | 'unknown'\n  | 'superseded'\n  | 'blocked';"
+  },
+  {
+    "file": "index.ts",
+    "name": "ReleaseState",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ReleaseState = 'queued' | 'building' | 'built' | 'failed';"
+  },
+  {
+    "file": "index.ts",
+    "name": "ReleaseSummary",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ReleaseSummary {\n  id: string;\n  generation: number;\n  createdAt: string;\n  state: ReleaseState;\n  error: string | null;\n  revoked: boolean;\n  cleanup?: {\n    id: string;\n    target: string;\n    state: 'waiting' | 'blocked' | 'unknown' | 'deleted';\n    error: string | null;\n  }[];\n  deployments: {\n    id: string;\n    target: string;\n    state: DeploymentState;\n    url: string | null;\n    error: string | null;\n  }[];\n}"
+  },
+  {
+    "file": "index.ts",
+    "name": "ApiError",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ApiError {\n  error: { code: string; message: string; details?: unknown };\n}"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaItem",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type MediaItem = z.infer<typeof MediaItemSchema>;"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaUploadInput",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type MediaUploadInput = z.input<typeof MediaUploadInputSchema>;"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaQuery",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type MediaQuery = z.infer<typeof MediaQuerySchema>;"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaPage",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface MediaPage {\n  items: MediaItem[];\n  page: number;\n  pageSize: number;\n  total: number;\n  totalPages: number;\n}"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaGroup",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface MediaGroup {\n  name: string;\n  count: number;\n}"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaBatch",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type MediaBatch = z.infer<typeof MediaBatchSchema>;"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaReference",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface MediaReference {\n  kind:\n    | 'revision'\n    | 'release'\n    | 'theme'\n    | 'preview'\n    | 'settings'\n    | 'plugin'\n    | 'task';\n  label: string;\n  id: string;\n  revision?: number;\n  href?: string;\n  createdAt?: string;\n}"
+  },
+  {
+    "file": "media.ts",
+    "name": "MediaUploadReceipt",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface MediaUploadReceipt {\n  operationId: string;\n  state: 'pending' | 'uploading' | 'unknown' | 'succeeded';\n  media?: MediaItem;\n  error?: string;\n  updatedAt: string;\n}"
+  },
+  {
+    "file": "moderation.ts",
+    "name": "ModerationSettings",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ModerationSettings = z.infer<typeof ModerationSettingsSchema>;"
+  },
+  {
+    "file": "operations.ts",
+    "name": "OperationsSettings",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type OperationsSettings = z.infer<typeof OperationsSettingsSchema>;"
+  },
+  {
+    "file": "operations.ts",
+    "name": "SchedulePublishInput",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type SchedulePublishInput = z.infer<typeof SchedulePublishInputSchema>;"
+  },
+  {
+    "file": "operations.ts",
+    "name": "PublishSchedule",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface PublishSchedule {\n  id: string;\n  revision: number;\n  contentId: string;\n  contentRevision: number;\n  title: string;\n  scheduledAt: string;\n  targets: string[];\n  state: 'scheduled' | 'queued' | 'cancelled' | 'failed';\n  createdAt: string;\n  error: string | null;\n  releaseId: string | null;\n}"
+  },
+  {
+    "file": "operations.ts",
+    "name": "OperationsBackupRun",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface OperationsBackupRun {\n  id: string;\n  trigger: 'manual' | 'scheduled';\n  state:\n    | 'queued'\n    | 'running'\n    | 'uploading'\n    | 'checking'\n    | 'succeeded'\n    | 'failed'\n    | 'unknown';\n  createdAt: string;\n  startedAt: string | null;\n  finishedAt: string | null;\n  backupId: string | null;\n  size: number | null;\n  sha256: string | null;\n  remoteRequired: boolean;\n  remoteVerified: boolean;\n  localAvailable: boolean;\n  attempts: number;\n  error: string | null;\n}"
+  },
+  {
+    "file": "operations.ts",
+    "name": "OperationsAlert",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface OperationsAlert {\n  id: string;\n  kind: 'disk' | 'backup' | 'task';\n  severity: 'warning' | 'critical';\n  state: 'open' | 'acknowledged' | 'resolved';\n  title: string;\n  message: string;\n  firstSeenAt: string;\n  lastSeenAt: string;\n  acknowledgedAt: string | null;\n  resolvedAt: string | null;\n  occurrences: number;\n  actionPath: string;\n  actionLabel: string;\n}"
+  },
+  {
+    "file": "operations.ts",
+    "name": "OperationsState",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface OperationsState {\n  settings: OperationsSettings;\n  revision: number;\n  nextBackupAt: string | null;\n  remoteConfigured: boolean;\n  remoteError: string | null;\n  availableTargets: string[];\n  disk: {\n    totalBytes: number;\n    availableBytes: number;\n    measuredAt: string;\n  } | null;\n  backups: OperationsBackupRun[];\n  alerts: OperationsAlert[];\n}"
+  },
+  {
+    "file": "security.ts",
+    "name": "SecuritySession",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type SecuritySession = {\n  username: string;\n  csrfToken: string;\n  accountId: string;\n  role?: 'owner' | 'admin' | 'editor' | 'author';\n  recoveryRequired?: boolean;\n};"
+  },
+  {
+    "file": "security.ts",
+    "name": "AuthChallenge",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type AuthChallenge = { challengeId: string; expiresAt: string };"
+  },
+  {
+    "file": "security.ts",
+    "name": "PasswordLoginResult",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type PasswordLoginResult =\n  SecuritySession | ({ next: 'totp' } & AuthChallenge);"
+  },
+  {
+    "file": "security.ts",
+    "name": "SecurityPasskey",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type SecurityPasskey = {\n  id: string;\n  name: string;\n  deviceType: string;\n  backedUp: number;\n  createdAt: string;\n  lastUsedAt: string | null;\n};"
+  },
+  {
+    "file": "security.ts",
+    "name": "SecurityOverview",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type SecurityOverview = {\n  totpEnabled: boolean;\n  keyAvailable: boolean;\n  passkeys: SecurityPasskey[];\n  recoveryRemaining: number;\n  verifiedEmail: string | null;\n  smtpConfigured: boolean;\n  emailVerification?: {\n    challengeId: string;\n    expiresAt: string;\n    state: string;\n  } | null;\n  recoveryRequired: boolean;\n  strongFactor: boolean;\n};"
+  },
+  {
+    "file": "security.ts",
+    "name": "SecurityEvent",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type SecurityEvent = {\n  id: string;\n  event: string;\n  occurredAt: string;\n  network: string;\n  browser: string;\n  result: string;\n  mailState?: string | null;\n};"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StorageDriver",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type StorageDriver = z.infer<typeof StorageDriverSchema>;"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StorageConfig",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type StorageConfig = z.infer<typeof StorageConfigSchema>;"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StorageCredentials",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type StorageCredentials = z.infer<typeof StorageCredentialsSchema>;"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StoragePolicyInput",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type StoragePolicyInput = z.infer<typeof StoragePolicyInputSchema>;"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StoragePolicyPatch",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type StoragePolicyPatch = z.infer<typeof StoragePolicyPatchSchema>;"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StoragePolicyView",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface StoragePolicyView {\n  id: string;\n  name: string;\n  driver: StorageDriver;\n  revision: number;\n  enabled: boolean;\n  isDefault: boolean;\n  allowedRoles: Array<z.infer<typeof StorageRoleSchema>>;\n  allowedKinds: Array<'image' | 'audio' | 'video' | 'pdf'>;\n  credentialsConfigured: boolean;\n  requiresWriteProbe?: boolean;\n  config?: StorageConfig;\n  canUse: boolean;\n}"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StoragePolicyPage",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface StoragePolicyPage {\n  items: StoragePolicyView[];\n  defaultPolicyId: string | null;\n  canManage: boolean;\n}"
+  },
+  {
+    "file": "storage.ts",
+    "name": "StoragePolicyBinding",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface StoragePolicyBinding {\n  policyId: string;\n  policyRevision: number;\n  driver: StorageDriver;\n  identity: string;\n}"
+  },
+  {
+    "file": "storage.ts",
+    "name": "BundledAssetFile",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface BundledAssetFile {\n  path: string;\n  sourcePath?: string;\n  sha256: string;\n  size: number;\n  mime: string;\n  sourceId: string;\n  versionId: string;\n  fileId: string;\n}"
+  },
+  {
+    "file": "storage.ts",
+    "name": "DeploymentCapacityIssue",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface DeploymentCapacityIssue {\n  code: string;\n  severity: 'warning' | 'error';\n  message: string;\n  path?: string;\n  actual?: number;\n  limit?: number;\n}"
+  },
+  {
+    "file": "storage.ts",
+    "name": "DeploymentCapacityReport",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface DeploymentCapacityReport {\n  stage?: 'input' | 'artifact';\n  targetId: string;\n  provider: string;\n  artifactSha256: string;\n  fingerprint: string;\n  checkedAt: string;\n  policyVersion: string;\n  totalBytes: number;\n  fileCount: number;\n  largestFile: { path: string; bytes: number } | null;\n  issues: DeploymentCapacityIssue[];\n  blocked: boolean;\n  needsAcknowledgement: boolean;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeManifest",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ThemeManifest = z.infer<typeof ThemeManifestSchema>;"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeOption",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ThemeOption =\n  string | number | boolean | ThemeOption[] | { [key: string]: ThemeOption };"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeOptions",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ThemeOptions = Record<string, ThemeOption>;"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeSetting",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemeSetting {\n  type: 'string' | 'number' | 'boolean' | 'array' | 'object';\n  properties?: Record<string, ThemeSetting>;\n  items?: ThemeSetting;\n  additionalProperties?: false;\n  required?: string[];\n  minItems?: number;\n  maxItems?: number;\n  'x-visibleWhen'?: { field: string; equals: string | number | boolean };\n  title: string;\n  description?: string;\n  default: ThemeOption;\n  enum?: ThemeOption[];\n  'x-enumLabels'?: string[];\n  minimum?: number;\n  maximum?: number;\n  minLength?: number;\n  maxLength?: number;\n  pattern?: string;\n  'x-ui'?:\n    'color' | 'text' | 'select' | 'range' | 'media' | 'textarea' | 'content';\n  'x-group'?: string;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeSettingsSchema",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemeSettingsSchema {\n  type: 'object';\n  additionalProperties: false;\n  properties: Record<string, ThemeSetting>;\n  required?: string[];\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeSnapshot",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ThemeSnapshot = z.infer<typeof ThemeSnapshotSchema>;"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemePackage",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemePackage {\n  packageDigest: string;\n  directory: string;\n  manifest: ThemeManifest;\n  settingsSchema: ThemeSettingsSchema;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "InstalledTheme",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface InstalledTheme {\n  packageDigest: string;\n  manifest: ThemeManifest;\n  settingsSchema: ThemeSettingsSchema;\n  installedAt: string;\n  builtin: boolean;\n  enabled: boolean;\n  config: { revision: number; options: ThemeOptions };\n  screenshotUrl?: string;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeState",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemeState {\n  themes: InstalledTheme[];\n  selectedDigest: string;\n  selectionRevision: number;\n  current: {\n    target: string;\n    releaseId: string;\n    state: string;\n    theme: ThemeSnapshot | null;\n  }[];\n  history: { releaseId: string; createdAt: string; theme: ThemeSnapshot }[];\n  previewAvailable: boolean;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemePreview",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemePreview {\n  id: string;\n  state: 'queued' | 'building' | 'ready' | 'failed' | 'expired';\n  createdAt: string;\n  expiresAt: string;\n  theme: ThemeSnapshot;\n  stale: boolean;\n  error?: string;\n  contentCount: number;\n  publishedReleaseId?: string;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemePageKind",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type ThemePageKind =\n  | 'home'\n  | 'article'\n  | 'page'\n  | 'listing'\n  | 'archive'\n  | 'taxonomy'\n  | 'search'\n  | 'guestbook'\n  | 'notFound';"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemeInteractionSubject",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemeInteractionSubject {\n  content: PublicContent;\n  apiUrl: string;\n  readOnly: boolean;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ThemePageModel",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ThemePageModel {\n  /** Related public posts ranked by shared tags/categories; never private drafts. */\n  relatedPosts?: PublicContent[];\n  mediaManifest?: AssetMediaManifest;\n  contentReferences?: PublicContent[];\n  translations?: { locale: string; title: string; href: string }[];\n  extensions?: PublishedExtensions;\n  collection?: 'links' | 'moments' | 'photos' | 'feeds';\n  aggregates?: {\n    recentPosts: PublicContent[];\n    randomPosts: PublicContent[];\n    popularPosts: PublicContent[];\n    recentComments: (PublicContent['snapshot']['comments'][number] & {\n      href: string;\n      title: string;\n    })[];\n    stats: { posts: number; comments: number; views: number; likes: number };\n    categories: {\n      name: string;\n      href: string;\n      count: number;\n      parent?: string;\n      color?: string;\n    }[];\n  };\n  kind: ThemePageKind;\n  site: SiteSettings;\n  title: string;\n  path: string;\n  canonical: string;\n  theme: ThemeSnapshot | null;\n  options: ThemeOptions;\n  assetBase: string;\n  preview: boolean;\n  items: PublicContent[];\n  tags: { name: string; href: string }[];\n  categories: { name: string; href: string }[];\n  taxonomy?: 'tags' | 'categories';\n  pagination: {\n    current: number;\n    total: number;\n    previous: string | null;\n    next: string | null;\n  };\n  content?: PublicContent;\n  bodyHtml: string;\n  toc: { id: string; text: string; depth: number }[];\n  readingMinutes: number;\n  interactions?: ThemeInteractionSubject;\n  previous: { title: string; href: string } | null;\n  next: { title: string; href: string } | null;\n}"
+  },
+  {
+    "file": "themes.ts",
+    "name": "ArticlePageModel",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export interface ArticlePageModel extends ThemePageModel {\n  kind: 'article' | 'page';\n  content: PublicContent;\n  interactions: ThemeInteractionSubject;\n}"
+  },
+  {
+    "file": "writing.ts",
+    "name": "WritingSave",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type WritingSave = z.infer<typeof WritingSaveSchema>;"
+  },
+  {
+    "file": "writing.ts",
+    "name": "WritingBatch",
+    "status": "type-only-no-runtime-schema",
+    "declaration": "export type WritingBatch = z.infer<typeof WritingBatchSchema>;"
+  }
+]

@@ -12,6 +12,7 @@ import AssetUploader from './AssetUploader.vue';
 import AssetImageEditor from './AssetImageEditor.vue';
 import ErrorMessage from './ErrorMessage.vue';
 import AssetTransfer from './AssetTransfer.vue';
+import AssetScanControls from './AssetScanControls.vue';
 import { isBundledMedia, storageStateText } from '../storage';
 const props = withDefaults(
   defineProps<{
@@ -70,7 +71,7 @@ const version = computed(
     detail.value?.versions.find((v) => v.state === 'ready'),
 );
 const previewUrl = computed(
-  () =>
+  () => detail.value?.scanState === 'rejected' ? undefined :
     version.value?.variants.find((v) => v.role === 'original')?.url ||
     detail.value?.url,
 );
@@ -78,6 +79,7 @@ const canSelect = computed(
   () =>
     !!detail.value &&
     !detail.value.archived &&
+    detail.value.scanState !== 'rejected' &&
     (detail.value.legacy || version.value?.state === 'ready') &&
     !!previewUrl.value,
 );
@@ -586,7 +588,7 @@ watch(
               : undefined
           "
           >{{ detail.kind === 'image' ? '打开图片' : '下载文件' }}</a
-        ><button v-if="!detail.legacy && detail.canEdit" @click="source">
+        ><button v-if="!detail.legacy && detail.canEdit && detail.scanState !== 'rejected'" @click="source">
           下载原始文件</button
         ><button
           v-if="selectable"
@@ -634,8 +636,14 @@ watch(
           </button>
         </p>
       </div>
+      <AssetScanControls
+        v-if="!detail.legacy && detail.kind !== 'image'"
+        :asset="detail"
+        :jobs="jobs"
+        @changed="refreshDetail"
+      />
       <AssetTransfer
-        v-if="detail.canEdit && !detail.legacy && version?.state === 'ready'"
+        v-if="detail.canEdit && !detail.legacy && detail.scanState !== 'rejected' && version?.state === 'ready'"
         :asset="detail"
         :version="version"
         :disabled="saving"

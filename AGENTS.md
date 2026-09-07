@@ -2,7 +2,7 @@
 
 ## 阅读顺序与当前阶段
 
-先阅读 `findings.md`、`task_plan.md`、`progress.md` 和 `docs/codex-handoff.md`，再按当前任务查阅 `docs/README.md`、`CONTRIBUTING.md` 及原始设计。主题、进阶能力和多存储均已实现并完成最近一轮本地审查；发布前条件统一见 `docs/release-readiness.md`，证据见 `docs/evidence/full-review-2026-09-06.md`。历史过程已归档至 `docs/archive/`，其中的未来时态不代表当前缺失。用户已授权自主开发、安装修复和将代码保存到 GitHub；原始资料第 6 节的契约冻结后并行协作要求适用。
+先阅读 `findings.md`、`task_plan.md`、`progress.md` 和 `docs/codex-handoff.md`，再按当前任务查阅 `docs/README.md`、`CONTRIBUTING.md` 及原始设计。Go 核心、执行控制器和按需执行器已进入本地实现与集成验收，入口为 `docs/go-core-migration-design.md`、`docs/go-container-deployment.md` 和 `docs/go-resource-configuration.md`；Node 核心保留为兼容、差分与旧实例恢复路径。主题、进阶能力和多存储均已实现并完成最近一轮本地审查；发布前条件统一见 `docs/release-readiness.md`，证据见 `docs/evidence/full-review-2026-09-06.md`。历史过程已归档至 `docs/archive/`，其中的未来时态不代表当前缺失。用户已授权自主开发、安装修复和将代码保存到 GitHub；原始资料第 6 节的契约冻结后并行协作要求适用。
 
 `资料/` 的 v0.3 原包保留为来源证据。本文件记录用户后续明确决定，冲突时以用户最新指示及下列覆盖项为准，不能恢复旧版已取消的要求。
 
@@ -10,7 +10,7 @@
 
 - 做新的博客系统，允许重新设计外观。Dream 是参考与可复用代码来源，不要求逐像素复刻；旧主题版本与配置不是开工前置条件。
 - 上游选择最新稳定发布并在复用时锁定提交。本轮已核对 Dream `1.22.7`；持续构建不要跟随浮动上游。
-- Astro 纯静态前台、Vue 后台、Node.js/TypeScript/Hono 核心、SQLite。腾讯云上海 4 核 8 GB，Docker；默认不需要 KV 或业务边缘函数。
+- Astro 纯静态前台、Vue 后台、Go 核心与 Go 执行控制器、SQLite；Node/Astro 保留按需构建及共享正文渲染，Go/libvips 处理新图片，普通资源上传走 Go。旧 Node/Hono 核心用于兼容和迁移回退。Docker 资源由统一配置生成，2/4/8/16 GiB 档位按验收矩阵测量，不把容器限制等同整机实测；默认不需要 KV 或业务边缘函数。
 - 首发 Markdown 编辑＋实时预览，包含留言板与构建期公式。友链、瞬间、AI 总结最初未列为首发必需，后续已获授权并实现，按需启用；迁移时仍记录已有数据的去向。
 - 可复用合适的开源方案与代码；优先成熟编辑器、解析器、公式、高亮、搜索与厂商 SDK。维护一份正文渲染契约供预览和静态构建使用，复用选择见 `docs/open-source-reuse.md`。
 - 用户已追加授权多存储开发：保留原 OSS，支持腾讯云 COS、标准 S3 与本地随站发布。新上传使用选定并冻结的存储策略；默认位置变更不修改既有版本。旧文章中的媒体 URL 保持原样，不自动批量迁移或换域名。
@@ -39,6 +39,6 @@
 - 编辑前核对本目录 Git、运行服务和未提交变更；并行工作先冻结契约和文件归属，由集成者协调共享 schema、锁文件与迁移。不能因分工复制第二套接口。
 - 界面变更先读 `DESIGN.md`；文档面向对应操作者，测试结果放证据或交接，不把实现阶段写进读者界面。
 - 源码、锁文件、主题许可与测试 fixture 入库；本机配置、数据库、备份、镜像、主题 ZIP 和缓存不入库。`.gitignore` 不保护已跟踪文件，提交前执行 `npm run check:repository`、`npm run check:private` 与 `git diff --check`。
-- `npm run verify` 是本地与 CI 的共享基础检查。Docker 上下文变更另跑核心镜像与 smoke；主题构建运行时改变时重建、检查并保留固定 builder。按变更选择浏览器和完整恢复验证，不把一层证据代替另一层。
+- `npm run verify` 保留 Node/前端共享基础检查；Go 改动另跑 `npm run verify:go`，原生媒体变更跑 `npm run test:go:native`。Go module、生成基线、contracts、迁移和共享配置由集成者协调，不并行创建另一套 schema。Docker 上下文变更另跑核心镜像与 smoke；主题构建运行时改变时重建、检查并保留固定 builder。按变更选择浏览器和完整恢复验证，不把一层证据代替另一层。
 - 不批量删除 `.local/`、数据卷或旧 builder 镜像；先核对归属、活动进程及备份/发布引用。根目录和 `资料/` 中的系统杂项可清理，原始设计内容不重写。
 - 当前阶段继续保持本地验收边界；提交推送私有 GitHub 不代表授权发布标签、开源许可、生产部署或切换。完成后更新交接，区分本轮结果与历史记录。

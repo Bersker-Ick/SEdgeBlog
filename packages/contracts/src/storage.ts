@@ -144,3 +144,10 @@ export const MediaUrlSchema = z
     (value) => isBundledMediaReference(value) || isPublicHttpUrl(value),
     '请输入媒体地址',
   );
+
+export const StorageDefaultInputSchema = z
+  .object({ operationId: z.uuid(), baseRevision: z.number().int().positive() })
+  .strict();
+export const StorageProbeInputSchema = z
+  .object({ operationId: z.uuid(), mode: z.enum(['read', 'write']) })
+  .strict();

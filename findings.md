@@ -1,19 +1,18 @@
 # SEdgeBlog 当前决策与发现
 
-更新：2026-09-06。当前任务为 Go 核心与按需执行器迁移设计；发布前仓库整理已完成。历史研究、早期假设和逐轮发现见[历史归档](docs/archive/findings-2026-09-06.md)。当前操作入口见[文档导航](docs/README.md)，部署条件见[发布准备](docs/release-readiness.md)。
+更新：2026-09-07。当前任务为 Go 核心与按需执行器迁移开发及本地验收。历史研究、早期假设和逐轮发现见[历史归档](docs/archive/findings-2026-09-06.md)。当前操作入口见[文档导航](docs/README.md)，部署条件见[发布准备](docs/release-readiness.md)。
 
-## Go 迁移设计发现
+## Go 迁移实现与验证
 
-- 用户选择 Go 核心与按需 Node 构建方向，要求资源策略可配置，兼顾 2 核 2 GB 与高配置，不为了小机器削减功能。本轮为设计，当前代码仍是 Node/Hono。
-- 初次设计基线 `8176e69`，追加调整基线 `93dcf31`，均在干净 main。Node 除构建还承担统一正文渲染、Sharp 与 Wrangler 上传；按用户最新决定，新增图片改为 Go + libvips、普通 Cloudflare 资源上传纳入 Go 迁移，Sharp/Wrangler 仅过渡或历史兼容。
-- 用户明确要求病毒检测可选开启：新安装默认关闭，旧实例保留原要求且允许显式关闭；资源档位不自动改变扫描策略。关闭状态记录 skipped-policy，基础文件校验仍保留；开启后失败不自动放行。当前业务代码尚未增加此开关。
-- 当前 runner 固定 1536 MiB、2 CPU、270 秒，核心 Compose 上限 6 GB；worker 全局串行、runner busy 标记及 base64/ZIP 整包内存路径需要分别改造。ClamAV 调用上限 2048 MiB，2 GB 完整本机流程必须实测。
-- 跨语言高风险在历史 JSON.stringify 摘要、scrypt 文本盐、AES-GCM 编码、Zod 正常化、SQLite 每连接 pragma 与旧任务核对；先建立向量和真实 HTTP 测试，再接管写入。
-- 方案采用资源预设与显式覆盖、统一内存/CPU/磁盘准入、零最小热实例、单写者交接及保留新数据的回退要求。预算是待验收目标，不是已测结果。详见[架构方案](docs/go-core-migration-design.md)和[实施验收](docs/go-core-migration-validation.md)。
+- 以 `2af82c3` 为实施基线，Go 常驻核心与受限 Go runner 已实现；Vue、Astro 和统一正文渲染契约保留，新增图片由 Go + libvips 处理，云上传由 Go 执行。旧 Sharp 运行时仅用于显式历史版本复现。
+- 资源自动探测、2/4/8/16 GiB 预设、显式覆盖、配置生成、诊断、全局 CPU/内存/磁盘准入和受限软热更新已实现。真实容器验证与主机性能承诺分开，详见[资源实测](docs/evidence/go-resource-matrix-2026-09-07.md)。
+- 扫描策略保存在版本化数据库，新安装默认关闭，旧实例保持已有要求；开启后未交付任务执行扫描。关闭后旧等待任务需要所有者显式重试，已拒绝素材不得绕过；独立补扫结果影响下载、预览素材及后续构建/部署。已外发副本需单独处置。
+- Node/Go 编码向量、36 个真实 HTTP 对照、完整备份恢复及保留新写入的 Node→Go→Node 演练通过。Node 回退必须使用本轮补齐隔离检查的兼容版本，禁止双写。
+- 浏览器、Docker、Go race/native 与 Node 检查分别记录于[本轮证据](docs/evidence/go-migration-development-2026-09-07.md)。真实目标主机完整压力/24 小时持续负载、实云及实体设备验收尚未完成；未执行生产切换。
 
 ## 已确定的实现与约束
 
-- Astro 静态前台、Vue 管理端、Node.js/TypeScript/Hono 核心和 SQLite；核心与受限主题 runner 分开运行，核心不接触 Docker socket。
+- Astro 静态前台、Vue 管理端、Go 核心与 SQLite；核心与受限 Go runner 分开运行，核心不接触 Docker socket。原 Node/Hono 核心作为兼容回退实现保留。
 - 文章、页面、互动及扩展使用 `packages/contracts` 的统一模型。保存、选定修订、冻结构建、各目标部署是不同动作；结果未知先核对，旧任务不得覆盖新版本。
 - Paper、Column、Dream 均已实现；Dream 参考版本固定为上游 1.22.7 的既有提交，主题升级单独验证。当前功能包含友链、瞬间、相册、订阅动态、AI/SMTP 接口、登录安全、角色审核、双模式编辑和统计，不能再把早期“首发不必需”理解为未实现。
 - 新素材支持 OSS、COS、S3、本地随站发布。上传和版本冻结存储策略，改默认值不改旧 URL；迁移转存需显式选择。云凭据、认证密钥环和媒体原件分别保护。

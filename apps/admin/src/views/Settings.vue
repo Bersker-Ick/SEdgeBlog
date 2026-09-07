@@ -9,6 +9,7 @@ import {
 import { api, send, ApiFailure } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import NavigationEditor from '../components/NavigationEditor.vue';
+import ScanPolicySettings from '../components/ScanPolicySettings.vue';
 const settings = ref<SiteSettings | null>(null),
   baseline = ref(''),
   busy = ref(false),
@@ -372,4 +373,5 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       </details>
     </fieldset>
   </form>
+  <ScanPolicySettings v-if="settings" />
 </template>

@@ -1,0 +1,4753 @@
+{
+  "AnalyticsAttributionSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "siteId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "pagePath": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "^\\/(?!\\/)[^?#]*$"
+        },
+        "contentId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "referrerHost": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[a-z0-9.-]+$"
+        }
+      },
+      "required": [
+        "siteId",
+        "epoch",
+        "pagePath"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "AnalyticsBatchSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "siteId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "epoch": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "events": {
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "eventId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "pagePath": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "pattern": "^\\/(?!\\/)[^?#]*$"
+                  },
+                  "contentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "releaseId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "occurredAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "visitorToken": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "referrerHost": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9.-]+$"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                      },
+                      "medium": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,60}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "eventType": {
+                    "type": "string",
+                    "const": "pageview"
+                  },
+                  "properties": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "eventId",
+                  "pagePath",
+                  "occurredAt",
+                  "eventType"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "eventId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "pagePath": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "pattern": "^\\/(?!\\/)[^?#]*$"
+                  },
+                  "contentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "releaseId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "occurredAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "visitorToken": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "referrerHost": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9.-]+$"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                      },
+                      "medium": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,60}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "eventType": {
+                    "type": "string",
+                    "const": "search"
+                  },
+                  "properties": {
+                    "type": "object",
+                    "properties": {
+                      "resultCount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "duration": {
+                        "type": "string",
+                        "enum": [
+                          "fast",
+                          "medium",
+                          "slow"
+                        ]
+                      },
+                      "term": {
+                        "type": "string",
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "resultCount",
+                      "duration"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "eventId",
+                  "pagePath",
+                  "occurredAt",
+                  "eventType",
+                  "properties"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "schemaVersion": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "eventId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "pagePath": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "pattern": "^\\/(?!\\/)[^?#]*$"
+                  },
+                  "contentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "releaseId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "occurredAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "visitorToken": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "referrerHost": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^[a-z0-9.-]+$"
+                  },
+                  "campaign": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                      },
+                      "medium": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[\\p{L}\\p{N}_ .-]{1,60}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "eventType": {
+                    "type": "string",
+                    "enum": [
+                      "subscription_view",
+                      "subscription_submit"
+                    ]
+                  },
+                  "properties": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "schemaVersion",
+                  "eventId",
+                  "pagePath",
+                  "occurredAt",
+                  "eventType"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "siteId",
+        "epoch",
+        "events"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "AnalyticsEventSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "pagePath": {
+              "type": "string",
+              "maxLength": 4000,
+              "pattern": "^\\/(?!\\/)[^?#]*$"
+            },
+            "contentId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "releaseId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "sessionId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "visitorToken": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "referrerHost": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^[a-z0-9.-]+$"
+            },
+            "campaign": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                },
+                "medium": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,60}$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "eventType": {
+              "type": "string",
+              "const": "pageview"
+            },
+            "properties": {
+              "default": {},
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "eventId",
+            "pagePath",
+            "occurredAt",
+            "eventType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "pagePath": {
+              "type": "string",
+              "maxLength": 4000,
+              "pattern": "^\\/(?!\\/)[^?#]*$"
+            },
+            "contentId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "releaseId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "sessionId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "visitorToken": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "referrerHost": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^[a-z0-9.-]+$"
+            },
+            "campaign": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                },
+                "medium": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,60}$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "eventType": {
+              "type": "string",
+              "const": "search"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "resultCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "duration": {
+                  "type": "string",
+                  "enum": [
+                    "fast",
+                    "medium",
+                    "slow"
+                  ]
+                },
+                "term": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "resultCount",
+                "duration"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "eventId",
+            "pagePath",
+            "occurredAt",
+            "eventType",
+            "properties"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "type": "number",
+              "const": 1
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "pagePath": {
+              "type": "string",
+              "maxLength": 4000,
+              "pattern": "^\\/(?!\\/)[^?#]*$"
+            },
+            "contentId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "releaseId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "occurredAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "sessionId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "visitorToken": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "referrerHost": {
+              "type": "string",
+              "maxLength": 253,
+              "pattern": "^[a-z0-9.-]+$"
+            },
+            "campaign": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                },
+                "medium": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,40}$"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[\\p{L}\\p{N}_ .-]{1,60}$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "eventType": {
+              "type": "string",
+              "enum": [
+                "subscription_view",
+                "subscription_submit"
+              ]
+            },
+            "properties": {
+              "default": {},
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "eventId",
+            "pagePath",
+            "occurredAt",
+            "eventType"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "AnalyticsSettingsSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "estimateVisitors": {
+          "default": false,
+          "type": "boolean"
+        },
+        "recordSearchTerms": {
+          "default": false,
+          "type": "boolean"
+        },
+        "respectPrivacy": {
+          "default": true,
+          "type": "boolean"
+        },
+        "dailyBudget": {
+          "default": 100000,
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1000000
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "AssetKindSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "image",
+        "audio",
+        "video",
+        "pdf"
+      ]
+    }
+  },
+  "AssetPatchSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "AssetPatchSchema.definition.shape.name.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "AssetPatchSchema.definition.shape.group.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "posterMediaId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "baseRevision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "AssetStateSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "receiving",
+        "validating",
+        "processing",
+        "scanning",
+        "uploading",
+        "ready",
+        "failed",
+        "unknown",
+        "cancelled"
+      ]
+    }
+  },
+  "AssetUploadSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "AssetUploadSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "AssetUploadSchema.definition.shape.group.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "storagePolicyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "size": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 209715200
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "alt": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "group": {
+          "default": "",
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "operationId",
+        "name",
+        "mime",
+        "size",
+        "sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "AssetVersionInputSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "recipe": {
+          "type": "object",
+          "properties": {
+            "rotation": {
+              "default": 0,
+              "anyOf": [
+                {
+                  "type": "number",
+                  "const": 0
+                },
+                {
+                  "type": "number",
+                  "const": 90
+                },
+                {
+                  "type": "number",
+                  "const": 180
+                },
+                {
+                  "type": "number",
+                  "const": 270
+                }
+              ]
+            },
+            "crop": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "left": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "top": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 16384
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 16384
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "top",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "widths": {
+              "default": [
+                480,
+                960,
+                1600
+              ],
+              "minItems": 1,
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 64,
+                "maximum": 16384
+              }
+            },
+            "format": {
+              "default": "webp",
+              "type": "string",
+              "enum": [
+                "webp",
+                "avif"
+              ]
+            },
+            "quality": {
+              "default": 82,
+              "type": "integer",
+              "minimum": 40,
+              "maximum": 100
+            },
+            "colourSpace": {
+              "default": "srgb",
+              "type": "string",
+              "const": "srgb"
+            },
+            "metadata": {
+              "default": "strip",
+              "type": "string",
+              "const": "strip"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operationId",
+        "recipe"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "AuthorSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "AuthorSchema.definition.shape.avatar.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "AuthorSchema.definition.shape.avatar.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "AuthorSchema.definition.shape.website.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "AuthorSchema.definition.shape.website.definition.innerType.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "avatar": {
+          "default": "",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "bio": {
+          "default": "",
+          "type": "string",
+          "maxLength": 500
+        },
+        "website": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    }
+  },
+  "CommentInputSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "CommentInputSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "CommentInputSchema.definition.shape.website.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "CommentInputSchema.definition.shape.website.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "CommentInputSchema.definition.shape.body: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "website": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "parentId": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "honeypot": {
+          "default": "",
+          "type": "string",
+          "maxLength": 100
+        },
+        "notifyReplies": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operationId",
+        "name",
+        "email",
+        "body"
+      ]
+    }
+  },
+  "ContentFeaturesSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "ContentFeaturesSchema.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "ContentFeaturesSchema.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "ContentFeaturesSchema.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "ContentFeaturesSchema.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "ContentFeaturesSchema.definition.shape.link.definition.innerType.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors",
+      "ContentFeaturesSchema.definition.shape.link.definition.innerType.definition.shape.logo.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "ContentFeaturesSchema.definition.shape.link.definition.innerType.definition.shape.logo.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "seo": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "default": "",
+              "type": "string",
+              "maxLength": 240
+            },
+            "description": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "canonical": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "noindex": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        },
+        "pinned": {
+          "default": false,
+          "type": "boolean"
+        },
+        "authorId": {
+          "default": "",
+          "type": "string",
+          "maxLength": 80
+        },
+        "locale": {
+          "default": "zh-CN",
+          "type": "string",
+          "enum": [
+            "zh-CN",
+            "en"
+          ]
+        },
+        "translationKey": {
+          "default": "",
+          "type": "string",
+          "maxLength": 100
+        },
+        "template": {
+          "default": "default",
+          "type": "string",
+          "enum": [
+            "default",
+            "guestbook",
+            "links",
+            "moments",
+            "photos",
+            "feeds",
+            "safe-link"
+          ]
+        },
+        "sourceName": {
+          "default": "",
+          "type": "string",
+          "maxLength": 200
+        },
+        "sourceUrl": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "notice": {
+          "default": "",
+          "type": "string",
+          "maxLength": 500
+        },
+        "thumbnail": {
+          "default": "default",
+          "type": "string",
+          "enum": [
+            "default",
+            "left",
+            "right",
+            "background",
+            "none"
+          ]
+        },
+        "share": {
+          "default": true,
+          "type": "boolean"
+        },
+        "donate": {
+          "default": false,
+          "type": "boolean"
+        },
+        "summary": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "link": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "group": {
+              "default": "朋友",
+              "type": "string",
+              "maxLength": 80
+            },
+            "logo": {
+              "default": "",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "string",
+                  "const": ""
+                }
+              ]
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        "photos": {
+          "default": [],
+          "maxItems": 300,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "alt": {
+                "default": "",
+                "type": "string",
+                "maxLength": 300
+              },
+              "caption": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "ContentInputSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "ContentInputSchema: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.title: overwrite runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.path: pipe runtime behavior requires vectors",
+      "ContentInputSchema.definition.shape.path.definition.in: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.path.definition.in.definition.checks.2: custom runtime behavior requires vectors",
+      "ContentInputSchema.definition.shape.path.definition.out: transform runtime behavior requires vectors",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.logo.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.logo.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "ContentInputSchema.definition.shape.tags.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.categories.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.cover.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "ContentInputSchema.definition.shape.cover.definition.innerType.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 400,
+          "pattern": "^\\/(?:[\\p{L}\\p{N}_~-]+\\/?)*$"
+        },
+        "kind": {
+          "default": "post",
+          "type": "string",
+          "enum": [
+            "post",
+            "page",
+            "link",
+            "moment",
+            "album"
+          ]
+        },
+        "features": {
+          "type": "object",
+          "properties": {
+            "seo": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 240
+                },
+                "description": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                "canonical": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "noindex": {
+                  "default": false,
+                  "type": "boolean"
+                }
+              }
+            },
+            "pinned": {
+              "default": false,
+              "type": "boolean"
+            },
+            "authorId": {
+              "default": "",
+              "type": "string",
+              "maxLength": 80
+            },
+            "locale": {
+              "default": "zh-CN",
+              "type": "string",
+              "enum": [
+                "zh-CN",
+                "en"
+              ]
+            },
+            "translationKey": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            },
+            "template": {
+              "default": "default",
+              "type": "string",
+              "enum": [
+                "default",
+                "guestbook",
+                "links",
+                "moments",
+                "photos",
+                "feeds",
+                "safe-link"
+              ]
+            },
+            "sourceName": {
+              "default": "",
+              "type": "string",
+              "maxLength": 200
+            },
+            "sourceUrl": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "notice": {
+              "default": "",
+              "type": "string",
+              "maxLength": 500
+            },
+            "thumbnail": {
+              "default": "default",
+              "type": "string",
+              "enum": [
+                "default",
+                "left",
+                "right",
+                "background",
+                "none"
+              ]
+            },
+            "share": {
+              "default": true,
+              "type": "boolean"
+            },
+            "donate": {
+              "default": false,
+              "type": "boolean"
+            },
+            "summary": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "link": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "group": {
+                  "default": "朋友",
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "logo": {
+                  "default": "",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    {
+                      "type": "string",
+                      "const": ""
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "url"
+              ]
+            },
+            "photos": {
+              "default": [],
+              "maxItems": 300,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "alt": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "caption": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "format": {
+          "default": "markdown",
+          "type": "string",
+          "enum": [
+            "markdown",
+            "html"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 2000000
+        },
+        "excerpt": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "tags": {
+          "default": [],
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "categories": {
+          "default": [],
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "cover": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "publishedAt": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commentEnabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "license": {
+          "default": "CC BY-NC-SA 4.0",
+          "type": "string",
+          "maxLength": 200
+        },
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "title",
+        "path",
+        "body"
+      ]
+    }
+  },
+  "ContentKindSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "post",
+        "page",
+        "link",
+        "moment",
+        "album"
+      ]
+    }
+  },
+  "ImageRecipeSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "rotation": {
+          "default": 0,
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 90
+            },
+            {
+              "type": "number",
+              "const": 180
+            },
+            {
+              "type": "number",
+              "const": 270
+            }
+          ]
+        },
+        "crop": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "left": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "top": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16384
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16384
+                }
+              },
+              "required": [
+                "left",
+                "top",
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "widths": {
+          "default": [
+            480,
+            960,
+            1600
+          ],
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 16384
+          }
+        },
+        "format": {
+          "default": "webp",
+          "type": "string",
+          "enum": [
+            "webp",
+            "avif"
+          ]
+        },
+        "quality": {
+          "default": 82,
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 100
+        },
+        "colourSpace": {
+          "default": "srgb",
+          "type": "string",
+          "const": "srgb"
+        },
+        "metadata": {
+          "default": "strip",
+          "type": "string",
+          "const": "strip"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "LikeInputSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "liked": {
+          "type": "boolean"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "operationId",
+        "liked",
+        "sequence"
+      ]
+    }
+  },
+  "MediaBatchSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "MediaBatchSchema: custom runtime behavior is not represented in JSON Schema",
+      "MediaBatchSchema.definition.shape.selections: custom runtime behavior is not represented in JSON Schema",
+      "MediaBatchSchema.definition.shape.selections.definition.checks.2: custom runtime behavior requires vectors",
+      "MediaBatchSchema.definition.shape.group.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "MediaBatchSchema.definition.checks.0: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "archive",
+            "restore",
+            "group"
+          ]
+        },
+        "selections": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "action",
+        "selections"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "MediaItemSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "MediaItemSchema.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "MediaItemSchema.definition.shape.url.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "storagePolicyId": {
+          "type": "string"
+        },
+        "storageName": {
+          "type": "string"
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": [
+            "external",
+            "bundled"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "originalUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "mime": {
+          "type": "string",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp"
+          ]
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "archivedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "originalUrl",
+        "name",
+        "mime",
+        "size",
+        "createdAt",
+        "alt",
+        "group",
+        "archivedAt",
+        "revision",
+        "updatedAt"
+      ]
+    }
+  },
+  "MediaMimeSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp"
+      ]
+    }
+  },
+  "MediaQuerySchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "MediaQuerySchema.definition.shape.q.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "q": {
+          "default": "",
+          "type": "string",
+          "maxLength": 200
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "state": {
+          "default": "active",
+          "type": "string",
+          "enum": [
+            "active",
+            "archived",
+            "all"
+          ]
+        },
+        "mime": {
+          "type": "string",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp"
+          ]
+        },
+        "page": {
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "pageSize": {
+          "default": 24,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "MediaUpdateSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "MediaUpdateSchema: custom runtime behavior is not represented in JSON Schema",
+      "MediaUpdateSchema.definition.shape.name.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "MediaUpdateSchema.definition.shape.group.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "MediaUpdateSchema.definition.checks.0: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "group": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "baseRevision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "MediaUploadInputSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "MediaUploadInputSchema.definition.shape.group.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "alt": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "group": {
+          "default": "",
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "MediaUrlSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "MediaUrlSchema: custom runtime behavior is not represented in JSON Schema",
+      "MediaUrlSchema.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "ModerationSettingsSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "ModerationSettingsSchema.definition.shape.blockedTerms.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "ModerationSettingsSchema.definition.shape.blockedEmails.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "ModerationSettingsSchema.definition.shape.blockedEmails.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "blockedTerms": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "blockedEmails": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "maxLinks": {
+          "default": 3,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "duplicateWindowSeconds": {
+          "default": 600,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "replyNotifications": {
+          "default": false,
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "OperationsSettingsSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "intervalHours": {
+          "default": 24,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 168
+        },
+        "retainCount": {
+          "default": 7,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "remoteEnabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "diskMinimumBytes": {
+          "default": 1073741824,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1125899906842624
+        },
+        "diskMinimumPercent": {
+          "default": 10,
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "PathSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "PathSchema: pipe runtime behavior requires vectors",
+      "PathSchema.definition.in: custom runtime behavior is not represented in JSON Schema",
+      "PathSchema.definition.in.definition.checks.2: custom runtime behavior requires vectors",
+      "PathSchema.definition.out: transform runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "maxLength": 400,
+      "pattern": "^\\/(?:[\\p{L}\\p{N}_~-]+\\/?)*$"
+    }
+  },
+  "PluginIdSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "links",
+        "moments",
+        "photos",
+        "feeds",
+        "ai",
+        "mail",
+        "music"
+      ]
+    }
+  },
+  "PluginSettingsSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "PluginSettingsSchema.definition.shape.endpoint.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "PluginSettingsSchema.definition.shape.endpoint.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "PluginSettingsSchema.definition.shape.tracks.definition.innerType.definition.element.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "PluginSettingsSchema.definition.shape.tracks.definition.innerType.definition.element.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "PluginSettingsSchema.definition.shape.tracks.definition.innerType.definition.element.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors",
+      "PluginSettingsSchema.definition.shape.tracks.definition.innerType.definition.element.definition.shape.cover.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "PluginSettingsSchema.definition.shape.tracks.definition.innerType.definition.element.definition.shape.cover.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "default": "",
+          "type": "string",
+          "maxLength": 100
+        },
+        "pageSize": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 100
+        },
+        "intervalMinutes": {
+          "default": 60,
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 10080
+        },
+        "endpoint": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "model": {
+          "default": "",
+          "type": "string",
+          "maxLength": 100
+        },
+        "from": {
+          "default": "",
+          "type": "string",
+          "maxLength": 254
+        },
+        "tracks": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "artist": {
+                "default": "",
+                "type": "string",
+                "maxLength": 100
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "cover": {
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "url"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "PublicUrlSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "PublicUrlSchema: custom runtime behavior is not represented in JSON Schema",
+      "PublicUrlSchema.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "PublishedExtensionsSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "PublishedExtensionsSchema: custom runtime behavior is not represented in JSON Schema",
+      "PublishedExtensionsSchema.definition.shape.feeds.definition.element.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "PublishedExtensionsSchema.definition.shape.feeds.definition.element.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "PublishedExtensionsSchema.definition.shape.feeds.definition.element.definition.shape.url.definition.checks.1: custom runtime behavior requires vectors",
+      "PublishedExtensionsSchema.definition.shape.feeds.definition.element.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors",
+      "PublishedExtensionsSchema.definition.shape.music.definition.innerType.definition.element.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "PublishedExtensionsSchema.definition.shape.music.definition.innerType.definition.element.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "PublishedExtensionsSchema.definition.shape.music.definition.innerType.definition.element.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors",
+      "PublishedExtensionsSchema.definition.shape.music.definition.innerType.definition.element.definition.shape.cover.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "PublishedExtensionsSchema.definition.shape.music.definition.innerType.definition.element.definition.shape.cover.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "plugins": {
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "links",
+                  "moments",
+                  "photos",
+                  "feeds",
+                  "ai",
+                  "mail",
+                  "music"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "capabilities": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "collections": {
+          "type": "object",
+          "properties": {
+            "links": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "title",
+                "pageSize"
+              ],
+              "additionalProperties": false
+            },
+            "moments": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "title",
+                "pageSize"
+              ],
+              "additionalProperties": false
+            },
+            "photos": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "title",
+                "pageSize"
+              ],
+              "additionalProperties": false
+            },
+            "feeds": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "title",
+                "pageSize"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "feeds": {
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "sourceId": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "sourceTitle": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "excerpt": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "id",
+              "sourceId",
+              "sourceTitle",
+              "title",
+              "url",
+              "excerpt",
+              "publishedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "music": {
+          "default": [],
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "artist": {
+                "default": "",
+                "type": "string",
+                "maxLength": 100
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "cover": {
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "url"
+            ]
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "plugins",
+        "capabilities",
+        "feeds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "SafeUrl": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "SafeUrl: custom runtime behavior is not represented in JSON Schema",
+      "SafeUrl.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "SchedulePublishInputSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "SchedulePublishInputSchema.definition.shape.reason.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "reason": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "contentId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "revision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "targets": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "required": [
+        "operationId",
+        "contentId",
+        "revision",
+        "scheduledAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "SiteSettingsSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "SiteSettingsSchema: pipe runtime behavior requires vectors",
+      "SiteSettingsSchema: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.in: transform runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.authors.definition.innerType.definition.element.definition.shape.avatar.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.authors.definition.innerType.definition.element.definition.shape.avatar.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.authors.definition.innerType.definition.element.definition.shape.website.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.authors.definition.innerType.definition.element.definition.shape.website.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.enhancements.definition.innerType.definition.shape.donateImages.definition.innerType.definition.element: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.enhancements.definition.innerType.definition.shape.donateImages.definition.innerType.definition.element.definition.checks.1: custom runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.siteUrl.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.siteUrl.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.apiUrl.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.apiUrl.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.navigation.definition.innerType.definition.element.lazy.definition.shape.href: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.navigation.definition.innerType.definition.element.lazy.definition.shape.href.definition.checks.1: custom runtime behavior requires vectors",
+      "SiteSettingsSchema.definition.out.definition.shape.navigation.definition.innerType.definition.element.definition._cachedInner.definition.shape.href: custom runtime behavior is not represented in JSON Schema",
+      "SiteSettingsSchema.definition.out.definition.shape.navigation.definition.innerType.definition.element.definition._cachedInner.definition.shape.href.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "locale": {
+          "type": "string",
+          "enum": [
+            "zh-CN",
+            "en"
+          ]
+        },
+        "authors": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "avatar": {
+                "default": "",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ]
+              },
+              "bio": {
+                "default": "",
+                "type": "string",
+                "maxLength": 500
+              },
+              "website": {
+                "default": "",
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "categoryDefinitions": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "parent": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "enhancements": {
+          "type": "object",
+          "properties": {
+            "navigation": {
+              "default": false,
+              "type": "boolean"
+            },
+            "pwa": {
+              "default": false,
+              "type": "boolean"
+            },
+            "codeFold": {
+              "default": false,
+              "type": "boolean"
+            },
+            "imageFold": {
+              "default": false,
+              "type": "boolean"
+            },
+            "safeLinks": {
+              "default": false,
+              "type": "boolean"
+            },
+            "safeLinkDomains": {
+              "default": [],
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 253
+              }
+            },
+            "donateImages": {
+              "default": [],
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            }
+          }
+        },
+        "title": {
+          "default": "Sorkai",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "default": "记录技术，分享探索。",
+          "type": "string",
+          "maxLength": 400
+        },
+        "author": {
+          "default": "Sorkai",
+          "type": "string",
+          "maxLength": 100
+        },
+        "siteUrl": {
+          "default": "http://localhost:4321",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "apiUrl": {
+          "default": "http://localhost:3000",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "accent": {
+          "default": "#236957",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "avatar": {
+          "default": "",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "navigation": {
+          "default": [
+            {
+              "label": "文章",
+              "href": "/"
+            },
+            {
+              "label": "归档",
+              "href": "/archives"
+            },
+            {
+              "label": "留言",
+              "href": "/ly"
+            }
+          ],
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "footer": {
+          "default": "记录与分享",
+          "type": "string",
+          "maxLength": 500
+        },
+        "pageSize": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 30
+        }
+      },
+      "$defs": {
+        "__schema0": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "href": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "icon": {
+              "type": "string",
+              "maxLength": 60,
+              "pattern": "^[a-zA-Z0-9_-]*$"
+            },
+            "newTab": {
+              "type": "boolean"
+            },
+            "children": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema0"
+              }
+            }
+          },
+          "required": [
+            "label",
+            "href"
+          ]
+        }
+      }
+    }
+  },
+  "StorageConfigSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "StorageConfigSchema.definition.shape.bucket.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StorageConfigSchema.definition.shape.region.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StorageConfigSchema.definition.shape.endpoint.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StorageConfigSchema.definition.shape.publicBaseUrl.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StorageConfigSchema.definition.shape.prefix.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StorageConfigSchema.definition.shape.credentialRef.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "bucket": {
+          "default": "",
+          "type": "string",
+          "maxLength": 200
+        },
+        "region": {
+          "default": "",
+          "type": "string",
+          "maxLength": 100
+        },
+        "endpoint": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "publicBaseUrl": {
+          "default": "",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "prefix": {
+          "default": "sedge",
+          "type": "string",
+          "maxLength": 240
+        },
+        "forcePathStyle": {
+          "default": false,
+          "type": "boolean"
+        },
+        "credentialRef": {
+          "default": "",
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "StorageCredentialsSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "accessKeyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "secretAccessKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "sessionToken": {
+          "type": "string",
+          "maxLength": 10000
+        }
+      },
+      "required": [
+        "accessKeyId",
+        "secretAccessKey"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "StorageDriverSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "oss",
+        "cos",
+        "s3",
+        "local-bundle"
+      ]
+    }
+  },
+  "StoragePolicyInputSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "StoragePolicyInputSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyInputSchema.definition.shape.config.definition.innerType.definition.shape.bucket.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyInputSchema.definition.shape.config.definition.innerType.definition.shape.region.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyInputSchema.definition.shape.config.definition.innerType.definition.shape.endpoint.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyInputSchema.definition.shape.config.definition.innerType.definition.shape.publicBaseUrl.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyInputSchema.definition.shape.config.definition.innerType.definition.shape.prefix.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyInputSchema.definition.shape.config.definition.innerType.definition.shape.credentialRef.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "driver": {
+          "type": "string",
+          "enum": [
+            "oss",
+            "cos",
+            "s3",
+            "local-bundle"
+          ]
+        },
+        "config": {
+          "default": {
+            "bucket": "",
+            "region": "",
+            "endpoint": "",
+            "publicBaseUrl": "",
+            "prefix": "sedge",
+            "forcePathStyle": false,
+            "credentialRef": ""
+          },
+          "type": "object",
+          "properties": {
+            "bucket": {
+              "default": "",
+              "type": "string",
+              "maxLength": 200
+            },
+            "region": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            },
+            "endpoint": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "publicBaseUrl": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "prefix": {
+              "default": "sedge",
+              "type": "string",
+              "maxLength": 240
+            },
+            "forcePathStyle": {
+              "default": false,
+              "type": "boolean"
+            },
+            "credentialRef": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "allowedRoles": {
+          "default": [
+            "owner",
+            "admin",
+            "editor",
+            "author"
+          ],
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "editor",
+              "author"
+            ]
+          }
+        },
+        "allowedKinds": {
+          "default": [
+            "image",
+            "audio",
+            "video",
+            "pdf"
+          ],
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "image",
+              "audio",
+              "video",
+              "pdf"
+            ]
+          }
+        },
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "credentials": {
+          "type": "object",
+          "properties": {
+            "accessKeyId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "secretAccessKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "sessionToken": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "required": [
+            "accessKeyId",
+            "secretAccessKey"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "operationId",
+        "name",
+        "driver"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "StoragePolicyPatchSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "StoragePolicyPatchSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyPatchSchema.definition.shape.config.definition.innerType.definition.shape.bucket.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyPatchSchema.definition.shape.config.definition.innerType.definition.shape.region.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyPatchSchema.definition.shape.config.definition.innerType.definition.shape.endpoint.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyPatchSchema.definition.shape.config.definition.innerType.definition.shape.publicBaseUrl.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyPatchSchema.definition.shape.config.definition.innerType.definition.shape.prefix.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "StoragePolicyPatchSchema.definition.shape.config.definition.innerType.definition.shape.credentialRef.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "config": {
+          "default": {
+            "bucket": "",
+            "region": "",
+            "endpoint": "",
+            "publicBaseUrl": "",
+            "prefix": "sedge",
+            "forcePathStyle": false,
+            "credentialRef": ""
+          },
+          "type": "object",
+          "properties": {
+            "bucket": {
+              "default": "",
+              "type": "string",
+              "maxLength": 200
+            },
+            "region": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            },
+            "endpoint": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "publicBaseUrl": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "prefix": {
+              "default": "sedge",
+              "type": "string",
+              "maxLength": 240
+            },
+            "forcePathStyle": {
+              "default": false,
+              "type": "boolean"
+            },
+            "credentialRef": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "allowedRoles": {
+          "default": [
+            "owner",
+            "admin",
+            "editor",
+            "author"
+          ],
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "editor",
+              "author"
+            ]
+          }
+        },
+        "allowedKinds": {
+          "default": [
+            "image",
+            "audio",
+            "video",
+            "pdf"
+          ],
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "image",
+              "audio",
+              "video",
+              "pdf"
+            ]
+          }
+        },
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "credentials": {
+          "type": "object",
+          "properties": {
+            "accessKeyId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "secretAccessKey": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "sessionToken": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "required": [
+            "accessKeyId",
+            "secretAccessKey"
+          ],
+          "additionalProperties": false
+        },
+        "baseRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "operationId",
+        "name",
+        "baseRevision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "StorageRoleSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "owner",
+        "admin",
+        "editor",
+        "author"
+      ]
+    }
+  },
+  "ThemeDigestSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "ThemeManifestSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "ThemeManifestSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "ThemeManifestSchema.definition.shape.entry: custom runtime behavior is not represented in JSON Schema",
+      "ThemeManifestSchema.definition.shape.entry.definition.checks.2: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "number",
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9.-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "themeApi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "runtimeProfile": {
+          "type": "string",
+          "const": "astro-static-v1"
+        },
+        "entry": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^\\.\\/[A-Za-z0-9_./-]+$"
+        },
+        "settings": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^\\.\\/[A-Za-z0-9_./-]+$"
+        },
+        "settingsSchemaVersion": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "screenshot": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^\\.\\/[A-Za-z0-9_./-]+$"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "capabilities": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9:-]{0,79}$"
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "version",
+        "themeApi",
+        "runtimeProfile",
+        "entry",
+        "settings",
+        "settingsSchemaVersion",
+        "license"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "ThemeSnapshotSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "ThemeSnapshotSchema.definition.shape.options: pipe runtime behavior requires vectors",
+      "ThemeSnapshotSchema.definition.shape.options.definition.in: transform runtime behavior requires vectors",
+      "ThemeSnapshotSchema.definition.shape.options.definition.out.definition.valueType.lazy.definition.options.4.definition.keyType: custom runtime behavior is not represented in JSON Schema",
+      "ThemeSnapshotSchema.definition.shape.options.definition.out.definition.valueType.lazy.definition.options.4.definition.keyType.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "packageDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "themeApiVersion": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "settingsSchemaVersion": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "configRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "options": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "runtimeDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "packageDigest",
+        "themeApiVersion",
+        "settingsSchemaVersion",
+        "configRevision",
+        "options",
+        "runtimeDigest"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "__schema0": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,59}$"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/__schema0"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "WritingBatchSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "WritingBatchSchema.definition.options.0.definition.shape.selections: custom runtime behavior is not represented in JSON Schema",
+      "WritingBatchSchema.definition.options.0.definition.shape.selections.definition.checks.2: custom runtime behavior requires vectors",
+      "WritingBatchSchema.definition.options.0.definition.shape.patch: custom runtime behavior is not represented in JSON Schema",
+      "WritingBatchSchema.definition.options.0.definition.shape.patch.definition.shape.group.definition.innerType: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingBatchSchema.definition.options.0.definition.shape.patch.definition.checks.0: custom runtime behavior requires vectors",
+      "WritingBatchSchema.definition.options.1.definition.shape.reason.definition.innerType: overwrite runtime behavior is not represented in JSON Schema"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "action": {
+              "type": "string",
+              "const": "update"
+            },
+            "selections": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "patch": {
+              "type": "object",
+              "properties": {
+                "tags": {
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "categories": {
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "commentEnabled": {
+                  "type": "boolean"
+                },
+                "pinned": {
+                  "type": "boolean"
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "operationId",
+            "action",
+            "selections",
+            "patch"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "action": {
+              "type": "string",
+              "const": "publish"
+            },
+            "reason": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "selections": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "operationId",
+            "action",
+            "selections"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "WritingSaveSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "WritingSaveSchema.definition.shape.content.lazy: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.title: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.path: pipe runtime behavior requires vectors",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.path.definition.in: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.path.definition.in.definition.checks.2: custom runtime behavior requires vectors",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.path.definition.out: transform runtime behavior requires vectors",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.logo.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.logo.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.tags.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.categories.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.cover.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "WritingSaveSchema.definition.shape.content.lazy.definition.shape.cover.definition.innerType.definition.checks.1: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "contentId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "templateRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "content": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 400,
+              "pattern": "^\\/(?:[\\p{L}\\p{N}_~-]+\\/?)*$"
+            },
+            "kind": {
+              "default": "post",
+              "type": "string",
+              "enum": [
+                "post",
+                "page",
+                "link",
+                "moment",
+                "album"
+              ]
+            },
+            "features": {
+              "type": "object",
+              "properties": {
+                "seo": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "canonical": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "noindex": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "pinned": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "authorId": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "locale": {
+                  "default": "zh-CN",
+                  "type": "string",
+                  "enum": [
+                    "zh-CN",
+                    "en"
+                  ]
+                },
+                "translationKey": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "template": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "guestbook",
+                    "links",
+                    "moments",
+                    "photos",
+                    "feeds",
+                    "safe-link"
+                  ]
+                },
+                "sourceName": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "sourceUrl": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "notice": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "thumbnail": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "left",
+                    "right",
+                    "background",
+                    "none"
+                  ]
+                },
+                "share": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "donate": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "summary": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "link": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "group": {
+                      "default": "朋友",
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "logo": {
+                      "default": "",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "string",
+                          "const": ""
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                },
+                "photos": {
+                  "default": [],
+                  "maxItems": 300,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "alt": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "caption": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                }
+              }
+            },
+            "format": {
+              "default": "markdown",
+              "type": "string",
+              "enum": [
+                "markdown",
+                "html"
+              ]
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 2000000
+            },
+            "excerpt": {
+              "default": "",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "tags": {
+              "default": [],
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "categories": {
+              "default": [],
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "cover": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "publishedAt": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "commentEnabled": {
+              "default": true,
+              "type": "boolean"
+            },
+            "license": {
+              "default": "CC BY-NC-SA 4.0",
+              "type": "string",
+              "maxLength": 200
+            },
+            "baseRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "title",
+            "path",
+            "body"
+          ]
+        }
+      },
+      "required": [
+        "operationId",
+        "content"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "WritingTemplateCreateSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "WritingTemplateCreateSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.tags.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.categories.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.cover.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.cover.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateCreateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "default": "",
+          "type": "string",
+          "maxLength": 600
+        },
+        "kind": {
+          "default": "post",
+          "type": "string",
+          "enum": [
+            "post",
+            "page",
+            "link",
+            "moment",
+            "album"
+          ]
+        },
+        "format": {
+          "default": "markdown",
+          "type": "string",
+          "enum": [
+            "markdown",
+            "html"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 2000000
+        },
+        "defaultMetadata": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "excerpt": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "tags": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "categories": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "cover": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "string",
+                  "const": ""
+                }
+              ]
+            },
+            "commentEnabled": {
+              "type": "boolean"
+            },
+            "license": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "features": {
+              "type": "object",
+              "properties": {
+                "seo": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "canonical": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "noindex": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "pinned": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "authorId": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "locale": {
+                  "default": "zh-CN",
+                  "type": "string",
+                  "enum": [
+                    "zh-CN",
+                    "en"
+                  ]
+                },
+                "translationKey": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "template": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "guestbook",
+                    "links",
+                    "moments",
+                    "photos",
+                    "feeds",
+                    "safe-link"
+                  ]
+                },
+                "sourceName": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "sourceUrl": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "notice": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "thumbnail": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "left",
+                    "right",
+                    "background",
+                    "none"
+                  ]
+                },
+                "share": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "donate": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "summary": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "link": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "group": {
+                      "default": "朋友",
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "logo": {
+                      "default": "",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "string",
+                          "const": ""
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                },
+                "photos": {
+                  "default": [],
+                  "maxItems": 300,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "alt": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "caption": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "shared": {
+          "default": false,
+          "type": "boolean"
+        },
+        "operationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "name",
+        "body"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "WritingTemplateDeleteSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "baseRevision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "WritingTemplateInputSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "WritingTemplateInputSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.tags.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.categories.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.cover.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.cover.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateInputSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "default": "",
+          "type": "string",
+          "maxLength": 600
+        },
+        "kind": {
+          "default": "post",
+          "type": "string",
+          "enum": [
+            "post",
+            "page",
+            "link",
+            "moment",
+            "album"
+          ]
+        },
+        "format": {
+          "default": "markdown",
+          "type": "string",
+          "enum": [
+            "markdown",
+            "html"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 2000000
+        },
+        "defaultMetadata": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "excerpt": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "tags": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "categories": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "cover": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "string",
+                  "const": ""
+                }
+              ]
+            },
+            "commentEnabled": {
+              "type": "boolean"
+            },
+            "license": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "features": {
+              "type": "object",
+              "properties": {
+                "seo": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "canonical": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "noindex": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "pinned": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "authorId": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "locale": {
+                  "default": "zh-CN",
+                  "type": "string",
+                  "enum": [
+                    "zh-CN",
+                    "en"
+                  ]
+                },
+                "translationKey": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "template": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "guestbook",
+                    "links",
+                    "moments",
+                    "photos",
+                    "feeds",
+                    "safe-link"
+                  ]
+                },
+                "sourceName": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "sourceUrl": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "notice": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "thumbnail": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "left",
+                    "right",
+                    "background",
+                    "none"
+                  ]
+                },
+                "share": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "donate": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "summary": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "link": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "group": {
+                      "default": "朋友",
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "logo": {
+                      "default": "",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "string",
+                          "const": ""
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                },
+                "photos": {
+                  "default": [],
+                  "maxItems": 300,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "alt": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "caption": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "shared": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "body"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "WritingTemplateUpdateSchema": {
+    "status": "requires-runtime-validation",
+    "caveats": [
+      "WritingTemplateUpdateSchema.definition.shape.name: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.tags.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.categories.definition.innerType.definition.element: overwrite runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.cover.definition.innerType.definition.options.0: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.cover.definition.innerType.definition.options.0.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.seo.definition.innerType.definition.shape.canonical.definition.innerType.definition.checks.1: custom runtime behavior requires vectors",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url: custom runtime behavior is not represented in JSON Schema",
+      "WritingTemplateUpdateSchema.definition.shape.defaultMetadata.definition.innerType.definition.shape.features.definition.innerType.definition.shape.link.definition.innerType.definition.shape.url.definition.checks.2: custom runtime behavior requires vectors"
+    ],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "default": "",
+          "type": "string",
+          "maxLength": 600
+        },
+        "kind": {
+          "default": "post",
+          "type": "string",
+          "enum": [
+            "post",
+            "page",
+            "link",
+            "moment",
+            "album"
+          ]
+        },
+        "format": {
+          "default": "markdown",
+          "type": "string",
+          "enum": [
+            "markdown",
+            "html"
+          ]
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 2000000
+        },
+        "defaultMetadata": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "excerpt": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "tags": {
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "categories": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "cover": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "string",
+                  "const": ""
+                }
+              ]
+            },
+            "commentEnabled": {
+              "type": "boolean"
+            },
+            "license": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "features": {
+              "type": "object",
+              "properties": {
+                "seo": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 240
+                    },
+                    "description": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "canonical": {
+                      "default": "",
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "noindex": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "pinned": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "authorId": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "locale": {
+                  "default": "zh-CN",
+                  "type": "string",
+                  "enum": [
+                    "zh-CN",
+                    "en"
+                  ]
+                },
+                "translationKey": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "template": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "guestbook",
+                    "links",
+                    "moments",
+                    "photos",
+                    "feeds",
+                    "safe-link"
+                  ]
+                },
+                "sourceName": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "sourceUrl": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "notice": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "thumbnail": {
+                  "default": "default",
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "left",
+                    "right",
+                    "background",
+                    "none"
+                  ]
+                },
+                "share": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "donate": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "summary": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "link": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "group": {
+                      "default": "朋友",
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "logo": {
+                      "default": "",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        {
+                          "type": "string",
+                          "const": ""
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ]
+                },
+                "photos": {
+                  "default": [],
+                  "maxItems": 300,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "alt": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "caption": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "shared": {
+          "default": false,
+          "type": "boolean"
+        },
+        "baseRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "name",
+        "body",
+        "baseRevision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "WritingTemplateUseSchema": {
+    "status": "exported",
+    "caveats": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "templateRevision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "templateId",
+        "templateRevision"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,8 +1,7 @@
 import { requestActor, resolveActor, authorize } from './authorization.ts';
 import { createPublicationGrant } from './reviews.ts';
 import type { Hono } from 'hono';
-import { z } from 'zod';
-import { ThemeDigestSchema } from '@sedge/contracts';
+import { ThemeSelectionInputSchema, ThemeConfigInputSchema, ThemeCopyConfigInputSchema, ThemeRestoreInputSchema, ThemePreviewInputSchema, ThemePublishInputSchema } from '@sedge/contracts';
 import type { Db } from './db.ts';
 import { fail } from './errors.ts';
 import { deploymentTargets } from './config.ts';
@@ -24,7 +23,6 @@ import {
 } from './theme-previews.ts';
 
 type AdminApp = Hono<any>;
-const revision = z.number().int().nonnegative();
 export function registerThemeRoutes(app: AdminApp, db: Db) {
   const guard = (c: any) => {
     const actor = requestActor(db, c.get('session'));
@@ -55,19 +53,13 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     );
   });
   app.put('/api/admin/themes/selection', async (c) => {
-    const input = z
-      .object({ packageDigest: ThemeDigestSchema, baseRevision: revision })
-      .strict()
-      .parse(await c.req.json());
+    const input = ThemeSelectionInputSchema.parse(await c.req.json());
     return c.json({
       data: selectTheme(db, input.packageDigest, input.baseRevision),
     });
   });
   app.put('/api/admin/themes/:digest/config', async (c) => {
-    const input = z
-      .object({ baseRevision: revision, options: z.unknown() })
-      .strict()
-      .parse(await c.req.json());
+    const input = ThemeConfigInputSchema.parse(await c.req.json());
     return c.json({
       data: saveThemeConfig(
         db,
@@ -78,10 +70,7 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     });
   });
   app.post('/api/admin/themes/:digest/copy-config', async (c) => {
-    const input = z
-      .object({ fromDigest: ThemeDigestSchema, baseRevision: revision })
-      .strict()
-      .parse(await c.req.json());
+    const input = ThemeCopyConfigInputSchema.parse(await c.req.json());
     return c.json({
       data: copyThemeConfig(
         db,
@@ -95,10 +84,7 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     c.json({ data: disableTheme(db, c.req.param('digest')) }),
   );
   app.post('/api/admin/themes/restore', async (c) => {
-    const input = z
-      .object({ releaseId: z.string().min(1).max(100), baseRevision: revision })
-      .strict()
-      .parse(await c.req.json());
+    const input = ThemeRestoreInputSchema.parse(await c.req.json());
     return c.json({
       data: restoreTheme(db, input.releaseId, input.baseRevision),
     });
@@ -110,25 +96,7 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     return c.body(new Uint8Array(bytes));
   });
   app.post('/api/admin/theme-previews', async (c) => {
-    const input = z
-      .object({
-        packageDigest: ThemeDigestSchema,
-        configRevision: revision,
-        selectionRevision: revision,
-        selections: z
-          .array(
-            z
-              .object({
-                id: z.string().min(1).max(100),
-                revision: z.number().int().positive(),
-              })
-              .strict(),
-          )
-          .max(500)
-          .optional(),
-      })
-      .strict()
-      .parse(await c.req.json());
+    const input = ThemePreviewInputSchema.parse(await c.req.json());
     return c.json({ data: createThemePreview(db, input, c.req.url) }, 202);
   });
   app.get('/api/admin/theme-previews/:id', (c) =>
@@ -138,13 +106,7 @@ export function registerThemeRoutes(app: AdminApp, db: Db) {
     c.json({ data: previewAccess(db, c.req.param('id'), c.req.url) }),
   );
   app.post('/api/admin/theme-previews/:id/publish', async (c) => {
-    const input = z
-      .object({
-        targets: z.array(z.string().min(1).max(100)).max(20).optional(),
-        reason: z.string().trim().max(2000).default(''),
-      })
-      .strict()
-      .parse(await c.req.json());
+    const input = ThemePublishInputSchema.parse(await c.req.json());
     const configured = deploymentTargets(),
       targets = input.targets || configured;
     if (

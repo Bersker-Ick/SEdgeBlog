@@ -2,6 +2,7 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { api, session } from '../api';
 import { preparePreviewMedia, type PreparedPreview } from '../preview-media';
+import { PreviewRenderer, type PreviewContext, type PreviewResult } from '../preview-renderer';
 import ErrorMessage from './ErrorMessage.vue';
 import katexCss from 'katex/dist/katex.min.css?inline';
 const props = defineProps<{
@@ -9,6 +10,9 @@ const props = defineProps<{
   format: 'markdown' | 'html';
   title?: string;
 }>();
+const renderer = new PreviewRenderer();
+const serverPreview = ref(false);
+const renderDuration = ref<number>();
 const html = ref(''),
   warnings = ref<string[]>([]),
   busy = ref(false),
@@ -38,15 +42,20 @@ async function render() {
   busy.value = true;
   error.value = null;
   try {
-    const result = await api<{
-      html: string;
-      warnings: string[];
-      siteUrl?: string;
-    }>('/admin/preview', {
-      method: 'POST',
-      body: JSON.stringify({ body: props.body, format: props.format }),
-      signal,
-    });
+    let result: PreviewResult;
+    try {
+      const context = await api<PreviewContext>('/admin/preview-context', { signal });
+      result = await renderer.render(props.format, props.body, context, signal);
+      serverPreview.value = false;
+    } catch (localError) {
+      signal.throwIfAborted();
+      serverPreview.value = true;
+      result = await api<PreviewResult>('/admin/preview', {
+        method: 'POST',
+        body: JSON.stringify({ body: props.body, format: props.format }),
+        signal,
+      });
+    }
     if (current !== sequence) return;
     const next = await preparePreviewMedia(result.html, {
       signal,
@@ -59,6 +68,7 @@ async function render() {
     prepared?.dispose();
     prepared = next;
     html.value = next.html;
+    renderDuration.value = result.durationMs;
     warnings.value = result.warnings;
   } catch (e) {
     if (
@@ -74,7 +84,7 @@ watch(
   () => [props.body, props.format],
   () => {
     clearTimeout(timer);
-    timer = setTimeout(render, 400);
+    timer = setTimeout(render, 180);
   },
   { immediate: true },
 );
@@ -82,16 +92,18 @@ watch(
   () => session.value?.accountId || session.value?.username,
   () => {
     sequence++;
+    renderer.dispose();
     controller?.abort();
     clearTimeout(timer);
     prepared?.dispose();
     prepared = undefined;
     html.value = '';
     warnings.value = [];
-    if (session.value) timer = setTimeout(render, 400);
+    if (session.value) timer = setTimeout(render, 180);
   },
 );
 onBeforeUnmount(() => {
+  renderer.dispose();
   clearTimeout(timer);
   controller?.abort();
   prepared?.dispose();
@@ -101,7 +113,7 @@ onBeforeUnmount(() => {
   <div class="preview-panel">
     <div class="panel-heading">
       <span>预览</span
-      ><span class="muted" role="status">{{ busy ? '正在更新…' : '' }}</span>
+      ><span class="muted" role="status">{{ busy ? '正在更新…' : serverPreview ? '当前由服务器生成预览' : '' }}</span>
     </div>
     <ErrorMessage :error="error" /><button v-if="error" @click="render">
       重新预览
@@ -114,6 +126,8 @@ onBeforeUnmount(() => {
     </details>
     <iframe
       title="正文预览"
+      :data-render-engine="serverPreview ? 'server' : 'browser'"
+      :data-render-duration-ms="renderDuration"
       :srcdoc="document"
       sandbox="allow-popups allow-popups-to-escape-sandbox"
       referrerpolicy="no-referrer"

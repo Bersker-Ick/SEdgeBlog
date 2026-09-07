@@ -1,5 +1,6 @@
 import {
   PluginIdSchema,
+  PluginUpdateInputSchema,
   PublishedExtensionsSchema,
   PluginSettingsSchema,
   type PluginId,
@@ -175,13 +176,7 @@ export function updatePlugin(
   raw: unknown,
 ): PluginState {
   const id = PluginIdSchema.parse(idInput),
-    input = z
-      .object({
-        baseRevision: z.number().int().positive(),
-        enabled: z.boolean(),
-        settings: PluginSettingsSchema,
-      })
-      .parse(raw);
+    input = PluginUpdateInputSchema.parse(raw);
   return db.transaction(() => {
     const before = pluginState(db, id);
     if (before.revision !== input.baseRevision)

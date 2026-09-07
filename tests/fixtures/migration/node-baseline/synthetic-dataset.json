@@ -1,0 +1,244 @@
+{
+  "syntheticOnly": true,
+  "capturedBeforeRequests": true,
+  "session": {
+    "token": "3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+    "csrfToken": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8"
+  },
+  "contentId": "eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+  "tables": {
+    "schema_migrations": [
+      {
+        "version": 1,
+        "applied_at": "2026-09-07T03:59:35.301Z"
+      },
+      {
+        "version": 2,
+        "applied_at": "2026-09-07T03:59:35.301Z"
+      },
+      {
+        "version": 3,
+        "applied_at": "2026-09-07T03:59:35.301Z"
+      },
+      {
+        "version": 4,
+        "applied_at": "2026-09-07T03:59:35.303Z"
+      },
+      {
+        "version": 5,
+        "applied_at": "2026-09-07T03:59:35.303Z"
+      },
+      {
+        "version": 6,
+        "applied_at": "2026-09-07T03:59:35.303Z"
+      }
+    ],
+    "settings": [
+      {
+        "id": 1,
+        "value": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+      }
+    ],
+    "admins": [
+      {
+        "username": "synthetic-owner",
+        "password_hash": "synthetic-disabled-password"
+      }
+    ],
+    "sessions": [
+      {
+        "token_hash": "844348c772826aaba386d87e1c368781800cabe7f9e57ea50b5b0dba6418aff0",
+        "username": "synthetic-owner",
+        "csrf": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+        "expires_at": "2026-09-08T03:59:35.405Z"
+      }
+    ],
+    "contents": [
+      {
+        "id": "eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+        "path": "/synthetic-post",
+        "revision": 1,
+        "selected_revision": null,
+        "withdrawn": 0,
+        "updated_at": "2026-09-07T03:59:35.405Z",
+        "source_key": null,
+        "source_hash": null,
+        "import_revision": null
+      }
+    ],
+    "revisions": [
+      {
+        "content_id": "eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+        "revision": 1,
+        "value": "{\"title\":\"合成文章\",\"path\":\"/synthetic-post\",\"kind\":\"post\",\"format\":\"markdown\",\"body\":\"# 合成内容\\n\\n保留 Unicode 与标点。\",\"excerpt\":\"\",\"tags\":[],\"categories\":[],\"cover\":\"\",\"publishedAt\":null,\"commentEnabled\":true,\"license\":\"CC BY-NC-SA 4.0\"}",
+        "created_at": "2026-09-07T03:59:35.405Z"
+      }
+    ],
+    "audit": [
+      {
+        "id": "8c1e48b1-4b53-4775-b33e-8a64d192d4c5",
+        "action": "content.save",
+        "entity_id": "eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+        "created_at": "2026-09-07T03:59:35.405Z"
+      }
+    ],
+    "plugins": [
+      {
+        "id": "links",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      },
+      {
+        "id": "moments",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      },
+      {
+        "id": "photos",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      },
+      {
+        "id": "feeds",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      },
+      {
+        "id": "ai",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      },
+      {
+        "id": "mail",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      },
+      {
+        "id": "music",
+        "version": "1.0.0",
+        "enabled": 0,
+        "revision": 1,
+        "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+        "updated_at": "2026-09-07T03:59:35.317Z"
+      }
+    ],
+    "moderation_settings": [
+      {
+        "id": 1,
+        "value": "{\"enabled\":true,\"blockedTerms\":[],\"blockedEmails\":[],\"maxLinks\":3,\"duplicateWindowSeconds\":600,\"replyNotifications\":false}"
+      }
+    ],
+    "account_ids": [
+      {
+        "username": "synthetic-owner",
+        "id": "5149d475-547b-4399-a995-533ddd862d87"
+      }
+    ],
+    "account_profiles": [
+      {
+        "account_id": "5149d475-547b-4399-a995-533ddd862d87",
+        "role": "owner",
+        "status": "active",
+        "security_version": 1,
+        "permissions_version": 1,
+        "verified_email": null,
+        "created_at": "2026-09-07T03:59:35.404Z"
+      }
+    ],
+    "authorization_state": [
+      {
+        "id": 1,
+        "maintenance": 0
+      }
+    ],
+    "content_ownership": [
+      {
+        "content_id": "eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+        "account_id": "5149d475-547b-4399-a995-533ddd862d87"
+      }
+    ],
+    "security_state": [
+      {
+        "id": 1,
+        "restore_locked": 0
+      }
+    ],
+    "session_security": [
+      {
+        "token_hash": "844348c772826aaba386d87e1c368781800cabe7f9e57ea50b5b0dba6418aff0",
+        "auth_method": "password",
+        "auth_time": "2026-09-07T03:59:35.405Z",
+        "step_up_time": "2026-09-07T03:59:35.405Z",
+        "security_version": 1,
+        "permissions_version": 1,
+        "device_label": "unknown",
+        "account_id": "5149d475-547b-4399-a995-533ddd862d87"
+      }
+    ],
+    "analytics_state": [
+      {
+        "id": 1,
+        "settings": "{\"enabled\":false,\"estimateVisitors\":false,\"recordSearchTerms\":false,\"respectPrivacy\":true,\"dailyBudget\":100000}",
+        "site_id": "03d5d18b-7e66-4750-a3bd-b03fb59b6609",
+        "epoch": "384f6446-3fb6-4545-b914-0d4d40a94d83",
+        "secret": "19fb79dc579f4c7c21081289472384fbe0cf51471f6356c94893bd5c309b2aff",
+        "started_at": null,
+        "raw_available_from": null
+      }
+    ],
+    "storage_policies": [
+      {
+        "id": "legacy-oss",
+        "name": "原有 OSS",
+        "driver": "oss",
+        "revision": 1,
+        "enabled": 1,
+        "allowed_roles": "[\"owner\",\"admin\",\"editor\",\"author\"]",
+        "allowed_kinds": "[\"image\",\"audio\",\"video\",\"pdf\"]"
+      }
+    ],
+    "storage_policy_revisions": [
+      {
+        "policy_id": "legacy-oss",
+        "revision": 1,
+        "config": "{\"bucket\":\"kai-p\",\"region\":\"\",\"endpoint\":\"https://oss-accelerate.aliyuncs.com\",\"publicBaseUrl\":\"https://img.kai233.top\",\"prefix\":\"sorkai\",\"forcePathStyle\":false,\"credentialRef\":\"env:legacy-oss\"}",
+        "identity": "abfc3b4ba017b395c24e476a6312fe53881811fab60e1ffa736cf604d926615f",
+        "created_at": "2026-09-07T03:59:35.303Z"
+      }
+    ],
+    "storage_policy_state": [
+      {
+        "id": 1,
+        "default_policy_id": "legacy-oss"
+      }
+    ],
+    "ops_settings": [
+      {
+        "id": 1,
+        "value": "{\"enabled\":false,\"intervalHours\":24,\"retainCount\":7,\"remoteEnabled\":false,\"diskMinimumBytes\":1073741824,\"diskMinimumPercent\":10}",
+        "revision": 1,
+        "next_backup_at": null,
+        "instance_id": "cb972999-35ae-4e2c-870e-a34b878e3873",
+        "disk": null
+      }
+    ]
+  }
+}

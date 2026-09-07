@@ -1,0 +1,20 @@
+# syntax=docker/dockerfile:1
+ARG GO_IMAGE=golang:1.27.0-bookworm@sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452
+ARG DOCKER_CLI_IMAGE=docker:28.5.2-cli@sha256:625d9431a9f54c5a2bc90f24f0e1c3d55b1349fd857dd85035f98c2c9acbdd4d
+ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171
+FROM ${GO_IMAGE} AS build
+WORKDIR /src
+COPY apps/core-go/go.mod apps/core-go/go.sum ./
+RUN go mod download
+COPY apps/core-go ./
+RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags='-s -w' -o /sedge-runner ./cmd/sedge-runner
+FROM ${DOCKER_CLI_IMAGE} AS docker-cli
+FROM ${DEBIAN_IMAGE} AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*     && mkdir -p /runner-state /runner-socket /upload-bridges && chown 1000:1000 /runner-state /runner-socket /upload-bridges
+COPY --from=build /sedge-runner /usr/local/bin/sedge-runner
+COPY docs/go-third-party-notices.txt docs/go-dependency-licenses.json /usr/share/licenses/sedge/
+COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+ENV GOMEMLIMIT=72MiB GOMAXPROCS=1 HOME=/tmp
+USER 1000:1000
+WORKDIR /runner-state
+ENTRYPOINT ["/usr/local/bin/sedge-runner"]

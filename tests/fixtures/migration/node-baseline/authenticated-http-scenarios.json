@@ -1,0 +1,189 @@
+[
+  {
+    "id": "owner-session",
+    "method": "GET",
+    "path": "/api/admin/session",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"data\":{\"username\":\"synthetic-owner\",\"csrfToken\":\"XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8\",\"accountId\":\"5149d475-547b-4399-a995-533ddd862d87\",\"role\":\"owner\"}}"
+    }
+  },
+  {
+    "id": "owner-settings",
+    "method": "GET",
+    "path": "/api/admin/settings",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"data\":{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}}"
+    }
+  },
+  {
+    "id": "owner-content-list",
+    "method": "GET",
+    "path": "/api/admin/contents",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"data\":[{\"id\":\"eba3a59c-c11b-4748-99a9-5d3b0c7b7941\",\"revision\":1,\"publishedRevision\":null,\"withdrawn\":false,\"updatedAt\":\"2026-09-07T03:59:35.405Z\",\"content\":{\"title\":\"合成文章\",\"path\":\"/synthetic-post\",\"kind\":\"post\",\"format\":\"markdown\",\"body\":\"# 合成内容\\n\\n保留 Unicode 与标点。\",\"excerpt\":\"\",\"tags\":[],\"categories\":[],\"cover\":\"\",\"publishedAt\":null,\"commentEnabled\":true,\"license\":\"CC BY-NC-SA 4.0\"}}]}"
+    }
+  },
+  {
+    "id": "owner-content",
+    "method": "GET",
+    "path": "/api/admin/contents/eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"data\":{\"id\":\"eba3a59c-c11b-4748-99a9-5d3b0c7b7941\",\"revision\":1,\"publishedRevision\":null,\"withdrawn\":false,\"updatedAt\":\"2026-09-07T03:59:35.405Z\",\"content\":{\"title\":\"合成文章\",\"path\":\"/synthetic-post\",\"kind\":\"post\",\"format\":\"markdown\",\"body\":\"# 合成内容\\n\\n保留 Unicode 与标点。\",\"excerpt\":\"\",\"tags\":[],\"categories\":[],\"cover\":\"\",\"publishedAt\":null,\"commentEnabled\":true,\"license\":\"CC BY-NC-SA 4.0\"}}}"
+    }
+  },
+  {
+    "id": "owner-revisions",
+    "method": "GET",
+    "path": "/api/admin/contents/eba3a59c-c11b-4748-99a9-5d3b0c7b7941/revisions",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"data\":[{\"revision\":1,\"createdAt\":\"2026-09-07T03:59:35.405Z\",\"content\":{\"title\":\"合成文章\",\"path\":\"/synthetic-post\",\"kind\":\"post\",\"format\":\"markdown\",\"body\":\"# 合成内容\\n\\n保留 Unicode 与标点。\",\"excerpt\":\"\",\"tags\":[],\"categories\":[],\"cover\":\"\",\"publishedAt\":null,\"commentEnabled\":true,\"license\":\"CC BY-NC-SA 4.0\"}}]}"
+    }
+  },
+  {
+    "id": "invalid-content",
+    "method": "POST",
+    "path": "/api/admin/contents",
+    "body": "{\"title\":\"\",\"path\":\"/bad\",\"body\":\"\"}",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"VALIDATION\",\"message\":\"请检查输入内容\",\"details\":[{\"path\":[\"title\"],\"message\":\"Too small: expected string to have >=1 characters\"}]}}"
+    }
+  },
+  {
+    "id": "stale-content-revision",
+    "method": "PUT",
+    "path": "/api/admin/contents/eba3a59c-c11b-4748-99a9-5d3b0c7b7941",
+    "body": "{\"title\":\"New title\",\"path\":\"/synthetic-post\",\"body\":\"\",\"baseRevision\":0}",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"REVISION_CONFLICT\",\"message\":\"文章已在其他窗口修改，请重新载入后合并\"}}"
+    }
+  },
+  {
+    "id": "malformed-json",
+    "method": "POST",
+    "path": "/api/admin/contents",
+    "body": "{",
+    "headers": {
+      "Cookie": "sedge_session=3GsIMfDS8Lliv81czhq6h9kuITUe0ONCegXHTmJAWxA",
+      "X-CSRF-Token": "XoNmG425GQpTv6tCKMa12Hw5MGNfs5joGpbqqjOUvS8",
+      "Content-Type": "application/json",
+      "Origin": "http://localhost:3000"
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://localhost:3000",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"INVALID_JSON\",\"message\":\"请求格式无效\"}}"
+    }
+  }
+]

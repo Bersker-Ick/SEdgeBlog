@@ -241,3 +241,22 @@ export const PublishedExtensionsSchema: z.ZodType<PublishedExtensions> = z
     )
       ctx.addIssue({ code: 'custom', message: '集合未声明对应插件' });
   });
+
+export const PluginUpdateInputSchema = z.object({
+  baseRevision: z.number().int().positive(),
+  enabled: z.boolean(),
+  settings: PluginSettingsSchema,
+});
+export const FeedSourceInputSchema = z.object({
+  baseRevision: z.number().int().positive().optional(),
+  title: z.string().trim().min(1).max(200),
+  url: PublicUrlSchema.refine(Boolean),
+  enabled: z.boolean(),
+});
+export const SummaryInputSchema = z.object({ revision: z.number().int().positive() });
+export const SubscriptionInputSchema = z.object({
+  attribution: z.unknown().optional(),
+  email: z.email().max(254),
+  operationId: z.uuid(),
+  honeypot: z.string().max(200).default(''),
+});

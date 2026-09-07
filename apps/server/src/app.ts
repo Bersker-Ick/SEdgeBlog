@@ -1,3 +1,5 @@
+import { CommentModerationInputSchema } from '@sedge/contracts';
+import { PublicationSelectionInputSchema as SelectionSchema, PublicationReasonInputSchema } from '@sedge/contracts';
 import { registerCapacityRoutes } from './capacity-routes.ts';
 import { registerLocalMediaRoutes } from './local-media-routes.ts';
 import { registerStorageRoutes } from './storage-routes.ts';
@@ -34,7 +36,7 @@ import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { resolve } from 'node:path';
 import { z, ZodError } from 'zod';
-import { ContentInputSchema, SiteSettingsSchema } from '@sedge/contracts';
+import { ContentInputSchema, SiteSettingsSchema, PreviewInputSchema } from '@sedge/contracts';
 import { type Db, now, uid, audit } from './db.ts';
 import { AppError, fail } from './errors.ts';
 import {
@@ -70,18 +72,7 @@ import { registerExtensionRoutes } from './extension-routes.ts';
 import { ensureExtensions } from './extensions.ts';
 import { ThemeError } from '@sedge/theme-tools';
 const cookieName = 'sedge_session';
-const SelectionSchema = z.object({
-  selections: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(100),
-        revision: z.number().int().positive(),
-      }),
-    )
-    .max(500),
-  targets: z.array(z.string()).optional(),
-  reason: z.string().trim().max(2000).default(''),
-});
+
 export function createApp(db: Db) {
   ensureExtensions(db);
   const app = new Hono<any>();
@@ -365,19 +356,25 @@ export function createApp(db: Db) {
       })),
     });
   });
+  const previewMedia = (c: any) => {
+    const actor = authorize(db, requestActor(db, c.get('session')), 'media.read');
+    const mediaManifest = assetMediaManifest(db);
+    if (!['owner', 'admin'].includes(actor.role)) {
+      const allowed = new Set((db.prepare('SELECT id FROM asset_sources WHERE account_id=? OR shared=1').all(actor.accountId) as {id:string}[]).map(row => row.id));
+      mediaManifest.images = mediaManifest.images.filter(item => allowed.has(item.sourceId));
+      mediaManifest.attachments = mediaManifest.attachments.filter(item => allowed.has(item.sourceId));
+    }
+    return mediaManifest;
+  };
+  app.get('/api/admin/preview-context', c => c.json({data: {siteUrl: settings(db).siteUrl, mediaManifest: previewMedia(c)}}));
   app.post('/api/admin/preview', async (c) => {
-    const input = z
-      .object({
-        format: z.enum(['markdown', 'html']),
-        body: z.string().max(2_000_000),
-      })
-      .parse(await c.req.json());
+    const input = PreviewInputSchema.parse(await c.req.json());
     const { renderContent } = await import('@sedge/render');
     const siteUrl = settings(db).siteUrl;
     return c.json({
       data: {
         ...(await renderContent(input.format, input.body, {
-          mediaManifest: assetMediaManifest(db),
+          mediaManifest: previewMedia(c),
           siteUrl,
         })),
         siteUrl,
@@ -478,8 +475,7 @@ export function createApp(db: Db) {
     }),
   );
   app.post('/api/admin/releases/:id/rollback', async (c) => {
-    const input = z
-        .object({ reason: z.string().trim().max(2000).default('') })
+    const input = PublicationReasonInputSchema
         .parse(c.req.raw.body ? await c.req.json() : {}),
       a = requestActor(db, c.get('session')),
       configured = targets();
@@ -514,8 +510,7 @@ export function createApp(db: Db) {
     );
   });
   app.post('/api/admin/releases/:id/retry', async (c) => {
-    const input = z
-      .object({ reason: z.string().trim().max(2000).default('') })
+    const input = PublicationReasonInputSchema
       .parse(c.req.raw.body ? await c.req.json() : {});
     const actor = requestActor(db, c.get('session'));
     const id = c.req.param('id');
@@ -612,8 +607,7 @@ export function createApp(db: Db) {
     });
   });
   app.patch('/api/admin/comments/:id', async (c) => {
-    const { status } = z
-      .object({ status: z.enum(['pending', 'approved', 'hidden']) })
+    const { status } = CommentModerationInputSchema
       .parse(await c.req.json());
     return c.json({ data: moderate(db, c.req.param('id'), status, targets()) });
   });

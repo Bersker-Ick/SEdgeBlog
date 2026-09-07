@@ -1,5 +1,5 @@
 import type { Hono } from 'hono';
-import { z } from 'zod';
+import { StorageDefaultInputSchema as DefaultInput, StorageProbeInputSchema as ProbeInput } from '@sedge/contracts';
 import { randomUUID, createHash } from 'node:crypto';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,12 +20,6 @@ import { storageAdapter, AssetWriteConflict } from './asset-storage.ts';
 import { storageCredentialFingerprint } from './storage-secrets.ts';
 import { getStoragePolicyConfig } from './storage-policies.ts';
 import { fail } from './errors.ts';
-const DefaultInput = z
-  .object({ operationId: z.uuid(), baseRevision: z.number().int().positive() })
-  .strict();
-const ProbeInput = z
-  .object({ operationId: z.uuid(), mode: z.enum(['read', 'write']) })
-  .strict();
 const probeBytes = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVQImWPQiFqlEbWKAUIBAB7WBLFk2KfyAAAAAElFTkSuQmCC',
   'base64',

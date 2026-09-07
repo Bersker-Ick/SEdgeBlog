@@ -24,6 +24,8 @@ dist/
 .sedge/
 *.sedge-theme.zip
 *.tsbuildinfo
+__pycache__/
+*.pyc
 .cache/
 .npm/
 .pnpm-store/

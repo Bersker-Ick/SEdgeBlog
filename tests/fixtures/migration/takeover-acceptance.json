@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "syntheticOnly": true,
+  "writerOrder": ["node", "go", "node"],
+  "goRequiredChecks": [
+    "oldRevisionBytesPreserved",
+    "nodeSessionAccepted",
+    "nodeTOTPDecrypted",
+    "themePackagesVerified",
+    "commentReplayPreserved",
+    "restoreSecurityLocked",
+    "restoreSessionRevocation",
+    "restoreEpochRotated",
+    "restoreOldExecutorReleased",
+    "restoreRejectedExistingDestination",
+    "sourceUnaffectedByRestore"
+  ],
+  "nodeRequiredChecks": [
+    "retainedGoContent",
+    "retainedGoComment",
+    "sessionRetained",
+    "totpCiphertextRetained",
+    "selectedRevisionRetained",
+    "storageBindingRetained",
+    "themeSnapshotRetained",
+    "unknownDeploymentRetained",
+    "nodeWriteAfterRollback"
+  ],
+  "requiredInitialRevisionCount": 2,
+  "requiredGoRevisionCount": 3,
+  "requiredSelectedRevision": 1,
+  "requiredDeploymentState": "unknown"
+}

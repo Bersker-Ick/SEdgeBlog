@@ -1,0 +1,1320 @@
+[
+  {
+    "name": "empty",
+    "files": [],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "70997b8ec90ee9864c2473900e9b33fb3418500b30c1753855ca2a4a985bfeb1",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 0,
+        "fileCount": 0,
+        "largestFile": null,
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "9ef2b87b9b4450fc7215ae47bdfa5909b5235c4af2af6de53f3585eae6d7d6ba",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 0,
+        "fileCount": 0,
+        "largestFile": null,
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "small",
+    "files": [
+      {
+        "path": "index.html",
+        "bytes": 100
+      }
+    ],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "70997b8ec90ee9864c2473900e9b33fb3418500b30c1753855ca2a4a985bfeb1",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 100,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "index.html",
+          "bytes": 100
+        },
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "9ef2b87b9b4450fc7215ae47bdfa5909b5235c4af2af6de53f3585eae6d7d6ba",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 100,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "index.html",
+          "bytes": 100
+        },
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "file-80",
+    "files": [
+      {
+        "path": "A.bin",
+        "bytes": 20971520
+      },
+      {
+        "path": "a.bin",
+        "bytes": 20971520
+      }
+    ],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "219d17add63cdc05ca15d204e2beaf3af7d84217403f436a3f5c60d678c9d626",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 41943040,
+        "fileCount": 2,
+        "largestFile": {
+          "path": "a.bin",
+          "bytes": 20971520
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 80%）",
+            "path": "A.bin",
+            "actual": 20971520,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 80%）",
+            "path": "A.bin",
+            "actual": 20971520,
+            "limit": 26214400
+          },
+          {
+            "code": "LOCAL_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 80%）",
+            "path": "a.bin",
+            "actual": 20971520,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 80%）",
+            "path": "a.bin",
+            "actual": 20971520,
+            "limit": 26214400
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "ae10cf9f58deca5ae5acbea9050e879055249d3a5aea5169dcf2a829438dd340",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 41943040,
+        "fileCount": 2,
+        "largestFile": {
+          "path": "a.bin",
+          "bytes": 20971520
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 80%）",
+            "path": "A.bin",
+            "actual": 20971520,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 83%）",
+            "path": "A.bin",
+            "actual": 20971520,
+            "limit": 25000000
+          },
+          {
+            "code": "LOCAL_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 80%）",
+            "path": "a.bin",
+            "actual": 20971520,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_80",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 83%）",
+            "path": "a.bin",
+            "actual": 20971520,
+            "limit": 25000000
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "file-90",
+    "files": [
+      {
+        "path": "large.bin",
+        "bytes": 23592960
+      }
+    ],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "e01c1d2dbf02e55bd7bbaf3a970ad4cab5af0016a2bf0f50f0a498233e13b12d",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 23592960,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "large.bin",
+          "bytes": 23592960
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 90%）",
+            "path": "large.bin",
+            "actual": 23592960,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 90%）",
+            "path": "large.bin",
+            "actual": 23592960,
+            "limit": 26214400
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "65e9db4eea2193d031852a361fbd4c70321beabd7fb89df3caceb4519134bb6e",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 23592960,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "large.bin",
+          "bytes": 23592960
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 90%）",
+            "path": "large.bin",
+            "actual": 23592960,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 94%）",
+            "path": "large.bin",
+            "actual": 23592960,
+            "limit": 25000000
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "file-exact",
+    "files": [
+      {
+        "path": "large.bin",
+        "bytes": 26214400
+      }
+    ],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "ee9b7ecbeba86328fa641a096f18f2949615afc0c17ea401ca99d44b7cf83cdf",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 26214400,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "large.bin",
+          "bytes": 26214400
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 100%）",
+            "path": "large.bin",
+            "actual": 26214400,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储（已达到限额的 100%）",
+            "path": "large.bin",
+            "actual": 26214400,
+            "limit": 26214400
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "9f5e38c00935034b45a5c839a9b88d55d9d3e102d5b38f198a5f5cfa25d4134a",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 26214400,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "large.bin",
+          "bytes": 26214400
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES_90",
+            "severity": "warning",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储（已达到限额的 100%）",
+            "path": "large.bin",
+            "actual": 26214400,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES",
+            "severity": "error",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储",
+            "path": "large.bin",
+            "actual": 26214400,
+            "limit": 25000000
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "file-over",
+    "files": [
+      {
+        "path": "large.bin",
+        "bytes": 26214401
+      }
+    ],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "3a400d866021b6a62349cdcf47dabdaf264ebfca8e5a40990e685f6f321d50cf",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 26214401,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "large.bin",
+          "bytes": 26214401
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES",
+            "severity": "error",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储",
+            "path": "large.bin",
+            "actual": 26214401,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES",
+            "severity": "error",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储",
+            "path": "large.bin",
+            "actual": 26214401,
+            "limit": 26214400
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "fff2cf2851843b98d6aed45ba8fe9fcb76a49b140e5d310245e04d34ae7e2958",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 26214401,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "large.bin",
+          "bytes": 26214401
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES",
+            "severity": "error",
+            "message": "文件接近或超过本机处理上限，请转存到对象存储",
+            "path": "large.bin",
+            "actual": 26214401,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES",
+            "severity": "error",
+            "message": "文件接近或超过目标平台单文件上限，请转存到对象存储",
+            "path": "large.bin",
+            "actual": 26214401,
+            "limit": 25000000
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "count-80",
+    "count": 12000,
+    "bytes": 1,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "e856b69f33d855c5c22a2f268d6336440b934c30ad12a568915a4ec053e435d6",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 12000,
+        "fileCount": 12000,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 1
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_COUNT_80",
+            "severity": "warning",
+            "message": "站点文件数量接近或超过当前处理预算（已达到限额的 80%）",
+            "actual": 12000,
+            "limit": 15000
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "3a1b21c8e5063b8fc74df4f812a6a622b3ea03aa6b1e107e999d808c8fb52b23",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 12000,
+        "fileCount": 12000,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 1
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_COUNT_80",
+            "severity": "warning",
+            "message": "站点文件数量接近或超过当前处理预算（已达到限额的 80%）",
+            "actual": 12000,
+            "limit": 15000
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "count-90",
+    "count": 13500,
+    "bytes": 1,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "a0838fd4ce366fdcf1f1272bac97db1c67be54fb2a7927bb4a2f1f23d18cd3fa",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 13500,
+        "fileCount": 13500,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 1
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_COUNT_90",
+            "severity": "warning",
+            "message": "站点文件数量接近或超过当前处理预算（已达到限额的 90%）",
+            "actual": 13500,
+            "limit": 15000
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "3ace9af75b6e5fdbe5057eded0911541d4c171089cd1ae79e6003eb8304bc10b",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 13500,
+        "fileCount": 13500,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 1
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_COUNT_90",
+            "severity": "warning",
+            "message": "站点文件数量接近或超过当前处理预算（已达到限额的 90%）",
+            "actual": 13500,
+            "limit": 15000
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "count-over",
+    "count": 20001,
+    "bytes": 1,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "8d9c52ac2f086ae570f324fd7307385ebcd919af2d4e306457c468802466d6b1",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 20001,
+        "fileCount": 20001,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 1
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_COUNT",
+            "severity": "error",
+            "message": "站点文件数量接近或超过当前处理预算",
+            "actual": 20001,
+            "limit": 15000
+          },
+          {
+            "code": "PROVIDER_FILE_COUNT",
+            "severity": "error",
+            "message": "站点文件数量接近或超过目标平台限制",
+            "actual": 20001,
+            "limit": 20000
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "a457692b23f95dbeddc57d01a4fb41b93ef217ad873bd0bc98e2944774848bde",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 20001,
+        "fileCount": 20001,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 1
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_COUNT",
+            "severity": "error",
+            "message": "站点文件数量接近或超过当前处理预算",
+            "actual": 20001,
+            "limit": 15000
+          },
+          {
+            "code": "PROVIDER_FILE_COUNT",
+            "severity": "error",
+            "message": "站点文件数量接近或超过目标平台限制",
+            "actual": 20001,
+            "limit": 20000
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "total-80",
+    "count": 8,
+    "bytes": 16777216,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "59018cc2e1031a0969648b19ed0c33504c24c4d0e4e02725d7b85e7de9fba873",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 134217728,
+        "fileCount": 8,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 16777216
+        },
+        "issues": [
+          {
+            "code": "LOCAL_TOTAL_BYTES_80",
+            "severity": "warning",
+            "message": "站点总体积接近或超过当前部署包处理预算，请减少随站素材（已达到限额的 80%）",
+            "actual": 134217728,
+            "limit": 167772160
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "b8d2820bf766e90d5f5a94747a8147ccb3aee727902c2d0ee446246d53190f86",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 134217728,
+        "fileCount": 8,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 16777216
+        },
+        "issues": [
+          {
+            "code": "LOCAL_TOTAL_BYTES_80",
+            "severity": "warning",
+            "message": "站点总体积接近或超过当前部署包处理预算，请减少随站素材（已达到限额的 80%）",
+            "actual": 134217728,
+            "limit": 167772160
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "total-90",
+    "count": 9,
+    "bytes": 16777216,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "e454395cd700abce6dc3809e744171b2837cb185443e95ce970c337c525bb263",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 150994944,
+        "fileCount": 9,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 16777216
+        },
+        "issues": [
+          {
+            "code": "LOCAL_TOTAL_BYTES_90",
+            "severity": "warning",
+            "message": "站点总体积接近或超过当前部署包处理预算，请减少随站素材（已达到限额的 90%）",
+            "actual": 150994944,
+            "limit": 167772160
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "908ad9f9ccf74ecf6bdf175671b9797e88c9699815c89045ba03d6c987290bb7",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 150994944,
+        "fileCount": 9,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 16777216
+        },
+        "issues": [
+          {
+            "code": "LOCAL_TOTAL_BYTES_90",
+            "severity": "warning",
+            "message": "站点总体积接近或超过当前部署包处理预算，请减少随站素材（已达到限额的 90%）",
+            "actual": 150994944,
+            "limit": 167772160
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "total-over",
+    "count": 11,
+    "bytes": 16777216,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "a3e28c7e99ddc6c5947b02bdfd6cc6f4f86ac25b4d30bbe26c3a5a53e7947045",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 184549376,
+        "fileCount": 11,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 16777216
+        },
+        "issues": [
+          {
+            "code": "LOCAL_TOTAL_BYTES",
+            "severity": "error",
+            "message": "站点总体积接近或超过当前部署包处理预算，请减少随站素材",
+            "actual": 184549376,
+            "limit": 167772160
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "1058c6581177ca90127ab45e5ce83805886e5a8e9f39a2d1d35e160a2d56a70a",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 184549376,
+        "fileCount": 11,
+        "largestFile": {
+          "path": "file-00000.bin",
+          "bytes": 16777216
+        },
+        "issues": [
+          {
+            "code": "LOCAL_TOTAL_BYTES",
+            "severity": "error",
+            "message": "站点总体积接近或超过当前部署包处理预算，请减少随站素材",
+            "actual": 184549376,
+            "limit": 167772160
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "disk-low",
+    "files": [
+      {
+        "path": "index.html",
+        "bytes": 100
+      }
+    ],
+    "availableDiskBytes": 199,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "309c616b6e4c5d6dde0f50da52cdf09ed4dd6c72efb598be596f5d503defe04c",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 100,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "index.html",
+          "bytes": 100
+        },
+        "issues": [
+          {
+            "code": "UPLOAD_DISK_BUDGET",
+            "severity": "error",
+            "message": "临时磁盘空间不足以准备 Cloudflare 上传，请释放空间后重试",
+            "actual": 200,
+            "limit": 199
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "9ef2b87b9b4450fc7215ae47bdfa5909b5235c4af2af6de53f3585eae6d7d6ba",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 100,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "index.html",
+          "bytes": 100
+        },
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "disk-exact",
+    "files": [
+      {
+        "path": "index.html",
+        "bytes": 100
+      }
+    ],
+    "availableDiskBytes": 200,
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "70997b8ec90ee9864c2473900e9b33fb3418500b30c1753855ca2a4a985bfeb1",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 100,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "index.html",
+          "bytes": 100
+        },
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "9ef2b87b9b4450fc7215ae47bdfa5909b5235c4af2af6de53f3585eae6d7d6ba",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 100,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "index.html",
+          "bytes": 100
+        },
+        "issues": [],
+        "blocked": false,
+        "needsAcknowledgement": false
+      }
+    ]
+  },
+  {
+    "name": "media",
+    "files": [
+      {
+        "path": "_media/v/movie.mp4",
+        "bytes": 100
+      },
+      {
+        "path": "_media/v/image.webp",
+        "bytes": 200
+      }
+    ],
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "310451d6fb527ffce4e3e943245cabbf31eaff88cf1f597d4ac367c881dd8b48",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 300,
+        "fileCount": 2,
+        "largestFile": {
+          "path": "_media/v/image.webp",
+          "bytes": 200
+        },
+        "issues": [
+          {
+            "code": "PROVIDER_MEDIA_RANGE_UNAVAILABLE",
+            "severity": "warning",
+            "message": "本包有 1 个随站音视频。Cloudflare Pages 当前会返回完整文件，可能影响起播和拖动进度；建议转存到对象存储或选择 EdgeOne",
+            "path": "_media/v/movie.mp4",
+            "actual": 1
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "artifact",
+        "fingerprint": "a469dae4bcb2298e364f40d5cd90a77e2e2a5d427cbfe256f1d7232a616c986c",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 300,
+        "fileCount": 2,
+        "largestFile": {
+          "path": "_media/v/image.webp",
+          "bytes": 200
+        },
+        "issues": [
+          {
+            "code": "PROVIDER_REMAINING_UNKNOWN",
+            "severity": "warning",
+            "message": "无法确认 EdgeOne 剩余存储空间，请核对平台用量；该站点下所有项目与保留部署共享容量"
+          }
+        ],
+        "blocked": false,
+        "needsAcknowledgement": true
+      }
+    ]
+  },
+  {
+    "name": "input-stage",
+    "files": [
+      {
+        "path": "_media/v/movie.mp4",
+        "bytes": 31457280
+      }
+    ],
+    "stage": "input",
+    "targets": [
+      {
+        "projectName": "test-site",
+        "id": "cf-test",
+        "provider": "cloudflare-pages",
+        "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "preview",
+        "branch": "capacity-test"
+      },
+      {
+        "id": "eo-test",
+        "environment": "preview",
+        "projectName": "test-site",
+        "provider": "edgeone",
+        "projectId": "project-test",
+        "region": "global"
+      }
+    ],
+    "reports": [
+      {
+        "targetId": "cf-test",
+        "provider": "cloudflare-pages",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "input",
+        "fingerprint": "54e8fe4adb7542c1075490a98788590a20a63423be2471c74d4856d0b5b924c3",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 31457280,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "_media/v/movie.mp4",
+          "bytes": 31457280
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES",
+            "severity": "error",
+            "message": "随站素材预检查：文件接近或超过本机处理上限，请转存到对象存储；最终站点尚未生成",
+            "path": "_media/v/movie.mp4",
+            "actual": 31457280,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES",
+            "severity": "error",
+            "message": "随站素材预检查：文件接近或超过目标平台单文件上限，请转存到对象存储；最终站点尚未生成",
+            "path": "_media/v/movie.mp4",
+            "actual": 31457280,
+            "limit": 26214400
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      },
+      {
+        "targetId": "eo-test",
+        "provider": "edgeone",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stage": "input",
+        "fingerprint": "a3c11ed22c3d58bc7b71bd2816497a6b069695a4d9f071de89c7ef8c8dfc62ef",
+        "policyVersion": "2026-09-06.2",
+        "totalBytes": 31457280,
+        "fileCount": 1,
+        "largestFile": {
+          "path": "_media/v/movie.mp4",
+          "bytes": 31457280
+        },
+        "issues": [
+          {
+            "code": "LOCAL_FILE_BYTES",
+            "severity": "error",
+            "message": "随站素材预检查：文件接近或超过本机处理上限，请转存到对象存储；最终站点尚未生成",
+            "path": "_media/v/movie.mp4",
+            "actual": 31457280,
+            "limit": 26214400
+          },
+          {
+            "code": "PROVIDER_FILE_BYTES",
+            "severity": "error",
+            "message": "随站素材预检查：文件接近或超过目标平台单文件上限，请转存到对象存储；最终站点尚未生成",
+            "path": "_media/v/movie.mp4",
+            "actual": 31457280,
+            "limit": 25000000
+          }
+        ],
+        "blocked": true,
+        "needsAcknowledgement": false
+      }
+    ]
+  }
+]

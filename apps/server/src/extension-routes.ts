@@ -1,3 +1,4 @@
+import { SummaryInputSchema } from '@sedge/contracts';
 import { requestActor } from './authorization.ts';
 import type { Hono } from 'hono';
 import { z } from 'zod';
@@ -67,9 +68,7 @@ export function registerExtensionRoutes(
     ),
   );
   app.post('/api/admin/contents/:id/summarize', async (c) => {
-    const input = z
-      .object({ revision: z.number().int().positive() })
-      .parse(await c.req.json());
+    const input = SummaryInputSchema.parse(await c.req.json());
     return c.json(
       {
         data: queueSummary(

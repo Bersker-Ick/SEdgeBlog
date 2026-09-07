@@ -93,3 +93,8 @@ export interface OperationsState {
   backups: OperationsBackupRun[];
   alerts: OperationsAlert[];
 }
+
+export const ReschedulePublishInputSchema = z.object({ operationId: z.uuid(), baseRevision: z.number().int().positive(), scheduledAt: z.iso.datetime(), reason: z.string().trim().max(2000).default('') }).strict();
+export const OperationsUpdateInputSchema = z.object({ baseRevision: z.number().int().positive(), settings: OperationsSettingsSchema }).strict();
+export const BackupOperationInputSchema = z.object({ operationId: z.uuid() }).strict();
+export const ScheduleCancelInputSchema = z.object({ baseRevision: z.number().int().positive() }).strict();

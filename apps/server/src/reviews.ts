@@ -1,6 +1,6 @@
+import { ReviewSubmitInputSchema, ReviewCancelInputSchema, ReviewDecisionInputSchema, ReviewCommentInputSchema } from '@sedge/contracts';
 import { freezeExtensions } from './extensions.ts';
 import type { Hono } from 'hono';
-import { z } from 'zod';
 import { type Db, now, uid } from './db.ts';
 import { hash } from './auth.ts';
 import { fail } from './errors.ts';
@@ -38,10 +38,6 @@ export function initReviews(db: Db) {
       'ALTER TABLE review_requests ADD COLUMN reviewer_permissions_version INTEGER',
     );
 }
-const operation = z.object({
-  operationId: z.uuid(),
-  baseVersion: z.number().int().positive(),
-});
 function operate<T>(
   db: Db,
   actor: AccountActor,
@@ -100,10 +96,7 @@ export function submitReview(
   contentId: string,
   raw: unknown,
 ) {
-  const input = z
-    .object({ operationId: z.uuid(), revision: z.number().int().positive() })
-    .strict()
-    .parse(raw);
+  const input = ReviewSubmitInputSchema.parse(raw);
   authorize(db, actor, 'content.write', { contentId });
   return operate(db, actor, { ...input, contentId } as any, () => {
     const current = rowOf(db, contentId);
@@ -132,13 +125,7 @@ export function decideReview(
   id: string,
   raw: unknown,
 ) {
-  const input = operation
-    .extend({
-      decision: z.enum(['approved', 'changes_requested']),
-      note: z.string().trim().max(5000),
-    })
-    .strict()
-    .parse(raw);
+  const input = ReviewDecisionInputSchema.parse(raw);
   const row = visibleReview(db, actor, id);
   authorize(db, actor, 'content.review', { contentId: row.content_id });
   return operate(db, actor, { ...input, id } as any, () => {
@@ -481,10 +468,7 @@ export function registerReviewRoutes(app: Hono<any>, db: Db) {
   app.post('/api/admin/reviews/:id/comments', async (c) => {
     const a = actor(c),
       id = c.req.param('id'),
-      input = operation
-        .extend({ body: z.string().trim().min(1).max(5000) })
-        .strict()
-        .parse(await c.req.json());
+      input = ReviewCommentInputSchema.parse(await c.req.json());
     visibleReview(db, a, id);
     return c.json({
       data: operate(db, a, { ...input, id } as any, () => {
@@ -509,7 +493,7 @@ export function registerReviewRoutes(app: Hono<any>, db: Db) {
   app.post('/api/admin/reviews/:id/cancel', async (c) => {
     const a = actor(c),
       id = c.req.param('id'),
-      input = operation.strict().parse(await c.req.json());
+      input = ReviewCancelInputSchema.parse(await c.req.json());
     const r = visibleReview(db, a, id);
     if (r.submitted_by !== a.accountId && !can(db, a, 'content.review'))
       fail(403, 'FORBIDDEN', '只能撤销自己的投稿');

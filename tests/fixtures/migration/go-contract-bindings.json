@@ -1,0 +1,207 @@
+{
+  "trim:da06e05e67eb": {
+    "source": "(input) => input.trim()",
+    "sha256": "da06e05e67eb38230d1970292fdda8422d539c8380405561148ba6f7b42fa594",
+    "locations": [
+      "ContentInputSchema.title",
+      "ContentInputSchema.tags.inner[]",
+      "ContentInputSchema.categories.inner[]",
+      "AdminCommentReplyInputSchema.body",
+      "AssetPatchSchema.name.inner",
+      "AssetPatchSchema.group.inner",
+      "AssetUploadSchema.name",
+      "AssetUploadSchema.group.inner",
+      "CommentInputSchema.name",
+      "CommentInputSchema.body",
+      "FeedSourceInputSchema.title",
+      "MediaBatchSchema.group.inner",
+      "MediaQuerySchema.q.inner",
+      "MediaUpdateSchema.name.inner",
+      "MediaUpdateSchema.group.inner",
+      "MediaUploadInputSchema.group.inner",
+      "ModerationSettingsSchema.blockedTerms.inner[]",
+      "ModerationSettingsSchema.blockedEmails.inner[]",
+      "PublicationReasonInputSchema.reason.inner",
+      "PublicationSelectionInputSchema.reason.inner",
+      "ReschedulePublishInputSchema.reason.inner",
+      "ReviewCommentInputSchema.body",
+      "ReviewDecisionInputSchema.note",
+      "SchedulePublishInputSchema.reason.inner",
+      "StorageConfigSchema.bucket.inner",
+      "StorageConfigSchema.region.inner",
+      "StorageConfigSchema.endpoint.inner",
+      "StorageConfigSchema.publicBaseUrl.inner",
+      "StorageConfigSchema.prefix.inner",
+      "StorageConfigSchema.credentialRef.inner",
+      "StoragePolicyInputSchema.name",
+      "ThemeManifestSchema.name",
+      "ThemePublishInputSchema.reason.inner",
+      "WritingBatchSchema|0.patch.group.inner",
+      "WritingBatchSchema|1.reason.inner",
+      "WritingTemplateCreateSchema.name",
+      "WritingTemplateCreateSchema.defaultMetadata.inner.tags.inner[]",
+      "WritingTemplateCreateSchema.defaultMetadata.inner.categories.inner[]"
+    ]
+  },
+  "public-path:d374fd96502c": {
+    "source": "p=>!/^\\/(api|admin|_media|_astro|_themes|pagefind|release\\.json)(\\/|$)/.test(p)",
+    "sha256": "d374fd96502c23816706ad4198995e3f1252968bbb82dc46df457265de900703",
+    "locations": [
+      "ContentInputSchema.path.in"
+    ]
+  },
+  "normalize-path:202951676909": {
+    "source": "path=>path===\"/\"?\"/\":path.replace(/\\/+$/,\"\")",
+    "sha256": "202951676909e008f908c42b588285495c319e5960b203c6e2771c640071b54f",
+    "locations": [
+      "ContentInputSchema.path.out"
+    ]
+  },
+  "optional-public-url:67a5f6a6342d": {
+    "source": "value=>!value||isPublicHttpUrl(value)",
+    "sha256": "67a5f6a6342d8b34cc3c69c050985fda6956dfea16937c1c589c86656c37a29b",
+    "locations": [
+      "ContentInputSchema.features.inner.seo.inner.canonical.inner",
+      "ContentInputSchema.features.inner.link.inner.url",
+      "PublishedExtensionsSchema.feeds[].url",
+      "PublishedExtensionsSchema.music.inner[].url",
+      "FeedSourceInputSchema.url"
+    ]
+  },
+  "truthy:5c27e394e40c": {
+    "source": "function Boolean() { [native code] }",
+    "sha256": "5c27e394e40cb563ab3bb88bb76570eb5f287f231c680a4ce648c61fc9354eba",
+    "locations": [
+      "ContentInputSchema.features.inner.link.inner.url",
+      "PublishedExtensionsSchema.feeds[].url",
+      "PublishedExtensionsSchema.music.inner[].url",
+      "FeedSourceInputSchema.url"
+    ]
+  },
+  "media-url:5ad01b117291": {
+    "source": "value=>isBundledMediaReference(value)||isPublicHttpUrl(value)",
+    "sha256": "5ad01b117291c45451d7a88597f78b987fc799e2c2ecad191a526592a2580661",
+    "locations": [
+      "ContentInputSchema.features.inner.link.inner.logo.inner|0"
+    ]
+  },
+  "safe-url:e2740a497f3a": {
+    "source": "v=>!v||isBundledMediaReference(v)||isPublicHttpUrl(v)",
+    "sha256": "e2740a497f3ab0deba09e2d1be57bfe92f3a48022bf892a2331181184d6e3440",
+    "locations": [
+      "ContentInputSchema.cover.inner"
+    ]
+  },
+  "content-consistency:c8abc41c8476": {
+    "source": "(content, ctx) => {\n    if (content.kind === 'link' && !content.features?.link?.url)\n      ctx.addIssue({\n        code: 'custom',\n        path: ['features', 'link', 'url'],\n        message: '友链需要有效网址',\n      });\n    if (content.features?.sourceName && !content.features.sourceUrl)\n      ctx.addIssue({\n        code: 'custom',\n        path: ['features', 'sourceUrl'],\n        message: '转载来源需要原文链接',\n      });\n  }",
+    "sha256": "c8abc41c8476ac668fbd804a1c34fa56accd3cf28f54c1e19010991ad7d61ff0",
+    "locations": [
+      "ContentInputSchema"
+    ]
+  },
+  "navigation-budget:5587d26cc94d": {
+    "source": "(input,ctx)=>{if(!input||typeof input!==\"object\")return input;const navigation=input.navigation;let count=0;const visit=__name((items,depth)=>{if(!Array.isArray(items))return true;if(depth>3||(count+=items.length)>100)return false;return items.every(item=>!item||typeof item!==\"object\"||visit(item.children,depth+1))},\"visit\");if(!visit(navigation,1)){ctx.addIssue({code:\"custom\",path:[\"navigation\"],message:\"\\u83DC\\u5355\\u6700\\u591A\\u4E09\\u5C42\\u3001\\u5171100\\u9879\"});return z.NEVER}return input}",
+    "sha256": "5587d26cc94d1fbf442d99bf5e512bca268efa481e02a9e94b7eaca8a691a978",
+    "locations": [
+      "SiteSettingsSchema.in"
+    ]
+  },
+  "public-http-url:3d2d2ea92a12": {
+    "source": "function isPublicHttpUrl(value){if(!/^https?:\\/\\//i.test(value)||/[\\u0000-\\u0020\\u007f\\\\]/.test(value))return false;try{const url=new URL(value);return[\"http:\",\"https:\"].includes(url.protocol)&&!!url.hostname&&!url.username&&!url.password}catch{return false}}",
+    "sha256": "3d2d2ea92a12fc0208579163c1fee34ffac703238ec4408fa2d522ea2f86f065",
+    "locations": [
+      "SiteSettingsSchema.out.siteUrl.inner"
+    ]
+  },
+  "api-url:3a1b6900dbc6": {
+    "source": "v=>{if(!v)return true;if(!isPublicHttpUrl(v))return false;const url=new URL(v);return!url.search&&!url.hash}",
+    "sha256": "3a1b6900dbc6c310907ab5f37b0fc77ed95cb5cc07e21ea8a5b44b61c90df5c1",
+    "locations": [
+      "SiteSettingsSchema.out.apiUrl.inner"
+    ]
+  },
+  "navigation-url:0ea78da4751a": {
+    "source": "v=>/^\\/(?!\\/)/.test(v)&&!/[\\u0000-\\u0020\\u007f\\\\]/.test(v)||isPublicHttpUrl(v)",
+    "sha256": "0ea78da4751a6b118b9363295608d24c3ae3b680e6f207c68a43c8f3e4867d42",
+    "locations": [
+      "SiteSettingsSchema.out.navigation.inner[].lazy.href"
+    ]
+  },
+  "site-consistency:bbd0da6160af": {
+    "source": "(settings, ctx) => {\n    const authors = settings.authors ?? [];\n    if (new Set(authors.map((a) => a.id)).size !== authors.length)\n      ctx.addIssue({\n        code: 'custom',\n        path: ['authors'],\n        message: '作者标识不能重复',\n      });\n    const categories = settings.categoryDefinitions ?? [];\n    const byName = new Map(categories.map((c) => [c.name, c]));\n    if (byName.size !== categories.length)\n      ctx.addIssue({\n        code: 'custom',\n        path: ['categoryDefinitions'],\n        message: '分类名称不能重复',\n      });\n    for (const category of categories) {\n      const seen = new Set<string>([category.name]);\n      let parent = category.parent;\n      while (parent) {\n        if (seen.has(parent) || !byName.has(parent)) {\n          ctx.addIssue({\n            code: 'custom',\n            path: ['categoryDefinitions'],\n            message: '分类父级不存在或形成循环',\n          });\n          break;\n        }\n        seen.add(parent);\n        parent = byName.get(parent)?.parent;\n      }\n    }\n  }",
+    "sha256": "bbd0da6160afa7e0536e12a22a5136ebe07f60c755e5e989608dd01cd3e5ade6",
+    "locations": [
+      "SiteSettingsSchema"
+    ]
+  },
+  "published-extensions-consistency:12ced7f00f6d": {
+    "source": "(value, ctx) => {\n    const ids = new Set(value.plugins.map((p) => p.id));\n    if (ids.size !== value.plugins.length)\n      ctx.addIssue({ code: 'custom', message: '重复插件快照' });\n    if (value.feeds.length && !ids.has('feeds'))\n      ctx.addIssue({\n        code: 'custom',\n        message: '订阅功能停用时不能发布订阅内容',\n      });\n    if (value.music.length && !ids.has('music'))\n      ctx.addIssue({ code: 'custom', message: '音乐功能停用时不能发布曲目' });\n    if (\n      Object.keys(value.collections ?? {}).some(\n        (id) => !ids.has(id as PluginId),\n      )\n    )\n      ctx.addIssue({ code: 'custom', message: '集合未声明对应插件' });\n  }",
+    "sha256": "12ced7f00f6db470b604ef67b9b17d5860fc13f01e043cea8debe41aacc723a5",
+    "locations": [
+      "PublishedExtensionsSchema"
+    ]
+  },
+  "unique-ids:f3231d237811": {
+    "source": "items=>new Set(items.map(item=>item.id)).size===items.length",
+    "sha256": "f3231d2378110f8e6bcc966cd99c2fb511d3f0a476d0aada1ab0bc2abef9f777",
+    "locations": [
+      "MediaBatchSchema.selections"
+    ]
+  },
+  "media-group-required:12e67014d7d3": {
+    "source": "value=>value.action!==\"group\"||value.group!==void 0",
+    "sha256": "12e67014d7d3c4148f3e8d054ace816251ab183dc0d4eb10cd33fa4b7e269ea5",
+    "locations": [
+      "MediaBatchSchema"
+    ]
+  },
+  "media-patch-nonempty:404ea840369b": {
+    "source": "value=>value.name!==void 0||value.alt!==void 0||value.group!==void 0",
+    "sha256": "404ea840369b53d5712140336f68bf6a354e6535e426b571cd8f52ae41bd9e5f",
+    "locations": [
+      "MediaUpdateSchema"
+    ]
+  },
+  "lowercase:a21aa248f1e5": {
+    "source": "(input) => input.toLowerCase()",
+    "sha256": "a21aa248f1e586aca252725d8d4d74413daf8805d7b67b50160de7efaa12d58a",
+    "locations": [
+      "ModerationSettingsSchema.blockedEmails.inner[]"
+    ]
+  },
+  "package-path:9b8a44358809": {
+    "source": "p=>!p.slice(2).split(\"/\").some(s=>!s||s===\".\"||s===\"..\")",
+    "sha256": "9b8a44358809c2ba25e137a43a0c0c4d6128c23af3f7ee7dc7d0f16dcde39863",
+    "locations": [
+      "ThemeManifestSchema.entry"
+    ]
+  },
+  "theme-options-budget:f73586bbc013": {
+    "source": "(value,ctx)=>{if(!boundedThemeOptions(value)){ctx.addIssue({code:\"custom\",message:\"\\u4E3B\\u9898\\u914D\\u7F6E\\u8D85\\u51FA\\u9650\\u5236\\u6216\\u542B\\u6709\\u975E\\u6CD5\\u5B57\\u6BB5\"});return z.NEVER}return value}",
+    "sha256": "f73586bbc0137acd78db6b5ea1e64935cd1ed36723221598c8e378eda83bc748",
+    "locations": [
+      "ThemeSnapshotSchema.options.in"
+    ]
+  },
+  "safe-option-key:6c2e9b05ae77": {
+    "source": "k=>![\"__proto__\",\"constructor\",\"prototype\"].includes(k)",
+    "sha256": "6c2e9b05ae774d77dbc965cbc72e633c6718265a95d9a98ca66a61832019a589",
+    "locations": [
+      "ThemeSnapshotSchema.options.out.value.lazy|4.key"
+    ]
+  },
+  "unique-ids:c26928d46660": {
+    "source": "xs=>new Set(xs.map(x=>x.id)).size===xs.length",
+    "sha256": "c26928d466606f0d3f7ff23b8ec9a0814a27f15adfed8d790566f54f54b6ea7e",
+    "locations": [
+      "WritingBatchSchema|0.selections"
+    ]
+  },
+  "nonempty-object:6240e236992f": {
+    "source": "x=>Object.keys(x).length>0",
+    "sha256": "6240e236992f931ff6e2a593f218593fe17b9694538b9490004fb5ece4e1e373",
+    "locations": [
+      "WritingBatchSchema|0.patch"
+    ]
+  }
+}

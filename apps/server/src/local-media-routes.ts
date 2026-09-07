@@ -7,7 +7,12 @@ import { realpathSync } from 'node:fs';
 import type { Db } from './db.ts';
 import { getSession } from './auth.ts';
 import { requestActor } from './authorization.ts';
-import { authorizeAsset, assetRoot, digestAssetFile } from './assets.ts';
+import {
+  authorizeAsset,
+  assertAssetScanAccepted,
+  assetRoot,
+  digestAssetFile,
+} from './assets.ts';
 import { isBundledMediaUrl } from '@sedge/contracts';
 import { fail } from './errors.ts';
 export function registerLocalMediaRoutes(app: Hono<any>, db: Db) {
@@ -24,6 +29,7 @@ export function registerLocalMediaRoutes(app: Hono<any>, db: Db) {
       .get(url) as any;
     if (!file) fail(404, 'LOCAL_MEDIA_MISSING', '素材不存在');
     authorizeAsset(db, actor, file.source_id);
+    assertAssetScanAccepted(db, file.source_id);
     if (!/^versions\/[a-f0-9-]{36}\/[\w.-]+$/.test(file.path))
       fail(409, 'LOCAL_MEDIA_INVALID', '素材路径无效');
     const root = assetRoot(db),
@@ -33,6 +39,7 @@ export function registerLocalMediaRoutes(app: Hono<any>, db: Db) {
     const actual = await digestAssetFile(path);
     requestActor(db, session);
     authorizeAsset(db, actor, file.source_id);
+    assertAssetScanAccepted(db, file.source_id);
     if (actual.size !== file.size || actual.sha256 !== file.sha256)
       fail(409, 'LOCAL_MEDIA_INVALID', '素材文件已改变，请从备份恢复');
     c.header('Cache-Control', 'private, no-store');

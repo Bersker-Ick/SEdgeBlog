@@ -2,6 +2,8 @@
 
 本文用于站长将当前代码部署为博客。先在隔离环境形成可恢复的候选版本，再安排生产内容导入和域名切换。最新代码交付和本地环境记录见[开发交接](codex-handoff.md)；此前本地验证不代表目标服务器已经验收。
 
+Go 核心候选采用[Go 容器运行](go-container-deployment.md)与[资源配置](go-resource-configuration.md)中的构建和启动命令，并执行 `npm run verify:go`、`npm run test:go:native` 及[接管回退演练](../tools/migration/takeover-rehearsal.md)。下文 Node/Dockerfile/主题 runner 命令用于兼容 Node 路线，两套核心不能同时写入同一数据库。目标 Go 主机仍需按[迁移验收](go-core-migration-validation.md)完成对应配置的整机压力、持续负载、镜像/扫描资源与外部服务验证。
+
 ## 1. 固定候选版本
 
 在干净 checkout 中记录 Git 提交，使用 Node.js 24.16+（小于 25）和锁文件安装：

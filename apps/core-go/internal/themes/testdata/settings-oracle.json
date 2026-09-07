@@ -1,0 +1,2221 @@
+{
+  "source": "packages/theme-tools/src/settings.ts",
+  "sha256": "e541d5acd1ebd60da97781832f2ea82ad97e2d699a208895b2e8d811553820d2",
+  "cases": [
+    {
+      "name": "paper-defaults",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#236957",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "x-ui": "color"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 760,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range"
+          }
+        }
+      },
+      "input": {},
+      "migrate": false,
+      "result": {
+        "accent": "#236957",
+        "showToc": true,
+        "readingWidth": 760
+      }
+    },
+    {
+      "name": "paper-unknown",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#236957",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "x-ui": "color"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 760,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range"
+          }
+        }
+      },
+      "input": {
+        "unrecognized": true
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "paper-migration",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#236957",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "x-ui": "color"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 760,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range"
+          }
+        }
+      },
+      "input": {
+        "accent": "#123456",
+        "showToc": false,
+        "removed": true
+      },
+      "migrate": true,
+      "result": {
+        "accent": "#123456",
+        "showToc": false,
+        "readingWidth": 760
+      },
+      "resetFields": [
+        "removed"
+      ]
+    },
+    {
+      "name": "column-defaults",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#9a4130",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "x-ui": "color"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 680,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range"
+          }
+        }
+      },
+      "input": {},
+      "migrate": false,
+      "result": {
+        "accent": "#9a4130",
+        "showToc": true,
+        "readingWidth": 680
+      }
+    },
+    {
+      "name": "column-unknown",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#9a4130",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "x-ui": "color"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 680,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range"
+          }
+        }
+      },
+      "input": {
+        "unrecognized": true
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "column-migration",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#9a4130",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "x-ui": "color"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 680,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range"
+          }
+        }
+      },
+      "input": {
+        "accent": "#123456",
+        "showToc": false,
+        "removed": true
+      },
+      "migrate": true,
+      "result": {
+        "accent": "#123456",
+        "showToc": false,
+        "readingWidth": 680
+      },
+      "resetFields": [
+        "removed"
+      ]
+    },
+    {
+      "name": "dream-defaults",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#087f9c",
+            "x-ui": "color",
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "x-group": "外观与布局"
+          },
+          "layout": {
+            "type": "string",
+            "title": "页面布局",
+            "default": "three",
+            "enum": [
+              "three",
+              "left",
+              "right",
+              "single"
+            ],
+            "x-ui": "select",
+            "x-enumLabels": [
+              "三栏",
+              "双栏 · 左侧栏",
+              "双栏 · 右侧栏",
+              "单栏"
+            ],
+            "x-group": "外观与布局"
+          },
+          "background": {
+            "type": "object",
+            "title": "阅读背景",
+            "default": {
+              "light": "#f1f5f7",
+              "dark": "#141b23",
+              "image": ""
+            },
+            "additionalProperties": false,
+            "properties": {
+              "light": {
+                "type": "string",
+                "title": "亮色背景",
+                "default": "#f1f5f7",
+                "x-ui": "color",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "dark": {
+                "type": "string",
+                "title": "暗色背景",
+                "default": "#141b23",
+                "x-ui": "color",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "image": {
+                "type": "string",
+                "title": "背景图片",
+                "default": "",
+                "x-ui": "media"
+              }
+            },
+            "x-group": "外观与布局"
+          },
+          "hero": {
+            "type": "object",
+            "title": "首页封面",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "title": "显示首页封面",
+                "default": true
+              },
+              "title": {
+                "type": "string",
+                "title": "封面标题",
+                "default": "",
+                "maxLength": 120,
+                "description": "留空使用站点名称。"
+              },
+              "description": {
+                "type": "string",
+                "title": "封面寄语",
+                "default": "",
+                "maxLength": 300,
+                "description": "留空使用站点描述。"
+              },
+              "image": {
+                "type": "string",
+                "title": "封面图片",
+                "default": "",
+                "x-ui": "media"
+              },
+              "mobileImage": {
+                "type": "string",
+                "title": "手机封面图片",
+                "default": "",
+                "x-ui": "media"
+              },
+              "video": {
+                "type": "string",
+                "title": "封面视频",
+                "default": "",
+                "x-ui": "media"
+              },
+              "autoplay": {
+                "type": "boolean",
+                "title": "静音自动播放视频",
+                "default": false
+              },
+              "height": {
+                "type": "number",
+                "title": "封面高度",
+                "default": 380,
+                "minimum": 240,
+                "maximum": 640,
+                "x-ui": "range"
+              },
+              "overlay": {
+                "type": "number",
+                "title": "图片遮罩浓度",
+                "default": 0.35,
+                "minimum": 0,
+                "maximum": 0.8,
+                "x-ui": "range"
+              }
+            },
+            "x-group": "首页横幅"
+          },
+          "banners": {
+            "type": "array",
+            "title": "精选文章轮播",
+            "default": [],
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "title": "横幅",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "contentId": {
+                  "type": "string",
+                  "title": "关联文章",
+                  "default": "",
+                  "x-ui": "content"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "标题",
+                  "default": "",
+                  "maxLength": 100
+                },
+                "image": {
+                  "type": "string",
+                  "title": "图片",
+                  "default": "",
+                  "x-ui": "media"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "链接",
+                  "default": "",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "x-group": "首页横幅"
+          },
+          "announcement": {
+            "type": "object",
+            "title": "公告",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "title": "公告内容",
+                "default": "",
+                "maxLength": 1000,
+                "x-ui": "textarea"
+              },
+              "url": {
+                "type": "string",
+                "title": "公告链接",
+                "default": "",
+                "maxLength": 2000
+              },
+              "label": {
+                "type": "string",
+                "title": "链接文字",
+                "default": "了解更多",
+                "maxLength": 60
+              },
+              "onHome": {
+                "type": "boolean",
+                "title": "在首页文章前显示",
+                "default": true
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "leftSidebar": {
+            "type": "array",
+            "title": "左侧栏顺序",
+            "default": [
+              "profile",
+              "categories",
+              "tags"
+            ],
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "title": "栏目",
+              "default": "recent",
+              "enum": [
+                "profile",
+                "announcement",
+                "recent",
+                "random",
+                "popular",
+                "comments",
+                "stats",
+                "categories",
+                "tags"
+              ],
+              "x-enumLabels": [
+                "作者资料",
+                "公告",
+                "最近文章",
+                "随便看看",
+                "热门文章",
+                "最近留言",
+                "站点统计",
+                "文章分类",
+                "文章标签"
+              ],
+              "x-ui": "select"
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "sidebar": {
+            "type": "array",
+            "title": "右侧栏顺序",
+            "default": [
+              "recent",
+              "popular",
+              "comments",
+              "stats"
+            ],
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "title": "栏目",
+              "default": "recent",
+              "enum": [
+                "profile",
+                "announcement",
+                "recent",
+                "random",
+                "popular",
+                "comments",
+                "stats",
+                "categories",
+                "tags"
+              ],
+              "x-enumLabels": [
+                "作者资料",
+                "公告",
+                "最近文章",
+                "随便看看",
+                "热门文章",
+                "最近留言",
+                "站点统计",
+                "文章分类",
+                "文章标签"
+              ],
+              "x-ui": "select"
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "social": {
+            "type": "array",
+            "title": "社交链接",
+            "default": [],
+            "maxItems": 15,
+            "items": {
+              "type": "object",
+              "title": "社交链接",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "title": "名称",
+                  "default": "",
+                  "maxLength": 50
+                },
+                "url": {
+                  "type": "string",
+                  "title": "地址",
+                  "default": "",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "profile": {
+            "type": "object",
+            "title": "作者资料",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "showCounts": {
+                "type": "boolean",
+                "title": "显示文章、分类和标签数量",
+                "default": true
+              },
+              "showRss": {
+                "type": "boolean",
+                "title": "显示 RSS 订阅入口",
+                "default": true
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "list": {
+            "type": "object",
+            "title": "文章列表",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "thumbnail": {
+                "type": "string",
+                "title": "默认缩略图位置",
+                "default": "alternate",
+                "enum": [
+                  "left",
+                  "right",
+                  "alternate",
+                  "top",
+                  "none"
+                ],
+                "x-ui": "select",
+                "x-enumLabels": [
+                  "左侧",
+                  "右侧",
+                  "左右交替",
+                  "上方",
+                  "不显示"
+                ]
+              },
+              "showExcerpt": {
+                "type": "boolean",
+                "title": "显示文章摘要",
+                "default": true
+              },
+              "showDate": {
+                "type": "boolean",
+                "title": "显示发布日期",
+                "default": true
+              },
+              "showCategories": {
+                "type": "boolean",
+                "title": "显示分类",
+                "default": true
+              },
+              "showReadLink": {
+                "type": "boolean",
+                "title": "显示阅读全文链接",
+                "default": true
+              }
+            },
+            "x-group": "文章列表"
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 760,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range",
+            "x-group": "文章阅读"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true,
+            "x-group": "文章阅读"
+          },
+          "article": {
+            "type": "object",
+            "title": "文章阅读",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "showCover": {
+                "type": "boolean",
+                "title": "显示封面",
+                "default": true
+              },
+              "showAuthor": {
+                "type": "boolean",
+                "title": "显示作者",
+                "default": true
+              },
+              "showDate": {
+                "type": "boolean",
+                "title": "显示发布日期",
+                "default": true
+              },
+              "showReadingTime": {
+                "type": "boolean",
+                "title": "显示预计阅读时间",
+                "default": true
+              },
+              "showUpdated": {
+                "type": "boolean",
+                "title": "显示更新日期",
+                "default": true
+              },
+              "showCopyright": {
+                "type": "boolean",
+                "title": "显示作者与许可声明",
+                "default": true
+              },
+              "showRelated": {
+                "type": "boolean",
+                "title": "显示相关阅读",
+                "default": true
+              },
+              "readingProgress": {
+                "type": "boolean",
+                "title": "显示阅读进度",
+                "default": true
+              }
+            },
+            "x-group": "文章阅读"
+          },
+          "footer": {
+            "type": "object",
+            "title": "页脚",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "copyright": {
+                "type": "string",
+                "title": "版权文字",
+                "default": "",
+                "maxLength": 300
+              },
+              "icp": {
+                "type": "string",
+                "title": "ICP备案号",
+                "default": "",
+                "maxLength": 100
+              },
+              "icpUrl": {
+                "type": "string",
+                "title": "ICP备案链接",
+                "default": "https://beian.miit.gov.cn/",
+                "maxLength": 2000
+              },
+              "police": {
+                "type": "string",
+                "title": "公安备案号",
+                "default": "",
+                "maxLength": 100
+              },
+              "policeUrl": {
+                "type": "string",
+                "title": "公安备案链接",
+                "default": "",
+                "maxLength": 2000
+              },
+              "startDate": {
+                "type": "string",
+                "title": "建站日期",
+                "default": "",
+                "maxLength": 10,
+                "description": "填写 YYYY-MM-DD，例如 2020-01-01；留空不显示。"
+              }
+            },
+            "x-group": "页脚"
+          }
+        }
+      },
+      "input": {},
+      "migrate": false,
+      "result": {
+        "accent": "#087f9c",
+        "layout": "three",
+        "background": {
+          "light": "#f1f5f7",
+          "dark": "#141b23",
+          "image": ""
+        },
+        "hero": {
+          "enabled": true,
+          "title": "",
+          "description": "",
+          "image": "",
+          "mobileImage": "",
+          "video": "",
+          "autoplay": false,
+          "height": 380,
+          "overlay": 0.35
+        },
+        "banners": [],
+        "announcement": {
+          "text": "",
+          "url": "",
+          "label": "了解更多",
+          "onHome": true
+        },
+        "leftSidebar": [
+          "profile",
+          "categories",
+          "tags"
+        ],
+        "sidebar": [
+          "recent",
+          "popular",
+          "comments",
+          "stats"
+        ],
+        "social": [],
+        "profile": {
+          "showCounts": true,
+          "showRss": true
+        },
+        "list": {
+          "thumbnail": "alternate",
+          "showExcerpt": true,
+          "showDate": true,
+          "showCategories": true,
+          "showReadLink": true
+        },
+        "readingWidth": 760,
+        "showToc": true,
+        "article": {
+          "showCover": true,
+          "showAuthor": true,
+          "showDate": true,
+          "showReadingTime": true,
+          "showUpdated": true,
+          "showCopyright": true,
+          "showRelated": true,
+          "readingProgress": true
+        },
+        "footer": {
+          "copyright": "",
+          "icp": "",
+          "icpUrl": "https://beian.miit.gov.cn/",
+          "police": "",
+          "policeUrl": "",
+          "startDate": ""
+        }
+      }
+    },
+    {
+      "name": "dream-unknown",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#087f9c",
+            "x-ui": "color",
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "x-group": "外观与布局"
+          },
+          "layout": {
+            "type": "string",
+            "title": "页面布局",
+            "default": "three",
+            "enum": [
+              "three",
+              "left",
+              "right",
+              "single"
+            ],
+            "x-ui": "select",
+            "x-enumLabels": [
+              "三栏",
+              "双栏 · 左侧栏",
+              "双栏 · 右侧栏",
+              "单栏"
+            ],
+            "x-group": "外观与布局"
+          },
+          "background": {
+            "type": "object",
+            "title": "阅读背景",
+            "default": {
+              "light": "#f1f5f7",
+              "dark": "#141b23",
+              "image": ""
+            },
+            "additionalProperties": false,
+            "properties": {
+              "light": {
+                "type": "string",
+                "title": "亮色背景",
+                "default": "#f1f5f7",
+                "x-ui": "color",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "dark": {
+                "type": "string",
+                "title": "暗色背景",
+                "default": "#141b23",
+                "x-ui": "color",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "image": {
+                "type": "string",
+                "title": "背景图片",
+                "default": "",
+                "x-ui": "media"
+              }
+            },
+            "x-group": "外观与布局"
+          },
+          "hero": {
+            "type": "object",
+            "title": "首页封面",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "title": "显示首页封面",
+                "default": true
+              },
+              "title": {
+                "type": "string",
+                "title": "封面标题",
+                "default": "",
+                "maxLength": 120,
+                "description": "留空使用站点名称。"
+              },
+              "description": {
+                "type": "string",
+                "title": "封面寄语",
+                "default": "",
+                "maxLength": 300,
+                "description": "留空使用站点描述。"
+              },
+              "image": {
+                "type": "string",
+                "title": "封面图片",
+                "default": "",
+                "x-ui": "media"
+              },
+              "mobileImage": {
+                "type": "string",
+                "title": "手机封面图片",
+                "default": "",
+                "x-ui": "media"
+              },
+              "video": {
+                "type": "string",
+                "title": "封面视频",
+                "default": "",
+                "x-ui": "media"
+              },
+              "autoplay": {
+                "type": "boolean",
+                "title": "静音自动播放视频",
+                "default": false
+              },
+              "height": {
+                "type": "number",
+                "title": "封面高度",
+                "default": 380,
+                "minimum": 240,
+                "maximum": 640,
+                "x-ui": "range"
+              },
+              "overlay": {
+                "type": "number",
+                "title": "图片遮罩浓度",
+                "default": 0.35,
+                "minimum": 0,
+                "maximum": 0.8,
+                "x-ui": "range"
+              }
+            },
+            "x-group": "首页横幅"
+          },
+          "banners": {
+            "type": "array",
+            "title": "精选文章轮播",
+            "default": [],
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "title": "横幅",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "contentId": {
+                  "type": "string",
+                  "title": "关联文章",
+                  "default": "",
+                  "x-ui": "content"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "标题",
+                  "default": "",
+                  "maxLength": 100
+                },
+                "image": {
+                  "type": "string",
+                  "title": "图片",
+                  "default": "",
+                  "x-ui": "media"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "链接",
+                  "default": "",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "x-group": "首页横幅"
+          },
+          "announcement": {
+            "type": "object",
+            "title": "公告",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "title": "公告内容",
+                "default": "",
+                "maxLength": 1000,
+                "x-ui": "textarea"
+              },
+              "url": {
+                "type": "string",
+                "title": "公告链接",
+                "default": "",
+                "maxLength": 2000
+              },
+              "label": {
+                "type": "string",
+                "title": "链接文字",
+                "default": "了解更多",
+                "maxLength": 60
+              },
+              "onHome": {
+                "type": "boolean",
+                "title": "在首页文章前显示",
+                "default": true
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "leftSidebar": {
+            "type": "array",
+            "title": "左侧栏顺序",
+            "default": [
+              "profile",
+              "categories",
+              "tags"
+            ],
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "title": "栏目",
+              "default": "recent",
+              "enum": [
+                "profile",
+                "announcement",
+                "recent",
+                "random",
+                "popular",
+                "comments",
+                "stats",
+                "categories",
+                "tags"
+              ],
+              "x-enumLabels": [
+                "作者资料",
+                "公告",
+                "最近文章",
+                "随便看看",
+                "热门文章",
+                "最近留言",
+                "站点统计",
+                "文章分类",
+                "文章标签"
+              ],
+              "x-ui": "select"
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "sidebar": {
+            "type": "array",
+            "title": "右侧栏顺序",
+            "default": [
+              "recent",
+              "popular",
+              "comments",
+              "stats"
+            ],
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "title": "栏目",
+              "default": "recent",
+              "enum": [
+                "profile",
+                "announcement",
+                "recent",
+                "random",
+                "popular",
+                "comments",
+                "stats",
+                "categories",
+                "tags"
+              ],
+              "x-enumLabels": [
+                "作者资料",
+                "公告",
+                "最近文章",
+                "随便看看",
+                "热门文章",
+                "最近留言",
+                "站点统计",
+                "文章分类",
+                "文章标签"
+              ],
+              "x-ui": "select"
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "social": {
+            "type": "array",
+            "title": "社交链接",
+            "default": [],
+            "maxItems": 15,
+            "items": {
+              "type": "object",
+              "title": "社交链接",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "title": "名称",
+                  "default": "",
+                  "maxLength": 50
+                },
+                "url": {
+                  "type": "string",
+                  "title": "地址",
+                  "default": "",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "profile": {
+            "type": "object",
+            "title": "作者资料",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "showCounts": {
+                "type": "boolean",
+                "title": "显示文章、分类和标签数量",
+                "default": true
+              },
+              "showRss": {
+                "type": "boolean",
+                "title": "显示 RSS 订阅入口",
+                "default": true
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "list": {
+            "type": "object",
+            "title": "文章列表",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "thumbnail": {
+                "type": "string",
+                "title": "默认缩略图位置",
+                "default": "alternate",
+                "enum": [
+                  "left",
+                  "right",
+                  "alternate",
+                  "top",
+                  "none"
+                ],
+                "x-ui": "select",
+                "x-enumLabels": [
+                  "左侧",
+                  "右侧",
+                  "左右交替",
+                  "上方",
+                  "不显示"
+                ]
+              },
+              "showExcerpt": {
+                "type": "boolean",
+                "title": "显示文章摘要",
+                "default": true
+              },
+              "showDate": {
+                "type": "boolean",
+                "title": "显示发布日期",
+                "default": true
+              },
+              "showCategories": {
+                "type": "boolean",
+                "title": "显示分类",
+                "default": true
+              },
+              "showReadLink": {
+                "type": "boolean",
+                "title": "显示阅读全文链接",
+                "default": true
+              }
+            },
+            "x-group": "文章列表"
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 760,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range",
+            "x-group": "文章阅读"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true,
+            "x-group": "文章阅读"
+          },
+          "article": {
+            "type": "object",
+            "title": "文章阅读",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "showCover": {
+                "type": "boolean",
+                "title": "显示封面",
+                "default": true
+              },
+              "showAuthor": {
+                "type": "boolean",
+                "title": "显示作者",
+                "default": true
+              },
+              "showDate": {
+                "type": "boolean",
+                "title": "显示发布日期",
+                "default": true
+              },
+              "showReadingTime": {
+                "type": "boolean",
+                "title": "显示预计阅读时间",
+                "default": true
+              },
+              "showUpdated": {
+                "type": "boolean",
+                "title": "显示更新日期",
+                "default": true
+              },
+              "showCopyright": {
+                "type": "boolean",
+                "title": "显示作者与许可声明",
+                "default": true
+              },
+              "showRelated": {
+                "type": "boolean",
+                "title": "显示相关阅读",
+                "default": true
+              },
+              "readingProgress": {
+                "type": "boolean",
+                "title": "显示阅读进度",
+                "default": true
+              }
+            },
+            "x-group": "文章阅读"
+          },
+          "footer": {
+            "type": "object",
+            "title": "页脚",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "copyright": {
+                "type": "string",
+                "title": "版权文字",
+                "default": "",
+                "maxLength": 300
+              },
+              "icp": {
+                "type": "string",
+                "title": "ICP备案号",
+                "default": "",
+                "maxLength": 100
+              },
+              "icpUrl": {
+                "type": "string",
+                "title": "ICP备案链接",
+                "default": "https://beian.miit.gov.cn/",
+                "maxLength": 2000
+              },
+              "police": {
+                "type": "string",
+                "title": "公安备案号",
+                "default": "",
+                "maxLength": 100
+              },
+              "policeUrl": {
+                "type": "string",
+                "title": "公安备案链接",
+                "default": "",
+                "maxLength": 2000
+              },
+              "startDate": {
+                "type": "string",
+                "title": "建站日期",
+                "default": "",
+                "maxLength": 10,
+                "description": "填写 YYYY-MM-DD，例如 2020-01-01；留空不显示。"
+              }
+            },
+            "x-group": "页脚"
+          }
+        }
+      },
+      "input": {
+        "unrecognized": true
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "dream-migration",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "type": "string",
+            "title": "强调色",
+            "default": "#087f9c",
+            "x-ui": "color",
+            "pattern": "^#[a-fA-F0-9]{6}$",
+            "x-group": "外观与布局"
+          },
+          "layout": {
+            "type": "string",
+            "title": "页面布局",
+            "default": "three",
+            "enum": [
+              "three",
+              "left",
+              "right",
+              "single"
+            ],
+            "x-ui": "select",
+            "x-enumLabels": [
+              "三栏",
+              "双栏 · 左侧栏",
+              "双栏 · 右侧栏",
+              "单栏"
+            ],
+            "x-group": "外观与布局"
+          },
+          "background": {
+            "type": "object",
+            "title": "阅读背景",
+            "default": {
+              "light": "#f1f5f7",
+              "dark": "#141b23",
+              "image": ""
+            },
+            "additionalProperties": false,
+            "properties": {
+              "light": {
+                "type": "string",
+                "title": "亮色背景",
+                "default": "#f1f5f7",
+                "x-ui": "color",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "dark": {
+                "type": "string",
+                "title": "暗色背景",
+                "default": "#141b23",
+                "x-ui": "color",
+                "pattern": "^#[a-fA-F0-9]{6}$"
+              },
+              "image": {
+                "type": "string",
+                "title": "背景图片",
+                "default": "",
+                "x-ui": "media"
+              }
+            },
+            "x-group": "外观与布局"
+          },
+          "hero": {
+            "type": "object",
+            "title": "首页封面",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "title": "显示首页封面",
+                "default": true
+              },
+              "title": {
+                "type": "string",
+                "title": "封面标题",
+                "default": "",
+                "maxLength": 120,
+                "description": "留空使用站点名称。"
+              },
+              "description": {
+                "type": "string",
+                "title": "封面寄语",
+                "default": "",
+                "maxLength": 300,
+                "description": "留空使用站点描述。"
+              },
+              "image": {
+                "type": "string",
+                "title": "封面图片",
+                "default": "",
+                "x-ui": "media"
+              },
+              "mobileImage": {
+                "type": "string",
+                "title": "手机封面图片",
+                "default": "",
+                "x-ui": "media"
+              },
+              "video": {
+                "type": "string",
+                "title": "封面视频",
+                "default": "",
+                "x-ui": "media"
+              },
+              "autoplay": {
+                "type": "boolean",
+                "title": "静音自动播放视频",
+                "default": false
+              },
+              "height": {
+                "type": "number",
+                "title": "封面高度",
+                "default": 380,
+                "minimum": 240,
+                "maximum": 640,
+                "x-ui": "range"
+              },
+              "overlay": {
+                "type": "number",
+                "title": "图片遮罩浓度",
+                "default": 0.35,
+                "minimum": 0,
+                "maximum": 0.8,
+                "x-ui": "range"
+              }
+            },
+            "x-group": "首页横幅"
+          },
+          "banners": {
+            "type": "array",
+            "title": "精选文章轮播",
+            "default": [],
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "title": "横幅",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "contentId": {
+                  "type": "string",
+                  "title": "关联文章",
+                  "default": "",
+                  "x-ui": "content"
+                },
+                "title": {
+                  "type": "string",
+                  "title": "标题",
+                  "default": "",
+                  "maxLength": 100
+                },
+                "image": {
+                  "type": "string",
+                  "title": "图片",
+                  "default": "",
+                  "x-ui": "media"
+                },
+                "url": {
+                  "type": "string",
+                  "title": "链接",
+                  "default": "",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "x-group": "首页横幅"
+          },
+          "announcement": {
+            "type": "object",
+            "title": "公告",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "title": "公告内容",
+                "default": "",
+                "maxLength": 1000,
+                "x-ui": "textarea"
+              },
+              "url": {
+                "type": "string",
+                "title": "公告链接",
+                "default": "",
+                "maxLength": 2000
+              },
+              "label": {
+                "type": "string",
+                "title": "链接文字",
+                "default": "了解更多",
+                "maxLength": 60
+              },
+              "onHome": {
+                "type": "boolean",
+                "title": "在首页文章前显示",
+                "default": true
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "leftSidebar": {
+            "type": "array",
+            "title": "左侧栏顺序",
+            "default": [
+              "profile",
+              "categories",
+              "tags"
+            ],
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "title": "栏目",
+              "default": "recent",
+              "enum": [
+                "profile",
+                "announcement",
+                "recent",
+                "random",
+                "popular",
+                "comments",
+                "stats",
+                "categories",
+                "tags"
+              ],
+              "x-enumLabels": [
+                "作者资料",
+                "公告",
+                "最近文章",
+                "随便看看",
+                "热门文章",
+                "最近留言",
+                "站点统计",
+                "文章分类",
+                "文章标签"
+              ],
+              "x-ui": "select"
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "sidebar": {
+            "type": "array",
+            "title": "右侧栏顺序",
+            "default": [
+              "recent",
+              "popular",
+              "comments",
+              "stats"
+            ],
+            "maxItems": 9,
+            "items": {
+              "type": "string",
+              "title": "栏目",
+              "default": "recent",
+              "enum": [
+                "profile",
+                "announcement",
+                "recent",
+                "random",
+                "popular",
+                "comments",
+                "stats",
+                "categories",
+                "tags"
+              ],
+              "x-enumLabels": [
+                "作者资料",
+                "公告",
+                "最近文章",
+                "随便看看",
+                "热门文章",
+                "最近留言",
+                "站点统计",
+                "文章分类",
+                "文章标签"
+              ],
+              "x-ui": "select"
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "social": {
+            "type": "array",
+            "title": "社交链接",
+            "default": [],
+            "maxItems": 15,
+            "items": {
+              "type": "object",
+              "title": "社交链接",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "title": "名称",
+                  "default": "",
+                  "maxLength": 50
+                },
+                "url": {
+                  "type": "string",
+                  "title": "地址",
+                  "default": "",
+                  "maxLength": 2000
+                }
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "profile": {
+            "type": "object",
+            "title": "作者资料",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "showCounts": {
+                "type": "boolean",
+                "title": "显示文章、分类和标签数量",
+                "default": true
+              },
+              "showRss": {
+                "type": "boolean",
+                "title": "显示 RSS 订阅入口",
+                "default": true
+              }
+            },
+            "x-group": "侧栏与个人资料"
+          },
+          "list": {
+            "type": "object",
+            "title": "文章列表",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "thumbnail": {
+                "type": "string",
+                "title": "默认缩略图位置",
+                "default": "alternate",
+                "enum": [
+                  "left",
+                  "right",
+                  "alternate",
+                  "top",
+                  "none"
+                ],
+                "x-ui": "select",
+                "x-enumLabels": [
+                  "左侧",
+                  "右侧",
+                  "左右交替",
+                  "上方",
+                  "不显示"
+                ]
+              },
+              "showExcerpt": {
+                "type": "boolean",
+                "title": "显示文章摘要",
+                "default": true
+              },
+              "showDate": {
+                "type": "boolean",
+                "title": "显示发布日期",
+                "default": true
+              },
+              "showCategories": {
+                "type": "boolean",
+                "title": "显示分类",
+                "default": true
+              },
+              "showReadLink": {
+                "type": "boolean",
+                "title": "显示阅读全文链接",
+                "default": true
+              }
+            },
+            "x-group": "文章列表"
+          },
+          "readingWidth": {
+            "type": "number",
+            "title": "正文宽度",
+            "default": 760,
+            "minimum": 600,
+            "maximum": 880,
+            "x-ui": "range",
+            "x-group": "文章阅读"
+          },
+          "showToc": {
+            "type": "boolean",
+            "title": "显示文章目录",
+            "default": true,
+            "x-group": "文章阅读"
+          },
+          "article": {
+            "type": "object",
+            "title": "文章阅读",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "showCover": {
+                "type": "boolean",
+                "title": "显示封面",
+                "default": true
+              },
+              "showAuthor": {
+                "type": "boolean",
+                "title": "显示作者",
+                "default": true
+              },
+              "showDate": {
+                "type": "boolean",
+                "title": "显示发布日期",
+                "default": true
+              },
+              "showReadingTime": {
+                "type": "boolean",
+                "title": "显示预计阅读时间",
+                "default": true
+              },
+              "showUpdated": {
+                "type": "boolean",
+                "title": "显示更新日期",
+                "default": true
+              },
+              "showCopyright": {
+                "type": "boolean",
+                "title": "显示作者与许可声明",
+                "default": true
+              },
+              "showRelated": {
+                "type": "boolean",
+                "title": "显示相关阅读",
+                "default": true
+              },
+              "readingProgress": {
+                "type": "boolean",
+                "title": "显示阅读进度",
+                "default": true
+              }
+            },
+            "x-group": "文章阅读"
+          },
+          "footer": {
+            "type": "object",
+            "title": "页脚",
+            "default": {},
+            "additionalProperties": false,
+            "properties": {
+              "copyright": {
+                "type": "string",
+                "title": "版权文字",
+                "default": "",
+                "maxLength": 300
+              },
+              "icp": {
+                "type": "string",
+                "title": "ICP备案号",
+                "default": "",
+                "maxLength": 100
+              },
+              "icpUrl": {
+                "type": "string",
+                "title": "ICP备案链接",
+                "default": "https://beian.miit.gov.cn/",
+                "maxLength": 2000
+              },
+              "police": {
+                "type": "string",
+                "title": "公安备案号",
+                "default": "",
+                "maxLength": 100
+              },
+              "policeUrl": {
+                "type": "string",
+                "title": "公安备案链接",
+                "default": "",
+                "maxLength": 2000
+              },
+              "startDate": {
+                "type": "string",
+                "title": "建站日期",
+                "default": "",
+                "maxLength": 10,
+                "description": "填写 YYYY-MM-DD，例如 2020-01-01；留空不显示。"
+              }
+            },
+            "x-group": "页脚"
+          }
+        }
+      },
+      "input": {
+        "accent": "#123456",
+        "showToc": false,
+        "removed": true
+      },
+      "migrate": true,
+      "result": {
+        "accent": "#123456",
+        "layout": "three",
+        "background": {
+          "light": "#f1f5f7",
+          "dark": "#141b23",
+          "image": ""
+        },
+        "hero": {
+          "enabled": true,
+          "title": "",
+          "description": "",
+          "image": "",
+          "mobileImage": "",
+          "video": "",
+          "autoplay": false,
+          "height": 380,
+          "overlay": 0.35
+        },
+        "banners": [],
+        "announcement": {
+          "text": "",
+          "url": "",
+          "label": "了解更多",
+          "onHome": true
+        },
+        "leftSidebar": [
+          "profile",
+          "categories",
+          "tags"
+        ],
+        "sidebar": [
+          "recent",
+          "popular",
+          "comments",
+          "stats"
+        ],
+        "social": [],
+        "profile": {
+          "showCounts": true,
+          "showRss": true
+        },
+        "list": {
+          "thumbnail": "alternate",
+          "showExcerpt": true,
+          "showDate": true,
+          "showCategories": true,
+          "showReadLink": true
+        },
+        "readingWidth": 760,
+        "showToc": false,
+        "article": {
+          "showCover": true,
+          "showAuthor": true,
+          "showDate": true,
+          "showReadingTime": true,
+          "showUpdated": true,
+          "showCopyright": true,
+          "showRelated": true,
+          "readingProgress": true
+        },
+        "footer": {
+          "copyright": "",
+          "icp": "",
+          "icpUrl": "https://beian.miit.gov.cn/",
+          "police": "",
+          "policeUrl": "",
+          "startDate": ""
+        }
+      },
+      "resetFields": [
+        "removed"
+      ]
+    },
+    {
+      "name": "astral-utf16-limit",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "",
+            "maxLength": 3
+          }
+        }
+      },
+      "input": {
+        "value": "😀😀"
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "large-repeat",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "maxLength": 2000,
+            "pattern": "^[a-z]{1500,2000}$"
+          }
+        }
+      },
+      "input": {
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "migrate": false,
+      "result": {
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "bad-pattern-^(a+)+$",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "hello",
+            "maxLength": 20,
+            "pattern": "^(a+)+$"
+          }
+        }
+      },
+      "input": {},
+      "migrate": false,
+      "error": "THEME_SCHEMA_INVALID"
+    },
+    {
+      "name": "bad-pattern-^[a-z]{3,2}$",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "hello",
+            "maxLength": 20,
+            "pattern": "^[a-z]{3,2}$"
+          }
+        }
+      },
+      "input": {},
+      "migrate": false,
+      "error": "THEME_SCHEMA_INVALID"
+    },
+    {
+      "name": "bad-pattern-^[a-z]{2001}$",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "hello",
+            "maxLength": 20,
+            "pattern": "^[a-z]{2001}$"
+          }
+        }
+      },
+      "input": {},
+      "migrate": false,
+      "error": "THEME_SCHEMA_INVALID"
+    },
+    {
+      "name": "media-javascript:alert(1)",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "",
+            "maxLength": 2000,
+            "x-ui": "media"
+          }
+        }
+      },
+      "input": {
+        "value": "javascript:alert(1)"
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "media-//evil.test/img",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "",
+            "maxLength": 2000,
+            "x-ui": "media"
+          }
+        }
+      },
+      "input": {
+        "value": "//evil.test/img"
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "media-https://user:pass@example.test/a",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "",
+            "maxLength": 2000,
+            "x-ui": "media"
+          }
+        }
+      },
+      "input": {
+        "value": "https://user:pass@example.test/a"
+      },
+      "migrate": false,
+      "error": "THEME_OPTIONS_INVALID"
+    },
+    {
+      "name": "media-/local.webp",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "",
+            "maxLength": 2000,
+            "x-ui": "media"
+          }
+        }
+      },
+      "input": {
+        "value": "/local.webp"
+      },
+      "migrate": false,
+      "result": {
+        "value": "/local.webp"
+      }
+    },
+    {
+      "name": "media-https://example.test/a",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "字段",
+            "default": "",
+            "maxLength": 2000,
+            "x-ui": "media"
+          }
+        }
+      },
+      "input": {
+        "value": "https://example.test/a"
+      },
+      "migrate": false,
+      "result": {
+        "value": "https://example.test/a"
+      }
+    },
+    {
+      "name": "nested-defaults",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "show": {
+            "type": "boolean",
+            "title": "显示",
+            "default": true
+          },
+          "slides": {
+            "type": "array",
+            "title": "图片",
+            "default": [],
+            "items": {
+              "type": "object",
+              "title": "图片",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "title": "字段",
+                  "default": "",
+                  "maxLength": 20
+                },
+                "image": {
+                  "type": "string",
+                  "title": "字段",
+                  "default": "",
+                  "maxLength": 20,
+                  "x-ui": "media"
+                },
+                "color": {
+                  "type": "string",
+                  "title": "字段",
+                  "default": "#112233",
+                  "maxLength": 20,
+                  "x-ui": "color"
+                }
+              }
+            },
+            "x-visibleWhen": {
+              "field": "show",
+              "equals": true
+            }
+          }
+        }
+      },
+      "input": {
+        "slides": [
+          {
+            "title": "中文"
+          }
+        ]
+      },
+      "migrate": false,
+      "result": {
+        "show": true,
+        "slides": [
+          {
+            "title": "中文",
+            "image": "",
+            "color": "#112233"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested-migration",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "show": {
+            "type": "boolean",
+            "title": "显示",
+            "default": true
+          },
+          "slides": {
+            "type": "array",
+            "title": "图片",
+            "default": [],
+            "items": {
+              "type": "object",
+              "title": "图片",
+              "default": {},
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "title": "字段",
+                  "default": "",
+                  "maxLength": 20
+                },
+                "image": {
+                  "type": "string",
+                  "title": "字段",
+                  "default": "",
+                  "maxLength": 20,
+                  "x-ui": "media"
+                },
+                "color": {
+                  "type": "string",
+                  "title": "字段",
+                  "default": "#112233",
+                  "maxLength": 20,
+                  "x-ui": "color"
+                }
+              }
+            },
+            "x-visibleWhen": {
+              "field": "show",
+              "equals": true
+            }
+          }
+        }
+      },
+      "input": {
+        "show": false,
+        "slides": [
+          {
+            "title": "中文",
+            "image": "/a.webp",
+            "color": "invalid",
+            "obsolete": 1
+          }
+        ],
+        "removed": true
+      },
+      "migrate": true,
+      "result": {
+        "show": false,
+        "slides": [
+          {
+            "title": "中文",
+            "image": "/a.webp",
+            "color": "#112233"
+          }
+        ]
+      },
+      "resetFields": [
+        "slides[0].color",
+        "removed",
+        "slides[0].obsolete"
+      ]
+    }
+  ]
+}

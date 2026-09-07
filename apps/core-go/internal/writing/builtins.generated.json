@@ -1,0 +1,54 @@
+[
+  {
+    "id": "builtin-tutorial",
+    "name": "技术教程",
+    "description": "从准备工作到完成验证，逐步讲清操作。",
+    "body": "# 要解决的问题\n\n\n\n## 准备工作\n\n- \n\n## 操作步骤\n\n### 第一步\n\n\n\n```sh\n\n```\n\n## 检查结果\n\n\n\n## 相关资料\n\n",
+    "kind": "post",
+    "format": "markdown",
+    "defaultMetadata": {},
+    "shared": true,
+    "revision": 1,
+    "builtin": true,
+    "editable": false
+  },
+  {
+    "id": "builtin-troubleshooting",
+    "name": "问题排查",
+    "description": "记录症状、判断依据、解决办法和复查结果。",
+    "body": "# 问题现象\n\n\n\n## 环境与复现\n\n\n\n## 排查过程\n\n| 检查项 | 观察结果 | 下一步 |\n| --- | --- | --- |\n|  |  |  |\n\n## 解决办法\n\n\n\n## 复查结果\n\n",
+    "kind": "post",
+    "format": "markdown",
+    "defaultMetadata": {},
+    "shared": true,
+    "revision": 1,
+    "builtin": true,
+    "editable": false
+  },
+  {
+    "id": "builtin-project-log",
+    "name": "项目日志",
+    "description": "写下本次进展、决定和接下来的工作。",
+    "body": "# 本次进展\n\n\n\n## 做了什么\n\n- [ ] \n\n## 关键决定\n\n\n\n## 下一步\n\n- [ ] \n",
+    "kind": "post",
+    "format": "markdown",
+    "defaultMetadata": {},
+    "shared": true,
+    "revision": 1,
+    "builtin": true,
+    "editable": false
+  },
+  {
+    "id": "builtin-essay",
+    "name": "普通随笔",
+    "description": "从一个片段开始，留出自由写作的空间。",
+    "body": "",
+    "kind": "post",
+    "format": "markdown",
+    "defaultMetadata": {},
+    "shared": true,
+    "revision": 1,
+    "builtin": true,
+    "editable": false
+  }
+]

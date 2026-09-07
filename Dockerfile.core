@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+ARG GO_IMAGE=golang:1.27.0-bookworm@sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452
+ARG NODE_IMAGE=node:24.20.0-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e
+ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171
+FROM ${NODE_IMAGE} AS admin
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json tsconfig.json ./
+COPY apps/admin/package.json ./apps/admin/package.json
+COPY apps/site/package.json ./apps/site/package.json
+COPY apps/server/package.json ./apps/server/package.json
+COPY packages/contracts/package.json ./packages/contracts/package.json
+COPY packages/render/package.json ./packages/render/package.json
+COPY packages/publisher/package.json ./packages/publisher/package.json
+COPY packages/theme-sdk/package.json ./packages/theme-sdk/package.json
+COPY packages/theme-tools/package.json ./packages/theme-tools/package.json
+# Build tools remain in this stage; the runtime only receives static admin assets.
+RUN npm ci --include=dev --no-audit --no-fund
+COPY apps/admin/src ./apps/admin/src
+COPY apps/admin/index.html apps/admin/tsconfig.json apps/admin/vite.config.ts ./apps/admin/
+COPY apps/site/src ./apps/site/src
+COPY apps/site/public ./apps/site/public
+COPY apps/site/scripts ./apps/site/scripts
+COPY apps/site/astro.config.mjs apps/site/tsconfig.json ./apps/site/
+COPY apps/server/src ./apps/server/src
+COPY packages/contracts/src ./packages/contracts/src
+COPY packages/render/src ./packages/render/src
+COPY packages/publisher/src ./packages/publisher/src
+COPY packages/theme-sdk ./packages/theme-sdk
+COPY packages/theme-tools ./packages/theme-tools
+COPY themes ./themes
+COPY tools/theme-runner-entry.ts tools/theme-runner.ts ./tools/
+COPY Dockerfile.theme-builder ./Dockerfile.theme-builder
+COPY tools/manage.ts tools/import-halo.ts tools/recover-account.ts ./tools/
+RUN npm run build -w @sedge/admin
+
+
+FROM ${GO_IMAGE} AS core-build
+WORKDIR /src
+COPY apps/core-go/go.mod apps/core-go/go.sum ./
+RUN go mod download
+COPY apps/core-go ./
+RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags='-s -w' -o /sedge ./cmd/sedge
+
+FROM ${DEBIAN_IMAGE} AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*     && mkdir -p /data /storage-secrets && chown 1000:1000 /data /storage-secrets
+COPY --from=core-build /sedge /usr/local/bin/sedge
+COPY docs/go-third-party-notices.txt docs/go-dependency-licenses.json /usr/share/licenses/sedge/
+COPY --from=admin /app/apps/admin/dist /app/apps/admin/dist
+COPY themes /app/themes
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 SEDGE_DB=/data/blog.sqlite SEDGE_DATA_DIR=/data SEDGE_CODE_ROOT=/app SEDGE_ADMIN_DIR=/app/apps/admin/dist SEDGE_STORAGE_SECRETS_FILE=/storage-secrets/credentials.json GOMEMLIMIT=240MiB GOMAXPROCS=2
+USER 1000:1000
+WORKDIR /app
+EXPOSE 3000
+ENTRYPOINT ["/usr/local/bin/sedge"]
+CMD ["serve"]

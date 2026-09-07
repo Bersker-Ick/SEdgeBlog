@@ -1,0 +1,131 @@
+{
+  "schema_migrations": [
+    {
+      "version": 1,
+      "applied_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "version": 2,
+      "applied_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "version": 3,
+      "applied_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "version": 4,
+      "applied_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "version": 5,
+      "applied_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "version": 6,
+      "applied_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "settings": [
+    {
+      "id": 1,
+      "value": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "links",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "moments",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "photos",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "feeds",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "ai",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "mail",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "music",
+      "version": "1.0.0",
+      "enabled": 0,
+      "revision": 1,
+      "settings": "{\"title\":\"\",\"pageSize\":20,\"intervalMinutes\":60,\"endpoint\":\"\",\"model\":\"\",\"from\":\"\",\"tracks\":[]}",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "moderation_settings": [
+    {
+      "id": 1,
+      "value": "{\"enabled\":true,\"blockedTerms\":[],\"blockedEmails\":[],\"maxLinks\":3,\"duplicateWindowSeconds\":600,\"replyNotifications\":false}"
+    }
+  ],
+  "security_state": [
+    {
+      "id": 1,
+      "restore_locked": 0
+    }
+  ],
+  "analytics_state": [
+    {
+      "id": 1,
+      "settings": "{\"enabled\":false,\"estimateVisitors\":false,\"recordSearchTerms\":false,\"respectPrivacy\":true,\"dailyBudget\":100000}",
+      "site_id": "00000000-0000-4000-8000-000000000001",
+      "epoch": "00000000-0000-4000-8000-000000000002",
+      "secret": "0000000000000000000000000000000000000000000000000000000000000000",
+      "started_at": null,
+      "raw_available_from": null
+    }
+  ],
+  "storage_policy_state": [
+    {
+      "id": 1,
+      "default_policy_id": null
+    }
+  ],
+  "ops_settings": [
+    {
+      "id": 1,
+      "value": "{\"enabled\":false,\"intervalHours\":24,\"retainCount\":7,\"remoteEnabled\":false,\"diskMinimumBytes\":1073741824,\"diskMinimumPercent\":10}",
+      "revision": 1,
+      "next_backup_at": null,
+      "instance_id": "00000000-0000-4000-8000-000000000003",
+      "disk": null
+    }
+  ]
+}

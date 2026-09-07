@@ -2,6 +2,7 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { z } from 'zod';
 import {
   PublicUrlSchema,
+  FeedSourceInputSchema,
   type FeedSource,
   type FeedEntry,
 } from '@sedge/contracts';
@@ -24,14 +25,7 @@ export function feedOf(db: Db, id: string) {
 }
 export function saveFeed(db: Db, raw: unknown, id?: string): FeedSource {
   requirePlugin(db, 'feeds');
-  const input = z
-    .object({
-      baseRevision: z.number().int().positive().optional(),
-      title: z.string().trim().min(1).max(200),
-      url: PublicUrlSchema.refine(Boolean),
-      enabled: z.boolean(),
-    })
-    .parse(raw);
+  const input = FeedSourceInputSchema.parse(raw);
   return db.transaction(() => {
     if (id) {
       const before = feedOf(db, id);

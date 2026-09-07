@@ -18,6 +18,8 @@ import OSS from 'ali-oss';
 import { z } from 'zod';
 import {
   OperationsSettingsSchema,
+  ReschedulePublishInputSchema,
+  OperationsUpdateInputSchema,
   SchedulePublishInputSchema,
   type OperationsState,
   type PublishSchedule,
@@ -169,15 +171,7 @@ export function reschedulePublish(
   id: string,
   raw: unknown,
 ) {
-  const input = z
-    .object({
-      operationId: z.uuid(),
-      baseRevision: z.number().int().positive(),
-      scheduledAt: z.iso.datetime(),
-      reason: z.string().trim().max(2000).default(''),
-    })
-    .strict()
-    .parse(raw);
+  const input = ReschedulePublishInputSchema.parse(raw);
   const account = resolveActor(db, actor);
   authorize(db, account, 'content.publish');
   return receipt(db, actor, input.operationId, { id, ...input }, () => {
@@ -211,13 +205,7 @@ export function reschedulePublish(
   });
 }
 export function updateOperations(db: Db, raw: unknown) {
-  const input = z
-    .object({
-      baseRevision: z.number().int().positive(),
-      settings: OperationsSettingsSchema,
-    })
-    .strict()
-    .parse(raw);
+  const input = OperationsUpdateInputSchema.parse(raw);
   if (input.settings.remoteEnabled) remoteConfig();
   return db.transaction(() => {
     const current = settingsRow(db);

@@ -1,0 +1,71 @@
+{
+  "syntheticOnly": true,
+  "initialContent": {
+    "id": "10000000-0000-4000-8000-000000000001",
+    "content": {
+      "title": "Initial",
+      "path": "/writing-golden",
+      "kind": "post",
+      "format": "markdown",
+      "body": "正文",
+      "excerpt": "",
+      "tags": [],
+      "categories": [],
+      "cover": "",
+      "publishedAt": null,
+      "commentEnabled": true,
+      "license": "CC BY-NC-SA 4.0"
+    }
+  },
+  "vectors": [
+    {
+      "kind": "save",
+      "input": {
+        "operationId": "20000000-0000-4000-8000-000000000001",
+        "contentId": "10000000-0000-4000-8000-000000000001",
+        "content": {
+          "title": " 第二版 ",
+          "path": "/writing-golden/",
+          "body": "<b>保留 HTML</b>",
+          "baseRevision": 1
+        }
+      },
+      "requestHash": "27a45e68f4ceb4b255ebe3a9f487bac977c1a25ad06ec5cf1343182c2fdb194d"
+    },
+    {
+      "kind": "batch",
+      "input": {
+        "operationId": "20000000-0000-4000-8000-000000000002",
+        "action": "update",
+        "selections": [
+          {
+            "id": "10000000-0000-4000-8000-000000000001",
+            "revision": 2
+          }
+        ],
+        "patch": {
+          "tags": [
+            " 标签 "
+          ],
+          "pinned": true
+        }
+      },
+      "requestHash": "0804e61ce4257708382f20082958e5d6011fc6814c9954cb089a68ce9aff9d9d"
+    },
+    {
+      "kind": "template",
+      "input": {
+        "operationId": "30000000-0000-4000-8000-000000000001",
+        "name": " 模板 ",
+        "body": "<p>正文</p>",
+        "defaultMetadata": {
+          "title": "模板标题",
+          "tags": [
+            " 技术 "
+          ]
+        }
+      },
+      "requestHash": "161a84222892c6f8ea71555183ebda829d5001bca9a005bf2cc5e2ab981f9ce8"
+    }
+  ]
+}

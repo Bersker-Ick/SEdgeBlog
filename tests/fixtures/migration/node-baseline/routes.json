@@ -1,0 +1,2889 @@
+[
+  {
+    "index": 0,
+    "method": "ALL",
+    "path": "/api/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 1,
+    "method": "ALL",
+    "path": "/api/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 2,
+    "method": "ALL",
+    "path": "/api/analytics/events",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/analytics/events",
+        "file": "apps/server/src/app.ts",
+        "line": 124
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 3,
+    "method": "ALL",
+    "path": "/api/auth/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/auth/*",
+        "file": "apps/server/src/app.ts",
+        "line": 132
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "/api/auth/*",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 274
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 4,
+    "method": "ALL",
+    "path": "/api/admin/security/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/security/*",
+        "file": "apps/server/src/app.ts",
+        "line": 143
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 236
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/security/*",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 275
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 5,
+    "method": "ALL",
+    "path": "/api/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 6,
+    "method": "ALL",
+    "path": "/api/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 7,
+    "method": "GET",
+    "path": "/health",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/health",
+        "file": "apps/server/src/app.ts",
+        "line": 226
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 8,
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "file": "apps/server/src/app.ts",
+        "line": 227
+      }
+    ]
+  },
+  {
+    "index": 9,
+    "method": "ALL",
+    "path": "/api/admin/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 236
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 10,
+    "method": "GET",
+    "path": "/api/admin/session",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/session",
+        "file": "apps/server/src/app.ts",
+        "line": 271
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 11,
+    "method": "ALL",
+    "path": "/api/auth/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/auth/*",
+        "file": "apps/server/src/app.ts",
+        "line": 132
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "/api/auth/*",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 274
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 12,
+    "method": "ALL",
+    "path": "/api/admin/security/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 104
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 109
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/security/*",
+        "file": "apps/server/src/app.ts",
+        "line": 143
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 156
+      },
+      {
+        "method": "ALL",
+        "path": "/api/*",
+        "file": "apps/server/src/app.ts",
+        "line": 164
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 236
+      },
+      {
+        "method": "ALL",
+        "path": "/api/admin/security/*",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 275
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 13,
+    "method": "POST",
+    "path": "/api/auth/login",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 276
+      }
+    ]
+  },
+  {
+    "index": 14,
+    "method": "POST",
+    "path": "/api/auth/mfa/verify",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/auth/mfa/verify",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 342
+      }
+    ]
+  },
+  {
+    "index": 15,
+    "method": "POST",
+    "path": "/api/auth/passkeys/options",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/auth/passkeys/options",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 376
+      }
+    ]
+  },
+  {
+    "index": 16,
+    "method": "POST",
+    "path": "/api/auth/passkeys/verify",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/auth/passkeys/verify",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 397
+      }
+    ]
+  },
+  {
+    "index": 17,
+    "method": "GET",
+    "path": "/api/admin/security",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/security",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 402
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 18,
+    "method": "POST",
+    "path": "/api/admin/security/step-up",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/step-up",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 442
+      }
+    ]
+  },
+  {
+    "index": 19,
+    "method": "POST",
+    "path": "/api/admin/security/totp/setup",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/totp/setup",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 508
+      }
+    ]
+  },
+  {
+    "index": 20,
+    "method": "POST",
+    "path": "/api/admin/security/totp/confirm",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/totp/confirm",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 537
+      }
+    ]
+  },
+  {
+    "index": 21,
+    "method": "DELETE",
+    "path": "/api/admin/security/totp",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/security/totp",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 590
+      }
+    ]
+  },
+  {
+    "index": 22,
+    "method": "POST",
+    "path": "/api/admin/security/recovery-codes/rotate",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/recovery-codes/rotate",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 608
+      }
+    ]
+  },
+  {
+    "index": 23,
+    "method": "POST",
+    "path": "/api/admin/security/passkeys/options",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/passkeys/options",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 626
+      }
+    ]
+  },
+  {
+    "index": 24,
+    "method": "POST",
+    "path": "/api/admin/security/passkeys/verify",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/passkeys/verify",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 661
+      }
+    ]
+  },
+  {
+    "index": 25,
+    "method": "PATCH",
+    "path": "/api/admin/security/passkeys/:id",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/security/passkeys/:id",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 719
+      }
+    ]
+  },
+  {
+    "index": 26,
+    "method": "DELETE",
+    "path": "/api/admin/security/passkeys/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/security/passkeys/:id",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 739
+      }
+    ]
+  },
+  {
+    "index": 27,
+    "method": "GET",
+    "path": "/api/admin/security/events",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/security/events",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 759
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 28,
+    "method": "POST",
+    "path": "/api/admin/security/email/request",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/email/request",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 769
+      }
+    ]
+  },
+  {
+    "index": 29,
+    "method": "POST",
+    "path": "/api/admin/security/email/confirm",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/security/email/confirm",
+        "file": "apps/server/src/security-routes.ts",
+        "line": 804
+      }
+    ]
+  },
+  {
+    "index": 30,
+    "method": "GET",
+    "path": "/api/admin/reviews",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/reviews",
+        "file": "apps/server/src/reviews.ts",
+        "line": 439
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 31,
+    "method": "GET",
+    "path": "/api/admin/reviews/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/reviews/:id",
+        "file": "apps/server/src/reviews.ts",
+        "line": 453
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 32,
+    "method": "POST",
+    "path": "/api/admin/contents/:id/reviews",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/contents/:id/reviews",
+        "file": "apps/server/src/reviews.ts",
+        "line": 468
+      }
+    ]
+  },
+  {
+    "index": 33,
+    "method": "POST",
+    "path": "/api/admin/reviews/:id/decision",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/reviews/:id/decision",
+        "file": "apps/server/src/reviews.ts",
+        "line": 476
+      }
+    ]
+  },
+  {
+    "index": 34,
+    "method": "POST",
+    "path": "/api/admin/reviews/:id/comments",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/reviews/:id/comments",
+        "file": "apps/server/src/reviews.ts",
+        "line": 481
+      }
+    ]
+  },
+  {
+    "index": 35,
+    "method": "POST",
+    "path": "/api/admin/reviews/:id/cancel",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/reviews/:id/cancel",
+        "file": "apps/server/src/reviews.ts",
+        "line": 509
+      }
+    ]
+  },
+  {
+    "index": 36,
+    "method": "GET",
+    "path": "/api/admin/writing/templates",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/writing/templates",
+        "file": "apps/server/src/templates.ts",
+        "line": 310
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 37,
+    "method": "POST",
+    "path": "/api/admin/writing/templates",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/writing/templates",
+        "file": "apps/server/src/templates.ts",
+        "line": 313
+      }
+    ]
+  },
+  {
+    "index": 38,
+    "method": "PATCH",
+    "path": "/api/admin/writing/templates/:id",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/writing/templates/:id",
+        "file": "apps/server/src/templates.ts",
+        "line": 316
+      }
+    ]
+  },
+  {
+    "index": 39,
+    "method": "DELETE",
+    "path": "/api/admin/writing/templates/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/writing/templates/:id",
+        "file": "apps/server/src/templates.ts",
+        "line": 326
+      }
+    ]
+  },
+  {
+    "index": 40,
+    "method": "POST",
+    "path": "/api/analytics/events",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/analytics/events",
+        "file": "apps/server/src/analytics.ts",
+        "line": 564
+      }
+    ]
+  },
+  {
+    "index": 41,
+    "method": "GET",
+    "path": "/api/admin/analytics/settings",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/settings",
+        "file": "apps/server/src/analytics.ts",
+        "line": 606
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/*",
+        "file": "apps/server/src/analytics.ts",
+        "line": 641
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 42,
+    "method": "PUT",
+    "path": "/api/admin/analytics/settings",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/analytics/settings",
+        "file": "apps/server/src/analytics.ts",
+        "line": 609
+      }
+    ]
+  },
+  {
+    "index": 43,
+    "method": "DELETE",
+    "path": "/api/admin/analytics/settings",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/analytics/settings",
+        "file": "apps/server/src/analytics.ts",
+        "line": 626
+      }
+    ]
+  },
+  {
+    "index": 44,
+    "method": "GET",
+    "path": "/api/admin/analytics/overview",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/*",
+        "file": "apps/server/src/analytics.ts",
+        "line": 641
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 45,
+    "method": "GET",
+    "path": "/api/admin/analytics/contents",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/*",
+        "file": "apps/server/src/analytics.ts",
+        "line": 641
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 46,
+    "method": "GET",
+    "path": "/api/admin/analytics/sources",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/*",
+        "file": "apps/server/src/analytics.ts",
+        "line": 641
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 47,
+    "method": "GET",
+    "path": "/api/admin/analytics/search",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/*",
+        "file": "apps/server/src/analytics.ts",
+        "line": 641
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 48,
+    "method": "GET",
+    "path": "/api/admin/analytics/conversions",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/analytics/*",
+        "file": "apps/server/src/analytics.ts",
+        "line": 641
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 49,
+    "method": "GET",
+    "path": "/api/admin/themes",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/themes",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 34
+      }
+    ]
+  },
+  {
+    "index": 50,
+    "method": "POST",
+    "path": "/api/admin/themes/install",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/themes/install",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 37
+      }
+    ]
+  },
+  {
+    "index": 51,
+    "method": "PUT",
+    "path": "/api/admin/themes/selection",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/themes/selection",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 57
+      }
+    ]
+  },
+  {
+    "index": 52,
+    "method": "PUT",
+    "path": "/api/admin/themes/:digest/config",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/themes/:digest/config",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 66
+      }
+    ]
+  },
+  {
+    "index": 53,
+    "method": "POST",
+    "path": "/api/admin/themes/:digest/copy-config",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/themes/:digest/copy-config",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 80
+      }
+    ]
+  },
+  {
+    "index": 54,
+    "method": "DELETE",
+    "path": "/api/admin/themes/:digest",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/themes/:digest",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 94
+      }
+    ]
+  },
+  {
+    "index": 55,
+    "method": "POST",
+    "path": "/api/admin/themes/restore",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/themes/restore",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 97
+      }
+    ]
+  },
+  {
+    "index": 56,
+    "method": "GET",
+    "path": "/api/admin/themes/:digest/screenshot",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/themes/:digest/screenshot",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 106
+      }
+    ]
+  },
+  {
+    "index": 57,
+    "method": "POST",
+    "path": "/api/admin/theme-previews",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/theme-previews",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 112
+      }
+    ]
+  },
+  {
+    "index": 58,
+    "method": "GET",
+    "path": "/api/admin/theme-previews/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/theme-previews/:id",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 134
+      }
+    ]
+  },
+  {
+    "index": 59,
+    "method": "POST",
+    "path": "/api/admin/theme-previews/:id/access",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/theme-previews/:id/access",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 137
+      }
+    ]
+  },
+  {
+    "index": 60,
+    "method": "POST",
+    "path": "/api/admin/theme-previews/:id/publish",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/theme-previews/:id/publish",
+        "file": "apps/server/src/theme-routes.ts",
+        "line": 140
+      }
+    ]
+  },
+  {
+    "index": 61,
+    "method": "GET",
+    "path": "/api/admin/accounts",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/accounts",
+        "file": "apps/server/src/accounts.ts",
+        "line": 153
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 62,
+    "method": "POST",
+    "path": "/api/admin/accounts",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/accounts",
+        "file": "apps/server/src/accounts.ts",
+        "line": 156
+      }
+    ]
+  },
+  {
+    "index": 63,
+    "method": "PUT",
+    "path": "/api/admin/accounts/password",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/accounts/password",
+        "file": "apps/server/src/accounts.ts",
+        "line": 194
+      }
+    ]
+  },
+  {
+    "index": 64,
+    "method": "PATCH",
+    "path": "/api/admin/accounts/:id/role",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/accounts/:id/*",
+        "file": "apps/server/src/accounts.ts",
+        "line": 218
+      }
+    ]
+  },
+  {
+    "index": 65,
+    "method": "PATCH",
+    "path": "/api/admin/accounts/:id/status",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/accounts/:id/*",
+        "file": "apps/server/src/accounts.ts",
+        "line": 218
+      }
+    ]
+  },
+  {
+    "index": 66,
+    "method": "PATCH",
+    "path": "/api/admin/contents/:id/owner",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/contents/:id/owner",
+        "file": "apps/server/src/accounts.ts",
+        "line": 257
+      }
+    ]
+  },
+  {
+    "index": 67,
+    "method": "DELETE",
+    "path": "/api/admin/accounts/:username",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/accounts/:username",
+        "file": "apps/server/src/accounts.ts",
+        "line": 288
+      }
+    ]
+  },
+  {
+    "index": 68,
+    "method": "GET",
+    "path": "/api/admin/account/sessions",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/account/sessions",
+        "file": "apps/server/src/accounts.ts",
+        "line": 347
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 69,
+    "method": "DELETE",
+    "path": "/api/admin/account/sessions/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/account/sessions/:id",
+        "file": "apps/server/src/accounts.ts",
+        "line": 362
+      }
+    ]
+  },
+  {
+    "index": 70,
+    "method": "GET",
+    "path": "/api/admin/moderation",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/moderation",
+        "file": "apps/server/src/moderation.ts",
+        "line": 172
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 71,
+    "method": "PUT",
+    "path": "/api/admin/moderation",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/moderation",
+        "file": "apps/server/src/moderation.ts",
+        "line": 187
+      }
+    ]
+  },
+  {
+    "index": 72,
+    "method": "POST",
+    "path": "/api/admin/moderation/notifications/:id/retry",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/moderation/notifications/:id/retry",
+        "file": "apps/server/src/moderation.ts",
+        "line": 195
+      }
+    ]
+  },
+  {
+    "index": 73,
+    "method": "DELETE",
+    "path": "/api/admin/moderation/notifications/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/moderation/notifications/:id",
+        "file": "apps/server/src/moderation.ts",
+        "line": 210
+      }
+    ]
+  },
+  {
+    "index": 74,
+    "method": "GET",
+    "path": "/api/admin/writing/plugins",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/writing/plugins",
+        "file": "apps/server/src/writing-routes.ts",
+        "line": 10
+      }
+    ]
+  },
+  {
+    "index": 75,
+    "method": "GET",
+    "path": "/api/admin/writing/settings",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/writing/settings",
+        "file": "apps/server/src/writing-routes.ts",
+        "line": 19
+      }
+    ]
+  },
+  {
+    "index": 76,
+    "method": "POST",
+    "path": "/api/admin/writing/save",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/writing/save",
+        "file": "apps/server/src/writing-routes.ts",
+        "line": 29
+      }
+    ]
+  },
+  {
+    "index": 77,
+    "method": "GET",
+    "path": "/api/admin/writing/operations/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/writing/operations/:id",
+        "file": "apps/server/src/writing-routes.ts",
+        "line": 30
+      }
+    ]
+  },
+  {
+    "index": 78,
+    "method": "POST",
+    "path": "/api/admin/writing/batch",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/writing/batch",
+        "file": "apps/server/src/writing-routes.ts",
+        "line": 39
+      }
+    ]
+  },
+  {
+    "index": 79,
+    "method": "GET",
+    "path": "/api/admin/media",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/media",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 18
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 80,
+    "method": "POST",
+    "path": "/api/admin/media",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/media",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 30
+      }
+    ]
+  },
+  {
+    "index": 81,
+    "method": "GET",
+    "path": "/api/admin/media/query",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/media/query",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 72
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 82,
+    "method": "GET",
+    "path": "/api/admin/media/groups",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/media/groups",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 75
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 83,
+    "method": "GET",
+    "path": "/api/admin/media/uploads/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/media/uploads/:id",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 78
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 84,
+    "method": "POST",
+    "path": "/api/admin/media/batch",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/media/batch",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 88
+      }
+    ]
+  },
+  {
+    "index": 85,
+    "method": "GET",
+    "path": "/api/admin/media/:id/references",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/media/:id/references",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 93
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 86,
+    "method": "PATCH",
+    "path": "/api/admin/media/:id",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/media/:id",
+        "file": "apps/server/src/media-routes.ts",
+        "line": 98
+      }
+    ]
+  },
+  {
+    "index": 87,
+    "method": "GET",
+    "path": "/api/admin/assets",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/assets",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 26
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 88,
+    "method": "POST",
+    "path": "/api/admin/assets/uploads",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/assets/uploads",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 29
+      }
+    ]
+  },
+  {
+    "index": 89,
+    "method": "PUT",
+    "path": "/api/admin/assets/uploads/:id/parts/:part",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/assets/uploads/:id/parts/:part",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 34
+      }
+    ]
+  },
+  {
+    "index": 90,
+    "method": "GET",
+    "path": "/api/admin/assets/uploads/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/assets/uploads/:id",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 46
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 91,
+    "method": "POST",
+    "path": "/api/admin/assets/uploads/:id/complete",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/assets/uploads/:id/complete",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 49
+      }
+    ]
+  },
+  {
+    "index": 92,
+    "method": "DELETE",
+    "path": "/api/admin/assets/uploads/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/assets/uploads/:id",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 52
+      }
+    ]
+  },
+  {
+    "index": 93,
+    "method": "GET",
+    "path": "/api/admin/assets/jobs/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/assets/jobs/:id",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 55
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 94,
+    "method": "POST",
+    "path": "/api/admin/assets/jobs/:id/retry",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/assets/jobs/:id/retry",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 58
+      }
+    ]
+  },
+  {
+    "index": 95,
+    "method": "POST",
+    "path": "/api/admin/assets/jobs/:id/reconcile",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/assets/jobs/:id/reconcile",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 61
+      }
+    ]
+  },
+  {
+    "index": 96,
+    "method": "GET",
+    "path": "/api/admin/assets/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/assets/:id",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 64
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 97,
+    "method": "PATCH",
+    "path": "/api/admin/assets/:id",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/assets/:id",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 67
+      }
+    ]
+  },
+  {
+    "index": 98,
+    "method": "PATCH",
+    "path": "/api/admin/assets/:id/share",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/assets/:id/share",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 72
+      }
+    ]
+  },
+  {
+    "index": 99,
+    "method": "POST",
+    "path": "/api/admin/assets/:id/versions",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/assets/:id/versions",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 77
+      }
+    ]
+  },
+  {
+    "index": 100,
+    "method": "POST",
+    "path": "/api/admin/assets/:id/versions/:versionId/transfer",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/assets/:id/versions/:versionId/transfer",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 82
+      }
+    ]
+  },
+  {
+    "index": 101,
+    "method": "GET",
+    "path": "/api/admin/assets/:id/source",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/assets/:id/source",
+        "file": "apps/server/src/asset-routes.ts",
+        "line": 98
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 102,
+    "method": "GET",
+    "path": "/_media/*",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/_media/*",
+        "file": "apps/server/src/local-media-routes.ts",
+        "line": 14
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 103,
+    "method": "HEAD",
+    "path": "/_media/*",
+    "sources": [
+      {
+        "method": "HEAD",
+        "path": "/_media/*",
+        "file": "apps/server/src/local-media-routes.ts",
+        "line": 14
+      }
+    ]
+  },
+  {
+    "index": 104,
+    "method": "GET",
+    "path": "/api/admin/storage-policies",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/storage-policies",
+        "file": "apps/server/src/storage-routes.ts",
+        "line": 263
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 105,
+    "method": "POST",
+    "path": "/api/admin/storage-policies",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/storage-policies",
+        "file": "apps/server/src/storage-routes.ts",
+        "line": 266
+      }
+    ]
+  },
+  {
+    "index": 106,
+    "method": "PATCH",
+    "path": "/api/admin/storage-policies/:id",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/storage-policies/:id",
+        "file": "apps/server/src/storage-routes.ts",
+        "line": 271
+      }
+    ]
+  },
+  {
+    "index": 107,
+    "method": "POST",
+    "path": "/api/admin/storage-policies/:id/default",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/storage-policies/:id/default",
+        "file": "apps/server/src/storage-routes.ts",
+        "line": 278
+      }
+    ]
+  },
+  {
+    "index": 108,
+    "method": "POST",
+    "path": "/api/admin/storage-policies/:id/probe",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/storage-policies/:id/probe",
+        "file": "apps/server/src/storage-routes.ts",
+        "line": 290
+      }
+    ]
+  },
+  {
+    "index": 109,
+    "method": "GET",
+    "path": "/api/admin/releases/:id/capacity",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/releases/:id/capacity",
+        "file": "apps/server/src/capacity-routes.ts",
+        "line": 12
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 110,
+    "method": "POST",
+    "path": "/api/admin/releases/:id/capacity/acknowledge",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/releases/:id/capacity/acknowledge",
+        "file": "apps/server/src/capacity-routes.ts",
+        "line": 21
+      }
+    ]
+  },
+  {
+    "index": 111,
+    "method": "GET",
+    "path": "/api/admin/operations",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/operations",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 17
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 112,
+    "method": "PUT",
+    "path": "/api/admin/operations",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/operations",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 20
+      }
+    ]
+  },
+  {
+    "index": 113,
+    "method": "POST",
+    "path": "/api/admin/operations/backups",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/operations/backups",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 23
+      }
+    ]
+  },
+  {
+    "index": 114,
+    "method": "POST",
+    "path": "/api/admin/operations/backups/:id/retry",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/operations/backups/:id/retry",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 39
+      }
+    ]
+  },
+  {
+    "index": 115,
+    "method": "POST",
+    "path": "/api/admin/operations/backups/:id/reconcile",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/operations/backups/:id/reconcile",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 49
+      }
+    ]
+  },
+  {
+    "index": 116,
+    "method": "POST",
+    "path": "/api/admin/operations/alerts/:id/acknowledge",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/operations/alerts/:id/acknowledge",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 59
+      }
+    ]
+  },
+  {
+    "index": 117,
+    "method": "GET",
+    "path": "/api/admin/publish-schedules",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/publish-schedules",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 62
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 118,
+    "method": "POST",
+    "path": "/api/admin/publish-schedules",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/publish-schedules",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 72
+      }
+    ]
+  },
+  {
+    "index": 119,
+    "method": "DELETE",
+    "path": "/api/admin/publish-schedules/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/publish-schedules/:id",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 84
+      }
+    ]
+  },
+  {
+    "index": 120,
+    "method": "POST",
+    "path": "/api/admin/publish-schedules/:id/reschedule",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/publish-schedules/:id/reschedule",
+        "file": "apps/server/src/operations-routes.ts",
+        "line": 97
+      }
+    ]
+  },
+  {
+    "index": 121,
+    "method": "GET",
+    "path": "/api/admin/plugins",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/plugins",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 24
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 122,
+    "method": "PUT",
+    "path": "/api/admin/plugins/:id",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/plugins/:id",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 25
+      }
+    ]
+  },
+  {
+    "index": 123,
+    "method": "GET",
+    "path": "/api/admin/feeds",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/feeds",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 28
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 124,
+    "method": "POST",
+    "path": "/api/admin/feeds",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/feeds",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 29
+      }
+    ]
+  },
+  {
+    "index": 125,
+    "method": "PUT",
+    "path": "/api/admin/feeds/:id",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/feeds/:id",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 32
+      }
+    ]
+  },
+  {
+    "index": 126,
+    "method": "DELETE",
+    "path": "/api/admin/feeds/:id",
+    "sources": [
+      {
+        "method": "DELETE",
+        "path": "/api/admin/feeds/:id",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 35
+      }
+    ]
+  },
+  {
+    "index": 127,
+    "method": "POST",
+    "path": "/api/admin/feeds/:id/refresh",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/feeds/:id/refresh",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 39
+      }
+    ]
+  },
+  {
+    "index": 128,
+    "method": "GET",
+    "path": "/api/admin/extension-jobs",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/extension-jobs",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 51
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 129,
+    "method": "GET",
+    "path": "/api/admin/extension-jobs/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/extension-jobs/:id",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 54
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 130,
+    "method": "POST",
+    "path": "/api/admin/extension-jobs/:id/retry",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/extension-jobs/:id/retry",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 57
+      }
+    ]
+  },
+  {
+    "index": 131,
+    "method": "POST",
+    "path": "/api/admin/contents/:id/summarize",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/contents/:id/summarize",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 69
+      }
+    ]
+  },
+  {
+    "index": 132,
+    "method": "GET",
+    "path": "/api/admin/subscribers",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/subscribers",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 85
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 133,
+    "method": "POST",
+    "path": "/api/public/subscriptions",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/public/subscriptions",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 88
+      }
+    ]
+  },
+  {
+    "index": 134,
+    "method": "GET",
+    "path": "/api/public/subscriptions/confirm",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/public/subscriptions/*",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 101
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 135,
+    "method": "POST",
+    "path": "/api/public/subscriptions/confirm",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/public/subscriptions/*",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 116
+      }
+    ]
+  },
+  {
+    "index": 136,
+    "method": "GET",
+    "path": "/api/public/subscriptions/unsubscribe",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/public/subscriptions/*",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 101
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 137,
+    "method": "POST",
+    "path": "/api/public/subscriptions/unsubscribe",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/public/subscriptions/*",
+        "file": "apps/server/src/extension-routes.ts",
+        "line": 116
+      }
+    ]
+  },
+  {
+    "index": 138,
+    "method": "GET",
+    "path": "/api/admin/contents",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/contents",
+        "file": "apps/server/src/app.ts",
+        "line": 297
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 139,
+    "method": "GET",
+    "path": "/api/admin/contents/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/contents/:id",
+        "file": "apps/server/src/app.ts",
+        "line": 317
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 140,
+    "method": "POST",
+    "path": "/api/admin/contents",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/contents",
+        "file": "apps/server/src/app.ts",
+        "line": 320
+      }
+    ]
+  },
+  {
+    "index": 141,
+    "method": "PUT",
+    "path": "/api/admin/contents/:id",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/contents/:id",
+        "file": "apps/server/src/app.ts",
+        "line": 335
+      }
+    ]
+  },
+  {
+    "index": 142,
+    "method": "GET",
+    "path": "/api/admin/contents/:id/revisions",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/contents/:id/revisions",
+        "file": "apps/server/src/app.ts",
+        "line": 348
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 143,
+    "method": "POST",
+    "path": "/api/admin/preview",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/preview",
+        "file": "apps/server/src/app.ts",
+        "line": 368
+      }
+    ]
+  },
+  {
+    "index": 144,
+    "method": "GET",
+    "path": "/api/admin/settings",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/settings",
+        "file": "apps/server/src/app.ts",
+        "line": 387
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 145,
+    "method": "PUT",
+    "path": "/api/admin/settings",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/admin/settings",
+        "file": "apps/server/src/app.ts",
+        "line": 388
+      }
+    ]
+  },
+  {
+    "index": 146,
+    "method": "POST",
+    "path": "/api/admin/publish",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/publish",
+        "file": "apps/server/src/app.ts",
+        "line": 402
+      }
+    ]
+  },
+  {
+    "index": 147,
+    "method": "POST",
+    "path": "/api/admin/contents/:id/withdraw",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/contents/:id/withdraw",
+        "file": "apps/server/src/app.ts",
+        "line": 417
+      }
+    ]
+  },
+  {
+    "index": 148,
+    "method": "GET",
+    "path": "/api/admin/releases",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/releases",
+        "file": "apps/server/src/app.ts",
+        "line": 451
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 149,
+    "method": "POST",
+    "path": "/api/admin/releases/:id/rollback",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/releases/:id/rollback",
+        "file": "apps/server/src/app.ts",
+        "line": 480
+      }
+    ]
+  },
+  {
+    "index": 150,
+    "method": "POST",
+    "path": "/api/admin/releases/:id/retry",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/releases/:id/retry",
+        "file": "apps/server/src/app.ts",
+        "line": 516
+      }
+    ]
+  },
+  {
+    "index": 151,
+    "method": "GET",
+    "path": "/api/admin/comments",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/comments",
+        "file": "apps/server/src/app.ts",
+        "line": 573
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 152,
+    "method": "PATCH",
+    "path": "/api/admin/comments/:id",
+    "sources": [
+      {
+        "method": "PATCH",
+        "path": "/api/admin/comments/:id",
+        "file": "apps/server/src/app.ts",
+        "line": 614
+      }
+    ]
+  },
+  {
+    "index": 153,
+    "method": "POST",
+    "path": "/api/admin/comments/:id/reply",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/comments/:id/reply",
+        "file": "apps/server/src/app.ts",
+        "line": 620
+      }
+    ]
+  },
+  {
+    "index": 154,
+    "method": "GET",
+    "path": "/api/admin/export",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/export",
+        "file": "apps/server/src/app.ts",
+        "line": 633
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 155,
+    "method": "POST",
+    "path": "/api/admin/backups",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/admin/backups",
+        "file": "apps/server/src/app.ts",
+        "line": 640
+      }
+    ]
+  },
+  {
+    "index": 156,
+    "method": "GET",
+    "path": "/api/admin/backups",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/backups",
+        "file": "apps/server/src/app.ts",
+        "line": 651
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 157,
+    "method": "GET",
+    "path": "/api/admin/backups/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/admin/backups/:id",
+        "file": "apps/server/src/app.ts",
+        "line": 665
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 158,
+    "method": "POST",
+    "path": "/api/public/visitor",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/public/visitor",
+        "file": "apps/server/src/app.ts",
+        "line": 694
+      }
+    ]
+  },
+  {
+    "index": 159,
+    "method": "GET",
+    "path": "/api/public/subjects/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/public/subjects/:id",
+        "file": "apps/server/src/app.ts",
+        "line": 698
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 160,
+    "method": "GET",
+    "path": "/api/public/subjects/:id/comments",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/public/subjects/:id/comments",
+        "file": "apps/server/src/app.ts",
+        "line": 722
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 161,
+    "method": "POST",
+    "path": "/api/public/subjects/:id/comments",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/public/subjects/:id/comments",
+        "file": "apps/server/src/app.ts",
+        "line": 736
+      }
+    ]
+  },
+  {
+    "index": 162,
+    "method": "GET",
+    "path": "/api/public/operations/:id",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/api/public/operations/:id",
+        "file": "apps/server/src/app.ts",
+        "line": 746
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 163,
+    "method": "PUT",
+    "path": "/api/public/subjects/:id/like",
+    "sources": [
+      {
+        "method": "PUT",
+        "path": "/api/public/subjects/:id/like",
+        "file": "apps/server/src/app.ts",
+        "line": 762
+      }
+    ]
+  },
+  {
+    "index": 164,
+    "method": "POST",
+    "path": "/api/public/subjects/:id/view",
+    "sources": [
+      {
+        "method": "POST",
+        "path": "/api/public/subjects/:id/view",
+        "file": "apps/server/src/app.ts",
+        "line": 772
+      }
+    ]
+  },
+  {
+    "index": 165,
+    "method": "GET",
+    "path": "/admin",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/admin",
+        "file": "apps/server/src/app.ts",
+        "line": 787
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  },
+  {
+    "index": 166,
+    "method": "ALL",
+    "path": "/admin/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 789
+      },
+      {
+        "method": "ALL",
+        "path": "/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 799
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 167,
+    "method": "ALL",
+    "path": "/admin/*",
+    "sources": [
+      {
+        "method": "ALL",
+        "path": "/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 789
+      },
+      {
+        "method": "ALL",
+        "path": "/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 799
+      },
+      {
+        "method": "ALL",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 55
+      }
+    ]
+  },
+  {
+    "index": 168,
+    "method": "GET",
+    "path": "/admin/*",
+    "sources": [
+      {
+        "method": "GET",
+        "path": "/admin/*",
+        "file": "apps/server/src/app.ts",
+        "line": 806
+      },
+      {
+        "method": "GET",
+        "path": "*",
+        "file": "apps/server/src/theme-preview-server.ts",
+        "line": 105
+      }
+    ]
+  }
+]

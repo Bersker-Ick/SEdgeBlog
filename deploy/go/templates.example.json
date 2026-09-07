@@ -1,0 +1,7 @@
+{
+  "media": {
+    "image": "sha256:REPLACE_WITH_64_HEX_DOCKER_IMAGE_ID",
+    "executorDigest": "REPLACE_WITH_64_HEX_EXECUTOR_DIGEST",
+    "network": "none"
+  }
+}

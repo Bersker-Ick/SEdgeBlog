@@ -1,0 +1,139 @@
+package database
+
+import (
+	"context"
+	"errors"
+)
+
+// Go-owned metadata is additive. The existing Node schema and historical
+// revision/hash fields remain untouched so a controlled rollback retains writes.
+func (s *Store) migrateGo(ctx context.Context, fresh bool) error {
+	return s.Tx(ctx, func(ctx context.Context) error {
+		if _, e := s.Exec(ctx, `CREATE TABLE IF NOT EXISTS go_schema_migrations(version INTEGER PRIMARY KEY,applied_at TEXT NOT NULL)`); e != nil {
+			return e
+		}
+		row, e := s.One(ctx, "SELECT max(version) version FROM go_schema_migrations")
+		if e != nil {
+			return e
+		}
+		if row.Int("version") > 10 {
+			return errors.New("database requires a newer Go core")
+		}
+		if row.Int("version") < 1 {
+			if _, e = s.Exec(ctx, `
+CREATE TABLE go_execution_state(id INTEGER PRIMARY KEY CHECK(id=1),epoch TEXT NOT NULL);
+CREATE TABLE go_executor_tasks(
+ id TEXT PRIMARY KEY,kind TEXT NOT NULL,input_path TEXT NOT NULL,input_digest TEXT NOT NULL,
+ executor_digest TEXT NOT NULL,resource_revision TEXT NOT NULL,instance_id TEXT NOT NULL,epoch TEXT NOT NULL,
+ attempt INTEGER NOT NULL CHECK(attempt>0),fence INTEGER NOT NULL CHECK(fence>0),
+ execution_key TEXT NOT NULL UNIQUE,state TEXT NOT NULL,receipt TEXT,output_path TEXT,error_code TEXT,
+ created_at TEXT NOT NULL,updated_at TEXT NOT NULL,acknowledged INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX go_executor_tasks_pending ON go_executor_tasks(state,created_at);
+CREATE TABLE scan_policy_revisions(revision INTEGER PRIMARY KEY,enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),actor_id TEXT,created_at TEXT NOT NULL);
+CREATE TABLE scan_policy_state(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL REFERENCES scan_policy_revisions(revision));
+`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_execution_state VALUES(1,?)", ID()); e != nil {
+				return e
+			}
+			enabled := 1
+			if fresh {
+				enabled = 0
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO scan_policy_revisions VALUES(1,?,NULL,?)", enabled, Now()); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO scan_policy_state VALUES(1,1)"); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(1,?)", Now()); e != nil {
+				return e
+			}
+		}
+		if row.Int("version") < 2 {
+			if _, e = s.Exec(ctx, `CREATE TABLE scan_policy_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id))`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(2,?)", Now()); e != nil {
+				return e
+			}
+		}
+		if row.Int("version") < 3 {
+			if _, e = s.Exec(ctx, `CREATE TABLE asset_scan_bindings(entity_type TEXT NOT NULL,entity_id TEXT NOT NULL,revision INTEGER NOT NULL REFERENCES scan_policy_revisions(revision),PRIMARY KEY(entity_type,entity_id));
+CREATE TABLE asset_executor_jobs(asset_job_id TEXT NOT NULL,stage TEXT NOT NULL,execution_job_id TEXT NOT NULL REFERENCES go_executor_tasks(id),PRIMARY KEY(asset_job_id,stage));`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(3,?)", Now()); e != nil {
+				return e
+			}
+		}
+		if row.Int("version") < 4 {
+			if _, e = s.Exec(ctx, `CREATE TABLE go_artifact_builds(output_dir TEXT PRIMARY KEY,bundle_sha256 TEXT NOT NULL,release_id TEXT NOT NULL,executor_task_id TEXT,created_at TEXT NOT NULL)`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(4,?)", Now()); e != nil {
+				return e
+			}
+		}
+		if row.Int("version") < 5 {
+			if _, e = s.Exec(ctx, `CREATE TABLE go_render_cache(cache_key TEXT PRIMARY KEY,executor_task_id TEXT NOT NULL REFERENCES go_executor_tasks(id),created_at TEXT NOT NULL)`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(5,?)", Now()); e != nil {
+				return e
+			}
+		}
+		if row.Int("version") < 6 {
+			if _, e = s.Exec(ctx, `ALTER TABLE go_executor_tasks ADD COLUMN upload_policy_ref TEXT NOT NULL DEFAULT '';
+ALTER TABLE go_executor_tasks ADD COLUMN secret_ref TEXT NOT NULL DEFAULT '';
+CREATE TABLE go_upload_tasks(task_key TEXT PRIMARY KEY,executor_task_id TEXT NOT NULL REFERENCES go_executor_tasks(id),secret_ciphertext TEXT NOT NULL,secret_key_id TEXT NOT NULL,secret_expires_at TEXT NOT NULL,intent_digest TEXT NOT NULL,result_json TEXT,created_at TEXT NOT NULL);`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(6,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 7 {
+			if _, e = s.Exec(ctx, `ALTER TABLE go_executor_tasks ADD COLUMN max_input_bytes INTEGER NOT NULL DEFAULT 0; ALTER TABLE go_executor_tasks ADD COLUMN max_output_bytes INTEGER NOT NULL DEFAULT 0;`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(7,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 8 {
+			if _, e = s.Exec(ctx, `CREATE TABLE IF NOT EXISTS deployment_target_bindings(deployment_id TEXT PRIMARY KEY REFERENCES deployments(id),target_snapshot TEXT NOT NULL);
+INSERT OR IGNORE INTO deployment_target_bindings(deployment_id,target_snapshot) SELECT d.id,p.target_snapshot FROM deployments d JOIN deployment_preflights p ON p.release_id=d.release_id AND p.target_id=d.target WHERE p.target_snapshot!='null';`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(8,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 9 {
+			if _, e = s.Exec(ctx, `CREATE TABLE asset_rescan_jobs(id TEXT PRIMARY KEY,source_id TEXT NOT NULL REFERENCES asset_sources(id),actor_id TEXT NOT NULL,username TEXT NOT NULL,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,source_revision INTEGER NOT NULL,policy_revision INTEGER NOT NULL REFERENCES scan_policy_revisions(revision),source_sha256 TEXT NOT NULL,state TEXT NOT NULL,execution_job_id TEXT REFERENCES go_executor_tasks(id),result TEXT,error TEXT,lease_owner TEXT,lease_until INTEGER,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE UNIQUE INDEX asset_rescan_active ON asset_rescan_jobs(source_id) WHERE state IN ('queued','scanning');`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(9,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 10 {
+			if _, e = s.Exec(ctx, `CREATE TABLE go_executor_disposals(executor_task_id TEXT PRIMARY KEY REFERENCES go_executor_tasks(id) ON DELETE CASCADE,eligible_after INTEGER NOT NULL);
+CREATE INDEX go_executor_disposals_due ON go_executor_disposals(eligible_after);`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(10,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		return nil
+	})
+}

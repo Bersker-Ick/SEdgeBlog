@@ -1,0 +1,16 @@
+{
+  "root": "/data/executor-tasks",
+  "connections": [{
+    "url": "http://localhost",
+    "socket": "/runner-socket/controller.sock",
+    "tokenFile": "/run/config/core-token.txt",
+    "kinds": {
+      "media": {
+        "executorDigest": "REPLACE_WITH_64_HEX_EXECUTOR_DIGEST",
+        "resourceRevision": "REPLACE_WITH_64_HEX_RESOURCE_REVISION",
+        "maxInputBytes": 17825792,
+        "maxOutputBytes": 100663296
+      }
+    }
+  }]
+}

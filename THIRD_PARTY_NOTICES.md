@@ -14,4 +14,10 @@ Paper 与 Column 的模板和样式由本项目编写，各自主题包声明 MI
 
 多存储功能新增 `@aws-sdk/client-s3 3.1127.0` 与 `@smithy/node-http-handler 4.12.1`，均声明 Apache-2.0；分别用于 S3 对象协议与可注入 DNS 校验的 Node.js HTTPS 传输。既有 `cos-nodejs-sdk-v5 3.0.0`（ISC）扩展用于独立媒体存储。相关传递依赖继续按各自包内 LICENSE/NOTICE 分发；准确版本与声明以 `package-lock.json` 及依赖包为准。
 
+Go 核心、执行控制器和原生图片／上传执行器的版本由 `apps/core-go/go.mod` 与 `go.sum` 固定。完整模块清单及各许可文件摘要见 [Go 依赖清单](docs/go-dependency-licenses.json)，原始 LICENSE、NOTICE、PATENTS、版权声明与 Go 标准库许可合并在 [Go 第三方许可文本](docs/go-third-party-notices.txt)。清单覆盖所选模块图，包含构建和测试依赖，并不表示每个二进制都链接了全部模块。
+
+Go 依赖包括 `mattn/go-sqlite3`、Go WebAuthn、govips、Aliyun OSS Go SDK v2、COS Go SDK、AWS SDK Go v2 与 Go 扩展库。嵌套目录中的独立授权及 AWS NOTICE 一并保留；不以模块根目录的一份许可证覆盖所有内嵌代码。四个 Go 镜像将合并文本和清单放在 `/usr/share/licenses/sedge/`。libvips、ffmpeg、可选 ClamAV 与其他操作系统组件继续保留 Debian 包在 `/usr/share/doc/` 等位置随附的许可及版权说明。
+
+维护者用 `python3 tools/generate-go-notices.py` 重新生成，`--check` 核对产物与所选版本及本地原文一致。工具只读取本地缓存，不联网、不改 Go 模块文件；需事先用锁定的 Go 工具链准备完整模块缓存（`cd apps/core-go && go mod download all`），缺源码或许可时停止。生成清单只记录模块路径、版本和模块内文件路径，不写入本机缓存目录。
+
 本文件记录组件来源及已存在的主题包许可，不改变仓库整体许可。仓库目前为私有仓库；公开发布及其余自有代码许可仍由项目所有者决定。

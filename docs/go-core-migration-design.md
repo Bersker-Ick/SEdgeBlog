@@ -2,7 +2,7 @@
 
 采用 Go 常驻核心与 Go 执行控制器，保留按需启动的 Node/Astro 构建环境；同一套功能通过资源预算、并发、缓存和执行位置适配不同服务器。2 核 2 GB 是必须测试的部署档位，不是所有实例的性能上限。
 
-本文用于确定迁移架构和开发顺序。当前运行实现仍是 Node.js/Hono；下面的配置和命令是拟议接口，尚不能直接用于部署。现有生产准备继续以[发布准备](release-readiness.md)为准。技术验收与工作拆分见[迁移实施与验收](go-core-migration-validation.md)。
+本文保留迁移架构与验收约束。Go 实现位于 `apps/core-go/`，配置与容器入口见[Go 资源配置](go-resource-configuration.md)和[Go 容器运行](go-container-deployment.md)；Node/Hono 保留为兼容与差分基线。下文中的性能预算仍需对应环境测量，不能据源码和本机容器结果宣布全部档位通过。技术验收与工作拆分见[迁移实施与验收](go-core-migration-validation.md)，目标实例接管继续以[发布准备](release-readiness.md)及明确授权为准。
 
 ## 1. 架构决定
 
@@ -49,9 +49,9 @@ flowchart LR
 
 目标是服务端业务和执行控制尽量采用 Go，并收窄 Node 的普通运行职责到“主题构建与统一渲染”。不为替换技术栈而把浏览器前端改成 Go/WASM，也不重新实现 SQLite、图像编解码或病毒引擎。正文渲染若未来迁 Go，需单独完成整套渲染契约替换，不能只换 Markdown parser；本轮保留该边界。
 
-## 2. 当前代码对迁移的影响
+## 2. Node 基线与兼容职责
 
-| 当前入口 | 查到的行为 | 迁移处理 |
+| Node 基线入口 | 原有行为 | Go 对应职责 |
 | --- | --- | --- |
 | `apps/server/src/index.ts`、`worker.ts` | API 与 worker 默认同进程；worker 使用全局锁串行处理 | Go 核心保留轻量调度，重任务独立执行；逐步改为任务租约与资源准入 |
 | `apps/server/src/db.ts` | SQLite 3.51.3+、WAL、FULL、外键、5 秒 busy timeout；多个模块初始化表结构 | 统一迁移清单；每连接初始化；保留历史库兼容 |
@@ -63,7 +63,7 @@ flowchart LR
 | `packages/publisher/src/index.ts` | Cloudflare 资源上传依赖 Wrangler，之后提交部署 | Go 原生资源上传为迁移目标，Wrangler 仅供过渡/对照；不能只迁创建部署请求 |
 | `writing.ts`、`release-capacity.ts`、`packages/publisher/src/build.ts` | 多种摘要直接基于 `JSON.stringify` | 历史编码兼容是迁移前置，不能直接换 Go 默认 JSON |
 
-完整业务清单以当前 `packages/contracts`、各实施契约和路由为准，不能只依赖较早的 API 文档摘要。此轮基线 `8176e69`，没有重新测量资源占用。
+上述表格保留设计起点 `8176e69` 的 Node 行为，当前实现与生成清单见 `apps/core-go/`、`tests/fixtures/migration/` 和[实施契约](go-migration-implementation-contract.md)。完整业务清单以 `packages/contracts`、实际路由和差分结果为准。资源测量以带日期的证据为准。
 
 ## 3. Go 核心的实现边界与选型
 
@@ -79,7 +79,7 @@ flowchart LR
 | 图片 | 独立 Go + libvips 处理任务，优先验证 govips | 新任务移除 Sharp/Node；锁定编解码库，验证动图/EXIF/裁剪/AVIF/WebP；原生内存按任务容器计量 |
 | 管理与运维 | 同一 Go 二进制提供 `serve`、备份、恢复、迁移、配置校验子命令 | 恢复仍离线执行；管理端 dist 随镜像交付；不在目标服务器构建管理端 |
 
-Go 工具链在实施首轮选择当时受支持稳定版，锁定补丁与镜像摘要；要求具备容器感知 `GOMAXPROCS` 的行为并测试实际 CPU quota，不在此设计中猜测未来版本。Go 1.25 起已提供相关默认行为，显式设置会覆盖自动值。[Go 容器 CPU 说明](https://go.dev/blog/container-aware-gomaxprocs)
+本轮 Go 工具链由 `apps/core-go/go.mod` 锁定为 1.27.0，依赖固定在 `go.sum`，容器基础镜像固定摘要；要求具备容器感知 `GOMAXPROCS` 的行为并测试实际 CPU quota，不在此设计中猜测未来版本。Go 1.25 起已提供相关默认行为，显式设置会覆盖自动值。[Go 容器 CPU 说明](https://go.dev/blog/container-aware-gomaxprocs)
 
 候选库依据：[go-sqlite3](https://github.com/mattn/go-sqlite3)、[modernc SQLite](https://pkg.go.dev/modernc.org/sqlite)、[Go WebAuthn](https://github.com/go-webauthn/webauthn)、[OSS 官方 SDK 与 V2 入口](https://github.com/aliyun/aliyun-oss-go-sdk)、[COS SDK](https://github.com/tencentyun/cos-go-sdk-v5)、[AWS SDK Go v2](https://github.com/aws/aws-sdk-go-v2)、[net/smtp](https://pkg.go.dev/net/smtp)。这些资料确认选型路径，不代表本项目集成验收。
 
@@ -87,13 +87,13 @@ Go 工具链在实施首轮选择当时受支持稳定版，锁定补丁与镜�
 
 ### 4.1 配置职责
 
-统一使用版本化 `runtime.yaml` 作为资源配置入口；配置是主机部署配置，不混入公开站点设置和主题 options。拟议 Go 配置工具由它生成 Compose 环境文件与控制器策略，避免手工维护两套不同上限。
+统一使用版本化资源 YAML 作为入口；生成文件可命名 `runtime.yaml`，Compose 挂载名为 `resources.yaml`。配置是主机部署配置，不混入公开站点设置和主题 options。`sedge resources generate/check/doctor/compose` 生成和检查有效配置及 Compose 覆盖，避免手工维护两套上限，完整命令见[资源配置](go-resource-configuration.md)。
 
 资源配置优先级：显式环境覆盖 > YAML 显式字段 > 所选预设 > 通用默认值；秘密仅通过专用文件/秘密挂载。病毒扫描属于持久站点策略，不套用资源覆盖规则，权威及初始化规则见第 6 节。单位使用 MiB/GiB、CPU 核配额和持续时间；拒绝未知字段、负数、无效单位和彼此矛盾的设置。
 
 `auto` 在安装/配置生成时提出预设，依据可见 cgroup/主机额度及站长声明的其他服务预留；生成的有效配置固定下来。容器内看到的主机总内存不是可任意分配的额度。不能在低配置机器上自动降低图片质量或在高配置机器上永久保留小机并发。
 
-动态调度可以在既定上限内减慢任务准入；不自动提高预算、修改安全策略或把任务发往未经配置的远端。CPU/内存硬限、镜像、挂载和连接池变更通常需要重建容器/重启；队列并发和缓存目标可热更新，降低并发只影响后续准入。正在执行的任务保留其资源配置修订。
+动态调度可以在既定上限内减慢任务准入；不自动提高预算、修改安全策略或把任务发往未经配置的远端。CPU/内存硬限、镜像、挂载和连接池变更需要重建容器/重启；控制器收到 `SIGHUP` 后只热更新执行器 `maxConcurrent` 和 `idleTtl`，降低并发只影响后续准入。已经入队和执行中的任务保留原资源修订；核心对新任务核对认证运行时描述并采用兼容的新修订，最多保留 128 个软修订，硬限或镜像漂移拒绝自动接纳。
 
 ### 4.2 初始预设
 
@@ -202,7 +202,7 @@ Docker 每容器限制与调度器的全实例预算都必须生效。若宿主�
 
 ### 5.2 任务协议
 
-拟议控制协议 v2 与公开 API 分开版本化，仍定义于 `packages/contracts`：
+控制协议 v2 与公开 API 分开版本化，定义于 `packages/contracts/src/execution.ts`，Go 控制器和核心实现同一协议：
 
 - 任务元数据包含 `instanceId/executionEpoch/jobId/attempt/fence`、任务类型、输入摘要、执行器摘要、资源配置修订和超时；不包含任意执行指令。执行唯一键为 `instanceId/executionEpoch/jobId/attempt`，`fence` 仅表示可变的所有权，不参与执行唯一键；接管更新 fence 并查询原 attempt，只有核对证明可以重执行时才递增 attempt。
 - 输入通过有大小上限的流上传为控制器管理的 blob，返回实例内引用；正文、主题 ZIP、媒体原件不转 base64 放入 JSON。新输入完成校验和原子提交前不可启动任务。

@@ -1,60 +1,28 @@
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import rehypeParse from 'rehype-parse';
+import { bodyMediaReferences } from '../../../packages/render/src/media-references.ts';
+export { bodyMediaReferences } from '../../../packages/render/src/media-references.ts';
 import {
   bundledMediaReferencePath,
   type ContentBundle,
   type BundledAssetFile,
 } from '@sedge/contracts';
 import type { Db } from './db.ts';
-import { assetMediaManifest } from './assets.ts';
+import { assertAssetScanAccepted, assetMediaManifest } from './assets.ts';
 import { fail } from './errors.ts';
 
-// Parse only renderable media/link nodes; code examples and prose are not dependencies.
-export function bodyMediaReferences(format: string, body: string): Set<string> {
-  const urls = new Set<string>();
-  const html = (value: string) => {
-    const tree = unified().use(rehypeParse, { fragment: true }).parse(value);
-    const visit = (n: any) => {
-      if (n.type === 'element') {
-        const fields: Record<string, string[]> = {
-          img: ['src'],
-          a: ['href'],
-          video: ['src', 'poster'],
-          audio: ['src'],
-          source: ['src'],
-        };
-        for (const key of fields[n.tagName] || [])
-          if (typeof n.properties?.[key] === 'string')
-            urls.add(n.properties[key]);
-      }
-      for (const c of n.children || []) visit(c);
-    };
-    visit(tree);
-  };
-  if (format === 'html') html(body);
-  else {
-    const tree = unified().use(remarkParse).parse(body),
-      definitions = new Map<string, string>(),
-      references: string[] = [];
-    const visit = (n: any) => {
-      if (['image', 'link'].includes(n.type)) urls.add(n.url);
-      if (n.type === 'definition') definitions.set(n.identifier, n.url);
-      if (['imageReference', 'linkReference'].includes(n.type))
-        references.push(n.identifier);
-      if (n.type === 'html') html(n.value);
-      for (const c of n.children || []) visit(c);
-    };
-    visit(tree);
-    for (const id of references)
-      if (definitions.has(id)) urls.add(definitions.get(id)!);
-  }
-  return urls;
-}
 export function freezeBundleMedia(db: Db, bundle: ContentBundle) {
   const urls = new Set<string>();
-  const reference = (value: string) =>
-    bundledMediaReferencePath(value, bundle.settings.siteUrl) ?? value;
+  const reference = (value: string) => {
+    const local = bundledMediaReferencePath(value, bundle.settings.siteUrl);
+    if (local) return local;
+    try {
+      const url = new URL(value);
+      url.search = '';
+      url.hash = '';
+      return url.toString();
+    } catch {
+      return value;
+    }
+  };
   const structured = (value: unknown) => {
     if (typeof value === 'string') {
       if (
@@ -75,6 +43,17 @@ export function freezeBundleMedia(db: Db, bundle: ContentBundle) {
   structured(bundle.settings);
   structured(bundle.theme?.options);
   structured(bundle.extensions);
+  for (const file of db
+    .prepare(
+      "SELECT f.url FROM asset_files f JOIN asset_versions v ON v.id=f.version_id JOIN asset_sources s ON s.id=v.source_id WHERE s.scan_state='rejected' AND f.url IS NOT NULL",
+    )
+    .all() as { url: string }[])
+    if (urls.has(reference(file.url)))
+      fail(
+        422,
+        'ASSET_SCAN_REJECTED',
+        '内容引用的附件未通过检查，请移除或使用可信来源重新导出',
+      );
   const all = assetMediaManifest(db);
   // Referencing an image variant retains its version's complete responsive set.
   let changed = true;
@@ -131,4 +110,13 @@ export function freezeBundleMedia(db: Db, bundle: ContentBundle) {
     attachments: all.attachments.filter((i) => versions.has(i.versionId)),
   };
   bundle.localAssets = files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+export function assertBundleScanAccepted(db: Db, bundle: ContentBundle) {
+  const sourceIds = new Set([
+    ...(bundle.mediaManifest?.images ?? []).map((item) => item.sourceId),
+    ...(bundle.mediaManifest?.attachments ?? []).map((item) => item.sourceId),
+    ...(bundle.localAssets ?? []).map((item) => item.sourceId),
+  ]);
+  for (const sourceId of sourceIds) assertAssetScanAccepted(db, sourceId);
 }

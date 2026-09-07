@@ -1,4 +1,5 @@
 import { backgroundTasksReady } from './task-authorization.ts';
+import { assertBundleScanAccepted } from './bundled-media.ts';
 import { runAssetJob, assetRoot } from './assets.ts';
 import {
   initReleaseCapacity,
@@ -214,6 +215,7 @@ export async function runWorkerOnce(
       })();
       try {
         const bundle = JSON.parse(job.bundle) as ContentBundle;
+        assertBundleScanAccepted(db, bundle);
         const selectedTargets = JSON.parse(
           (
             db
@@ -247,6 +249,7 @@ export async function runWorkerOnce(
         });
         if (!owns()) return true;
         db.transaction(() => {
+          assertBundleScanAccepted(db, bundle);
           const revoked = (
             db
               .prepare('SELECT revoked FROM releases WHERE id=?')
@@ -340,6 +343,15 @@ export async function runWorkerOnce(
         ).run(d.id);
         continue;
       }
+      const bundle = JSON.parse(d.bundle) as ContentBundle;
+      try {
+        assertBundleScanAccepted(db, bundle);
+      } catch {
+        db.prepare(
+          "UPDATE deployments SET state=CASE WHEN state IN ('queued','blocked') THEN 'blocked' ELSE state END,error='发布引用的附件未通过检查，请移除附件后重新发布' WHERE id=?",
+        ).run(d.id);
+        continue;
+      }
       if (
         d.state !== 'blocked' &&
         !deploymentTargetMatches(
@@ -363,6 +375,14 @@ export async function runWorkerOnce(
           d.release_id,
         );
         if (!owns()) return true;
+        try {
+          assertBundleScanAccepted(db, bundle);
+        } catch {
+          db.prepare(
+            "UPDATE deployments SET error='发布引用的附件未通过检查，远端结果仍需核对' WHERE id=?",
+          ).run(d.id);
+          continue;
+        }
         db.prepare(
           'UPDATE deployments SET state=?,provider_id=coalesce(?,provider_id),url=coalesce(?,url),error=? WHERE id=?',
         ).run(
@@ -464,8 +484,10 @@ export async function runWorkerOnce(
       ).run(owner, Date.now() + 45000, d.id);
       try {
         validateReleaseGrant(db, d.release_id);
+        assertBundleScanAccepted(db, bundle);
         const result = await hooks.deploy(target, d.artifact_dir, d.release_id);
         if (!owns()) return true;
+        assertBundleScanAccepted(db, bundle);
         db.prepare(
           'UPDATE deployments SET state=?,provider_id=?,url=?,lease_owner=NULL WHERE id=?',
         ).run(result.state, result.deploymentId, result.url, d.id);

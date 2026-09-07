@@ -119,15 +119,38 @@ function part(
       clean();
       try {
         guard(owner);
-        const result = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300) accept();
-        else {
-          if (xhr.status === 401) session.value = null;
+        if (xhr.status === 401) session.value = null;
+        let result;
+        try {
+          result = JSON.parse(xhr.responseText);
+        } catch (error) {
+          throw new ApiFailure(
+            xhr.status,
+            'ASSET_UPLOAD_INVALID_RESPONSE',
+            xhr.status === 401
+              ? '登录已失效，请重新登录后继续上传。'
+              : '暂时无法确认分片是否接收，请稍后继续上传，已接收的分片会保留。',
+            { cause: error instanceof Error ? error.message : String(error) },
+          );
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          if (!result || typeof result !== 'object' || !('data' in result))
+            throw new ApiFailure(
+              xhr.status,
+              'ASSET_UPLOAD_INVALID_RESPONSE',
+              '暂时无法确认分片是否接收，请稍后继续上传，已接收的分片会保留。',
+            );
+          accept();
+        } else {
           reject(
             new ApiFailure(
               xhr.status,
-              result.error?.code || 'ASSET_UPLOAD_FAILED',
-              result.error?.message || '分片未接收，请重试',
+              result?.error?.code || 'ASSET_UPLOAD_FAILED',
+              result?.error?.message ||
+                (xhr.status === 401
+                  ? '登录已失效，请重新登录后继续上传。'
+                  : '分片未接收，请稍后继续上传。'),
+              result?.error?.details,
             ),
           );
         }

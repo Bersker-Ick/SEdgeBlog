@@ -76,6 +76,7 @@ async function harness(
   const hooks: {
     read?: (path: string) => any;
     write?: (p: string, m: string, b: any) => any;
+    xhr?: (request: any) => void;
   } = {};
   const api = async (p: string) => {
     reads.push(p);
@@ -92,6 +93,7 @@ async function harness(
       public status: number,
       public code: string,
       message: string,
+      public details?: unknown,
     ) {
       super(message);
     }
@@ -129,6 +131,7 @@ async function harness(
           events.push(args),
       crypto,
       console,
+      Error,
       Blob,
       File,
       FormData,
@@ -136,6 +139,22 @@ async function harness(
       DOMException,
       TextEncoder,
       URLSearchParams,
+      XMLHttpRequest: class {
+        upload = {};
+        headers: Record<string, string> = {};
+        method = '';
+        url = '';
+        open(method: string, url: string) {
+          this.method = method;
+          this.url = url;
+        }
+        setRequestHeader(name: string, value: string) {
+          this.headers[name] = value;
+        }
+        send(body: Blob) {
+          queueMicrotask(() => hooks.xhr?.(Object.assign(this, { body })));
+        }
+      },
       location: { origin: 'http://localhost' },
       localStorage: {
         get length() {
@@ -373,6 +392,81 @@ test('asset resumable upload keeps its original storage selection after failure 
     assert.equal(h.writes[0].body.operationId, h.writes[1].body.operationId);
   } finally {
     h.close();
+  }
+});
+test('asset XHR rejects malformed responses, preserves resumable state and clears expired sessions', async () => {
+  for (const response of [
+    { status: 404, body: '404 page not found', parseError: true },
+    { status: 502, body: '<html>upstream unavailable</html>', parseError: true },
+    { status: 200, body: 'not JSON', parseError: true },
+    { status: 200, body: 'null', parseError: false },
+    { status: 200, body: '{}', parseError: false },
+    { status: 401, body: 'login expired', parseError: true },
+  ]) {
+    const h = await harness('asset-upload.ts', 'transferAsset,pendingAssets');
+    try {
+      const file = new File(['synthetic fragment'], 'test.png', { type: 'image/png' });
+      h.hooks.write = () => ({ state: 'receiving', receivedParts: [], partCount: 1 });
+      h.hooks.xhr = (xhr) => {
+        assert.equal(xhr.method, 'PUT');
+        assert.match(xhr.url, /^\/api\/admin\/assets\/uploads\/[^/]+\/parts\/0$/);
+        assert.equal(xhr.headers['X-CSRF-Token'], 'synthetic-csrf');
+        assert.equal(xhr.body.size, file.size);
+        xhr.status = response.status;
+        xhr.responseText = response.body;
+        xhr.onload();
+      };
+      await assert.rejects(h.transferAsset(file), (error: any) => {
+        assert.ok(error instanceof h.ApiFailure);
+        assert.equal(error.status, response.status);
+        assert.equal(error.code, 'ASSET_UPLOAD_INVALID_RESPONSE');
+        assert.match(error.message, /继续上传/);
+        assert.doesNotMatch(error.message, /JSON|Unexpected|404|html/);
+        if (response.parseError) assert.equal(typeof error.details.cause, 'string');
+        return true;
+      });
+      assert.equal(h.writes.length, 1, 'must not finalize an unconfirmed part');
+      assert.equal(h.session.value === null, response.status === 401);
+      const saved = JSON.parse([...h.storage.values()][0]);
+      assert.equal(saved.state, 'failed');
+      assert.match(saved.error, /继续上传/);
+      assert.doesNotMatch(saved.error, /SyntaxError|Unexpected/);
+    } finally {
+      h.close();
+    }
+  }
+});
+test('asset XHR accepts JSON success and preserves structured failures', async () => {
+  for (const success of [true, false]) {
+    const h = await harness('asset-upload.ts', 'transferAsset,pendingAssets');
+    try {
+      h.hooks.write = (path: string) => path.endsWith('/complete')
+        ? { state: 'ready', receivedParts: [], partCount: 1 }
+        : { state: 'receiving', receivedParts: [], partCount: 1 };
+      h.hooks.xhr = (xhr) => {
+        xhr.status = success ? 200 : 409;
+        xhr.responseText = JSON.stringify(success ? { data: { part: 0 } } : {
+          error: { code: 'PART_CONFLICT', message: '分片冲突，请重新选择原文件。', details: { part: 0 } },
+        });
+        xhr.onload();
+      };
+      const pending = h.transferAsset(new File(['synthetic fragment'], 'test.png', { type: 'image/png' }));
+      if (success) {
+        assert.equal((await pending).state, 'ready');
+        assert.equal(h.writes.length, 2);
+        assert.equal(h.pendingAssets().length, 0);
+      } else {
+        await assert.rejects(pending, (error: any) => {
+          assert.ok(error instanceof h.ApiFailure);
+          assert.equal(error.code, 'PART_CONFLICT');
+          assert.equal(error.details.part, 0);
+          return true;
+        });
+        assert.equal(h.writes.length, 1);
+      }
+    } finally {
+      h.close();
+    }
   }
 });
 test('explicit transfer creates a new version job and does not mutate article content or call publish', async () => {

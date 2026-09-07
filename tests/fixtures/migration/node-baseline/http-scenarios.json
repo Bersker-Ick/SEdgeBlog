@@ -1,0 +1,78 @@
+[
+  {
+    "id": "health",
+    "method": "GET",
+    "path": "/health",
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": "{\"status\":\"ok\"}"
+    }
+  },
+  {
+    "id": "unauthenticated-session",
+    "method": "GET",
+    "path": "/api/admin/session",
+    "response": {
+      "status": 401,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"AUTH_REQUIRED\",\"message\":\"请先登录\"}}"
+    }
+  },
+  {
+    "id": "unauthenticated-contents",
+    "method": "GET",
+    "path": "/api/admin/contents",
+    "response": {
+      "status": 401,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"AUTH_REQUIRED\",\"message\":\"请先登录\"}}"
+    }
+  },
+  {
+    "id": "missing-public-subject",
+    "method": "GET",
+    "path": "/api/public/subjects/synthetic-missing",
+    "response": {
+      "status": 404,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"内容不存在\"}}"
+    }
+  },
+  {
+    "id": "unknown-api",
+    "method": "GET",
+    "path": "/api/synthetic-missing",
+    "response": {
+      "status": 404,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"页面不存在\"}}"
+    }
+  }
+]

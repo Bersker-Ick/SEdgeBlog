@@ -6,7 +6,8 @@
 
 | 路径                                         | 内容与修改边界                                          |
 | -------------------------------------------- | ------------------------------------------------------- |
-| `apps/server`                                | Hono API、SQLite、权限、持久任务、媒体和备份            |
+| `apps/core-go`                               | Go 核心、执行控制器、原生媒体/上传与配置 CLI；共享依赖和数据库迁移由集成者维护 |
+| `apps/server`                                | Node 兼容核心、迁移差分与旧环境恢复                    |
 | `apps/admin`                                 | Vue 写作工作台；表单与界面遵守 `DESIGN.md`              |
 | `apps/site`                                  | Astro 静态宿主、公共页面与 Pagefind 构建                |
 | `packages/contracts`                         | 唯一共享模型、校验与接口约定                            |
@@ -15,7 +16,8 @@
 | `packages/theme-sdk`、`packages/theme-tools` | 主题公开接口、脚手架与包校验                            |
 | `themes`                                     | Paper、Column、Dream 源码及各自许可                     |
 | `tests`                                      | 隔离回归和明确标识的合成 fixture                        |
-| `tools`                                      | 管理、迁移、构建及仓库检查命令                          |
+| `tools`                                      | 管理、迁移、构建及仓库检查命令；固定 Node 执行器入口     |
+| `deploy/go`、`compose.go.yml`                | Go 部署样例；真实配置和凭据放在忽略目录                |
 | `docs`                                       | 操作手册、契约、设计与验收证据；旧过程放 `docs/archive` |
 | `资料`                                       | 原始设计来源；`资料/补充` 为忽略的私有输入              |
 | `.local`                                     | 本机配置、数据、日志、预览、备份与镜像，全部不入库      |
@@ -24,6 +26,7 @@
 
 1. 在仓库根核对 `git status --short --branch`、远端和当前任务。保留用户未提交修改，不把另一个 checkout 的状态当作本目录状态。
 2. 使用 Node.js 24.16+ 且小于 25、`npm ci` 和已提交锁文件。`tools/preflight` 的输入工具有独立锁文件，按其 README 安装。依赖升级必须同步锁文件及第三方声明。
+   Go 开发使用 `apps/core-go/go.mod` 锁定的工具链与 `go.sum`。SQLite 构建需要 C 编译器；`-tags native` 媒体路径需要 libvips 开发包、pkg-config 和 ffprobe。宿主依赖与运行镜像分别验证。
 3. 修改界面先读 `DESIGN.md`；修改共享接口先更新同一份 contracts 与对应实施契约，再协调调用方。原始设计不直接覆写，以当前决策覆盖过时要求。
 4. 业务修复用隔离数据库和 fixture。需要主库迁移或更新本机服务时，先记录进程和配置，创建一致性备份，核对迁移后数据及账号；不能用正在写入的 SQLite 主文件副本代替备份。
 5. 完成适用验证后审查 diff，显式暂存本任务文件，再核对暂存差异。提交说明写明实际变化和验证结果；推送前核对目标分支及远端。代码保存到 GitHub 不触发生产部署。
@@ -32,18 +35,20 @@
 
 ## 适用检查
 
-所有命令从仓库根运行。`npm run verify` 集中执行仓库检查、类型检查、回归和后台构建；它不会发布网站。
+所有命令从仓库根运行。`npm run verify` 集中执行仓库检查、类型检查、回归和后台构建；`npm run verify:go` 执行生成基线检查、Go race 回归与真实监听端口上的 Node/Go HTTP 差分；两者都不会发布网站。
 
 | 修改内容                 | 必须执行的检查                                                                                                                  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | 文档、忽略、协作规范     | `npm run check:repository`、`npm run check:private`、`git diff --check`                                                         |
 | 核心、共享代码或依赖     | `npm run verify`；业务边界改变时补有意义的失败/恢复回归                                                                         |
+| Go 核心或共享契约        | `npm run verify:go`；原生图片/探测改变另跑 `npm run test:go:native`；共享契约改变同时跑 Node 基线 |
+| Go 执行器与容器          | 对应固定镜像构建、`python3 tests/go-containers-smoke.py`；媒体运行 `python3 tests/media-executor-smoke.py --build-scan`，上传隔离按对应文档验证 |
 | 后台流程或样式           | 上述验证及受影响流程的浏览器检查；包含窄屏、权限、失败恢复                                                                      |
 | 主题、SDK、静态宿主      | `npm run verify`，三主题 `npm run theme -- check themes/<name>`，受影响页面构建与阅读检查                                       |
 | Docker、构建上下文       | `docker build -t sedgeblog:local .`、`node tools/docker-smoke.mjs`；涉及 builder 时另建 `Dockerfile.theme-builder` 并核对运行时 |
 | 发布、备份、迁移、运行时 | 受影响的隔离发布、完整恢复与重建验证；云端验证须符合当前授权和专用目标配置                                                      |
 
-Linux CI 运行 `verify` 及核心容器 smoke。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
+Linux CI 配置分别运行 Node `verify`、原有核心容器 smoke，以及 Go `verify:go` 和原生媒体测试；工作流配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
 
 ## 文件和敏感信息
 

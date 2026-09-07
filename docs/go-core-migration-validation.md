@@ -1,8 +1,8 @@
 # Go 迁移实施与验收
 
-本文件配合[迁移方案](go-core-migration-design.md)，用于开发拆分、验证和实例接管。以下是拟实施要求；本轮仅完成设计，没有 Go 实现或资源压测结果。
+本文件配合[迁移方案](go-core-migration-design.md)，用于开发拆分、验证和实例接管。以下为实现、回归和实例接管的验收要求。Go 实现已位于 `apps/core-go/`；各项结论以实际测试和带日期证据为准，本地通过不替代实云、实体设备、完整 Linux 机器档位或生产接管验收。
 
-后续设计覆盖项：新增图片处理采用 Go + libvips，普通 Cloudflare 上传采用 Go 原生适配；Sharp/Wrangler 为过渡或历史兼容。病毒扫描独立可选，新安装默认关闭；开启与关闭分别验收，不把未扫描记作通过。
+当前架构覆盖项：新增图片处理采用 Go + libvips，普通 Cloudflare 上传采用 Go 原生适配；Sharp/Wrangler 为过渡或历史兼容。病毒扫描独立可选，新安装默认关闭；开启与关闭分别验收，不把未扫描记作通过。
 
 ## 1. 先交付兼容基线
 
@@ -21,9 +21,9 @@ M0 不以“Go 服务返回 200”为完成标准。需要形成下面四份机�
 
 ## 2. 各阶段交付和文件归属
 
-拟新增 `apps/core-go/` 作为一个 Go module，包含 `cmd/sedge`、`cmd/sedge-runner` 与 `internal/` 下的 HTTP、认证、数据库、内容、任务、存储、发布和执行控制包。先按模块组织一个核心，不拆成业务微服务。
+使用 `apps/core-go/` 作为一个 Go module，包含 `cmd/sedge`、`cmd/sedge-runner` 与 `internal/` 下的 HTTP、认证、数据库、内容、任务、存储、发布和执行控制包。先按模块组织一个核心，不拆成业务微服务。
 
-`packages/contracts` 继续是唯一公共模型来源；Go 生成类型可以放在 module 内的 generated 目录，带来源版本且禁止手工编辑。Node 渲染器和主题 SDK 保持原目录；提取的任务入口建议集中到 `tools/executors/`。这些路径尚未创建，最终命名在 M0 冻结。
+`packages/contracts` 继续是唯一公共模型来源；Go 生成类型可以放在 module 内的 generated 目录，带来源版本且禁止手工编辑。Node 渲染器和主题 SDK 保持原目录；Node 任务入口为 `tools/executor-entry.ts`、`tools/executor-warm.ts` 和历史图片入口 `tools/media-legacy-executor.ts`；Go 的 `cmd/sedge-image`、`cmd/sedge-upload` 提供原生执行器。文件归属以[贡献指南](../CONTRIBUTING.md)与[实施契约](go-migration-implementation-contract.md)为准。
 
 | 阶段 | 主要交付 | 必须验证 | 依赖与退出条件 |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ M1 尽量先改善当前 Node 部署的执行器与资源路径；M2 与独立�
 | 扩展与统计 | AI 指定修订/编辑冲突、订阅确认/退订、邮件 unknown、防重复；统计隐私与默认开关 | `tests/extensions-core.test.ts`、`tests/extensions-network.test.ts`、`tests/analytics.test.ts` |
 | 备份/恢复 | 一致快照、旧媒体/主题/产物/原始导入记录；秘密隔离；恢复禁用外部写入；当前库完整性 | `tests/operations.test.ts`、`tests/security-review-backup.test.ts`、`tests/core.test.ts` |
 
-上述来源是需要移植的场景，不是 Go 的既有覆盖率。语言切换后的 SSRF/重定向/DNS 绑定、代理头、压缩/解压和流式请求大小必须另做集成测试，避免库默认行为变化。
+上述 Node 场景用于核对覆盖；Go 的实际覆盖由 `apps/core-go/**/*_test.go`、跨进程 HTTP 差分和容器证据逐项证明，不能仅因保留 Node 测试就宣称覆盖 Go。语言切换后的 SSRF/重定向/DNS 绑定、代理头、压缩/解压和流式请求大小必须另做集成测试，避免库默认行为变化。
 
 生成 DTO 以外的正常化用共享向量验证：trim/default/refine/transform、未知字段拒绝或剥离、Unicode、缺失/null/空数组、JSON 属性顺序、科学计数法和字符串转义、ISO 毫秒时间。历史 bundle/manifest 的原字节单独保留。
 
@@ -133,7 +133,7 @@ M1 尽量先改善当前 Node 部署的执行器与资源路径；M2 与独立�
 
 ## 6. 分发与配置验收
 
-拟提供配置工具的 `check`、`resolve`、`doctor` 功能：校验 YAML、生成脱敏有效配置/Compose 参数、比较 Docker 实际限额、镜像架构和控制器能力。具体 CLI 名称在 M0 冻结，不能先写入当前操作手册当作可用命令。
+当前命令为 `sedge resources generate/check/doctor/compose`：校验 YAML、固定有效配置、生成 Compose 资源覆盖，检测可见主机/cgroup 预算；命令详见[资源配置](go-resource-configuration.md)。Docker 实际限额、镜像架构、工作盘和控制器能力还需按[容器运行](go-container-deployment.md)与本节要求分别检查；配置生成成功本身不证明运行环境通过。
 
 验证预设展开和环境覆盖；检测总预算超卖、单任务永远无法准入、swap 不支持、镜像缺失、磁盘不足、远端无凭据、代理上传超时、宿主路径不可见以及多个实例命名冲突。扫描关闭时不要求 ClamAV 镜像/病毒库或扫描任务预算能够准入，扫描开启时才验证这些依赖；其他基础媒体依赖仍需检查。配置错误优先在部署前定位，核心仍可提供不依赖故障执行器的业务。
 
@@ -156,6 +156,22 @@ M1 尽量先改善当前 Node 部署的执行器与资源路径；M2 与独立�
 
 无法保留 Go 已确认的新数据时，旧镜像回退不是可用恢复方案，应保持停写并修复/迁移当前数据。目标实例的生产部署、生产导入、域名切换和旧站下线仍按[发布准备](release-readiness.md)与所有者明确授权执行。
 
-## 8. 本轮设计检查
+## 8. 执行入口与证据
 
-本轮文档对应源码基线 `8176e69`。实际文档检查结果记录在根 [progress.md](../progress.md)，业务回归、Go 压测、Docker 重构和目标服务器验收均留给实施阶段。最新架构决定以[迁移方案](go-core-migration-design.md)为入口。
+从仓库根运行：
+
+```sh
+npm run verify
+npm run verify:go
+npm run test:go:native
+python3 tests/go-containers-smoke.py --report .local/go-container-smoke.json
+python3 tests/media-executor-smoke.py --build-scan
+```
+
+`verify:go` 包含生成基线检查、Go race 测试和真实监听端口的 HTTP 差分。原生测试需要 libvips 与 ffprobe；容器脚本使用隔离数据、实例和测试签名库，固定镜像准备见[容器运行](go-container-deployment.md)。可选 Docker 集成测试默认跳过时，只代表环境项尚未执行，不计入通过。
+
+- [开发验证](evidence/go-migration-development-2026-09-07.md)：跨语言行为、数据库与当前集成结果。
+- [媒体容器验证](evidence/go-assets-containers-2026-09-07.md)：原生处理、扫描与历史环境。
+- [上传隔离验证](evidence/go-upload-isolation-2026-09-07.md)：受限出口、任务凭据、恢复与上传回执。
+
+资源矩阵、整机 2 GiB、4/8/16 GiB 实测、24 小时稳定性、实云上传和实体 Passkey 均必须保留各自环境和结果；一项未完成时单独列出，不能通过改写标准或泛称“全量通过”闭合。当前执行状态和剩余项记录在 [progress.md](../progress.md) 与[开发交接](codex-handoff.md)。

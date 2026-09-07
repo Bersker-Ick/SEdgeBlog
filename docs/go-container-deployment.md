@@ -1,0 +1,85 @@
+# Go 容器运行
+
+面向维护本地测试环境和部署配置的操作者。`compose.go.yml` 使用独立卷名；切换已有实例前，先按恢复流程准备数据副本。
+
+## 构建
+
+```sh
+docker build -f Dockerfile.core -t sedge-core:migration-v2 .
+docker build -f Dockerfile.runner -t sedge-runner:migration-v2 .
+docker build -f Dockerfile.executor -t sedge-executor:migration-v2 .
+docker build -f Dockerfile.media -t sedge-media:migration-v2 .
+docker build -f Dockerfile.media-legacy -t sedge-media-legacy:migration-v2 .
+docker build -f Dockerfile.upload -t sedge-upload:migration-v2 .
+```
+
+保留被数据库中未完成任务或主题运行时引用的旧镜像。执行模板使用 `docker image inspect --format '{{.Id}}' IMAGE` 的完整摘要；更换标签不会改变已经冻结的任务。原生图片处理版本从 `docker run --rm --network=none sedge-media:migration-v2 --version` 读取，写入 `SEDGE_IMAGE_PROCESSOR_VERSION`。不同系统的 libvips 版本可能不同。
+
+## 私有配置
+
+复制 `deploy/go/compose.env.example` 到私有目录，并填写管理站 HTTPS 地址、Docker socket 的宿主机组 ID、配置目录和上传桥接目录路径。复制 `resources.example.yaml` 为该目录下的 `resources.yaml`。配置目录、数据库和凭据必须允许容器 UID/GID `1000:1000` 访问；秘密文件只对所属用户可读，目录不要向其他用户开放。
+
+核心读取：
+
+| 文件 | 内容 |
+| --- | --- |
+| `resources.yaml` | 实例资源预设和覆盖项 |
+| `executors.json` | 控制器 Unix socket、token 文件路径、每类执行器摘要和字节限额 |
+| `core-token.txt` | 至少 32 字符的随机 token，与本实例控制器配置一致 |
+| `security-keyring.json` | 当前安全密钥及需要保留的历史解密密钥 |
+| `targets.json` | 部署目标；尚未接入时使用 `[]` |
+
+控制器读取单独挂载的文件：
+
+| 文件 | 内容 |
+| --- | --- |
+| `runner-tokens.json` | `{ "实际 instance_id": "本实例 token" }` |
+| `templates.json` | `build/render/media/inspect/upload` 的固定镜像与执行器摘要 |
+| `disk-slots.json` | 已预置并限制容量和 inode 的上传工作盘列表 |
+| `upload-policies.json` | 按实例授权的对象存储精确主机与端口列表 |
+
+`executors.example.json`、`templates.example.json` 展示单项格式，替换占位值后按实际启用的执行器扩展。`render/build` 使用 `Dockerfile.executor` 镜像；`media/inspect` 使用原生媒体镜像；`upload` 使用上传镜像。控制器不读取核心安全密钥、存储凭据或部署目标。上传通道与工作盘配置见 [上传执行器说明](go-runner-uploads.md)。工作盘在控制器内的路径要通过本地 Compose override 显式挂载，`hostPath` 则填写 Docker daemon 看到的同一文件系统路径。
+
+核心首次建号使用 `sedge setup --username=ADMIN --password-file=/run/config/initial-password.txt`。密码文件通过只读挂载提供，成功后移除。已有管理员的数据库会拒绝重复初始化。控制器 token 映射使用数据库 `ops_settings.instance_id`；读取停止状态的数据副本，避免直接复制活动 SQLite 文件。
+
+取得资源修订：
+
+```sh
+docker run --rm --network=none \
+  -v "$SEDGE_GO_CONFIG_DIR:/run/config:ro" \
+  sedge-runner:migration-v2 --config=/run/config/resources.yaml --check
+```
+
+将输出的 `resourceRevision` 写入每个核心执行器绑定。修改资源设置后，重新校验并同步修订。Compose 中 core/controller 的内存硬限制应与同一资源文件一致；Go 软目标必须低于核心硬限制。
+
+## 启动与停止
+
+在 Docker daemon 所在的 Linux 主机上，预置 UID/GID `1000:1000` 可写的专用目录，例如 `/run/sedge-upload-bridges`，填写为 `SEDGE_UPLOAD_BRIDGE_HOST_ROOT`。该目录必须位于 Docker data-root 之外；不能使用 `/var/lib/docker/volumes/.../_data`，Docker 会拒绝这里的 `rprivate` 绑定。Compose 将同一目录挂载至控制器 `/upload-bridges`，执行器再使用 daemon 可见的原路径。
+
+Docker Desktop 的 daemon 位于 Linux 虚拟机中，桥接目录也必须在该 Linux 环境内准备；macOS 文件共享中的 Unix socket 不能代替此目录。具体步骤见 [上传执行器说明](go-runner-uploads.md)。
+
+```sh
+docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml config -q
+docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml up -d
+```
+
+核心端口只绑定宿主机回环地址，管理站通过 HTTPS 反向代理访问。核心与控制器共享 Unix socket，Docker socket 只挂载到控制器。控制器启动较慢时核心可能首次连接失败，重启策略会重试。
+
+使用 `docker compose ... stop` 正常停止。异常断电后若控制器报告 socket 已存在，先确认整个控制器服务已停止且没有其他进程持有该卷，再删除该服务遗留的 `controller.sock` 后启动；不要直接删除整个状态目录。任务记录和资源租约保存在控制器状态卷中。
+
+默认配置不提供扫描能力，也不装载病毒库。启用扫描时另建 `Dockerfile.media` 的 `scan` target、提供固定数据库构建上下文、登记摘要，并在控制器增加 `--scan-capability`；后台扫描策略和执行器能力分别配置。旧版本已冻结的强制扫描要求仍会保留。
+
+## 回退到 Node 核心
+
+回退使用本次 Go 迁移配套、包含附件拒绝隔离检查的 Node 兼容修订重新构建的镜像，并记录该提交和镜像摘要。先停止 Go 核心及控制器、保存数据库与素材备份，再按回退流程独占使用数据库；两个核心不能同时处理任务。
+
+历史 Node 镜像不认识 Go 补扫策略，可能仅按版本 `ready` 状态继续发布已被补扫拒绝的附件，因此不能直接作为安全回退镜像。若手头只有历史镜像，应保持外发与素材下载关闭，直到替换为上述兼容镜像。兼容 Node 会保留 `rejected` 隔离，阻止新冻结、发布与素材下载；不会撤回已在站点或 CDN 上交付的字节。Go 独立补扫和所有者关闭扫描后的显式重试操作，仍需使用 Go 核心处理。
+
+## 本地验证
+
+```sh
+python3 tests/go-containers-smoke.py --report .local/go-container-smoke.json
+python3 tests/media-executor-smoke.py --build-scan
+```
+
+第一条命令创建独立临时数据库、实例 token、控制器 socket 卷和容器，结束后按本次创建的名称清理。第二条使用合成病毒签名检验扫描流程；部署用病毒库由操作者另外准备。

@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+ARG NODE_IMAGE=node:24.20.0-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e
+FROM ${NODE_IMAGE} AS dependencies
+WORKDIR /app
+COPY tools/media-legacy/package.json tools/media-legacy/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+FROM ${NODE_IMAGE} AS runtime
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/*
+COPY --from=dependencies /app /app
+COPY apps/server/src/asset-process.ts apps/server/src/asset-image-child.ts apps/server/src/errors.ts ./apps/server/src/
+COPY packages/contracts/src/assets.ts ./packages/contracts/src/
+COPY packages/theme-tools/src/zip.ts packages/theme-tools/src/errors.ts ./packages/theme-tools/src/
+COPY tools/executor-io.ts tools/media-legacy-executor.ts ./tools/
+ENV NODE_ENV=production VIPS_CONCURRENCY=1 MALLOC_ARENA_MAX=2 SEDGE_ASSET_AVIF=1 HOME=/work TMPDIR=/tmp
+USER 1000:1000
+LABEL org.sedge.executor-protocol="v2" org.sedge.executor-kind="media-legacy" org.sedge.processor="sharp-0.35.4-vips-8.18.6-recipe-1"
+ENTRYPOINT ["node", "--max-old-space-size=192", "--max-semi-space-size=16", "--import", "tsx", "tools/media-legacy-executor.ts"]

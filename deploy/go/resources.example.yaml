@@ -1,0 +1,7 @@
+schemaVersion: 1
+profile: standard
+# 预设为 3 GiB 实例预算；宿主机还需留出其他服务与操作系统内存。
+# 切换预设后，同时调整 compose 的 core/controller 硬限制，并重新生成 resourceRevision。
+assets:
+  antivirus:
+    enabled: false

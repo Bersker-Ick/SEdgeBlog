@@ -1,0 +1,979 @@
+{
+  "sourceDigest": "527c070606ed49c006baf25f5896b3a6e1a23fa33ff234df03996eb38faf7a0d",
+  "vectors": [
+    {
+      "id": "empty",
+      "bundle": {
+        "contents": [],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": null,
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "articles",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "page",
+            "path": "/ly",
+            "title": "/ly",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "default"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": null,
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "caseConflict",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/Hello",
+            "title": "/Hello",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/hello/",
+            "title": "/hello/",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/hello/",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "normalizedConflict",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/café",
+            "title": "/café",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/café",
+            "title": "/café",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/café",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "greekCase",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/ΟΣ",
+            "title": "/ΟΣ",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/ος",
+            "title": "/ος",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/ος",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "malformedEncoding",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/bad%ZZ",
+            "title": "/bad%ZZ",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "URI malformed",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "reserved",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/rss.xml",
+            "title": "/rss.xml",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/rss.xml",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "paginationConflict",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/b",
+            "title": "/b",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/page/2",
+            "title": "/page/2",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/page/2",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "hiddenPaginationConflict",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/b",
+            "title": "/b",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/index/page/2",
+            "title": "/index/page/2",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/index/page/2",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "encodedTags",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [
+              "Go 开发",
+              "空 格",
+              "A/B",
+              "🍉",
+              "空~20~格"
+            ],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": null,
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "taxonomyCollision",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [
+              "Go"
+            ],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "page",
+            "path": "/tags/Go",
+            "title": "/tags/Go",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "default"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/tags/Go",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "categoryHierarchy",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [
+              "底层"
+            ],
+            "features": {}
+          },
+          {
+            "kind": "post",
+            "path": "/b",
+            "title": "/b",
+            "tags": [],
+            "categories": [
+              "其他"
+            ],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2,
+          "categoryDefinitions": [
+            {
+              "name": "技术"
+            },
+            {
+              "name": "底层",
+              "parent": "技术"
+            },
+            {
+              "name": "空类"
+            }
+          ]
+        },
+        "redirects": []
+      },
+      "error": null,
+      "categories": [
+        {
+          "name": "底层",
+          "parent": "技术",
+          "href": "/categories/%E5%BA%95%E5%B1%82",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "技术",
+          "href": "/categories/%E6%8A%80%E6%9C%AF",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "空类",
+          "href": "/categories/%E7%A9%BA%E7%B1%BB",
+          "count": 0,
+          "contentPaths": []
+        },
+        {
+          "name": "其他",
+          "href": "/categories/%E5%85%B6%E4%BB%96",
+          "count": 1,
+          "contentPaths": [
+            "/b"
+          ]
+        }
+      ],
+      "collections": []
+    },
+    {
+      "id": "cyclicCategories",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [
+              "A"
+            ],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2,
+          "categoryDefinitions": [
+            {
+              "name": "A",
+              "parent": "B"
+            },
+            {
+              "name": "B",
+              "parent": "A"
+            }
+          ]
+        },
+        "redirects": []
+      },
+      "error": null,
+      "categories": [
+        {
+          "name": "A",
+          "parent": "B",
+          "href": "/categories/A",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "B",
+          "parent": "A",
+          "href": "/categories/B",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        }
+      ],
+      "collections": []
+    },
+    {
+      "id": "categoriesSort",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [
+              "中文",
+              "测试",
+              "阿",
+              "z",
+              "A",
+              "ä",
+              "重",
+              "重庆",
+              "厦门"
+            ],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": []
+      },
+      "error": null,
+      "categories": [
+        {
+          "name": "阿",
+          "href": "/categories/%E9%98%BF",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "测试",
+          "href": "/categories/%E6%B5%8B%E8%AF%95",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "重庆",
+          "href": "/categories/%E9%87%8D%E5%BA%86",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "厦门",
+          "href": "/categories/%E5%8E%A6%E9%97%A8",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "中文",
+          "href": "/categories/%E4%B8%AD%E6%96%87",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "重",
+          "href": "/categories/%E9%87%8D",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "A",
+          "href": "/categories/A",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "ä",
+          "href": "/categories/%C3%A4",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        },
+        {
+          "name": "z",
+          "href": "/categories/z",
+          "count": 1,
+          "contentPaths": [
+            "/a"
+          ]
+        }
+      ],
+      "collections": []
+    },
+    {
+      "id": "collectionAlias",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "page",
+            "path": "/friends",
+            "title": "/friends",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "feeds"
+            }
+          },
+          {
+            "kind": "page",
+            "path": "/custom",
+            "title": "/custom",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "feeds"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [],
+        "extensions": {
+          "plugins": [
+            {
+              "id": "feeds"
+            }
+          ],
+          "feeds": [
+            1,
+            2,
+            3
+          ],
+          "collections": {
+            "feeds": {
+              "title": "友邻",
+              "pageSize": 2
+            }
+          }
+        }
+      },
+      "error": null,
+      "categories": [],
+      "collections": [
+        {
+          "kind": "feeds",
+          "path": "/friends",
+          "contentKind": "",
+          "title": "/friends",
+          "containerPath": "/friends",
+          "pageSize": 2
+        },
+        {
+          "kind": "feeds",
+          "path": "/custom",
+          "contentKind": "",
+          "title": "/custom",
+          "containerPath": "/custom",
+          "pageSize": 2
+        }
+      ]
+    },
+    {
+      "id": "collectionContainerTitle",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "page",
+            "path": "/links",
+            "title": "朋友网站",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "links"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [],
+        "extensions": {
+          "plugins": [
+            {
+              "id": "links"
+            }
+          ],
+          "feeds": [],
+          "collections": {}
+        }
+      },
+      "error": null,
+      "categories": [],
+      "collections": [
+        {
+          "kind": "links",
+          "path": "/links",
+          "contentKind": "link",
+          "title": "朋友网站",
+          "containerPath": "/links",
+          "pageSize": 2
+        }
+      ]
+    },
+    {
+      "id": "collectionConflict",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "page",
+            "path": "/links",
+            "title": "/links",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "default"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [],
+        "extensions": {
+          "plugins": [
+            {
+              "id": "links"
+            }
+          ],
+          "feeds": []
+        }
+      },
+      "error": "公开路径冲突：/links",
+      "categories": [],
+      "collections": [
+        {
+          "kind": "links",
+          "path": "/links",
+          "contentKind": "link",
+          "title": "友链",
+          "pageSize": 2
+        }
+      ]
+    },
+    {
+      "id": "collectionPagination",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "page",
+            "path": "/links",
+            "title": "/links",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "links"
+            }
+          },
+          {
+            "kind": "link",
+            "path": "/x",
+            "title": "/x",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "link",
+            "path": "/y",
+            "title": "/y",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          },
+          {
+            "kind": "link",
+            "path": "/links/page/2",
+            "title": "/links/page/2",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [],
+        "extensions": {
+          "plugins": [
+            {
+              "id": "links"
+            }
+          ],
+          "feeds": [],
+          "collections": {
+            "links": {
+              "pageSize": 2
+            }
+          }
+        }
+      },
+      "error": "公开路径冲突：/links/page/2",
+      "categories": [],
+      "collections": [
+        {
+          "kind": "links",
+          "path": "/links",
+          "contentKind": "link",
+          "title": "/links",
+          "containerPath": "/links",
+          "pageSize": 2
+        }
+      ]
+    },
+    {
+      "id": "pwaCollision",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "page",
+            "path": "/sw.js",
+            "title": "/sw.js",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "default"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2,
+          "enhancements": {
+            "pwa": true
+          }
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/sw.js",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "safeLinkCollision",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "page",
+            "path": "/out",
+            "title": "/out",
+            "tags": [],
+            "categories": [],
+            "features": {
+              "template": "default"
+            }
+          }
+        ],
+        "settings": {
+          "pageSize": 2,
+          "enhancements": {
+            "safeLinks": true
+          }
+        },
+        "redirects": []
+      },
+      "error": "公开路径冲突：/out",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "redirect",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [
+          {
+            "from": "/old",
+            "to": "/a"
+          },
+          {
+            "from": "/older",
+            "to": "/old"
+          }
+        ]
+      },
+      "error": null,
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "redirectForwardReference",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [
+          {
+            "from": "/older",
+            "to": "/old"
+          },
+          {
+            "from": "/old",
+            "to": "/a"
+          }
+        ]
+      },
+      "error": "跳转目标不存在：/older",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "redirectSelf",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [
+          {
+            "from": "/A/",
+            "to": "/a"
+          }
+        ]
+      },
+      "error": "跳转目标不存在：/A/",
+      "categories": [],
+      "collections": []
+    },
+    {
+      "id": "redirectCollision",
+      "bundle": {
+        "contents": [
+          {
+            "kind": "post",
+            "path": "/a",
+            "title": "/a",
+            "tags": [],
+            "categories": [],
+            "features": {}
+          }
+        ],
+        "settings": {
+          "pageSize": 2
+        },
+        "redirects": [
+          {
+            "from": "/search",
+            "to": "/a"
+          }
+        ]
+      },
+      "error": "公开路径冲突：/search",
+      "categories": [],
+      "collections": []
+    }
+  ],
+  "taxonomy": [
+    {
+      "name": "中文",
+      "path": "/tags/%E4%B8%AD%E6%96%87"
+    },
+    {
+      "name": "A/B",
+      "path": "/tags/A~2f~B"
+    },
+    {
+      "name": "Go 开发",
+      "path": "/tags/Go~20~%E5%BC%80%E5%8F%91"
+    },
+    {
+      "name": "🍉",
+      "path": "/tags/~1f349~"
+    },
+    {
+      "name": "空~20~格",
+      "path": "/tags/%E7%A9%BA~7e~20~7e~%E6%A0%BC"
+    },
+    {
+      "name": "a.b",
+      "path": "/tags/a~2e~b"
+    },
+    {
+      "name": "é",
+      "path": "/tags/e~301~"
+    }
+  ]
+}

@@ -57,6 +57,28 @@ class GoNoticesTests(unittest.TestCase):
             self.assertIn("已过期", result.stderr)
             self.assertNotIn(temporary, result.stderr)
 
+    def test_git_roundtrip_preserves_upstream_crlf_and_trailing_whitespace(self):
+        # The generated text deliberately preserves upstream bytes. Git must not
+        # normalize it between local --check and a fresh Linux CI checkout.
+        original = b"Copyright fixture\r\nRedistribution terms.  \r\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repository = root / "repository"
+            checkout = root / "checkout"
+            repository.mkdir()
+            checkout.mkdir()
+            (repository / "docs").mkdir()
+            (repository / ".gitattributes").write_bytes((ROOT / ".gitattributes").read_bytes())
+            (repository / "docs" / notices.TEXT_NAME).write_bytes(original)
+            commands = [
+                ["init", "-q"],
+                ["add", "--", ".gitattributes", "docs/" + notices.TEXT_NAME],
+                ["checkout-index", "--all", "--prefix=" + str(checkout) + "/"],
+            ]
+            for command in commands:
+                subprocess.run(["git", "-c", "core.autocrlf=true", *command], cwd=repository, check=True, capture_output=True)
+            self.assertEqual((checkout / "docs" / notices.TEXT_NAME).read_bytes(), original)
+
     def test_missing_cache_or_license_fails_instead_of_omitting_module(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

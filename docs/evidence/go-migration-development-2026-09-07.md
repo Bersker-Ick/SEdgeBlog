@@ -25,7 +25,7 @@
 
 ## 集成增量与回归
 
-- Go 分发许可覆盖 65 个模块及 Go 标准库，离线生成/篡改检查 4 项回归通过；core/runner/media/upload 四个许可检查镜像已构建并逐文件核对一致。
+- Go 分发许可覆盖 65 个模块及 Go 标准库，离线生成/篡改/Git 检出检查 5 项回归通过；core/runner/media/upload 四个许可检查镜像已构建并逐文件核对一致。
 - HTTP 层设置并发、header/read/write deadline 和流式请求边界；正常与过载响应后的未读请求体排空也有实际 TCP 超时测试。管理员指标不使用高基数/私有标签。
 - 前端取消或断开连接后的服务器预览持久登记清理；控制器取消相同 attempt 并等待终态确认，丢失 ACK、重启和清理重试已有测试。普通发布/媒体任务不进入该清理队列。
 - 扫描策略切换、独立补扫、已拒绝素材下载/发布隔离和兼容 Node 回退验证通过。外发结果未知时保留目标屏障；补扫拒绝不抹去 provider 已接受但尚未核对的任务。
@@ -37,9 +37,11 @@
 - `npm run verify`：413 项测试通过，0 失败、0 跳过；类型、仓库/私有路径、主题和后台构建通过。构建保留编辑器/语言包体积提示，未把提示当成运行失败。
 - Go `go vet ./...`、`go test -race -tags native ./...` 全模块通过；HTTP/素材新增真实 TCP 路由回归通过。
 - `npm run test:migration:http`：36 个真实 Node/Go 请求对照通过；`npm run test:migration:takeover`：3 阶段接管/完整恢复/兼容 Node 新写入保留通过。
-- `python3 tests/go-notices.test.py`：4 项通过；离线许可重生成检查通过。最终仓库检查 747 路径、70 当前 Markdown 文档，私有路径检查 0 违规，`git diff --check` 通过。
+- `python3 tests/go-notices.test.py`：5 项通过；离线许可重生成检查通过。最终仓库检查 747 路径、70 当前 Markdown 文档，私有路径检查 0 违规，`git diff --check` 通过。
 
 浏览器合成数据、工作盘和固定镜像保留；验收临时 core、runner 和静态服务器在交接前停止。生产与真实导出预览数据没有据本轮切换。
+
+首次 GitHub CI 的 Node 校验与容器 smoke 成功，Go 任务在许可文本校验停止：Git 首次入库曾将上游 17 处 CRLF 归一化。已按 `.gitattributes` 重新暂存原文，核对 Git blob、工作区和官方 Linux Go 镜像输出字节一致；新增真实 Git 检出回归，后续 CI 结果在交接记录。
 
 ## 相关证据
 

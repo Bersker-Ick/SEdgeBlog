@@ -88,6 +88,8 @@ GitHub Actions 运行类型检查、全量回归、管理端构建，以及独�
 
 ## Go 迁移实施交接（2026-09-07）
 
+实现提交 `354a7ba`、许可检出修复 `131f7ba` 已推送私有 main；[Validate 34096611625](https://github.com/Sorkai/SEdgeBlog/actions/runs/34096611625) 的 `validate`、`container`、`go-core` 均成功。本机 Node 413 项无跳过，CI Node 412 通过加 1 项外部扫描工具环境跳过；Go 综合/native、Docker 和浏览器证据分别记录。本轮 52420/52933 临时服务及 runner 已停止，数据与镜像保留。
+
 完整迁移开发基线为 main 的 `2af82c3`，当前 Go 核心、受限 Go 控制器、原生媒体/上传、全部业务模块与 Node 兼容回退已实现。入口为[容器部署](go-container-deployment.md)、[资源配置](go-resource-configuration.md)、[上传执行器](go-runner-uploads.md)，集中证据见[开发验收](evidence/go-migration-development-2026-09-07.md)。原始[迁移方案](go-core-migration-design.md)与[验收要求](go-core-migration-validation.md)继续作为目标，不把本地 compact 容器实测当作所有配置主机验收。
 
 - 正常职责：Go 常驻核心/runner、Go + libvips 图片与 Go 云上传；Node 仅按需 Astro/服务端统一渲染，浏览器优先 Worker 预览。历史 Sharp 单独绑定固定运行时。

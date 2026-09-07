@@ -41,7 +41,7 @@
 
 浏览器合成数据、工作盘和固定镜像保留；验收临时 core、runner 和静态服务器在交接前停止。生产与真实导出预览数据没有据本轮切换。
 
-首次 GitHub CI 的 Node 校验与容器 smoke 成功，Go 任务在许可文本校验停止：Git 首次入库曾将上游 17 处 CRLF 归一化。已按 `.gitattributes` 重新暂存原文，核对 Git blob、工作区和官方 Linux Go 镜像输出字节一致；新增真实 Git 检出回归，后续 CI 结果在交接记录。
+首次 GitHub CI 的 Node 校验与容器 smoke 成功，Go 任务在许可文本校验停止：Git 首次入库曾将上游 17 处 CRLF 归一化。已按 `.gitattributes` 重新暂存原文，核对 Git blob、工作区和官方 Linux Go 镜像输出字节一致；新增真实 Git 检出回归，修复提交 `131f7ba` 的 [Validate 34096611625](https://github.com/Sorkai/SEdgeBlog/actions/runs/34096611625) 三项任务全部成功；CI Node 412 通过、1 项因未安装 ffprobe/ClamAV 跳过（本机已通过）。Go 综合检查（含竞态、36 项 HTTP 对照、接管回退）与 native 检查均成功。
 
 ## 相关证据
 

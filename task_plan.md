@@ -11,7 +11,7 @@
 - [ ] M4：容器实现及本地 arm64 验证、amd64/arm64 编译和 compact 容器压力已完成；真实多档整机、24 小时持续负载、完整混合执行器性能矩阵仍待目标环境。
 - [x] M5：隔离合成数据接管、完整恢复、保留新写入回退；生产接管未执行。
 - [x] 浏览器 Worker 独立预览、附件恢复和补扫入口，Node/Go 最终本地检查。
-- [ ] 提交推送并核对 CI。
+- [x] 实现 `354a7ba`、许可检出修复 `131f7ba` 已推送私有 main；[Validate 34096611625](https://github.com/Sorkai/SEdgeBlog/actions/runs/34096611625) 三项任务通过。
 
 契约与文件归属已冻结后并行实施，统一模型位于 `packages/contracts`。证据汇总见[本轮验收记录](docs/evidence/go-migration-development-2026-09-07.md)，操作入口见[Go 容器部署](docs/go-container-deployment.md)。以下设计与整理记录按原日期保留，不表示当前代码仍处于设计阶段。
 

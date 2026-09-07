@@ -5,7 +5,8 @@
 ## Go 迁移设计发现
 
 - 用户选择 Go 核心与按需 Node 构建方向，要求资源策略可配置，兼顾 2 核 2 GB 与高配置，不为了小机器削减功能。本轮为设计，当前代码仍是 Node/Hono。
-- 基线 `8176e69`，`main`，开始时工作区干净。Node 除构建还承担统一正文渲染、Sharp 与 Wrangler 上传；采用 Go 控制器加按需执行器保留成熟算法，不在同轮重写全部依赖。
+- 初次设计基线 `8176e69`，追加调整基线 `93dcf31`，均在干净 main。Node 除构建还承担统一正文渲染、Sharp 与 Wrangler 上传；按用户最新决定，新增图片改为 Go + libvips、普通 Cloudflare 资源上传纳入 Go 迁移，Sharp/Wrangler 仅过渡或历史兼容。
+- 用户明确要求病毒检测可选开启：新安装默认关闭，旧实例保留原要求且允许显式关闭；资源档位不自动改变扫描策略。关闭状态记录 skipped-policy，基础文件校验仍保留；开启后失败不自动放行。当前业务代码尚未增加此开关。
 - 当前 runner 固定 1536 MiB、2 CPU、270 秒，核心 Compose 上限 6 GB；worker 全局串行、runner busy 标记及 base64/ZIP 整包内存路径需要分别改造。ClamAV 调用上限 2048 MiB，2 GB 完整本机流程必须实测。
 - 跨语言高风险在历史 JSON.stringify 摘要、scrypt 文本盐、AES-GCM 编码、Zod 正常化、SQLite 每连接 pragma 与旧任务核对；先建立向量和真实 HTTP 测试，再接管写入。
 - 方案采用资源预设与显式覆盖、统一内存/CPU/磁盘准入、零最小热实例、单写者交接及保留新数据的回退要求。预算是待验收目标，不是已测结果。详见[架构方案](docs/go-core-migration-design.md)和[实施验收](docs/go-core-migration-validation.md)。

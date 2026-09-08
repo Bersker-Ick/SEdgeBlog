@@ -6,6 +6,7 @@ export * from './assets.ts';
 import type { AssetMediaManifest } from './assets.ts';
 export * from './editor.ts';
 export * from './security.ts';
+export * from './installation.ts';
 export * from './analytics.ts';
 import type { PublicAnalytics } from './analytics.ts';
 import { z } from 'zod';

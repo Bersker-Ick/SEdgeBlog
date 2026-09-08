@@ -6528,6 +6528,1074 @@
     ]
   },
   {
+    "name": "InstallationActionSchema",
+    "id": "generated-positive",
+    "input": {
+      "action": "start"
+    },
+    "success": true,
+    "outputJSON": "{\"action\":\"start\"}"
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "action"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"start\"|\"stop\"|\"restart\"|\"rollback\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "unknown-property",
+    "input": {
+      "action": "start",
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "missing-action",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "action"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"start\"|\"stop\"|\"restart\"|\"rollback\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationActionSchema",
+    "id": "null-action",
+    "input": {
+      "action": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "action"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"start\"|\"stop\"|\"restart\"|\"rollback\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "generated-positive",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": true,
+    "outputJSON": "{\"adminOrigin\":\"x\",\"siteTitle\":\"x\",\"siteUrl\":\"\",\"previewOrigin\":\"\",\"profile\":\"compact\"}"
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "adminOrigin"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "siteTitle"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "profile"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"compact\"|\"standard\"|\"balanced\"|\"throughput\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "unknown-property",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": "compact",
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "missing-adminOrigin",
+    "input": {
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "adminOrigin"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "null-adminOrigin",
+    "input": {
+      "adminOrigin": null,
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "adminOrigin"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "missing-siteTitle",
+    "input": {
+      "adminOrigin": "x",
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "siteTitle"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "null-siteTitle",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": null,
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "siteTitle"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "missing-siteUrl",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": true,
+    "outputJSON": "{\"adminOrigin\":\"x\",\"siteTitle\":\"x\",\"siteUrl\":\"\",\"previewOrigin\":\"\",\"profile\":\"compact\"}"
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "null-siteUrl",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": null,
+      "previewOrigin": "",
+      "profile": "compact"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "siteUrl"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "missing-previewOrigin",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": "",
+      "profile": "compact"
+    },
+    "success": true,
+    "outputJSON": "{\"adminOrigin\":\"x\",\"siteTitle\":\"x\",\"siteUrl\":\"\",\"previewOrigin\":\"\",\"profile\":\"compact\"}"
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "null-previewOrigin",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": null,
+      "profile": "compact"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "previewOrigin"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "missing-profile",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "profile"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"compact\"|\"standard\"|\"balanced\"|\"throughput\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationSettingsSchema",
+    "id": "null-profile",
+    "input": {
+      "adminOrigin": "x",
+      "siteTitle": "x",
+      "siteUrl": "",
+      "previewOrigin": "",
+      "profile": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "profile"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"compact\"|\"standard\"|\"balanced\"|\"throughput\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "generated-positive",
+    "input": {
+      "username": "x",
+      "password": "https://example.org/a",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": true,
+    "outputJSON": "{\"username\":\"x\",\"password\":\"https://example.org/a\",\"settings\":{\"adminOrigin\":\"x\",\"siteTitle\":\"x\",\"siteUrl\":\"\",\"previewOrigin\":\"\",\"profile\":\"compact\"}}"
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "username"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "password"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "settings"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "unknown-property",
+    "input": {
+      "username": "x",
+      "password": "https://example.org/a",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      },
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "missing-username",
+    "input": {
+      "password": "https://example.org/a",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "username"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "null-username",
+    "input": {
+      "username": null,
+      "password": "https://example.org/a",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "username"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "missing-password",
+    "input": {
+      "username": "x",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "password"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "null-password",
+    "input": {
+      "username": "x",
+      "password": null,
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "password"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "missing-settings",
+    "input": {
+      "username": "x",
+      "password": "https://example.org/a"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "settings"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationSetupSchema",
+    "id": "null-settings",
+    "input": {
+      "username": "x",
+      "password": "https://example.org/a",
+      "settings": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "settings"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "generated-positive",
+    "input": {
+      "token": "10000000-0000-4000-8000-000000000001"
+    },
+    "success": true,
+    "outputJSON": "{\"token\":\"10000000-0000-4000-8000-000000000001\"}"
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "token"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "unknown-property",
+    "input": {
+      "token": "10000000-0000-4000-8000-000000000001",
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "missing-token",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "token"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUnlockSchema",
+    "id": "null-token",
+    "input": {
+      "token": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "token"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "generated-positive",
+    "input": {
+      "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": true,
+    "outputJSON": "{\"baseRevision\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"settings\":{\"adminOrigin\":\"x\",\"siteTitle\":\"x\",\"siteUrl\":\"\",\"previewOrigin\":\"\",\"profile\":\"compact\"}}"
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "baseRevision"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "settings"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "unknown-property",
+    "input": {
+      "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      },
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "missing-baseRevision",
+    "input": {
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "baseRevision"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "null-baseRevision",
+    "input": {
+      "baseRevision": null,
+      "settings": {
+        "adminOrigin": "x",
+        "siteTitle": "x",
+        "siteUrl": "",
+        "previewOrigin": "",
+        "profile": "compact"
+      }
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "baseRevision"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "missing-settings",
+    "input": {
+      "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "settings"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "InstallationUpdateSchema",
+    "id": "null-settings",
+    "input": {
+      "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "settings": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "settings"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
     "name": "LikeInputSchema",
     "id": "generated-positive",
     "input": {

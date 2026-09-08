@@ -27,60 +27,65 @@
     "ContentKindSchema": "n6",
     "FeedSourceInputSchema": "n338",
     "ImageRecipeSchema": "n292",
-    "LikeInputSchema": "n344",
-    "MediaBatchSchema": "n348",
-    "MediaItemSchema": "n356",
-    "MediaMimeSchema": "n365",
-    "MediaQuerySchema": "n374",
-    "MediaUpdateSchema": "n386",
-    "MediaUploadInputSchema": "n394",
+    "InstallationActionSchema": "n344",
+    "InstallationSettingsSchema": "n346",
+    "InstallationSetupSchema": "n354",
+    "InstallationUnlockSchema": "n357",
+    "InstallationUpdateSchema": "n359",
+    "LikeInputSchema": "n361",
+    "MediaBatchSchema": "n365",
+    "MediaItemSchema": "n373",
+    "MediaMimeSchema": "n382",
+    "MediaQuerySchema": "n391",
+    "MediaUpdateSchema": "n403",
+    "MediaUploadInputSchema": "n411",
     "MediaUrlSchema": "n49",
-    "ModerationSettingsSchema": "n401",
-    "OperationsSettingsSchema": "n416",
-    "OperationsUpdateInputSchema": "n429",
+    "ModerationSettingsSchema": "n418",
+    "OperationsSettingsSchema": "n433",
+    "OperationsUpdateInputSchema": "n446",
     "PathSchema": "n2",
     "PluginIdSchema": "n156",
-    "PluginSettingsSchema": "n431",
-    "PluginUpdateInputSchema": "n443",
-    "PreviewInputSchema": "n446",
+    "PluginSettingsSchema": "n448",
+    "PluginUpdateInputSchema": "n460",
+    "PreviewInputSchema": "n463",
     "PublicUrlSchema": "n16",
-    "PublicationReasonInputSchema": "n449",
-    "PublicationSelectionInputSchema": "n452",
-    "ReschedulePublishInputSchema": "n462",
-    "ReviewCancelInputSchema": "n468",
-    "ReviewCommentInputSchema": "n471",
-    "ReviewDecisionInputSchema": "n473",
-    "ReviewSubmitInputSchema": "n476",
+    "PublicationReasonInputSchema": "n466",
+    "PublicationSelectionInputSchema": "n469",
+    "ReschedulePublishInputSchema": "n479",
+    "ReviewCancelInputSchema": "n485",
+    "ReviewCommentInputSchema": "n488",
+    "ReviewDecisionInputSchema": "n490",
+    "ReviewSubmitInputSchema": "n493",
     "SafeUrl": "n70",
-    "ScanPolicyInputSchema": "n479",
-    "ScheduleCancelInputSchema": "n483",
-    "SchedulePublishInputSchema": "n485",
-    "StorageConfigSchema": "n495",
-    "StorageCredentialsSchema": "n510",
-    "StorageDefaultInputSchema": "n515",
-    "StorageDriverSchema": "n518",
-    "StoragePolicyInputSchema": "n519",
-    "StoragePolicyPatchSchema": "n532",
-    "StorageProbeInputSchema": "n534",
-    "StorageRoleSchema": "n525",
-    "SubscriptionInputSchema": "n537",
-    "SummaryInputSchema": "n544",
-    "ThemeConfigInputSchema": "n546",
-    "ThemeCopyConfigInputSchema": "n549",
-    "ThemeDigestSchema": "n550",
-    "ThemeManifestSchema": "n551",
-    "ThemePreviewInputSchema": "n569",
-    "ThemePublishInputSchema": "n575",
-    "ThemeRestoreInputSchema": "n581",
-    "ThemeSelectionInputSchema": "n583",
-    "ThemeSnapshotSchema": "n584",
-    "WritingBatchSchema": "n602",
-    "WritingSaveSchema": "n631",
-    "WritingTemplateCreateSchema": "n640",
-    "WritingTemplateDeleteSchema": "n672",
-    "WritingTemplateInputSchema": "n674",
-    "WritingTemplateUpdateSchema": "n675",
-    "WritingTemplateUseSchema": "n677"
+    "ScanPolicyInputSchema": "n496",
+    "ScheduleCancelInputSchema": "n500",
+    "SchedulePublishInputSchema": "n502",
+    "StorageConfigSchema": "n512",
+    "StorageCredentialsSchema": "n527",
+    "StorageDefaultInputSchema": "n532",
+    "StorageDriverSchema": "n535",
+    "StoragePolicyInputSchema": "n536",
+    "StoragePolicyPatchSchema": "n549",
+    "StorageProbeInputSchema": "n551",
+    "StorageRoleSchema": "n542",
+    "SubscriptionInputSchema": "n554",
+    "SummaryInputSchema": "n561",
+    "ThemeConfigInputSchema": "n563",
+    "ThemeCopyConfigInputSchema": "n566",
+    "ThemeDigestSchema": "n567",
+    "ThemeManifestSchema": "n568",
+    "ThemePreviewInputSchema": "n586",
+    "ThemePublishInputSchema": "n592",
+    "ThemeRestoreInputSchema": "n598",
+    "ThemeSelectionInputSchema": "n600",
+    "ThemeSnapshotSchema": "n601",
+    "WritingBatchSchema": "n619",
+    "WritingSaveSchema": "n648",
+    "WritingTemplateCreateSchema": "n657",
+    "WritingTemplateDeleteSchema": "n689",
+    "WritingTemplateInputSchema": "n691",
+    "WritingTemplateUpdateSchema": "n692",
+    "WritingTemplateUseSchema": "n694"
   },
   "nodes": {
     "n0": {
@@ -4248,25 +4253,259 @@
     },
     "n344": {
       "type": "object",
+      "location": "InstallationActionSchema",
+      "fields": [
+        {
+          "name": "action",
+          "node": "n345"
+        }
+      ],
+      "strict": true,
+      "checks": []
+    },
+    "n345": {
+      "type": "enum",
+      "location": "InstallationActionSchema.action",
+      "values": [
+        "start",
+        "stop",
+        "restart",
+        "rollback"
+      ],
+      "checks": []
+    },
+    "n346": {
+      "type": "object",
+      "location": "InstallationSettingsSchema",
+      "fields": [
+        {
+          "name": "adminOrigin",
+          "node": "n347"
+        },
+        {
+          "name": "siteTitle",
+          "node": "n348"
+        },
+        {
+          "name": "siteUrl",
+          "node": "n349"
+        },
+        {
+          "name": "previewOrigin",
+          "node": "n351"
+        },
+        {
+          "name": "profile",
+          "node": "n353"
+        }
+      ],
+      "strict": true,
+      "checks": []
+    },
+    "n347": {
+      "type": "string",
+      "location": "InstallationSettingsSchema.adminOrigin",
+      "checks": [
+        {
+          "kind": "min_length",
+          "minimum": 1
+        },
+        {
+          "kind": "max_length",
+          "maximum": 2048
+        }
+      ]
+    },
+    "n348": {
+      "type": "string",
+      "location": "InstallationSettingsSchema.siteTitle",
+      "checks": [
+        {
+          "kind": "overwrite",
+          "binding": "trim"
+        },
+        {
+          "kind": "min_length",
+          "minimum": 1
+        },
+        {
+          "kind": "max_length",
+          "maximum": 100
+        }
+      ]
+    },
+    "n349": {
+      "type": "default",
+      "location": "InstallationSettingsSchema.siteUrl",
+      "inner": "n350",
+      "default": "",
+      "checks": []
+    },
+    "n350": {
+      "type": "string",
+      "location": "InstallationSettingsSchema.siteUrl.inner",
+      "checks": [
+        {
+          "kind": "max_length",
+          "maximum": 2048
+        }
+      ]
+    },
+    "n351": {
+      "type": "default",
+      "location": "InstallationSettingsSchema.previewOrigin",
+      "inner": "n352",
+      "default": "",
+      "checks": []
+    },
+    "n352": {
+      "type": "string",
+      "location": "InstallationSettingsSchema.previewOrigin.inner",
+      "checks": [
+        {
+          "kind": "max_length",
+          "maximum": 2048
+        }
+      ]
+    },
+    "n353": {
+      "type": "enum",
+      "location": "InstallationSettingsSchema.profile",
+      "values": [
+        "compact",
+        "standard",
+        "balanced",
+        "throughput"
+      ],
+      "checks": []
+    },
+    "n354": {
+      "type": "object",
+      "location": "InstallationSetupSchema",
+      "fields": [
+        {
+          "name": "username",
+          "node": "n355"
+        },
+        {
+          "name": "password",
+          "node": "n356"
+        },
+        {
+          "name": "settings",
+          "node": "n346"
+        }
+      ],
+      "strict": true,
+      "checks": []
+    },
+    "n355": {
+      "type": "string",
+      "location": "InstallationSetupSchema.username",
+      "checks": [
+        {
+          "kind": "overwrite",
+          "binding": "trim"
+        },
+        {
+          "kind": "min_length",
+          "minimum": 1
+        },
+        {
+          "kind": "max_length",
+          "maximum": 100
+        }
+      ]
+    },
+    "n356": {
+      "type": "string",
+      "location": "InstallationSetupSchema.password",
+      "checks": [
+        {
+          "kind": "min_length",
+          "minimum": 14
+        },
+        {
+          "kind": "max_length",
+          "maximum": 2048
+        }
+      ]
+    },
+    "n357": {
+      "type": "object",
+      "location": "InstallationUnlockSchema",
+      "fields": [
+        {
+          "name": "token",
+          "node": "n358"
+        }
+      ],
+      "strict": true,
+      "checks": []
+    },
+    "n358": {
+      "type": "string",
+      "location": "InstallationUnlockSchema.token",
+      "checks": [
+        {
+          "kind": "min_length",
+          "minimum": 32
+        },
+        {
+          "kind": "max_length",
+          "maximum": 256
+        }
+      ]
+    },
+    "n359": {
+      "type": "object",
+      "location": "InstallationUpdateSchema",
+      "fields": [
+        {
+          "name": "baseRevision",
+          "node": "n360"
+        },
+        {
+          "name": "settings",
+          "node": "n346"
+        }
+      ],
+      "strict": true,
+      "checks": []
+    },
+    "n360": {
+      "type": "string",
+      "location": "InstallationUpdateSchema.baseRevision",
+      "checks": [
+        {
+          "kind": "string_format",
+          "format": "regex",
+          "pattern": "^[a-f0-9]{64}$",
+          "flags": ""
+        }
+      ]
+    },
+    "n361": {
+      "type": "object",
       "location": "LikeInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n345"
+          "node": "n362"
         },
         {
           "name": "liked",
-          "node": "n346"
+          "node": "n363"
         },
         {
           "name": "sequence",
-          "node": "n347"
+          "node": "n364"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n345": {
+    "n362": {
       "type": "string",
       "location": "LikeInputSchema.operationId",
       "checks": [
@@ -4278,12 +4517,12 @@
         }
       ]
     },
-    "n346": {
+    "n363": {
       "type": "boolean",
       "location": "LikeInputSchema.liked",
       "checks": []
     },
-    "n347": {
+    "n364": {
       "type": "number",
       "location": "LikeInputSchema.sequence",
       "checks": [
@@ -4298,21 +4537,21 @@
         }
       ]
     },
-    "n348": {
+    "n365": {
       "type": "object",
       "location": "MediaBatchSchema",
       "fields": [
         {
           "name": "action",
-          "node": "n349"
+          "node": "n366"
         },
         {
           "name": "selections",
-          "node": "n350"
+          "node": "n367"
         },
         {
           "name": "group",
-          "node": "n354"
+          "node": "n371"
         }
       ],
       "strict": true,
@@ -4324,7 +4563,7 @@
         }
       ]
     },
-    "n349": {
+    "n366": {
       "type": "enum",
       "location": "MediaBatchSchema.action",
       "values": [
@@ -4334,10 +4573,10 @@
       ],
       "checks": []
     },
-    "n350": {
+    "n367": {
       "type": "array",
       "location": "MediaBatchSchema.selections",
-      "element": "n351",
+      "element": "n368",
       "checks": [
         {
           "kind": "min_length",
@@ -4354,23 +4593,23 @@
         }
       ]
     },
-    "n351": {
+    "n368": {
       "type": "object",
       "location": "MediaBatchSchema.selections[]",
       "fields": [
         {
           "name": "id",
-          "node": "n352"
+          "node": "n369"
         },
         {
           "name": "revision",
-          "node": "n353"
+          "node": "n370"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n352": {
+    "n369": {
       "type": "string",
       "location": "MediaBatchSchema.selections[].id",
       "checks": [
@@ -4382,7 +4621,7 @@
         }
       ]
     },
-    "n353": {
+    "n370": {
       "type": "number",
       "location": "MediaBatchSchema.selections[].revision",
       "checks": [
@@ -4397,13 +4636,13 @@
         }
       ]
     },
-    "n354": {
+    "n371": {
       "type": "optional",
       "location": "MediaBatchSchema.group",
-      "inner": "n355",
+      "inner": "n372",
       "checks": []
     },
-    "n355": {
+    "n372": {
       "type": "string",
       "location": "MediaBatchSchema.group.inner",
       "checks": [
@@ -4417,25 +4656,25 @@
         }
       ]
     },
-    "n356": {
+    "n373": {
       "type": "object",
       "location": "MediaItemSchema",
       "fields": [
         {
           "name": "storagePolicyId",
-          "node": "n357"
+          "node": "n374"
         },
         {
           "name": "storageName",
-          "node": "n359"
+          "node": "n376"
         },
         {
           "name": "deliveryMode",
-          "node": "n361"
+          "node": "n378"
         },
         {
           "name": "id",
-          "node": "n363"
+          "node": "n380"
         },
         {
           "name": "url",
@@ -4447,73 +4686,73 @@
         },
         {
           "name": "name",
-          "node": "n364"
+          "node": "n381"
         },
         {
           "name": "mime",
-          "node": "n365"
+          "node": "n382"
         },
         {
           "name": "size",
-          "node": "n366"
+          "node": "n383"
         },
         {
           "name": "createdAt",
-          "node": "n367"
+          "node": "n384"
         },
         {
           "name": "alt",
-          "node": "n368"
+          "node": "n385"
         },
         {
           "name": "group",
-          "node": "n369"
+          "node": "n386"
         },
         {
           "name": "archivedAt",
-          "node": "n370"
+          "node": "n387"
         },
         {
           "name": "revision",
-          "node": "n372"
+          "node": "n389"
         },
         {
           "name": "updatedAt",
-          "node": "n373"
+          "node": "n390"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n357": {
+    "n374": {
       "type": "optional",
       "location": "MediaItemSchema.storagePolicyId",
-      "inner": "n358",
+      "inner": "n375",
       "checks": []
     },
-    "n358": {
+    "n375": {
       "type": "string",
       "location": "MediaItemSchema.storagePolicyId.inner",
       "checks": []
     },
-    "n359": {
+    "n376": {
       "type": "optional",
       "location": "MediaItemSchema.storageName",
-      "inner": "n360",
+      "inner": "n377",
       "checks": []
     },
-    "n360": {
+    "n377": {
       "type": "string",
       "location": "MediaItemSchema.storageName.inner",
       "checks": []
     },
-    "n361": {
+    "n378": {
       "type": "optional",
       "location": "MediaItemSchema.deliveryMode",
-      "inner": "n362",
+      "inner": "n379",
       "checks": []
     },
-    "n362": {
+    "n379": {
       "type": "enum",
       "location": "MediaItemSchema.deliveryMode.inner",
       "values": [
@@ -4522,7 +4761,7 @@
       ],
       "checks": []
     },
-    "n363": {
+    "n380": {
       "type": "string",
       "location": "MediaItemSchema.id",
       "checks": [
@@ -4534,7 +4773,7 @@
         }
       ]
     },
-    "n364": {
+    "n381": {
       "type": "string",
       "location": "MediaItemSchema.name",
       "checks": [
@@ -4548,7 +4787,7 @@
         }
       ]
     },
-    "n365": {
+    "n382": {
       "type": "enum",
       "location": "MediaItemSchema.mime",
       "values": [
@@ -4559,7 +4798,7 @@
       ],
       "checks": []
     },
-    "n366": {
+    "n383": {
       "type": "number",
       "location": "MediaItemSchema.size",
       "checks": [
@@ -4574,7 +4813,7 @@
         }
       ]
     },
-    "n367": {
+    "n384": {
       "type": "string",
       "location": "MediaItemSchema.createdAt",
       "checks": [
@@ -4586,7 +4825,7 @@
         }
       ]
     },
-    "n368": {
+    "n385": {
       "type": "string",
       "location": "MediaItemSchema.alt",
       "checks": [
@@ -4596,7 +4835,7 @@
         }
       ]
     },
-    "n369": {
+    "n386": {
       "type": "string",
       "location": "MediaItemSchema.group",
       "checks": [
@@ -4606,13 +4845,13 @@
         }
       ]
     },
-    "n370": {
+    "n387": {
       "type": "nullable",
       "location": "MediaItemSchema.archivedAt",
-      "inner": "n371",
+      "inner": "n388",
       "checks": []
     },
-    "n371": {
+    "n388": {
       "type": "string",
       "location": "MediaItemSchema.archivedAt.inner",
       "checks": [
@@ -4624,7 +4863,7 @@
         }
       ]
     },
-    "n372": {
+    "n389": {
       "type": "number",
       "location": "MediaItemSchema.revision",
       "checks": [
@@ -4639,7 +4878,7 @@
         }
       ]
     },
-    "n373": {
+    "n390": {
       "type": "string",
       "location": "MediaItemSchema.updatedAt",
       "checks": [
@@ -4651,46 +4890,46 @@
         }
       ]
     },
-    "n374": {
+    "n391": {
       "type": "object",
       "location": "MediaQuerySchema",
       "fields": [
         {
           "name": "q",
-          "node": "n375"
+          "node": "n392"
         },
         {
           "name": "group",
-          "node": "n377"
+          "node": "n394"
         },
         {
           "name": "state",
-          "node": "n379"
+          "node": "n396"
         },
         {
           "name": "mime",
-          "node": "n381"
+          "node": "n398"
         },
         {
           "name": "page",
-          "node": "n382"
+          "node": "n399"
         },
         {
           "name": "pageSize",
-          "node": "n384"
+          "node": "n401"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n375": {
+    "n392": {
       "type": "default",
       "location": "MediaQuerySchema.q",
-      "inner": "n376",
+      "inner": "n393",
       "default": "",
       "checks": []
     },
-    "n376": {
+    "n393": {
       "type": "string",
       "location": "MediaQuerySchema.q.inner",
       "checks": [
@@ -4704,13 +4943,13 @@
         }
       ]
     },
-    "n377": {
+    "n394": {
       "type": "optional",
       "location": "MediaQuerySchema.group",
-      "inner": "n378",
+      "inner": "n395",
       "checks": []
     },
-    "n378": {
+    "n395": {
       "type": "string",
       "location": "MediaQuerySchema.group.inner",
       "checks": [
@@ -4720,14 +4959,14 @@
         }
       ]
     },
-    "n379": {
+    "n396": {
       "type": "default",
       "location": "MediaQuerySchema.state",
-      "inner": "n380",
+      "inner": "n397",
       "default": "active",
       "checks": []
     },
-    "n380": {
+    "n397": {
       "type": "enum",
       "location": "MediaQuerySchema.state.inner",
       "values": [
@@ -4737,20 +4976,20 @@
       ],
       "checks": []
     },
-    "n381": {
+    "n398": {
       "type": "optional",
       "location": "MediaQuerySchema.mime",
-      "inner": "n365",
+      "inner": "n382",
       "checks": []
     },
-    "n382": {
+    "n399": {
       "type": "default",
       "location": "MediaQuerySchema.page",
-      "inner": "n383",
+      "inner": "n400",
       "default": 1,
       "checks": []
     },
-    "n383": {
+    "n400": {
       "type": "number",
       "location": "MediaQuerySchema.page.inner",
       "coerce": true,
@@ -4766,14 +5005,14 @@
         }
       ]
     },
-    "n384": {
+    "n401": {
       "type": "default",
       "location": "MediaQuerySchema.pageSize",
-      "inner": "n385",
+      "inner": "n402",
       "default": 24,
       "checks": []
     },
-    "n385": {
+    "n402": {
       "type": "number",
       "location": "MediaQuerySchema.pageSize.inner",
       "coerce": true,
@@ -4794,25 +5033,25 @@
         }
       ]
     },
-    "n386": {
+    "n403": {
       "type": "object",
       "location": "MediaUpdateSchema",
       "fields": [
         {
           "name": "baseRevision",
-          "node": "n387"
+          "node": "n404"
         },
         {
           "name": "name",
-          "node": "n388"
+          "node": "n405"
         },
         {
           "name": "alt",
-          "node": "n390"
+          "node": "n407"
         },
         {
           "name": "group",
-          "node": "n392"
+          "node": "n409"
         }
       ],
       "strict": true,
@@ -4824,7 +5063,7 @@
         }
       ]
     },
-    "n387": {
+    "n404": {
       "type": "number",
       "location": "MediaUpdateSchema.baseRevision",
       "checks": [
@@ -4839,13 +5078,13 @@
         }
       ]
     },
-    "n388": {
+    "n405": {
       "type": "optional",
       "location": "MediaUpdateSchema.name",
-      "inner": "n389",
+      "inner": "n406",
       "checks": []
     },
-    "n389": {
+    "n406": {
       "type": "string",
       "location": "MediaUpdateSchema.name.inner",
       "checks": [
@@ -4863,13 +5102,13 @@
         }
       ]
     },
-    "n390": {
+    "n407": {
       "type": "optional",
       "location": "MediaUpdateSchema.alt",
-      "inner": "n391",
+      "inner": "n408",
       "checks": []
     },
-    "n391": {
+    "n408": {
       "type": "string",
       "location": "MediaUpdateSchema.alt.inner",
       "checks": [
@@ -4879,13 +5118,13 @@
         }
       ]
     },
-    "n392": {
+    "n409": {
       "type": "optional",
       "location": "MediaUpdateSchema.group",
-      "inner": "n393",
+      "inner": "n410",
       "checks": []
     },
-    "n393": {
+    "n410": {
       "type": "string",
       "location": "MediaUpdateSchema.group.inner",
       "checks": [
@@ -4899,33 +5138,33 @@
         }
       ]
     },
-    "n394": {
+    "n411": {
       "type": "object",
       "location": "MediaUploadInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n395"
+          "node": "n412"
         },
         {
           "name": "alt",
-          "node": "n397"
+          "node": "n414"
         },
         {
           "name": "group",
-          "node": "n399"
+          "node": "n416"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n395": {
+    "n412": {
       "type": "optional",
       "location": "MediaUploadInputSchema.operationId",
-      "inner": "n396",
+      "inner": "n413",
       "checks": []
     },
-    "n396": {
+    "n413": {
       "type": "string",
       "location": "MediaUploadInputSchema.operationId.inner",
       "checks": [
@@ -4937,14 +5176,14 @@
         }
       ]
     },
-    "n397": {
+    "n414": {
       "type": "default",
       "location": "MediaUploadInputSchema.alt",
-      "inner": "n398",
+      "inner": "n415",
       "default": "",
       "checks": []
     },
-    "n398": {
+    "n415": {
       "type": "string",
       "location": "MediaUploadInputSchema.alt.inner",
       "checks": [
@@ -4954,14 +5193,14 @@
         }
       ]
     },
-    "n399": {
+    "n416": {
       "type": "default",
       "location": "MediaUploadInputSchema.group",
-      "inner": "n400",
+      "inner": "n417",
       "default": "",
       "checks": []
     },
-    "n400": {
+    "n417": {
       "type": "string",
       "location": "MediaUploadInputSchema.group.inner",
       "checks": [
@@ -4975,61 +5214,61 @@
         }
       ]
     },
-    "n401": {
+    "n418": {
       "type": "object",
       "location": "ModerationSettingsSchema",
       "fields": [
         {
           "name": "enabled",
-          "node": "n402"
+          "node": "n419"
         },
         {
           "name": "blockedTerms",
-          "node": "n404"
+          "node": "n421"
         },
         {
           "name": "blockedEmails",
-          "node": "n407"
+          "node": "n424"
         },
         {
           "name": "maxLinks",
-          "node": "n410"
+          "node": "n427"
         },
         {
           "name": "duplicateWindowSeconds",
-          "node": "n412"
+          "node": "n429"
         },
         {
           "name": "replyNotifications",
-          "node": "n414"
+          "node": "n431"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n402": {
+    "n419": {
       "type": "default",
       "location": "ModerationSettingsSchema.enabled",
-      "inner": "n403",
+      "inner": "n420",
       "default": true,
       "checks": []
     },
-    "n403": {
+    "n420": {
       "type": "boolean",
       "location": "ModerationSettingsSchema.enabled.inner",
       "checks": []
     },
-    "n404": {
+    "n421": {
       "type": "default",
       "location": "ModerationSettingsSchema.blockedTerms",
-      "inner": "n405",
+      "inner": "n422",
       "default": [],
       "checks": []
     },
-    "n405": {
+    "n422": {
       "type": "array",
       "location": "ModerationSettingsSchema.blockedTerms.inner",
-      "element": "n406",
+      "element": "n423",
       "checks": [
         {
           "kind": "max_length",
@@ -5037,7 +5276,7 @@
         }
       ]
     },
-    "n406": {
+    "n423": {
       "type": "string",
       "location": "ModerationSettingsSchema.blockedTerms.inner[]",
       "checks": [
@@ -5055,17 +5294,17 @@
         }
       ]
     },
-    "n407": {
+    "n424": {
       "type": "default",
       "location": "ModerationSettingsSchema.blockedEmails",
-      "inner": "n408",
+      "inner": "n425",
       "default": [],
       "checks": []
     },
-    "n408": {
+    "n425": {
       "type": "array",
       "location": "ModerationSettingsSchema.blockedEmails.inner",
-      "element": "n409",
+      "element": "n426",
       "checks": [
         {
           "kind": "max_length",
@@ -5073,7 +5312,7 @@
         }
       ]
     },
-    "n409": {
+    "n426": {
       "type": "string",
       "location": "ModerationSettingsSchema.blockedEmails.inner[]",
       "checks": [
@@ -5093,14 +5332,14 @@
         }
       ]
     },
-    "n410": {
+    "n427": {
       "type": "default",
       "location": "ModerationSettingsSchema.maxLinks",
-      "inner": "n411",
+      "inner": "n428",
       "default": 3,
       "checks": []
     },
-    "n411": {
+    "n428": {
       "type": "number",
       "location": "ModerationSettingsSchema.maxLinks.inner",
       "checks": [
@@ -5120,14 +5359,14 @@
         }
       ]
     },
-    "n412": {
+    "n429": {
       "type": "default",
       "location": "ModerationSettingsSchema.duplicateWindowSeconds",
-      "inner": "n413",
+      "inner": "n430",
       "default": 600,
       "checks": []
     },
-    "n413": {
+    "n430": {
       "type": "number",
       "location": "ModerationSettingsSchema.duplicateWindowSeconds.inner",
       "checks": [
@@ -5147,70 +5386,70 @@
         }
       ]
     },
-    "n414": {
+    "n431": {
       "type": "default",
       "location": "ModerationSettingsSchema.replyNotifications",
-      "inner": "n415",
+      "inner": "n432",
       "default": false,
       "checks": []
     },
-    "n415": {
+    "n432": {
       "type": "boolean",
       "location": "ModerationSettingsSchema.replyNotifications.inner",
       "checks": []
     },
-    "n416": {
+    "n433": {
       "type": "object",
       "location": "OperationsSettingsSchema",
       "fields": [
         {
           "name": "enabled",
-          "node": "n417"
+          "node": "n434"
         },
         {
           "name": "intervalHours",
-          "node": "n419"
+          "node": "n436"
         },
         {
           "name": "retainCount",
-          "node": "n421"
+          "node": "n438"
         },
         {
           "name": "remoteEnabled",
-          "node": "n423"
+          "node": "n440"
         },
         {
           "name": "diskMinimumBytes",
-          "node": "n425"
+          "node": "n442"
         },
         {
           "name": "diskMinimumPercent",
-          "node": "n427"
+          "node": "n444"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n417": {
+    "n434": {
       "type": "default",
       "location": "OperationsSettingsSchema.enabled",
-      "inner": "n418",
+      "inner": "n435",
       "default": false,
       "checks": []
     },
-    "n418": {
+    "n435": {
       "type": "boolean",
       "location": "OperationsSettingsSchema.enabled.inner",
       "checks": []
     },
-    "n419": {
+    "n436": {
       "type": "default",
       "location": "OperationsSettingsSchema.intervalHours",
-      "inner": "n420",
+      "inner": "n437",
       "default": 24,
       "checks": []
     },
-    "n420": {
+    "n437": {
       "type": "number",
       "location": "OperationsSettingsSchema.intervalHours.inner",
       "checks": [
@@ -5230,14 +5469,14 @@
         }
       ]
     },
-    "n421": {
+    "n438": {
       "type": "default",
       "location": "OperationsSettingsSchema.retainCount",
-      "inner": "n422",
+      "inner": "n439",
       "default": 7,
       "checks": []
     },
-    "n422": {
+    "n439": {
       "type": "number",
       "location": "OperationsSettingsSchema.retainCount.inner",
       "checks": [
@@ -5257,26 +5496,26 @@
         }
       ]
     },
-    "n423": {
+    "n440": {
       "type": "default",
       "location": "OperationsSettingsSchema.remoteEnabled",
-      "inner": "n424",
+      "inner": "n441",
       "default": false,
       "checks": []
     },
-    "n424": {
+    "n441": {
       "type": "boolean",
       "location": "OperationsSettingsSchema.remoteEnabled.inner",
       "checks": []
     },
-    "n425": {
+    "n442": {
       "type": "default",
       "location": "OperationsSettingsSchema.diskMinimumBytes",
-      "inner": "n426",
+      "inner": "n443",
       "default": 1073741824,
       "checks": []
     },
-    "n426": {
+    "n443": {
       "type": "number",
       "location": "OperationsSettingsSchema.diskMinimumBytes.inner",
       "checks": [
@@ -5296,14 +5535,14 @@
         }
       ]
     },
-    "n427": {
+    "n444": {
       "type": "default",
       "location": "OperationsSettingsSchema.diskMinimumPercent",
-      "inner": "n428",
+      "inner": "n445",
       "default": 10,
       "checks": []
     },
-    "n428": {
+    "n445": {
       "type": "number",
       "location": "OperationsSettingsSchema.diskMinimumPercent.inner",
       "checks": [
@@ -5319,23 +5558,23 @@
         }
       ]
     },
-    "n429": {
+    "n446": {
       "type": "object",
       "location": "OperationsUpdateInputSchema",
       "fields": [
         {
           "name": "baseRevision",
-          "node": "n430"
+          "node": "n447"
         },
         {
           "name": "settings",
-          "node": "n416"
+          "node": "n433"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n430": {
+    "n447": {
       "type": "number",
       "location": "OperationsUpdateInputSchema.baseRevision",
       "checks": [
@@ -5350,33 +5589,33 @@
         }
       ]
     },
-    "n431": {
+    "n448": {
       "type": "object",
       "location": "PluginSettingsSchema",
       "fields": [
         {
           "name": "title",
-          "node": "n432"
+          "node": "n449"
         },
         {
           "name": "pageSize",
-          "node": "n434"
+          "node": "n451"
         },
         {
           "name": "intervalMinutes",
-          "node": "n436"
+          "node": "n453"
         },
         {
           "name": "endpoint",
-          "node": "n438"
+          "node": "n455"
         },
         {
           "name": "model",
-          "node": "n439"
+          "node": "n456"
         },
         {
           "name": "from",
-          "node": "n441"
+          "node": "n458"
         },
         {
           "name": "tracks",
@@ -5386,14 +5625,14 @@
       "strict": true,
       "checks": []
     },
-    "n432": {
+    "n449": {
       "type": "default",
       "location": "PluginSettingsSchema.title",
-      "inner": "n433",
+      "inner": "n450",
       "default": "",
       "checks": []
     },
-    "n433": {
+    "n450": {
       "type": "string",
       "location": "PluginSettingsSchema.title.inner",
       "checks": [
@@ -5403,14 +5642,14 @@
         }
       ]
     },
-    "n434": {
+    "n451": {
       "type": "default",
       "location": "PluginSettingsSchema.pageSize",
-      "inner": "n435",
+      "inner": "n452",
       "default": 20,
       "checks": []
     },
-    "n435": {
+    "n452": {
       "type": "number",
       "location": "PluginSettingsSchema.pageSize.inner",
       "checks": [
@@ -5430,14 +5669,14 @@
         }
       ]
     },
-    "n436": {
+    "n453": {
       "type": "default",
       "location": "PluginSettingsSchema.intervalMinutes",
-      "inner": "n437",
+      "inner": "n454",
       "default": 60,
       "checks": []
     },
-    "n437": {
+    "n454": {
       "type": "number",
       "location": "PluginSettingsSchema.intervalMinutes.inner",
       "checks": [
@@ -5457,21 +5696,21 @@
         }
       ]
     },
-    "n438": {
+    "n455": {
       "type": "default",
       "location": "PluginSettingsSchema.endpoint",
       "inner": "n16",
       "default": "",
       "checks": []
     },
-    "n439": {
+    "n456": {
       "type": "default",
       "location": "PluginSettingsSchema.model",
-      "inner": "n440",
+      "inner": "n457",
       "default": "",
       "checks": []
     },
-    "n440": {
+    "n457": {
       "type": "string",
       "location": "PluginSettingsSchema.model.inner",
       "checks": [
@@ -5481,14 +5720,14 @@
         }
       ]
     },
-    "n441": {
+    "n458": {
       "type": "default",
       "location": "PluginSettingsSchema.from",
-      "inner": "n442",
+      "inner": "n459",
       "default": "",
       "checks": []
     },
-    "n442": {
+    "n459": {
       "type": "string",
       "location": "PluginSettingsSchema.from.inner",
       "checks": [
@@ -5498,27 +5737,27 @@
         }
       ]
     },
-    "n443": {
+    "n460": {
       "type": "object",
       "location": "PluginUpdateInputSchema",
       "fields": [
         {
           "name": "baseRevision",
-          "node": "n444"
+          "node": "n461"
         },
         {
           "name": "enabled",
-          "node": "n445"
+          "node": "n462"
         },
         {
           "name": "settings",
-          "node": "n431"
+          "node": "n448"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n444": {
+    "n461": {
       "type": "number",
       "location": "PluginUpdateInputSchema.baseRevision",
       "checks": [
@@ -5533,28 +5772,28 @@
         }
       ]
     },
-    "n445": {
+    "n462": {
       "type": "boolean",
       "location": "PluginUpdateInputSchema.enabled",
       "checks": []
     },
-    "n446": {
+    "n463": {
       "type": "object",
       "location": "PreviewInputSchema",
       "fields": [
         {
           "name": "format",
-          "node": "n447"
+          "node": "n464"
         },
         {
           "name": "body",
-          "node": "n448"
+          "node": "n465"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n447": {
+    "n464": {
       "type": "enum",
       "location": "PreviewInputSchema.format",
       "values": [
@@ -5563,7 +5802,7 @@
       ],
       "checks": []
     },
-    "n448": {
+    "n465": {
       "type": "string",
       "location": "PreviewInputSchema.body",
       "checks": [
@@ -5573,26 +5812,26 @@
         }
       ]
     },
-    "n449": {
+    "n466": {
       "type": "object",
       "location": "PublicationReasonInputSchema",
       "fields": [
         {
           "name": "reason",
-          "node": "n450"
+          "node": "n467"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n450": {
+    "n467": {
       "type": "default",
       "location": "PublicationReasonInputSchema.reason",
-      "inner": "n451",
+      "inner": "n468",
       "default": "",
       "checks": []
     },
-    "n451": {
+    "n468": {
       "type": "string",
       "location": "PublicationReasonInputSchema.reason.inner",
       "checks": [
@@ -5606,30 +5845,30 @@
         }
       ]
     },
-    "n452": {
+    "n469": {
       "type": "object",
       "location": "PublicationSelectionInputSchema",
       "fields": [
         {
           "name": "selections",
-          "node": "n453"
+          "node": "n470"
         },
         {
           "name": "targets",
-          "node": "n457"
+          "node": "n474"
         },
         {
           "name": "reason",
-          "node": "n460"
+          "node": "n477"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n453": {
+    "n470": {
       "type": "array",
       "location": "PublicationSelectionInputSchema.selections",
-      "element": "n454",
+      "element": "n471",
       "checks": [
         {
           "kind": "max_length",
@@ -5637,23 +5876,23 @@
         }
       ]
     },
-    "n454": {
+    "n471": {
       "type": "object",
       "location": "PublicationSelectionInputSchema.selections[]",
       "fields": [
         {
           "name": "id",
-          "node": "n455"
+          "node": "n472"
         },
         {
           "name": "revision",
-          "node": "n456"
+          "node": "n473"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n455": {
+    "n472": {
       "type": "string",
       "location": "PublicationSelectionInputSchema.selections[].id",
       "checks": [
@@ -5667,7 +5906,7 @@
         }
       ]
     },
-    "n456": {
+    "n473": {
       "type": "number",
       "location": "PublicationSelectionInputSchema.selections[].revision",
       "checks": [
@@ -5682,31 +5921,31 @@
         }
       ]
     },
-    "n457": {
+    "n474": {
       "type": "optional",
       "location": "PublicationSelectionInputSchema.targets",
-      "inner": "n458",
+      "inner": "n475",
       "checks": []
     },
-    "n458": {
+    "n475": {
       "type": "array",
       "location": "PublicationSelectionInputSchema.targets.inner",
-      "element": "n459",
+      "element": "n476",
       "checks": []
     },
-    "n459": {
+    "n476": {
       "type": "string",
       "location": "PublicationSelectionInputSchema.targets.inner[]",
       "checks": []
     },
-    "n460": {
+    "n477": {
       "type": "default",
       "location": "PublicationSelectionInputSchema.reason",
-      "inner": "n461",
+      "inner": "n478",
       "default": "",
       "checks": []
     },
-    "n461": {
+    "n478": {
       "type": "string",
       "location": "PublicationSelectionInputSchema.reason.inner",
       "checks": [
@@ -5720,31 +5959,31 @@
         }
       ]
     },
-    "n462": {
+    "n479": {
       "type": "object",
       "location": "ReschedulePublishInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n463"
+          "node": "n480"
         },
         {
           "name": "baseRevision",
-          "node": "n464"
+          "node": "n481"
         },
         {
           "name": "scheduledAt",
-          "node": "n465"
+          "node": "n482"
         },
         {
           "name": "reason",
-          "node": "n466"
+          "node": "n483"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n463": {
+    "n480": {
       "type": "string",
       "location": "ReschedulePublishInputSchema.operationId",
       "checks": [
@@ -5756,7 +5995,7 @@
         }
       ]
     },
-    "n464": {
+    "n481": {
       "type": "number",
       "location": "ReschedulePublishInputSchema.baseRevision",
       "checks": [
@@ -5771,7 +6010,7 @@
         }
       ]
     },
-    "n465": {
+    "n482": {
       "type": "string",
       "location": "ReschedulePublishInputSchema.scheduledAt",
       "checks": [
@@ -5783,14 +6022,14 @@
         }
       ]
     },
-    "n466": {
+    "n483": {
       "type": "default",
       "location": "ReschedulePublishInputSchema.reason",
-      "inner": "n467",
+      "inner": "n484",
       "default": "",
       "checks": []
     },
-    "n467": {
+    "n484": {
       "type": "string",
       "location": "ReschedulePublishInputSchema.reason.inner",
       "checks": [
@@ -5804,23 +6043,23 @@
         }
       ]
     },
-    "n468": {
+    "n485": {
       "type": "object",
       "location": "ReviewCancelInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n469"
+          "node": "n486"
         },
         {
           "name": "baseVersion",
-          "node": "n470"
+          "node": "n487"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n469": {
+    "n486": {
       "type": "string",
       "location": "ReviewCancelInputSchema.operationId",
       "checks": [
@@ -5832,7 +6071,7 @@
         }
       ]
     },
-    "n470": {
+    "n487": {
       "type": "number",
       "location": "ReviewCancelInputSchema.baseVersion",
       "checks": [
@@ -5847,27 +6086,27 @@
         }
       ]
     },
-    "n471": {
+    "n488": {
       "type": "object",
       "location": "ReviewCommentInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n469"
+          "node": "n486"
         },
         {
           "name": "baseVersion",
-          "node": "n470"
+          "node": "n487"
         },
         {
           "name": "body",
-          "node": "n472"
+          "node": "n489"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n472": {
+    "n489": {
       "type": "string",
       "location": "ReviewCommentInputSchema.body",
       "checks": [
@@ -5885,31 +6124,31 @@
         }
       ]
     },
-    "n473": {
+    "n490": {
       "type": "object",
       "location": "ReviewDecisionInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n469"
+          "node": "n486"
         },
         {
           "name": "baseVersion",
-          "node": "n470"
+          "node": "n487"
         },
         {
           "name": "decision",
-          "node": "n474"
+          "node": "n491"
         },
         {
           "name": "note",
-          "node": "n475"
+          "node": "n492"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n474": {
+    "n491": {
       "type": "enum",
       "location": "ReviewDecisionInputSchema.decision",
       "values": [
@@ -5918,7 +6157,7 @@
       ],
       "checks": []
     },
-    "n475": {
+    "n492": {
       "type": "string",
       "location": "ReviewDecisionInputSchema.note",
       "checks": [
@@ -5932,23 +6171,23 @@
         }
       ]
     },
-    "n476": {
+    "n493": {
       "type": "object",
       "location": "ReviewSubmitInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n477"
+          "node": "n494"
         },
         {
           "name": "revision",
-          "node": "n478"
+          "node": "n495"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n477": {
+    "n494": {
       "type": "string",
       "location": "ReviewSubmitInputSchema.operationId",
       "checks": [
@@ -5960,7 +6199,7 @@
         }
       ]
     },
-    "n478": {
+    "n495": {
       "type": "number",
       "location": "ReviewSubmitInputSchema.revision",
       "checks": [
@@ -5975,27 +6214,27 @@
         }
       ]
     },
-    "n479": {
+    "n496": {
       "type": "object",
       "location": "ScanPolicyInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n480"
+          "node": "n497"
         },
         {
           "name": "baseRevision",
-          "node": "n481"
+          "node": "n498"
         },
         {
           "name": "enabled",
-          "node": "n482"
+          "node": "n499"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n480": {
+    "n497": {
       "type": "string",
       "location": "ScanPolicyInputSchema.operationId",
       "checks": [
@@ -6007,7 +6246,7 @@
         }
       ]
     },
-    "n481": {
+    "n498": {
       "type": "number",
       "location": "ScanPolicyInputSchema.baseRevision",
       "checks": [
@@ -6022,24 +6261,24 @@
         }
       ]
     },
-    "n482": {
+    "n499": {
       "type": "boolean",
       "location": "ScanPolicyInputSchema.enabled",
       "checks": []
     },
-    "n483": {
+    "n500": {
       "type": "object",
       "location": "ScheduleCancelInputSchema",
       "fields": [
         {
           "name": "baseRevision",
-          "node": "n484"
+          "node": "n501"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n484": {
+    "n501": {
       "type": "number",
       "location": "ScheduleCancelInputSchema.baseRevision",
       "checks": [
@@ -6054,39 +6293,39 @@
         }
       ]
     },
-    "n485": {
+    "n502": {
       "type": "object",
       "location": "SchedulePublishInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n486"
+          "node": "n503"
         },
         {
           "name": "reason",
-          "node": "n487"
+          "node": "n504"
         },
         {
           "name": "contentId",
-          "node": "n489"
+          "node": "n506"
         },
         {
           "name": "revision",
-          "node": "n490"
+          "node": "n507"
         },
         {
           "name": "scheduledAt",
-          "node": "n491"
+          "node": "n508"
         },
         {
           "name": "targets",
-          "node": "n492"
+          "node": "n509"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n486": {
+    "n503": {
       "type": "string",
       "location": "SchedulePublishInputSchema.operationId",
       "checks": [
@@ -6098,14 +6337,14 @@
         }
       ]
     },
-    "n487": {
+    "n504": {
       "type": "default",
       "location": "SchedulePublishInputSchema.reason",
-      "inner": "n488",
+      "inner": "n505",
       "default": "",
       "checks": []
     },
-    "n488": {
+    "n505": {
       "type": "string",
       "location": "SchedulePublishInputSchema.reason.inner",
       "checks": [
@@ -6119,7 +6358,7 @@
         }
       ]
     },
-    "n489": {
+    "n506": {
       "type": "string",
       "location": "SchedulePublishInputSchema.contentId",
       "checks": [
@@ -6131,7 +6370,7 @@
         }
       ]
     },
-    "n490": {
+    "n507": {
       "type": "number",
       "location": "SchedulePublishInputSchema.revision",
       "checks": [
@@ -6146,7 +6385,7 @@
         }
       ]
     },
-    "n491": {
+    "n508": {
       "type": "string",
       "location": "SchedulePublishInputSchema.scheduledAt",
       "checks": [
@@ -6158,16 +6397,16 @@
         }
       ]
     },
-    "n492": {
+    "n509": {
       "type": "optional",
       "location": "SchedulePublishInputSchema.targets",
-      "inner": "n493",
+      "inner": "n510",
       "checks": []
     },
-    "n493": {
+    "n510": {
       "type": "array",
       "location": "SchedulePublishInputSchema.targets.inner",
-      "element": "n494",
+      "element": "n511",
       "checks": [
         {
           "kind": "max_length",
@@ -6175,7 +6414,7 @@
         }
       ]
     },
-    "n494": {
+    "n511": {
       "type": "string",
       "location": "SchedulePublishInputSchema.targets.inner[]",
       "checks": [
@@ -6189,50 +6428,50 @@
         }
       ]
     },
-    "n495": {
+    "n512": {
       "type": "object",
       "location": "StorageConfigSchema",
       "fields": [
         {
           "name": "bucket",
-          "node": "n496"
+          "node": "n513"
         },
         {
           "name": "region",
-          "node": "n498"
+          "node": "n515"
         },
         {
           "name": "endpoint",
-          "node": "n500"
+          "node": "n517"
         },
         {
           "name": "publicBaseUrl",
-          "node": "n502"
+          "node": "n519"
         },
         {
           "name": "prefix",
-          "node": "n504"
+          "node": "n521"
         },
         {
           "name": "forcePathStyle",
-          "node": "n506"
+          "node": "n523"
         },
         {
           "name": "credentialRef",
-          "node": "n508"
+          "node": "n525"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n496": {
+    "n513": {
       "type": "default",
       "location": "StorageConfigSchema.bucket",
-      "inner": "n497",
+      "inner": "n514",
       "default": "",
       "checks": []
     },
-    "n497": {
+    "n514": {
       "type": "string",
       "location": "StorageConfigSchema.bucket.inner",
       "checks": [
@@ -6246,14 +6485,14 @@
         }
       ]
     },
-    "n498": {
+    "n515": {
       "type": "default",
       "location": "StorageConfigSchema.region",
-      "inner": "n499",
+      "inner": "n516",
       "default": "",
       "checks": []
     },
-    "n499": {
+    "n516": {
       "type": "string",
       "location": "StorageConfigSchema.region.inner",
       "checks": [
@@ -6267,14 +6506,14 @@
         }
       ]
     },
-    "n500": {
+    "n517": {
       "type": "default",
       "location": "StorageConfigSchema.endpoint",
-      "inner": "n501",
+      "inner": "n518",
       "default": "",
       "checks": []
     },
-    "n501": {
+    "n518": {
       "type": "string",
       "location": "StorageConfigSchema.endpoint.inner",
       "checks": [
@@ -6288,14 +6527,14 @@
         }
       ]
     },
-    "n502": {
+    "n519": {
       "type": "default",
       "location": "StorageConfigSchema.publicBaseUrl",
-      "inner": "n503",
+      "inner": "n520",
       "default": "",
       "checks": []
     },
-    "n503": {
+    "n520": {
       "type": "string",
       "location": "StorageConfigSchema.publicBaseUrl.inner",
       "checks": [
@@ -6309,14 +6548,14 @@
         }
       ]
     },
-    "n504": {
+    "n521": {
       "type": "default",
       "location": "StorageConfigSchema.prefix",
-      "inner": "n505",
+      "inner": "n522",
       "default": "sedge",
       "checks": []
     },
-    "n505": {
+    "n522": {
       "type": "string",
       "location": "StorageConfigSchema.prefix.inner",
       "checks": [
@@ -6330,26 +6569,26 @@
         }
       ]
     },
-    "n506": {
+    "n523": {
       "type": "default",
       "location": "StorageConfigSchema.forcePathStyle",
-      "inner": "n507",
+      "inner": "n524",
       "default": false,
       "checks": []
     },
-    "n507": {
+    "n524": {
       "type": "boolean",
       "location": "StorageConfigSchema.forcePathStyle.inner",
       "checks": []
     },
-    "n508": {
+    "n525": {
       "type": "default",
       "location": "StorageConfigSchema.credentialRef",
-      "inner": "n509",
+      "inner": "n526",
       "default": "",
       "checks": []
     },
-    "n509": {
+    "n526": {
       "type": "string",
       "location": "StorageConfigSchema.credentialRef.inner",
       "checks": [
@@ -6363,27 +6602,27 @@
         }
       ]
     },
-    "n510": {
+    "n527": {
       "type": "object",
       "location": "StorageCredentialsSchema",
       "fields": [
         {
           "name": "accessKeyId",
-          "node": "n511"
+          "node": "n528"
         },
         {
           "name": "secretAccessKey",
-          "node": "n512"
+          "node": "n529"
         },
         {
           "name": "sessionToken",
-          "node": "n513"
+          "node": "n530"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n511": {
+    "n528": {
       "type": "string",
       "location": "StorageCredentialsSchema.accessKeyId",
       "checks": [
@@ -6397,7 +6636,7 @@
         }
       ]
     },
-    "n512": {
+    "n529": {
       "type": "string",
       "location": "StorageCredentialsSchema.secretAccessKey",
       "checks": [
@@ -6411,13 +6650,13 @@
         }
       ]
     },
-    "n513": {
+    "n530": {
       "type": "optional",
       "location": "StorageCredentialsSchema.sessionToken",
-      "inner": "n514",
+      "inner": "n531",
       "checks": []
     },
-    "n514": {
+    "n531": {
       "type": "string",
       "location": "StorageCredentialsSchema.sessionToken.inner",
       "checks": [
@@ -6427,23 +6666,23 @@
         }
       ]
     },
-    "n515": {
+    "n532": {
       "type": "object",
       "location": "StorageDefaultInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n516"
+          "node": "n533"
         },
         {
           "name": "baseRevision",
-          "node": "n517"
+          "node": "n534"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n516": {
+    "n533": {
       "type": "string",
       "location": "StorageDefaultInputSchema.operationId",
       "checks": [
@@ -6455,7 +6694,7 @@
         }
       ]
     },
-    "n517": {
+    "n534": {
       "type": "number",
       "location": "StorageDefaultInputSchema.baseRevision",
       "checks": [
@@ -6470,7 +6709,7 @@
         }
       ]
     },
-    "n518": {
+    "n535": {
       "type": "enum",
       "location": "StorageDriverSchema",
       "values": [
@@ -6481,47 +6720,47 @@
       ],
       "checks": []
     },
-    "n519": {
+    "n536": {
       "type": "object",
       "location": "StoragePolicyInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n520"
+          "node": "n537"
         },
         {
           "name": "name",
-          "node": "n521"
+          "node": "n538"
         },
         {
           "name": "driver",
-          "node": "n518"
+          "node": "n535"
         },
         {
           "name": "config",
-          "node": "n522"
+          "node": "n539"
         },
         {
           "name": "allowedRoles",
-          "node": "n523"
+          "node": "n540"
         },
         {
           "name": "allowedKinds",
-          "node": "n526"
+          "node": "n543"
         },
         {
           "name": "enabled",
-          "node": "n529"
+          "node": "n546"
         },
         {
           "name": "credentials",
-          "node": "n531"
+          "node": "n548"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n520": {
+    "n537": {
       "type": "string",
       "location": "StoragePolicyInputSchema.operationId",
       "checks": [
@@ -6533,7 +6772,7 @@
         }
       ]
     },
-    "n521": {
+    "n538": {
       "type": "string",
       "location": "StoragePolicyInputSchema.name",
       "checks": [
@@ -6551,10 +6790,10 @@
         }
       ]
     },
-    "n522": {
+    "n539": {
       "type": "default",
       "location": "StoragePolicyInputSchema.config",
-      "inner": "n495",
+      "inner": "n512",
       "default": {
         "bucket": "",
         "region": "",
@@ -6566,10 +6805,10 @@
       },
       "checks": []
     },
-    "n523": {
+    "n540": {
       "type": "default",
       "location": "StoragePolicyInputSchema.allowedRoles",
-      "inner": "n524",
+      "inner": "n541",
       "default": [
         "owner",
         "admin",
@@ -6578,10 +6817,10 @@
       ],
       "checks": []
     },
-    "n524": {
+    "n541": {
       "type": "array",
       "location": "StoragePolicyInputSchema.allowedRoles.inner",
-      "element": "n525",
+      "element": "n542",
       "checks": [
         {
           "kind": "min_length",
@@ -6589,7 +6828,7 @@
         }
       ]
     },
-    "n525": {
+    "n542": {
       "type": "enum",
       "location": "StoragePolicyInputSchema.allowedRoles.inner[]",
       "values": [
@@ -6600,10 +6839,10 @@
       ],
       "checks": []
     },
-    "n526": {
+    "n543": {
       "type": "default",
       "location": "StoragePolicyInputSchema.allowedKinds",
-      "inner": "n527",
+      "inner": "n544",
       "default": [
         "image",
         "audio",
@@ -6612,10 +6851,10 @@
       ],
       "checks": []
     },
-    "n527": {
+    "n544": {
       "type": "array",
       "location": "StoragePolicyInputSchema.allowedKinds.inner",
-      "element": "n528",
+      "element": "n545",
       "checks": [
         {
           "kind": "min_length",
@@ -6623,7 +6862,7 @@
         }
       ]
     },
-    "n528": {
+    "n545": {
       "type": "enum",
       "location": "StoragePolicyInputSchema.allowedKinds.inner[]",
       "values": [
@@ -6634,65 +6873,65 @@
       ],
       "checks": []
     },
-    "n529": {
+    "n546": {
       "type": "default",
       "location": "StoragePolicyInputSchema.enabled",
-      "inner": "n530",
+      "inner": "n547",
       "default": true,
       "checks": []
     },
-    "n530": {
+    "n547": {
       "type": "boolean",
       "location": "StoragePolicyInputSchema.enabled.inner",
       "checks": []
     },
-    "n531": {
+    "n548": {
       "type": "optional",
       "location": "StoragePolicyInputSchema.credentials",
-      "inner": "n510",
+      "inner": "n527",
       "checks": []
     },
-    "n532": {
+    "n549": {
       "type": "object",
       "location": "StoragePolicyPatchSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n520"
+          "node": "n537"
         },
         {
           "name": "name",
-          "node": "n521"
+          "node": "n538"
         },
         {
           "name": "config",
-          "node": "n522"
+          "node": "n539"
         },
         {
           "name": "allowedRoles",
-          "node": "n523"
+          "node": "n540"
         },
         {
           "name": "allowedKinds",
-          "node": "n526"
+          "node": "n543"
         },
         {
           "name": "enabled",
-          "node": "n529"
+          "node": "n546"
         },
         {
           "name": "credentials",
-          "node": "n531"
+          "node": "n548"
         },
         {
           "name": "baseRevision",
-          "node": "n533"
+          "node": "n550"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n533": {
+    "n550": {
       "type": "number",
       "location": "StoragePolicyPatchSchema.baseRevision",
       "checks": [
@@ -6707,23 +6946,23 @@
         }
       ]
     },
-    "n534": {
+    "n551": {
       "type": "object",
       "location": "StorageProbeInputSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n535"
+          "node": "n552"
         },
         {
           "name": "mode",
-          "node": "n536"
+          "node": "n553"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n535": {
+    "n552": {
       "type": "string",
       "location": "StorageProbeInputSchema.operationId",
       "checks": [
@@ -6735,7 +6974,7 @@
         }
       ]
     },
-    "n536": {
+    "n553": {
       "type": "enum",
       "location": "StorageProbeInputSchema.mode",
       "values": [
@@ -6744,42 +6983,42 @@
       ],
       "checks": []
     },
-    "n537": {
+    "n554": {
       "type": "object",
       "location": "SubscriptionInputSchema",
       "fields": [
         {
           "name": "attribution",
-          "node": "n538"
+          "node": "n555"
         },
         {
           "name": "email",
-          "node": "n540"
+          "node": "n557"
         },
         {
           "name": "operationId",
-          "node": "n541"
+          "node": "n558"
         },
         {
           "name": "honeypot",
-          "node": "n542"
+          "node": "n559"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n538": {
+    "n555": {
       "type": "optional",
       "location": "SubscriptionInputSchema.attribution",
-      "inner": "n539",
+      "inner": "n556",
       "checks": []
     },
-    "n539": {
+    "n556": {
       "type": "unknown",
       "location": "SubscriptionInputSchema.attribution.inner",
       "checks": []
     },
-    "n540": {
+    "n557": {
       "type": "string",
       "location": "SubscriptionInputSchema.email",
       "checks": [
@@ -6795,7 +7034,7 @@
         }
       ]
     },
-    "n541": {
+    "n558": {
       "type": "string",
       "location": "SubscriptionInputSchema.operationId",
       "checks": [
@@ -6807,14 +7046,14 @@
         }
       ]
     },
-    "n542": {
+    "n559": {
       "type": "default",
       "location": "SubscriptionInputSchema.honeypot",
-      "inner": "n543",
+      "inner": "n560",
       "default": "",
       "checks": []
     },
-    "n543": {
+    "n560": {
       "type": "string",
       "location": "SubscriptionInputSchema.honeypot.inner",
       "checks": [
@@ -6824,19 +7063,19 @@
         }
       ]
     },
-    "n544": {
+    "n561": {
       "type": "object",
       "location": "SummaryInputSchema",
       "fields": [
         {
           "name": "revision",
-          "node": "n545"
+          "node": "n562"
         }
       ],
       "strict": false,
       "checks": []
     },
-    "n545": {
+    "n562": {
       "type": "number",
       "location": "SummaryInputSchema.revision",
       "checks": [
@@ -6851,23 +7090,23 @@
         }
       ]
     },
-    "n546": {
+    "n563": {
       "type": "object",
       "location": "ThemeConfigInputSchema",
       "fields": [
         {
           "name": "baseRevision",
-          "node": "n547"
+          "node": "n564"
         },
         {
           "name": "options",
-          "node": "n548"
+          "node": "n565"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n547": {
+    "n564": {
       "type": "number",
       "location": "ThemeConfigInputSchema.baseRevision",
       "checks": [
@@ -6882,28 +7121,28 @@
         }
       ]
     },
-    "n548": {
+    "n565": {
       "type": "unknown",
       "location": "ThemeConfigInputSchema.options",
       "checks": []
     },
-    "n549": {
+    "n566": {
       "type": "object",
       "location": "ThemeCopyConfigInputSchema",
       "fields": [
         {
           "name": "fromDigest",
-          "node": "n550"
+          "node": "n567"
         },
         {
           "name": "baseRevision",
-          "node": "n547"
+          "node": "n564"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n550": {
+    "n567": {
       "type": "string",
       "location": "ThemeCopyConfigInputSchema.fromDigest",
       "checks": [
@@ -6915,71 +7154,71 @@
         }
       ]
     },
-    "n551": {
+    "n568": {
       "type": "object",
       "location": "ThemeManifestSchema",
       "fields": [
         {
           "name": "schemaVersion",
-          "node": "n552"
+          "node": "n569"
         },
         {
           "name": "id",
-          "node": "n553"
+          "node": "n570"
         },
         {
           "name": "name",
-          "node": "n554"
+          "node": "n571"
         },
         {
           "name": "version",
-          "node": "n555"
+          "node": "n572"
         },
         {
           "name": "themeApi",
-          "node": "n556"
+          "node": "n573"
         },
         {
           "name": "runtimeProfile",
-          "node": "n557"
+          "node": "n574"
         },
         {
           "name": "entry",
-          "node": "n558"
+          "node": "n575"
         },
         {
           "name": "settings",
-          "node": "n558"
+          "node": "n575"
         },
         {
           "name": "settingsSchemaVersion",
-          "node": "n559"
+          "node": "n576"
         },
         {
           "name": "screenshot",
-          "node": "n560"
+          "node": "n577"
         },
         {
           "name": "license",
-          "node": "n561"
+          "node": "n578"
         },
         {
           "name": "description",
-          "node": "n562"
+          "node": "n579"
         },
         {
           "name": "author",
-          "node": "n564"
+          "node": "n581"
         },
         {
           "name": "capabilities",
-          "node": "n566"
+          "node": "n583"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n552": {
+    "n569": {
       "type": "literal",
       "location": "ThemeManifestSchema.schemaVersion",
       "values": [
@@ -6987,7 +7226,7 @@
       ],
       "checks": []
     },
-    "n553": {
+    "n570": {
       "type": "string",
       "location": "ThemeManifestSchema.id",
       "checks": [
@@ -7003,7 +7242,7 @@
         }
       ]
     },
-    "n554": {
+    "n571": {
       "type": "string",
       "location": "ThemeManifestSchema.name",
       "checks": [
@@ -7021,7 +7260,7 @@
         }
       ]
     },
-    "n555": {
+    "n572": {
       "type": "string",
       "location": "ThemeManifestSchema.version",
       "checks": [
@@ -7033,7 +7272,7 @@
         }
       ]
     },
-    "n556": {
+    "n573": {
       "type": "string",
       "location": "ThemeManifestSchema.themeApi",
       "checks": [
@@ -7047,7 +7286,7 @@
         }
       ]
     },
-    "n557": {
+    "n574": {
       "type": "literal",
       "location": "ThemeManifestSchema.runtimeProfile",
       "values": [
@@ -7055,7 +7294,7 @@
       ],
       "checks": []
     },
-    "n558": {
+    "n575": {
       "type": "string",
       "location": "ThemeManifestSchema.entry",
       "checks": [
@@ -7076,7 +7315,7 @@
         }
       ]
     },
-    "n559": {
+    "n576": {
       "type": "number",
       "location": "ThemeManifestSchema.settingsSchemaVersion",
       "checks": [
@@ -7091,13 +7330,13 @@
         }
       ]
     },
-    "n560": {
+    "n577": {
       "type": "optional",
       "location": "ThemeManifestSchema.screenshot",
-      "inner": "n558",
+      "inner": "n575",
       "checks": []
     },
-    "n561": {
+    "n578": {
       "type": "string",
       "location": "ThemeManifestSchema.license",
       "checks": [
@@ -7111,13 +7350,13 @@
         }
       ]
     },
-    "n562": {
+    "n579": {
       "type": "optional",
       "location": "ThemeManifestSchema.description",
-      "inner": "n563",
+      "inner": "n580",
       "checks": []
     },
-    "n563": {
+    "n580": {
       "type": "string",
       "location": "ThemeManifestSchema.description.inner",
       "checks": [
@@ -7127,13 +7366,13 @@
         }
       ]
     },
-    "n564": {
+    "n581": {
       "type": "optional",
       "location": "ThemeManifestSchema.author",
-      "inner": "n565",
+      "inner": "n582",
       "checks": []
     },
-    "n565": {
+    "n582": {
       "type": "string",
       "location": "ThemeManifestSchema.author.inner",
       "checks": [
@@ -7143,16 +7382,16 @@
         }
       ]
     },
-    "n566": {
+    "n583": {
       "type": "optional",
       "location": "ThemeManifestSchema.capabilities",
-      "inner": "n567",
+      "inner": "n584",
       "checks": []
     },
-    "n567": {
+    "n584": {
       "type": "array",
       "location": "ThemeManifestSchema.capabilities.inner",
-      "element": "n568",
+      "element": "n585",
       "checks": [
         {
           "kind": "max_length",
@@ -7160,7 +7399,7 @@
         }
       ]
     },
-    "n568": {
+    "n585": {
       "type": "string",
       "location": "ThemeManifestSchema.capabilities.inner[]",
       "checks": [
@@ -7172,40 +7411,40 @@
         }
       ]
     },
-    "n569": {
+    "n586": {
       "type": "object",
       "location": "ThemePreviewInputSchema",
       "fields": [
         {
           "name": "packageDigest",
-          "node": "n550"
+          "node": "n567"
         },
         {
           "name": "configRevision",
-          "node": "n547"
+          "node": "n564"
         },
         {
           "name": "selectionRevision",
-          "node": "n547"
+          "node": "n564"
         },
         {
           "name": "selections",
-          "node": "n570"
+          "node": "n587"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n570": {
+    "n587": {
       "type": "optional",
       "location": "ThemePreviewInputSchema.selections",
-      "inner": "n571",
+      "inner": "n588",
       "checks": []
     },
-    "n571": {
+    "n588": {
       "type": "array",
       "location": "ThemePreviewInputSchema.selections.inner",
-      "element": "n572",
+      "element": "n589",
       "checks": [
         {
           "kind": "max_length",
@@ -7213,23 +7452,23 @@
         }
       ]
     },
-    "n572": {
+    "n589": {
       "type": "object",
       "location": "ThemePreviewInputSchema.selections.inner[]",
       "fields": [
         {
           "name": "id",
-          "node": "n573"
+          "node": "n590"
         },
         {
           "name": "revision",
-          "node": "n574"
+          "node": "n591"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n573": {
+    "n590": {
       "type": "string",
       "location": "ThemePreviewInputSchema.selections.inner[].id",
       "checks": [
@@ -7243,7 +7482,7 @@
         }
       ]
     },
-    "n574": {
+    "n591": {
       "type": "number",
       "location": "ThemePreviewInputSchema.selections.inner[].revision",
       "checks": [
@@ -7258,32 +7497,32 @@
         }
       ]
     },
-    "n575": {
+    "n592": {
       "type": "object",
       "location": "ThemePublishInputSchema",
       "fields": [
         {
           "name": "targets",
-          "node": "n576"
+          "node": "n593"
         },
         {
           "name": "reason",
-          "node": "n579"
+          "node": "n596"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n576": {
+    "n593": {
       "type": "optional",
       "location": "ThemePublishInputSchema.targets",
-      "inner": "n577",
+      "inner": "n594",
       "checks": []
     },
-    "n577": {
+    "n594": {
       "type": "array",
       "location": "ThemePublishInputSchema.targets.inner",
-      "element": "n578",
+      "element": "n595",
       "checks": [
         {
           "kind": "max_length",
@@ -7291,7 +7530,7 @@
         }
       ]
     },
-    "n578": {
+    "n595": {
       "type": "string",
       "location": "ThemePublishInputSchema.targets.inner[]",
       "checks": [
@@ -7305,14 +7544,14 @@
         }
       ]
     },
-    "n579": {
+    "n596": {
       "type": "default",
       "location": "ThemePublishInputSchema.reason",
-      "inner": "n580",
+      "inner": "n597",
       "default": "",
       "checks": []
     },
-    "n580": {
+    "n597": {
       "type": "string",
       "location": "ThemePublishInputSchema.reason.inner",
       "checks": [
@@ -7326,23 +7565,23 @@
         }
       ]
     },
-    "n581": {
+    "n598": {
       "type": "object",
       "location": "ThemeRestoreInputSchema",
       "fields": [
         {
           "name": "releaseId",
-          "node": "n582"
+          "node": "n599"
         },
         {
           "name": "baseRevision",
-          "node": "n547"
+          "node": "n564"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n582": {
+    "n599": {
       "type": "string",
       "location": "ThemeRestoreInputSchema.releaseId",
       "checks": [
@@ -7356,63 +7595,63 @@
         }
       ]
     },
-    "n583": {
+    "n600": {
       "type": "object",
       "location": "ThemeSelectionInputSchema",
       "fields": [
         {
           "name": "packageDigest",
-          "node": "n550"
+          "node": "n567"
         },
         {
           "name": "baseRevision",
-          "node": "n547"
+          "node": "n564"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n584": {
+    "n601": {
       "type": "object",
       "location": "ThemeSnapshotSchema",
       "fields": [
         {
           "name": "id",
-          "node": "n585"
+          "node": "n602"
         },
         {
           "name": "version",
-          "node": "n586"
+          "node": "n603"
         },
         {
           "name": "packageDigest",
-          "node": "n550"
+          "node": "n567"
         },
         {
           "name": "themeApiVersion",
-          "node": "n587"
+          "node": "n604"
         },
         {
           "name": "settingsSchemaVersion",
-          "node": "n588"
+          "node": "n605"
         },
         {
           "name": "configRevision",
-          "node": "n589"
+          "node": "n606"
         },
         {
           "name": "options",
-          "node": "n590"
+          "node": "n607"
         },
         {
           "name": "runtimeDigest",
-          "node": "n550"
+          "node": "n567"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n585": {
+    "n602": {
       "type": "string",
       "location": "ThemeSnapshotSchema.id",
       "checks": [
@@ -7426,7 +7665,7 @@
         }
       ]
     },
-    "n586": {
+    "n603": {
       "type": "string",
       "location": "ThemeSnapshotSchema.version",
       "checks": [
@@ -7438,7 +7677,7 @@
         }
       ]
     },
-    "n587": {
+    "n604": {
       "type": "literal",
       "location": "ThemeSnapshotSchema.themeApiVersion",
       "values": [
@@ -7446,7 +7685,7 @@
       ],
       "checks": []
     },
-    "n588": {
+    "n605": {
       "type": "number",
       "location": "ThemeSnapshotSchema.settingsSchemaVersion",
       "checks": [
@@ -7461,7 +7700,7 @@
         }
       ]
     },
-    "n589": {
+    "n606": {
       "type": "number",
       "location": "ThemeSnapshotSchema.configRevision",
       "checks": [
@@ -7476,50 +7715,50 @@
         }
       ]
     },
-    "n590": {
+    "n607": {
       "type": "pipe",
       "location": "ThemeSnapshotSchema.options",
-      "input": "n591",
-      "output": "n592",
+      "input": "n608",
+      "output": "n609",
       "checks": []
     },
-    "n591": {
+    "n608": {
       "type": "transform",
       "location": "ThemeSnapshotSchema.options.in",
       "binding": "theme-options-budget",
       "checks": []
     },
-    "n592": {
+    "n609": {
       "type": "record",
       "location": "ThemeSnapshotSchema.options.out",
-      "key": "n593",
-      "value": "n594",
+      "key": "n610",
+      "value": "n611",
       "checks": []
     },
-    "n593": {
+    "n610": {
       "type": "string",
       "location": "ThemeSnapshotSchema.options.out.key",
       "checks": []
     },
-    "n594": {
+    "n611": {
       "type": "lazy",
       "location": "ThemeSnapshotSchema.options.out.value",
-      "inner": "n595",
+      "inner": "n612",
       "checks": []
     },
-    "n595": {
+    "n612": {
       "type": "union",
       "location": "ThemeSnapshotSchema.options.out.value.lazy",
       "options": [
-        "n596",
-        "n597",
-        "n598",
-        "n599",
-        "n600"
+        "n613",
+        "n614",
+        "n615",
+        "n616",
+        "n617"
       ],
       "checks": []
     },
-    "n596": {
+    "n613": {
       "type": "string",
       "location": "ThemeSnapshotSchema.options.out.value.lazy|0",
       "checks": [
@@ -7529,20 +7768,20 @@
         }
       ]
     },
-    "n597": {
+    "n614": {
       "type": "number",
       "location": "ThemeSnapshotSchema.options.out.value.lazy|1",
       "checks": []
     },
-    "n598": {
+    "n615": {
       "type": "boolean",
       "location": "ThemeSnapshotSchema.options.out.value.lazy|2",
       "checks": []
     },
-    "n599": {
+    "n616": {
       "type": "array",
       "location": "ThemeSnapshotSchema.options.out.value.lazy|3",
-      "element": "n594",
+      "element": "n611",
       "checks": [
         {
           "kind": "max_length",
@@ -7550,14 +7789,14 @@
         }
       ]
     },
-    "n600": {
+    "n617": {
       "type": "record",
       "location": "ThemeSnapshotSchema.options.out.value.lazy|4",
-      "key": "n601",
-      "value": "n594",
+      "key": "n618",
+      "value": "n611",
       "checks": []
     },
-    "n601": {
+    "n618": {
       "type": "string",
       "location": "ThemeSnapshotSchema.options.out.value.lazy|4.key",
       "checks": [
@@ -7573,41 +7812,41 @@
         }
       ]
     },
-    "n602": {
+    "n619": {
       "type": "union",
       "location": "WritingBatchSchema",
       "options": [
-        "n603",
-        "n623"
+        "n620",
+        "n640"
       ],
       "discriminator": "action",
       "checks": []
     },
-    "n603": {
+    "n620": {
       "type": "object",
       "location": "WritingBatchSchema|0",
       "fields": [
         {
           "name": "operationId",
-          "node": "n604"
+          "node": "n621"
         },
         {
           "name": "action",
-          "node": "n605"
+          "node": "n622"
         },
         {
           "name": "selections",
-          "node": "n606"
+          "node": "n623"
         },
         {
           "name": "patch",
-          "node": "n610"
+          "node": "n627"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n604": {
+    "n621": {
       "type": "string",
       "location": "WritingBatchSchema|0.operationId",
       "checks": [
@@ -7619,7 +7858,7 @@
         }
       ]
     },
-    "n605": {
+    "n622": {
       "type": "literal",
       "location": "WritingBatchSchema|0.action",
       "values": [
@@ -7627,10 +7866,10 @@
       ],
       "checks": []
     },
-    "n606": {
+    "n623": {
       "type": "array",
       "location": "WritingBatchSchema|0.selections",
-      "element": "n607",
+      "element": "n624",
       "checks": [
         {
           "kind": "min_length",
@@ -7647,23 +7886,23 @@
         }
       ]
     },
-    "n607": {
+    "n624": {
       "type": "object",
       "location": "WritingBatchSchema|0.selections[]",
       "fields": [
         {
           "name": "id",
-          "node": "n608"
+          "node": "n625"
         },
         {
           "name": "revision",
-          "node": "n609"
+          "node": "n626"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n608": {
+    "n625": {
       "type": "string",
       "location": "WritingBatchSchema|0.selections[].id",
       "checks": [
@@ -7675,7 +7914,7 @@
         }
       ]
     },
-    "n609": {
+    "n626": {
       "type": "number",
       "location": "WritingBatchSchema|0.selections[].revision",
       "checks": [
@@ -7690,29 +7929,29 @@
         }
       ]
     },
-    "n610": {
+    "n627": {
       "type": "object",
       "location": "WritingBatchSchema|0.patch",
       "fields": [
         {
           "name": "tags",
-          "node": "n611"
+          "node": "n628"
         },
         {
           "name": "categories",
-          "node": "n614"
+          "node": "n631"
         },
         {
           "name": "commentEnabled",
-          "node": "n617"
+          "node": "n634"
         },
         {
           "name": "pinned",
-          "node": "n619"
+          "node": "n636"
         },
         {
           "name": "group",
-          "node": "n621"
+          "node": "n638"
         }
       ],
       "strict": true,
@@ -7724,16 +7963,16 @@
         }
       ]
     },
-    "n611": {
+    "n628": {
       "type": "optional",
       "location": "WritingBatchSchema|0.patch.tags",
-      "inner": "n612",
+      "inner": "n629",
       "checks": []
     },
-    "n612": {
+    "n629": {
       "type": "array",
       "location": "WritingBatchSchema|0.patch.tags.inner",
-      "element": "n613",
+      "element": "n630",
       "checks": [
         {
           "kind": "max_length",
@@ -7741,7 +7980,7 @@
         }
       ]
     },
-    "n613": {
+    "n630": {
       "type": "string",
       "location": "WritingBatchSchema|0.patch.tags.inner[]",
       "checks": [
@@ -7755,16 +7994,16 @@
         }
       ]
     },
-    "n614": {
+    "n631": {
       "type": "optional",
       "location": "WritingBatchSchema|0.patch.categories",
-      "inner": "n615",
+      "inner": "n632",
       "checks": []
     },
-    "n615": {
+    "n632": {
       "type": "array",
       "location": "WritingBatchSchema|0.patch.categories.inner",
-      "element": "n616",
+      "element": "n633",
       "checks": [
         {
           "kind": "max_length",
@@ -7772,7 +8011,7 @@
         }
       ]
     },
-    "n616": {
+    "n633": {
       "type": "string",
       "location": "WritingBatchSchema|0.patch.categories.inner[]",
       "checks": [
@@ -7786,35 +8025,35 @@
         }
       ]
     },
-    "n617": {
+    "n634": {
       "type": "optional",
       "location": "WritingBatchSchema|0.patch.commentEnabled",
-      "inner": "n618",
+      "inner": "n635",
       "checks": []
     },
-    "n618": {
+    "n635": {
       "type": "boolean",
       "location": "WritingBatchSchema|0.patch.commentEnabled.inner",
       "checks": []
     },
-    "n619": {
+    "n636": {
       "type": "optional",
       "location": "WritingBatchSchema|0.patch.pinned",
-      "inner": "n620",
+      "inner": "n637",
       "checks": []
     },
-    "n620": {
+    "n637": {
       "type": "boolean",
       "location": "WritingBatchSchema|0.patch.pinned.inner",
       "checks": []
     },
-    "n621": {
+    "n638": {
       "type": "optional",
       "location": "WritingBatchSchema|0.patch.group",
-      "inner": "n622",
+      "inner": "n639",
       "checks": []
     },
-    "n622": {
+    "n639": {
       "type": "string",
       "location": "WritingBatchSchema|0.patch.group.inner",
       "checks": [
@@ -7832,35 +8071,35 @@
         }
       ]
     },
-    "n623": {
+    "n640": {
       "type": "object",
       "location": "WritingBatchSchema|1",
       "fields": [
         {
           "name": "operationId",
-          "node": "n624"
+          "node": "n641"
         },
         {
           "name": "action",
-          "node": "n625"
+          "node": "n642"
         },
         {
           "name": "reason",
-          "node": "n626"
+          "node": "n643"
         },
         {
           "name": "selections",
-          "node": "n606"
+          "node": "n623"
         },
         {
           "name": "targets",
-          "node": "n628"
+          "node": "n645"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n624": {
+    "n641": {
       "type": "string",
       "location": "WritingBatchSchema|1.operationId",
       "checks": [
@@ -7872,7 +8111,7 @@
         }
       ]
     },
-    "n625": {
+    "n642": {
       "type": "literal",
       "location": "WritingBatchSchema|1.action",
       "values": [
@@ -7880,14 +8119,14 @@
       ],
       "checks": []
     },
-    "n626": {
+    "n643": {
       "type": "default",
       "location": "WritingBatchSchema|1.reason",
-      "inner": "n627",
+      "inner": "n644",
       "default": "",
       "checks": []
     },
-    "n627": {
+    "n644": {
       "type": "string",
       "location": "WritingBatchSchema|1.reason.inner",
       "checks": [
@@ -7901,52 +8140,52 @@
         }
       ]
     },
-    "n628": {
+    "n645": {
       "type": "optional",
       "location": "WritingBatchSchema|1.targets",
-      "inner": "n629",
+      "inner": "n646",
       "checks": []
     },
-    "n629": {
+    "n646": {
       "type": "array",
       "location": "WritingBatchSchema|1.targets.inner",
-      "element": "n630",
+      "element": "n647",
       "checks": []
     },
-    "n630": {
+    "n647": {
       "type": "string",
       "location": "WritingBatchSchema|1.targets.inner[]",
       "checks": []
     },
-    "n631": {
+    "n648": {
       "type": "object",
       "location": "WritingSaveSchema",
       "fields": [
         {
           "name": "operationId",
-          "node": "n632"
+          "node": "n649"
         },
         {
           "name": "contentId",
-          "node": "n633"
+          "node": "n650"
         },
         {
           "name": "templateId",
-          "node": "n635"
+          "node": "n652"
         },
         {
           "name": "templateRevision",
-          "node": "n637"
+          "node": "n654"
         },
         {
           "name": "content",
-          "node": "n639"
+          "node": "n656"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n632": {
+    "n649": {
       "type": "string",
       "location": "WritingSaveSchema.operationId",
       "checks": [
@@ -7958,13 +8197,13 @@
         }
       ]
     },
-    "n633": {
+    "n650": {
       "type": "optional",
       "location": "WritingSaveSchema.contentId",
-      "inner": "n634",
+      "inner": "n651",
       "checks": []
     },
-    "n634": {
+    "n651": {
       "type": "string",
       "location": "WritingSaveSchema.contentId.inner",
       "checks": [
@@ -7976,13 +8215,13 @@
         }
       ]
     },
-    "n635": {
+    "n652": {
       "type": "optional",
       "location": "WritingSaveSchema.templateId",
-      "inner": "n636",
+      "inner": "n653",
       "checks": []
     },
-    "n636": {
+    "n653": {
       "type": "string",
       "location": "WritingSaveSchema.templateId.inner",
       "checks": [
@@ -7996,13 +8235,13 @@
         }
       ]
     },
-    "n637": {
+    "n654": {
       "type": "optional",
       "location": "WritingSaveSchema.templateRevision",
-      "inner": "n638",
+      "inner": "n655",
       "checks": []
     },
-    "n638": {
+    "n655": {
       "type": "number",
       "location": "WritingSaveSchema.templateRevision.inner",
       "checks": [
@@ -8017,53 +8256,53 @@
         }
       ]
     },
-    "n639": {
+    "n656": {
       "type": "lazy",
       "location": "WritingSaveSchema.content",
       "inner": "n0",
       "checks": []
     },
-    "n640": {
+    "n657": {
       "type": "object",
       "location": "WritingTemplateCreateSchema",
       "fields": [
         {
           "name": "name",
-          "node": "n641"
+          "node": "n658"
         },
         {
           "name": "description",
-          "node": "n642"
+          "node": "n659"
         },
         {
           "name": "kind",
-          "node": "n644"
+          "node": "n661"
         },
         {
           "name": "format",
-          "node": "n645"
+          "node": "n662"
         },
         {
           "name": "body",
-          "node": "n647"
+          "node": "n664"
         },
         {
           "name": "defaultMetadata",
-          "node": "n648"
+          "node": "n665"
         },
         {
           "name": "shared",
-          "node": "n668"
+          "node": "n685"
         },
         {
           "name": "operationId",
-          "node": "n670"
+          "node": "n687"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n641": {
+    "n658": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.name",
       "checks": [
@@ -8081,14 +8320,14 @@
         }
       ]
     },
-    "n642": {
+    "n659": {
       "type": "default",
       "location": "WritingTemplateCreateSchema.description",
-      "inner": "n643",
+      "inner": "n660",
       "default": "",
       "checks": []
     },
-    "n643": {
+    "n660": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.description.inner",
       "checks": [
@@ -8098,21 +8337,21 @@
         }
       ]
     },
-    "n644": {
+    "n661": {
       "type": "default",
       "location": "WritingTemplateCreateSchema.kind",
       "inner": "n6",
       "default": "post",
       "checks": []
     },
-    "n645": {
+    "n662": {
       "type": "default",
       "location": "WritingTemplateCreateSchema.format",
-      "inner": "n646",
+      "inner": "n663",
       "default": "markdown",
       "checks": []
     },
-    "n646": {
+    "n663": {
       "type": "enum",
       "location": "WritingTemplateCreateSchema.format.inner",
       "values": [
@@ -8121,7 +8360,7 @@
       ],
       "checks": []
     },
-    "n647": {
+    "n664": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.body",
       "checks": [
@@ -8131,60 +8370,60 @@
         }
       ]
     },
-    "n648": {
+    "n665": {
       "type": "default",
       "location": "WritingTemplateCreateSchema.defaultMetadata",
-      "inner": "n649",
+      "inner": "n666",
       "default": {},
       "checks": []
     },
-    "n649": {
+    "n666": {
       "type": "object",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner",
       "fields": [
         {
           "name": "title",
-          "node": "n650"
+          "node": "n667"
         },
         {
           "name": "excerpt",
-          "node": "n652"
+          "node": "n669"
         },
         {
           "name": "tags",
-          "node": "n654"
+          "node": "n671"
         },
         {
           "name": "categories",
-          "node": "n657"
+          "node": "n674"
         },
         {
           "name": "cover",
-          "node": "n660"
+          "node": "n677"
         },
         {
           "name": "commentEnabled",
-          "node": "n663"
+          "node": "n680"
         },
         {
           "name": "license",
-          "node": "n665"
+          "node": "n682"
         },
         {
           "name": "features",
-          "node": "n667"
+          "node": "n684"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n650": {
+    "n667": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.title",
-      "inner": "n651",
+      "inner": "n668",
       "checks": []
     },
-    "n651": {
+    "n668": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.title.inner",
       "checks": [
@@ -8194,13 +8433,13 @@
         }
       ]
     },
-    "n652": {
+    "n669": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.excerpt",
-      "inner": "n653",
+      "inner": "n670",
       "checks": []
     },
-    "n653": {
+    "n670": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.excerpt.inner",
       "checks": [
@@ -8210,16 +8449,16 @@
         }
       ]
     },
-    "n654": {
+    "n671": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.tags",
-      "inner": "n655",
+      "inner": "n672",
       "checks": []
     },
-    "n655": {
+    "n672": {
       "type": "array",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.tags.inner",
-      "element": "n656",
+      "element": "n673",
       "checks": [
         {
           "kind": "max_length",
@@ -8227,7 +8466,7 @@
         }
       ]
     },
-    "n656": {
+    "n673": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.tags.inner[]",
       "checks": [
@@ -8245,16 +8484,16 @@
         }
       ]
     },
-    "n657": {
+    "n674": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.categories",
-      "inner": "n658",
+      "inner": "n675",
       "checks": []
     },
-    "n658": {
+    "n675": {
       "type": "array",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.categories.inner",
-      "element": "n659",
+      "element": "n676",
       "checks": [
         {
           "kind": "max_length",
@@ -8262,7 +8501,7 @@
         }
       ]
     },
-    "n659": {
+    "n676": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.categories.inner[]",
       "checks": [
@@ -8280,22 +8519,22 @@
         }
       ]
     },
-    "n660": {
+    "n677": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.cover",
-      "inner": "n661",
+      "inner": "n678",
       "checks": []
     },
-    "n661": {
+    "n678": {
       "type": "union",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.cover.inner",
       "options": [
         "n49",
-        "n662"
+        "n679"
       ],
       "checks": []
     },
-    "n662": {
+    "n679": {
       "type": "literal",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.cover.inner|1",
       "values": [
@@ -8303,24 +8542,24 @@
       ],
       "checks": []
     },
-    "n663": {
+    "n680": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.commentEnabled",
-      "inner": "n664",
+      "inner": "n681",
       "checks": []
     },
-    "n664": {
+    "n681": {
       "type": "boolean",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.commentEnabled.inner",
       "checks": []
     },
-    "n665": {
+    "n682": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.license",
-      "inner": "n666",
+      "inner": "n683",
       "checks": []
     },
-    "n666": {
+    "n683": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.license.inner",
       "checks": [
@@ -8330,31 +8569,31 @@
         }
       ]
     },
-    "n667": {
+    "n684": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.defaultMetadata.inner.features",
       "inner": "n8",
       "checks": []
     },
-    "n668": {
+    "n685": {
       "type": "default",
       "location": "WritingTemplateCreateSchema.shared",
-      "inner": "n669",
+      "inner": "n686",
       "default": false,
       "checks": []
     },
-    "n669": {
+    "n686": {
       "type": "boolean",
       "location": "WritingTemplateCreateSchema.shared.inner",
       "checks": []
     },
-    "n670": {
+    "n687": {
       "type": "optional",
       "location": "WritingTemplateCreateSchema.operationId",
-      "inner": "n671",
+      "inner": "n688",
       "checks": []
     },
-    "n671": {
+    "n688": {
       "type": "string",
       "location": "WritingTemplateCreateSchema.operationId.inner",
       "checks": [
@@ -8366,19 +8605,19 @@
         }
       ]
     },
-    "n672": {
+    "n689": {
       "type": "object",
       "location": "WritingTemplateDeleteSchema",
       "fields": [
         {
           "name": "baseRevision",
-          "node": "n673"
+          "node": "n690"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n673": {
+    "n690": {
       "type": "number",
       "location": "WritingTemplateDeleteSchema.baseRevision",
       "checks": [
@@ -8393,83 +8632,83 @@
         }
       ]
     },
-    "n674": {
+    "n691": {
       "type": "object",
       "location": "WritingTemplateInputSchema",
       "fields": [
         {
           "name": "name",
-          "node": "n641"
+          "node": "n658"
         },
         {
           "name": "description",
-          "node": "n642"
+          "node": "n659"
         },
         {
           "name": "kind",
-          "node": "n644"
+          "node": "n661"
         },
         {
           "name": "format",
-          "node": "n645"
+          "node": "n662"
         },
         {
           "name": "body",
-          "node": "n647"
+          "node": "n664"
         },
         {
           "name": "defaultMetadata",
-          "node": "n648"
+          "node": "n665"
         },
         {
           "name": "shared",
-          "node": "n668"
+          "node": "n685"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n675": {
+    "n692": {
       "type": "object",
       "location": "WritingTemplateUpdateSchema",
       "fields": [
         {
           "name": "name",
-          "node": "n641"
+          "node": "n658"
         },
         {
           "name": "description",
-          "node": "n642"
+          "node": "n659"
         },
         {
           "name": "kind",
-          "node": "n644"
+          "node": "n661"
         },
         {
           "name": "format",
-          "node": "n645"
+          "node": "n662"
         },
         {
           "name": "body",
-          "node": "n647"
+          "node": "n664"
         },
         {
           "name": "defaultMetadata",
-          "node": "n648"
+          "node": "n665"
         },
         {
           "name": "shared",
-          "node": "n668"
+          "node": "n685"
         },
         {
           "name": "baseRevision",
-          "node": "n676"
+          "node": "n693"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n676": {
+    "n693": {
       "type": "number",
       "location": "WritingTemplateUpdateSchema.baseRevision",
       "checks": [
@@ -8484,23 +8723,23 @@
         }
       ]
     },
-    "n677": {
+    "n694": {
       "type": "object",
       "location": "WritingTemplateUseSchema",
       "fields": [
         {
           "name": "templateId",
-          "node": "n678"
+          "node": "n695"
         },
         {
           "name": "templateRevision",
-          "node": "n679"
+          "node": "n696"
         }
       ],
       "strict": true,
       "checks": []
     },
-    "n678": {
+    "n695": {
       "type": "string",
       "location": "WritingTemplateUseSchema.templateId",
       "checks": [
@@ -8514,7 +8753,7 @@
         }
       ]
     },
-    "n679": {
+    "n696": {
       "type": "number",
       "location": "WritingTemplateUseSchema.templateRevision",
       "checks": [

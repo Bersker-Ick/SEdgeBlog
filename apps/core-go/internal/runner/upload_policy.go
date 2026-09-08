@@ -99,7 +99,9 @@ func validateUploadConfig(cfg Config) error {
 	if runtime.GOOS != "linux" {
 		return fail(400, "UPLOAD_BRIDGE_REQUIRES_LINUX")
 	}
-	if len(cfg.UploadPolicies) == 0 || !filepath.IsAbs(cfg.UploadBridgeRoot) || !filepath.IsAbs(cfg.UploadBridgeHostRoot) || cfg.UploadBridgeRoot == "/" || cfg.UploadBridgeHostRoot == "/" || strings.ContainsAny(cfg.UploadBridgeHostRoot, ",\n\r") {
+	// An empty destination allowlist is a valid new installation. Upload
+	// submission still fails closed in freezeUploadPolicy until authorized.
+	if !filepath.IsAbs(cfg.UploadBridgeRoot) || !filepath.IsAbs(cfg.UploadBridgeHostRoot) || cfg.UploadBridgeRoot == "/" || cfg.UploadBridgeHostRoot == "/" || strings.ContainsAny(cfg.UploadBridgeHostRoot, ",\n\r") {
 		return fail(400, "UPLOAD_BRIDGE_NOT_CONFIGURED")
 	}
 	return nil

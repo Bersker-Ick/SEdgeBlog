@@ -1,5 +1,13 @@
 # SEdgeBlog 执行进度
 
+## 浏览器安装与维护开发（2026-09-07）
+
+以干净的 `main`、`bd9b15d` 开始，完成[安装维护设计](docs/installation-console-design.md)与可运行入口。Linux 安装器准备独立目录、五种固定镜像和有界上传工作盘；内嵌 `/setup/` 建号、`/maintenance/` 配置与恢复、原有 `/admin/` 写作流程已接通。私有配置修订、初始化中断续接、owner/MFA、短期恢复凭证、完整备份、停止意图和跨文件/站点设置恢复日志均已实现。
+
+真实 Chromium 已通过安装、登录、备份下载、配置保存、TOTP/恢复码、二次验证及取消、停启和375px检查。实际 CLI/HTTP 已覆盖正常与故障恢复，确认未知/损坏/丢失数据库不被重建，待应用资源期间的合法站点编辑不被回退覆盖。Linux Docker 已完成建号、正文渲染、PNG处理、PDF检查、Astro主题构建和独立预览，以及资源应用与幂等复跑。详细结果及不同验证层边界见[本轮证据](docs/evidence/browser-installation-2026-09-07.md)。
+
+`npm run verify`、`npm run verify:go`、Node兼容镜像smoke、安装器单测及私有值检查通过；新增Linux CI安装回归步骤。没有操作现有内容数据库、生产部署或域名切换。
+
 ## Go 集成验收更新（2026-09-07）
 
 Go 核心、受限控制器、native 媒体、原生上传、内容/权限/互动/扩展/发布/备份已集成。真实 HTTP 差分 36 项、Node→Go→Node保留新数据回退、完整备份恢复、Linux素材/上传/容器检查通过。浏览器已完成登录、写作、公式/代码、双图按序插入、自动保存和本地生成发布；核心停止后静态文章/图片/导航可读。[本轮证据](docs/evidence/go-migration-development-2026-09-07.md)。

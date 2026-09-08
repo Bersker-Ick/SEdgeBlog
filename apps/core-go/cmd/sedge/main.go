@@ -24,6 +24,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/executor"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/httpapi"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/installation"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/operations"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/themes"
@@ -45,7 +46,21 @@ func run() error {
 	if command == "resources" {
 		return resourceCommand(args, os.Stdout)
 	}
-	c, e := config.Load()
+	if command == "instance" {
+		return instanceCommand(args, os.Stdout)
+	}
+	if command == "console" {
+		return consoleCommand(args)
+	}
+	if command == "console-token" {
+		return consoleTokenCommand(args, os.Stdout)
+	}
+	maintenance := command == "maintenance-serve"
+	loader := config.Load
+	if maintenance {
+		loader = config.LoadMaintenance
+	}
+	c, e := loader()
 	if e != nil {
 		return e
 	}
@@ -69,7 +84,7 @@ func run() error {
 	if flags.NArg() != 0 {
 		return errors.New("unexpected arguments")
 	}
-	if command != "serve" && command != "setup" && command != "backup" && command != "backup-run" && command != "restore" && command != "export" && command != "import-halo" {
+	if command != "serve" && !maintenance && command != "setup" && command != "backup" && command != "backup-run" && command != "restore" && command != "export" && command != "import-halo" {
 		return errors.New("unknown command")
 	}
 	if e = c.SetPaths(*dbPath, *dataDir); e != nil {
@@ -276,7 +291,7 @@ func run() error {
 		return json.NewEncoder(os.Stdout).Encode(contracts.Plain(v))
 	}
 	// Theme package validation may enqueue work, so the manager must already run.
-	if c.HTTP.ThemeRuntimeDigest != "" && manager != nil {
+	if !maintenance && c.HTTP.ThemeRuntimeDigest != "" && manager != nil {
 		if e = app.Themes.Ensure(stop); e != nil {
 			return e
 		}
@@ -285,9 +300,11 @@ func run() error {
 	if e != nil {
 		return errors.New("cannot bind HTTP address")
 	}
-	server := &http.Server{Handler: app.Handler(), ReadHeaderTimeout: c.HTTP.ReadHeaderTimeout, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
-	workers.Add(1)
-	go func() { defer workers.Done(); app.Run(stop) }()
+	server := &http.Server{Handler: installation.BackendHandler(app.Handler(), maintenance, app.Security), ReadHeaderTimeout: c.HTTP.ReadHeaderTimeout, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768}
+	if !maintenance {
+		workers.Add(1)
+		go func() { defer workers.Done(); app.Run(stop) }()
+	}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	json.NewEncoder(os.Stdout).Encode(map[string]any{"event": "server_listening", "address": listener.Addr().String(), "runtime": "go"})

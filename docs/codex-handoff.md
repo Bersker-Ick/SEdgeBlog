@@ -1,6 +1,6 @@
 # SEdgeBlog 开发交接
 
-更新：2026-09-06。私有仓库 `Sorkai/SEdgeBlog`，当前协作分支 `main`。本轮整理仓库、忽略规则、文档入口和协作指南，执行结果见[仓库整理验证](evidence/repository-preparation-2026-09-06.md)及 [progress.md](../progress.md)。发布顺序和未闭合条件统一见[发布准备](release-readiness.md)，开发命令见[协作指南](../CONTRIBUTING.md)。
+更新：2026-09-07。私有仓库 `Sorkai/SEdgeBlog`，当前协作分支 `main`。本轮整理仓库、忽略规则、文档入口和协作指南，执行结果见[仓库整理验证](evidence/repository-preparation-2026-09-06.md)及 [progress.md](../progress.md)。发布顺序和未闭合条件统一见[发布准备](release-readiness.md)，开发命令见[协作指南](../CONTRIBUTING.md)。
 
 最近一轮业务代码审查完成本地修复、393 项回归、核心容器和隔离构建恢复，见[全项目本地审查](evidence/full-review-2026-09-06.md)。更早记录保留在[证据目录](evidence/)和[历史进度](archive/progress-2026-09-06.md)。生产核心、域名、DNS 和旧 Halo 服务未据本轮操作切换；线上业务验收仍需单独执行。
 
@@ -102,3 +102,14 @@ GitHub Actions 运行类型检查、全量回归、管理端构建，以及独�
 统一检查：`npm run verify`；Go 用 `npm run verify:go` 与 `npm run test:go:native`，本机 native 依赖 libvips/ffmpeg。GitHub Actions 新增 Go 检查任务，容器 smoke、资源/上传/媒体真实 Docker 证据另列。提交前继续运行私有路径、仓库和 diff 检查。
 
 尚缺真实 2/4/8/16 GiB 整机与 24 小时持续负载、实云 Cloudflare/EdgeOne/COS/S3、SMTP 投递及实体 Passkey 等环境验收。此次未执行生产内容接管、部署、域名切换或旧站下线。已有 Node 运行入口保留，是否采用 Go 上线仍按发布条件执行。
+
+
+## 浏览器安装与维护交接（2026-09-07）
+
+新实例从[浏览器安装与维护](browser-installation.md)开始。`tools/install/install.py` 准备独立 Linux 安装目录、五种固定镜像、Go 控制器和有容量/inode 上限的上传工作盘；`sedge console` 在业务核心前提供 `/setup/`、`/maintenance/`，Vue 工作台仍为 `/admin/`。首次凭证和认证/存储密钥位于私有安装目录，不能随数据备份公开。
+
+正常维护复用所有者认证、MFA 和敏感操作二次验证；故障时由本机 `console-token` 显式签发短期恢复凭证。父进程不持有 Docker socket，也不打开活动数据库。业务依赖损坏时，维护子进程保留登录与一致性备份，写作、构建和发布暂停。未知或损坏数据库不能被当作首次安装。
+
+配置保存带修订检查和持久恢复日志。标题/站点地址仍保存在原 settings 表；回退配置不回退文章、账号、媒体与任务。资源档位保存后由宿主 `manage.py apply-resources` 同步容器限制与执行器修订；应用前继续使用原配置。云目标由私有 targets.json/provider.env 配置，上传还需要授权精确主机，初装不默认启用云目标。
+
+本轮浏览器、故障 HTTP、安装器与容器证据见[浏览器安装验收](evidence/browser-installation-2026-09-07.md)。私有合成环境均位于 `.local/installation-review/`；不要将其数据库或账号混入既有内容实例。新增安装器不会自动接管旧 Node/Go 数据；目标服务器部署、系统重启、生产内容与域名切换仍另行核对和授权。

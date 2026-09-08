@@ -14,6 +14,8 @@
       "CommentInputSchema.name",
       "CommentInputSchema.body",
       "FeedSourceInputSchema.title",
+      "InstallationSettingsSchema.siteTitle",
+      "InstallationSetupSchema.username",
       "MediaBatchSchema.group.inner",
       "MediaQuerySchema.q.inner",
       "MediaUpdateSchema.name.inner",

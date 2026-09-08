@@ -9,12 +9,36 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/resources"
 )
+
+func TestEmptyUploadPoliciesPermitSetupButDenyUploads(t *testing.T) {
+	c, _, _ := setup(t)
+	c.cfg.Templates["upload"] = c.cfg.Templates["build"]
+	c.cfg.UploadBridgeRoot = filepath.Join(c.cfg.Root, "bridge")
+	c.cfg.UploadBridgeHostRoot = c.cfg.UploadBridgeRoot
+	c.cfg.UploadPolicies = map[string]UploadPolicy{}
+	if runtime.GOOS == "linux" {
+		if err := validateUploadConfig(c.cfg); err != nil {
+			t.Fatal("empty allowlist blocked controller startup", err)
+		}
+		invalid := c.cfg
+		invalid.UploadBridgeRoot = ""
+		if validateUploadConfig(invalid) == nil {
+			t.Fatal("empty allowlist bypassed bridge validation")
+		}
+	}
+	req := request(t, c, []byte("unauthorized upload"))
+	req.Kind, req.UploadPolicyRef, req.SecretRef = "upload", "unknown-store", "secret-1"
+	if _, err := c.Submit(req); err == nil || !strings.Contains(err.Error(), "UPLOAD_POLICY_UNAVAILABLE") {
+		t.Fatal("empty allowlist did not reject upload", err)
+	}
+}
 
 func uploadFixture(t *testing.T) (*Controller, Request, Record) {
 	t.Helper()

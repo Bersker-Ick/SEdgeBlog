@@ -6,6 +6,24 @@ import (
 	"testing"
 )
 
+func TestMaintenanceUsesCompletePresetDespiteBrokenResourceInputs(t *testing.T) {
+	for _, name := range []string{"SEDGE_TARGETS_FILE", "NODE_ENV", "PORT", "HOST", "SEDGE_SMTP_HOST", "SNAPSHOT_INTERVAL_SECONDS"} {
+		t.Setenv(name, "")
+	}
+	t.Setenv("SEDGE_RESOURCES_FILE", filepath.Join(t.TempDir(), "missing.yaml"))
+	t.Setenv("SEDGE_MEMORY_BUDGET", "1MiB")
+	if _, err := Load(); err == nil {
+		t.Fatal("ordinary startup ignored invalid resource configuration")
+	}
+	c, err := LoadMaintenance()
+	if err != nil || c.Resources.Profile != "compact" {
+		t.Fatal("maintenance configuration unavailable", err)
+	}
+	if err := c.Resources.Validate(false); err != nil {
+		t.Fatal("inconsistent maintenance preset", err)
+	}
+}
+
 func TestDatabaseOverrideSeparatesSecretsAndData(t *testing.T) {
 	t.Setenv("SEDGE_DATA_DIR", "")
 	t.Setenv("SEDGE_STORAGE_SECRETS_FILE", "")

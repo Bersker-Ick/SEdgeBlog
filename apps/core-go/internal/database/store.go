@@ -52,6 +52,10 @@ type txState struct {
 	tx    *sql.Tx
 }
 
+// CheckSchema validates an existing database without creating tables or seeds.
+// Offline installation inspection uses the same schema contract as normal open.
+func (s *Store) CheckSchema(ctx context.Context) error { return s.checkSchema(ctx) }
+
 func Now() string { return time.Now().UTC().Format("2006-01-02T15:04:05.000Z") }
 func ID() string {
 	var b [16]byte

@@ -61,3 +61,9 @@ jobs:
       - run: python3 tests/go-notices.test.py
       - run: npm run verify:go
       - run: npm run test:go:native
+      - run: python3 tools/install/test_install.py
+      - name: Browser installation API and recovery smoke
+        run: |
+          mkdir -p .local/installation-review/bin
+          (cd apps/core-go && go build -race -o ../../.local/installation-review/bin/sedge ./cmd/sedge)
+          python3 tests/installation-console-smoke.py --binary .local/installation-review/bin/sedge

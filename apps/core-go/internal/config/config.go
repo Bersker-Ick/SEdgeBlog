@@ -36,6 +36,16 @@ func fallback(key, value string) string {
 	return value
 }
 func Load() (Config, error) {
+	return load(false)
+}
+
+// LoadMaintenance uses a complete bounded preset so broken host resource
+// configuration cannot disable authentication and local backup recovery.
+func LoadMaintenance() (Config, error) {
+	return load(true)
+}
+
+func load(maintenance bool) (Config, error) {
 	var c Config
 	c.Database = fallback("SEDGE_DB", ".local/data/blog.sqlite")
 	host := fallback("HOST", "127.0.0.1")
@@ -46,14 +56,18 @@ func Load() (Config, error) {
 	}
 	c.Listen = net.JoinHostPort(host, port)
 	var resourceBytes []byte
-	if path := os.Getenv("SEDGE_RESOURCES_FILE"); path != "" {
+	if path := os.Getenv("SEDGE_RESOURCES_FILE"); path != "" && !maintenance {
 		resourceBytes, e = os.ReadFile(path)
 		if e != nil {
 			return c, errors.New("resource configuration unavailable")
 		}
 	}
 	env := resources.EnvironmentOverrides(os.Getenv)
-	c.Resources, e = resources.Resolve(resourceBytes, env, false)
+	if maintenance {
+		c.Resources, e = resources.Preset("compact")
+	} else {
+		c.Resources, e = resources.Resolve(resourceBytes, env, false)
+	}
 	if e != nil {
 		return c, e
 	}

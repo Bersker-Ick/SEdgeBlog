@@ -4,7 +4,9 @@
 
 ## 运行入口
 
-Go 核心与 Go 执行控制器的配置、建号和容器启动见 [Go 容器运行](docs/go-container-deployment.md)，服务器预算选择见 [Go 资源配置](docs/go-resource-configuration.md)。核心处理 API 与持久任务，Node/Astro 仅在构建或服务端正文渲染时按需启动；新图片使用 Go/libvips，普通资源上传使用 Go。
+新服务器按[浏览器安装与维护](docs/browser-installation.md)准备运行环境，在 `/setup/` 创建管理员，之后从 `/admin/` 写作。独立 `/maintenance/` 可在静态前台未发布、后台文件缺失或业务进程故障时继续使用。
+
+手工配置 Go 核心与执行控制器见 [Go 容器运行](docs/go-container-deployment.md)，服务器预算选择见 [Go 资源配置](docs/go-resource-configuration.md)。核心处理 API 与持久任务，Node/Astro 仅在构建或服务端正文渲染时按需启动；新图片使用 Go/libvips，普通资源上传使用 Go。
 
 已有 Node 实例的升级、数据接管和回退按 [迁移实施与验收](docs/go-core-migration-validation.md) 准备隔离副本，再执行实例切换。
 

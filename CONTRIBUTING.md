@@ -17,6 +17,7 @@
 | `themes`                                     | Paper、Column、Dream 源码及各自许可                     |
 | `tests`                                      | 隔离回归和明确标识的合成 fixture                        |
 | `tools`                                      | 管理、迁移、构建及仓库检查命令；固定 Node 执行器入口     |
+| `tools/install`、`apps/core-go/internal/installation` | Linux 安装器、私有配置修订、独立浏览器安装和维护控制台 |
 | `deploy/go`、`compose.go.yml`                | Go 部署样例；真实配置和凭据放在忽略目录                |
 | `docs`                                       | 操作手册、契约、设计与验收证据；旧过程放 `docs/archive` |
 | `资料`                                       | 原始设计来源；`资料/补充` 为忽略的私有输入              |
@@ -44,6 +45,7 @@
 | Go 核心或共享契约        | `npm run verify:go`；原生图片/探测改变另跑 `npm run test:go:native`；共享契约改变同时跑 Node 基线 |
 | Go 执行器与容器          | 对应固定镜像构建、`python3 tests/go-containers-smoke.py`；媒体运行 `python3 tests/media-executor-smoke.py --build-scan`，上传隔离按对应文档验证 |
 | 后台流程或样式           | 上述验证及受影响流程的浏览器检查；包含窄屏、权限、失败恢复                                                                      |
+| 安装与维护控制台         | `python3 tools/install/test_install.py`；构建本轮 `sedge` 后运行 `python3 tests/installation-console-smoke.py --binary <sedge路径>`；安装器另用隔离 Linux Docker 验证新目录与失败续接 |
 | 主题、SDK、静态宿主      | `npm run verify`，三主题 `npm run theme -- check themes/<name>`，受影响页面构建与阅读检查                                       |
 | Docker、构建上下文       | `docker build -t sedgeblog:local .`、`node tools/docker-smoke.mjs`；涉及 builder 时另建 `Dockerfile.theme-builder` 并核对运行时 |
 | 发布、备份、迁移、运行时 | 受影响的隔离发布、完整恢复与重建验证；云端验证须符合当前授权和专用目标配置                                                      |

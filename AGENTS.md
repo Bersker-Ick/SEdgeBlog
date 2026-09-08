@@ -2,7 +2,7 @@
 
 ## 阅读顺序与当前阶段
 
-先阅读 `findings.md`、`task_plan.md`、`progress.md` 和 `docs/codex-handoff.md`，再按当前任务查阅 `docs/README.md`、`CONTRIBUTING.md` 及原始设计。Go 核心、执行控制器和按需执行器已进入本地实现与集成验收，入口为 `docs/go-core-migration-design.md`、`docs/go-container-deployment.md` 和 `docs/go-resource-configuration.md`；Node 核心保留为兼容、差分与旧实例恢复路径。主题、进阶能力和多存储均已实现并完成最近一轮本地审查；发布前条件统一见 `docs/release-readiness.md`，证据见 `docs/evidence/full-review-2026-09-06.md`。历史过程已归档至 `docs/archive/`，其中的未来时态不代表当前缺失。用户已授权自主开发、安装修复和将代码保存到 GitHub；原始资料第 6 节的契约冻结后并行协作要求适用。
+先阅读 `findings.md`、`task_plan.md`、`progress.md` 和 `docs/codex-handoff.md`，再按当前任务查阅 `docs/README.md`、`CONTRIBUTING.md` 及原始设计。新实例可通过 `tools/install/install.py` 准备 Linux 宿主，再从独立 `/setup/` 和 `/maintenance/` 完成建号与维护，操作见 `docs/browser-installation.md`。Go 核心、执行控制器和按需执行器已进入本地实现与集成验收，入口为 `docs/go-core-migration-design.md`、`docs/go-container-deployment.md` 和 `docs/go-resource-configuration.md`；Node 核心保留为兼容、差分与旧实例恢复路径。主题、进阶能力和多存储均已实现并完成最近一轮本地审查；发布前条件统一见 `docs/release-readiness.md`，证据见 `docs/evidence/full-review-2026-09-06.md`。历史过程已归档至 `docs/archive/`，其中的未来时态不代表当前缺失。用户已授权自主开发、安装修复和将代码保存到 GitHub；原始资料第 6 节的契约冻结后并行协作要求适用。
 
 `资料/` 的 v0.3 原包保留为来源证据。本文件记录用户后续明确决定，冲突时以用户最新指示及下列覆盖项为准，不能恢复旧版已取消的要求。
 

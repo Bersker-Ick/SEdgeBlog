@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <title>安装与维护 · SEdgeBlog</title>
+    <link rel="stylesheet" href="/installation-assets/console.css" />
+    <script src="/installation-assets/console.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <header class="topbar">
+      <span class="brand">SEdgeBlog</span>
+      <div class="header-actions">
+        <a href="/admin/" id="admin-link" hidden>进入写作后台</a>
+        <button type="button" id="logout" hidden>退出登录</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <h1 id="page-title">安装与维护</h1>
+      <p id="loading" role="status">正在读取安装状态…</p>
+      <noscript
+        ><p class="notice">
+          请启用浏览器的 JavaScript 后重新打开本页。
+        </p></noscript
+      >
+      <div id="error" class="notice error" role="alert" tabindex="-1" hidden>
+        <p id="error-message"></p>
+        <details>
+          <summary>查看错误详情</summary>
+          <p id="error-detail"></p>
+        </details>
+        <button type="button" id="retry-status">重新读取状态</button>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="setup-unlock" class="narrow" hidden>
+        <p>输入服务器生成的安装凭证，开始配置博客。</p>
+        <form id="setup-unlock-form">
+          <label for="setup-token">安装凭证</label>
+          <input
+            id="setup-token"
+            name="token"
+            type="password"
+            autocomplete="off"
+            required
+            spellcheck="false"
+          />
+          <p class="hint">凭证保存在服务器安装目录中，由服务器管理员提供。</p>
+          <button class="primary" type="submit">开始安装</button>
+        </form>
+      </section>
+
+      <section id="login" class="narrow" hidden>
+        <p>使用博客所有者账号登录，检查状态或修改运行配置。</p>
+        <form id="login-form">
+          <label for="login-username">用户名</label>
+          <input
+            id="login-username"
+            name="username"
+            autocomplete="username webauthn"
+            required
+          />
+          <label for="login-password">密码</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <div class="actions">
+            <button class="primary" type="submit">登录维护页</button
+            ><button type="button" id="passkey-login">使用通行密钥</button>
+          </div>
+        </form>
+        <form id="mfa-form" hidden>
+          <label id="mfa-label" for="mfa-code">身份验证器动态口令</label>
+          <input
+            id="mfa-code"
+            name="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            required
+          />
+          <div class="actions">
+            <button class="primary" type="submit">验证并登录</button
+            ><button id="mfa-toggle" type="button">使用一次性恢复码</button
+            ><button id="mfa-back" type="button">重新输入账号</button>
+          </div>
+        </form>
+        <details id="recovery-entry">
+          <summary>无法登录？使用服务器恢复凭证</summary>
+          <p>
+            先在服务器签发短期恢复凭证，再输入到下方。恢复凭证可用于修正配置和启动服务。
+          </p>
+          <details>
+            <summary>在服务器获取恢复凭证</summary>
+            <p>使用便捷安装工具部署时，在私有安装目录运行：</p>
+            <pre><code>sudo docker compose -f compose.json -f compose.resources.yml exec core sedge console-token --state-dir /installation --purpose recovery</code></pre>
+            <p>直接运行 Go 程序时，替换为对应的私有状态目录：</p>
+            <pre><code>sedge console-token --state-dir /installation --purpose recovery</code></pre>
+            <p>凭证默认 15 分钟内有效，请勿分享给其他人。</p>
+          </details>
+          <form id="recovery-form">
+            <label for="recovery-token">恢复凭证</label>
+            <input
+              id="recovery-token"
+              name="token"
+              type="password"
+              autocomplete="off"
+              required
+              spellcheck="false"
+            />
+            <button type="submit">进入恢复维护</button>
+          </form>
+        </details>
+      </section>
+
+      <section id="setup" hidden>
+        <ol class="steps" aria-label="安装进度">
+          <li aria-current="step">1. 管理员</li>
+          <li>2. 站点设置</li>
+          <li>3. 确认安装</li>
+        </ol>
+        <div id="setup-checks"></div>
+        <form id="setup-form" class="narrow">
+          <fieldset id="account-step">
+            <legend>创建管理员</legend>
+            <label for="setup-username">用户名</label>
+            <input
+              id="setup-username"
+              name="username"
+              autocomplete="username"
+              maxlength="100"
+              required
+            />
+            <label for="setup-password">密码</label>
+            <input
+              id="setup-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="14"
+              maxlength="2048"
+              required
+              aria-describedby="password-help"
+            />
+            <p id="password-help" class="hint">
+              至少 14 个字符。可以使用密码管理器生成并保存。
+            </p>
+            <label for="setup-password-confirm">再次输入密码</label>
+            <input
+              id="setup-password-confirm"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              minlength="14"
+              required
+            />
+          </fieldset>
+          <fieldset id="site-step" hidden disabled>
+            <legend>设置站点</legend>
+            <div id="setup-settings-fields"></div>
+          </fieldset>
+          <fieldset id="review-step" hidden disabled>
+            <legend>确认安装内容</legend>
+            <dl id="setup-review" class="review"></dl>
+            <p>安装后可进入后台开始写作，存储和发布平台可以稍后配置。</p>
+          </fieldset>
+          <div class="actions">
+            <button id="setup-prev" type="button" hidden>上一步</button>
+            <button id="setup-next" type="button" class="primary">
+              下一步
+            </button>
+            <button id="setup-submit" type="submit" class="primary" hidden>
+              创建博客
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="maintenance" hidden>
+        <nav class="section-nav" aria-label="维护功能">
+          <a href="#health-section">运行状态</a
+          ><a href="#settings-section">站点与运行配置</a
+          ><a href="#backup-section">备份</a>
+        </nav>
+        <section id="health-section" class="work-section">
+          <div class="section-heading">
+            <h2>运行状态</h2>
+            <button type="button" id="refresh">刷新状态</button>
+          </div>
+          <p id="core-summary"></p>
+          <div id="health-checks"></div>
+          <div class="actions">
+            <button class="primary" type="button" data-action="start">
+              启动服务
+            </button>
+            <button type="button" data-action="restart">重启服务</button>
+            <button class="danger" type="button" data-action="stop">
+              停止服务
+            </button>
+          </div>
+        </section>
+        <section id="settings-section" class="work-section">
+          <h2>站点与运行配置</h2>
+          <p id="settings-state" class="hint" role="status"></p>
+          <form id="settings-form" class="narrow">
+            <div id="maintenance-settings-fields"></div>
+            <div class="actions">
+              <button class="primary" type="submit">保存并应用</button
+              ><button id="settings-reload" type="button">重新载入配置</button>
+            </div>
+          </form>
+          <details>
+            <summary>在服务器应用资源调整</summary>
+            <p>
+              资源档位保存后，在仓库目录运行以下命令，将示例路径替换为实际安装目录：
+            </p>
+            <pre><code>sudo python3 tools/install/install.py apply-resources /opt/sedgeblog</code></pre>
+            <p>此操作会调整容器限制并重启服务。完成后返回本页刷新状态。</p>
+          </details>
+          <details>
+            <summary>恢复上一次配置</summary>
+            <p>服务将使用上一份配置重新启动。文章和数据库保持当前内容。</p>
+            <button type="button" data-action="rollback">恢复上一次配置</button>
+          </details>
+        </section>
+        <section id="backup-section" class="work-section">
+          <div class="section-heading">
+            <h2>备份</h2>
+            <div class="actions">
+              <button id="backup-refresh" type="button">读取备份</button
+              ><button id="backup-create" type="button">创建完整备份</button>
+            </div>
+          </div>
+          <p id="backup-message">读取已有备份，或创建一份新的完整备份。</p>
+          <p class="hint">备份包含草稿和联系信息，请下载到私有位置保存。</p>
+          <ul id="backup-list" class="backup-list"></ul>
+          <details>
+            <summary>从备份恢复网站</summary>
+            <p>
+              由服务器管理员将备份恢复到独立目录，检查后再接管服务。恢复步骤见安装目录中的运维说明。
+            </p>
+          </details>
+        </section>
+      </section>
+    </main>
+
+    <dialog
+      id="action-dialog"
+      aria-labelledby="action-title"
+      aria-describedby="action-impact"
+    >
+      <h2 id="action-title"></h2>
+      <p id="action-impact"></p>
+      <div class="actions">
+        <button type="button" id="action-cancel">取消</button
+        ><button class="primary" type="button" id="action-confirm">继续</button>
+      </div>
+    </dialog>
+    <dialog id="stepup-dialog" aria-labelledby="stepup-title">
+      <h2 id="stepup-title">验证身份后继续备份操作</h2>
+      <p>已启用身份验证器时填写动态口令；未启用时填写密码。</p>
+      <p id="stepup-error" class="notice error" role="alert" hidden></p>
+      <form id="stepup-form">
+        <label for="stepup-password">密码</label
+        ><input
+          id="stepup-password"
+          type="password"
+          autocomplete="current-password"
+        />
+        <label for="stepup-code">动态口令</label
+        ><input
+          id="stepup-code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+        />
+        <div class="actions">
+          <button class="primary" type="submit">验证并继续</button
+          ><button type="button" id="stepup-passkey">使用通行密钥</button
+          ><button type="button" id="stepup-cancel">取消</button>
+        </div>
+      </form>
+    </dialog>
+
+    <template id="settings-template">
+      <label data-label="siteTitle">站点名称</label
+      ><input data-field="siteTitle" maxlength="100" required />
+      <label data-label="siteUrl"
+        >读者访问地址 <span class="optional">（可稍后填写）</span></label
+      ><input
+        data-field="siteUrl"
+        type="url"
+        inputmode="url"
+        placeholder="https://blog.example.com"
+      />
+      <label data-label="adminOrigin">管理后台地址</label
+      ><input data-field="adminOrigin" type="url" inputmode="url" required />
+      <p class="hint">
+        填写完整来源地址，例如 https://admin.example.com，不含 /admin/
+        等路径。更换地址前请准备好域名和 HTTPS。
+      </p>
+      <label data-label="previewOrigin"
+        >主题预览地址 <span class="optional">（可稍后填写）</span></label
+      ><input
+        data-field="previewOrigin"
+        type="url"
+        inputmode="url"
+        placeholder="https://{id}.preview.example.com"
+      />
+      <p class="hint">
+        完整主题预览使用独立地址，例如 https://{id}.preview.example.com。保留
+        {id}，每次预览会自动分配地址。
+      </p>
+      <label data-label="profile">服务器资源档位</label>
+      <select data-field="profile">
+        <option value="compact">2 GiB · 紧凑</option>
+        <option value="standard">4 GiB · 标准</option>
+        <option value="balanced">8 GiB · 均衡</option>
+        <option value="throughput">16 GiB · 高吞吐</option>
+      </select>
+      <p class="hint" data-help="profile">
+        按服务器可用资源选择。调整容器资源限制还需在服务器应用配置。
+      </p>
+    </template>
+  </body>
+</html>

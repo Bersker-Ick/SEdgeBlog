@@ -17,6 +17,7 @@
 | 要做的事                         | 文档                                                                           |
 | -------------------------------- | ------------------------------------------------------------------------------ |
 | 准备服务器、检查上线条件         | [发布准备](release-readiness.md)                                               |
+| 浏览器首次建号、故障维护、调整资源 | [浏览器安装与维护](browser-installation.md) |
 | 安装核心、HTTPS、升级与恢复      | [容器运行](operations.md)                                                      |
 | 配置隔离构建、预览、保存镜像     | [主题构建服务](theme-builder.md)                                               |
 | 配置发布目标、处理未知部署与撤回 | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
@@ -27,6 +28,7 @@
 
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。
+- [安装维护流程](installation-console-design.md)：浏览器流程、父子进程、身份验证和配置恢复协议。
 - [Go 核心迁移方案](go-core-migration-design.md)、[迁移实施与验收](go-core-migration-validation.md)：架构、Node 兼容、资源和恢复验收要求；本地证据与实例接管分开记录。
 - [Go 上传执行器](go-runner-uploads.md)：上传出口、任务凭据、Unix 桥接与有界工作盘。
 - [项目代理约定](../AGENTS.md)：授权、协作边界及不可破坏的规则。

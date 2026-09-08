@@ -113,3 +113,5 @@ GitHub Actions 运行类型检查、全量回归、管理端构建，以及独�
 配置保存带修订检查和持久恢复日志。标题/站点地址仍保存在原 settings 表；回退配置不回退文章、账号、媒体与任务。资源档位保存后由宿主 `manage.py apply-resources` 同步容器限制与执行器修订；应用前继续使用原配置。云目标由私有 targets.json/provider.env 配置，上传还需要授权精确主机，初装不默认启用云目标。
 
 本轮浏览器、故障 HTTP、安装器与容器证据见[浏览器安装验收](evidence/browser-installation-2026-09-07.md)。私有合成环境均位于 `.local/installation-review/`；不要将其数据库或账号混入既有内容实例。新增安装器不会自动接管旧 Node/Go 数据；目标服务器部署、系统重启、生产内容与域名切换仍另行核对和授权。
+
+实现 `4c06a3a` 已推送私有 main，[Validate 34174356642](https://github.com/Sorkai/SEdgeBlog/actions/runs/34174356642) 三项任务通过（含最终 11 场景安装回归）。测试浏览器及 53820/53821 已停止；本轮 DinD 容器已停止，专用 loop 已卸载，容器、卷、数据、密钥及镜像均保留。身份清单在 `.local/installation-review/linux/objects.json`，恢复前按其中归属逐项核对。

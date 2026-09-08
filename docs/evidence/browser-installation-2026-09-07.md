@@ -51,7 +51,7 @@
 - `npm run verify:go` 通过：Go vet/race、共享生成契约、36 个 Node/Go HTTP 差分，以及三阶段数据接管回退演练。
 - 安装器 7 项单测通过；覆盖私有文件保护、冲突拒绝、失败恢复和复制后的独立管理入口。
 - Node 兼容镜像 `sedgeblog:installation-review` 构建及实际 smoke 通过：UID 1000、只读根、认证/MFA、重启持久化、完整备份恢复。证据 `.local/installation-review/node-docker-smoke.log`。
-- Linux CI 新增安装器与控制台真实 CLI/HTTP 回归步骤；CI 运行结果在推送后另行核对。
+- Linux CI 新增安装器与控制台真实 CLI/HTTP 回归步骤；运行结果见下文。
 
 ## 修复的实际集成问题
 
@@ -60,3 +60,7 @@
 维护子进程使用完整 compact 资源配置，避免清空配置文件后混用 balanced 预算而无法启动。新实例可以保留空上传目标授权列表，控制器仍能启动；实际上传继续拒绝未知授权引用，不增加默认云目标。
 
 本轮不代表生产服务器验收。真实 2/4/8/16 GiB 整机与持续负载、云平台配置、SMTP、实体认证设备及生产迁移切换仍按既有发布条件分别验证。
+
+实现提交 `4c06a3a` 已推送私有 main。测试浏览器与其父子服务已停止；本轮 DinD 容器停止、专用 loop 卸载，容器、卷、安装数据及固定镜像全部保留，归属见私有 `linux/objects.json`。
+
+[Validate 34174356642](https://github.com/Sorkai/SEdgeBlog/actions/runs/34174356642) 对实现 `4c06a3a` 的 `validate`、`container`、`go-core` 三项任务均通过。Node CI 为 413 项中 412 通过、1 项因未安装 ffprobe/ClamAV 的环境测试跳过，该项本机已执行通过；Go 综合与 native 通过。最终 Linux CI 同一二进制完整执行 11 个安装/恢复场景、42 项检查全部通过，耗时 151.512 秒，弥补本地分批定向验证的版本差异。

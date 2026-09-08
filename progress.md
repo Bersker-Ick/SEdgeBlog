@@ -6,7 +6,7 @@
 
 真实 Chromium 已通过安装、登录、备份下载、配置保存、TOTP/恢复码、二次验证及取消、停启和375px检查。实际 CLI/HTTP 已覆盖正常与故障恢复，确认未知/损坏/丢失数据库不被重建，待应用资源期间的合法站点编辑不被回退覆盖。Linux Docker 已完成建号、正文渲染、PNG处理、PDF检查、Astro主题构建和独立预览，以及资源应用与幂等复跑。详细结果及不同验证层边界见[本轮证据](docs/evidence/browser-installation-2026-09-07.md)。
 
-`npm run verify`、`npm run verify:go`、Node兼容镜像smoke、安装器单测及私有值检查通过；新增Linux CI安装回归步骤。没有操作现有内容数据库、生产部署或域名切换。
+`npm run verify`、`npm run verify:go`、Node兼容镜像smoke、安装器单测及私有值检查通过；新增Linux CI安装回归步骤。实现 `4c06a3a` 已推送私有 main，[Validate 34174356642](https://github.com/Sorkai/SEdgeBlog/actions/runs/34174356642) 三项任务通过（含最终 11 场景安装回归）；测试浏览器、临时父子进程和 DinD 已停止，数据、卷与镜像保留。没有操作现有内容数据库、生产部署或域名切换。
 
 ## Go 集成验收更新（2026-09-07）
 

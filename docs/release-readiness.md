@@ -2,7 +2,7 @@
 
 本文用于站长将当前代码部署为博客。先在隔离环境形成可恢复的候选版本，再安排生产内容导入和域名切换。最新代码交付和本地环境记录见[开发交接](codex-handoff.md)；此前本地验证不代表目标服务器已经验收。
 
-Go 核心候选采用[Go 容器运行](go-container-deployment.md)与[资源配置](go-resource-configuration.md)中的构建和启动命令，并执行 `npm run verify:go`、`npm run test:go:native` 及[接管回退演练](../tools/migration/takeover-rehearsal.md)。下文 Node/Dockerfile/主题 runner 命令用于兼容 Node 路线，两套核心不能同时写入同一数据库。目标 Go 主机仍需按[迁移验收](go-core-migration-validation.md)完成对应配置的整机压力、持续负载、镜像/扫描资源与外部服务验证。
+新服务器优先按[浏览器安装与维护](browser-installation.md)建立独立实例。Go 核心候选采用[Go 容器运行](go-container-deployment.md)与[资源配置](go-resource-configuration.md)中的构建和启动命令，并执行 `npm run verify:go`、`npm run test:go:native` 及[接管回退演练](../tools/migration/takeover-rehearsal.md)。下文 Node/Dockerfile/主题 runner 命令用于兼容 Node 路线，两套核心不能同时写入同一数据库。目标 Go 主机仍需按[迁移验收](go-core-migration-validation.md)完成对应配置的整机压力、持续负载、镜像/扫描资源与外部服务验证。
 
 ## 1. 固定候选版本
 
@@ -23,14 +23,14 @@ docker build -f Dockerfile.theme-builder -t sedgeblog-theme-builder:local .
 
 ## 2. 准备部署配置
 
-按[容器运行](operations.md)建立服务用户、持久数据卷、只读秘密挂载和 HTTPS，再按[主题构建服务](theme-builder.md)配置宿主 runner 与独立预览域名。首次验收将发布目标设为空数组 `[]`。
+Go 实例按[浏览器安装](browser-installation.md)或[手工 Go 部署](go-container-deployment.md)准备权限、持久目录、秘密挂载、控制器与 HTTPS；Node 兼容实例按[Node 运维](operations.md)及[主题构建服务](theme-builder.md)配置。预览来源与管理来源分离。首次验收将发布目标设为空数组 `[]`。
 
 | 需要确认的项目 | 完成条件                                                                                                    |
 | -------------- | ----------------------------------------------------------------------------------------------------------- |
 | 主机和持久磁盘 | 确认操作系统、CPU 架构、磁盘空间、部署目录；核心和 runner 权限正确，核心不挂载 Docker socket                |
 | 管理与预览域名 | 管理/API 来源精确配置；`SEDGE_AUTH_ORIGINS`、`SEDGE_AUTH_RP_ID` 和允许来源匹配；预览使用独立域名与 TLS      |
 | 认证及存储密钥 | 独立密钥环可读取并另行备份；存储凭据文件位于数据目录外；使用所需范围的云凭据                                |
-| 素材处理       | FFprobe、ClamAV 和有效病毒库可用；计划启用的附件类型在实际交付域验证 MIME、下载头与 `nosniff`               |
+| 素材处理       | FFprobe 可用；按数据库扫描策略决定是否准备 ClamAV 与有效病毒库，新安装默认关闭扫描，已有实例保留原策略；计划启用的附件类型在实际交付域验证 MIME、下载头与 `nosniff`               |
 | 发布目标       | 核对[目标 JSON](deployment.md)、账号/项目身份、环境及读者可访问域名；云测试配置不直接连接迁移后的真实内容库 |
 | 恢复与告警     | [独立私有备份](operations-configuration.md)可写、可恢复，保留策略和告警符合实际磁盘与恢复需求               |
 
@@ -46,7 +46,7 @@ docker build -f Dockerfile.theme-builder -t sedgeblog-theme-builder:local .
 
 ## 4. 上线前尚需闭合的事项
 
-截至整理前最近一次交接，下列条件未闭合；部署时应逐项取得新证据，不把此表当作已经执行的结果。
+截至 2026-09-08 已记录的交接，下列条件未闭合；部署时应逐项取得新证据，不把此表当作已经执行的结果。
 
 | 条件                    | 当前记录与下一步                                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -56,7 +56,9 @@ docker build -f Dockerfile.theme-builder -t sedgeblog-theme-builder:local .
 | 云素材交付              | COS/AWS 专用配置尚缺实云验收；OSS 源站已有测试，但最近探针公共域 HEAD 404，附件响应头需实际核对                      |
 | 备份、SMTP、AI、Passkey | 独立私有备份桶、生产邮件/AI 配置和实体设备认证仍需对应环境验证；只在使用相关能力时启用                               |
 | 历史部署撤回            | Cloudflare 历史地址仍需逐文件核对；EdgeOne 历史清理需控制台处理。当前首页替换不代表所有旧地址失效                    |
-| 在线更新发行源          | 配置独立维护者信任根、GitHub Release/GHCR 凭据与签名目录，完成实际私有下载及目标架构升级/恢复验收；本机 fixture 根和测试版本不能用于正式站点。操作见[更新指南](online-update-guide.md)与[发行工具](../tools/update-release/README.md) |
+| Go 目标机器验收 | 对应资源档整机压力与 24 小时持续负载、原生目标架构及实际外部服务按[Go 验收要求](go-core-migration-validation.md)完成；容器限额和模拟架构结果不替代目标机器 |
+| 外部 AI 客户端 | 实际 Codex 写作送审已有本地证据；Claude Code 客户端仍待可用登录环境，按将使用的客户端验收 OAuth/PAT、批准与撤销流程 |
+| 在线更新发行源          | 配置独立维护者信任根、GitHub Release/GHCR 凭据与签名目录，完成实际私有/公开下载、境内网络、目标架构升级/恢复、systemd 自升级及剩余故障矩阵验收；本机 fixture 根和测试版本不能用于正式站点。操作见[更新指南](online-update-guide.md)与[发行工具](../tools/update-release/README.md) |
 | 最终变更授权            | 生产内容导入、正式域名切换、旧站下线需明确授权；公开仓库、整体软件许可或正式发布标签也不由本清单自动决定             |
 
 ## 5. 切换与回退

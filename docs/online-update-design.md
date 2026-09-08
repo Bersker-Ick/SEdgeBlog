@@ -2,7 +2,7 @@
 
 SEdgeBlog 使用 GitHub Actions 构建和验证发行制品，GHCR 与 GitHub Releases 作为发行原源，下载端可选择 GitHub 直连、GitHub 镜像站或自定义更新地址。站长在后台检查并应用系统更新，在主题页面下载新版、检查配置、预览后发布；AI 可分析、准备计划并在本人批准后受控执行。默认自动检查，不自动安装、不自动发布外观。
 
-本文是 2026-09-08 的目标设计；当前代码尚未实现在线更新。共享模型、接口和故障验收见[实施规格](online-update-spec.md)，现有代码入口与外部依据见[选型依据](online-update-research.md)。
+本文保留 2026-09-08 的目标设计，相关实现已在 `4147f05` 集成。当前操作见[更新指南](online-update-guide.md)，调用字段和运行时约束以[实施契约](online-update-implementation-contract.md)及共享 schema 为准；本地验收与尚缺的外部矩阵见[集成证据](evidence/online-update-2026-09-08.md)。共享模型、接口和故障验收见[实施规格](online-update-spec.md)，现有代码入口与外部依据见[选型依据](online-update-research.md)。
 
 镜像/自定义源与 AI 是用户追加的首版要求，详细契约见[更新源与 AI 协作](online-update-sources-ai.md)：分别配置元数据、附件/签名和 OCI 镜像，保留原发行身份与验签；支持完全不直连 GitHub。本文和实施规格已同步此范围。
 

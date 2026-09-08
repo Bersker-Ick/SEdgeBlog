@@ -1,6 +1,6 @@
 # 更新源配置与 AI 更新协作
 
-本设计根据 2026-09-08 追加需求扩展[总体设计](online-update-design.md)与[实施规格](online-update-spec.md)：首版支持 GitHub 直连、用户选择的 GitHub 镜像站和自定义更新地址，并提供 AI skill 的检查、分析、准备、批准后执行和故障处理流程。本文中的新模型、接口与 skill 均待实施；现有九个 skills、63 项机器操作保持原实现状态。
+本设计根据 2026-09-08 追加需求扩展[总体设计](online-update-design.md)与[实施规格](online-update-spec.md)：首版支持 GitHub 直连、用户选择的 GitHub 镜像站和自定义更新地址，并提供 AI skill 的检查、分析、准备、批准后执行和故障处理流程。相关模型、接口和 `sedge-update` 已在 `4147f05` 集成，当前分发包为十个 skills、共享目录为 78 项操作；可见能力仍按部署配置和授权过滤。本文保留设计规格，实际字段见[实施契约](online-update-implementation-contract.md)和共享 schema，使用步骤见[更新指南](online-update-guide.md)。
 
 ## 1. 下载地址与发行身份分离
 
@@ -44,7 +44,7 @@ baseUrl 为规范化 HTTPS origin 与固定路径前缀，禁 userinfo、fragmen
 
 credentialRef 引用宿主私有凭据对象，API 返回仅含是否已设置/用途/失效状态；密码和 token 不进入 profile、计划、诊断或 AI 输入。凭据新建/更换使用 owner 的专用秘密输入或宿主 CLI，AI 只使用已有引用。
 
-新增 owner 接口（待实现）：
+owner 接口设计（实际路由以实施契约及处理器为准）：
 
 | 端点 | 行为 |
 | --- | --- |
@@ -108,7 +108,7 @@ OCI 远端获取也必须经过受控网络策略；不能仅在 UI 检查 regis
 
 现有 AgentGrantInput 不含更新范围，实施时新增可选 `updateScope`：`sourceIds/releaseKinds/channels/maxDownloadBytes/maxProbeBytes/allowedRepairActions`。缺省 scope 不允许新更新操作；预算按 grant 的有效期持久累计，不能换 operationId 绕过。允许的新来源提案由 exact operation 和 owner 批准中的完整候选限定，不能据 sourceIds 为空推断全源可写。参数越界在核心和宿主交接两次拒绝。
 
-| 操作名（待实现） | 能力与批准 | 用途 |
+| 操作名（设计规格） | 能力与批准 | 用途 |
 | --- | --- | --- |
 | `updates.status` | updates.read；无批准 | 当前发行、配置修订、安装状态、最后检查及净化源信息 |
 | `updates.check` | updates.read；有界外部读取 | 刷新签名目录，遵守频率/流量限制，不换源 |
@@ -144,17 +144,17 @@ AI 的 analyze 返回服务端确定性证据，不要求博客配置内置 LLM�
 
 为进度提供独立的、可选的机器只读能力：核心在正常认证时申请绑定本次操作的短期 capability，交给本地 CLI 保存到私有文件，模型只看到本地 handle。它通过同管理 HTTPS origin 下的固定网关只读路由查询该操作，不是原 PAT/OAuth token，也不是浏览器 cookie。网关分别验证机器 capability，最长 1 小时，不接受安装/取消/修复请求；日志与工具输出不返回 token。
 
-待实现的 `POST /api/agent/v1/update-progress-grants` 仅由支持该功能的本地 CLI 内部调用，不登记为模型工具：输入已批准 agentPlanId 或已关联 hostOperationId，必须验证原机器 grant、scope 和当前权限。CLI 在 plans.execute 前为该已批准计划预留唯一 hostOperationId，并领取进度能力；这一步不授权或启动安装，随后执行消费同一关联，避免核心先停机而来不及取凭据。未安装的预留记录到期作废。响应秘密由 CLI 直接保存 `0600` 文件，不进入 MCP tool result。网关新增 `GET /api/update-progress/agent/operations/{id}`，只接受对应 derived capability；原 PAT 不在核心离线时被网关自行解释成有效身份。两端请求模型仍来自唯一 contracts。
+`POST /api/agent/v1/update-progress-grants` 仅由支持该功能的本地 CLI 内部调用，不登记为模型工具：输入已批准 agentPlanId 或已关联 hostOperationId，必须验证原机器 grant、scope 和当前权限。CLI 在 plans.execute 前为该已批准计划预留唯一 hostOperationId，并领取进度能力；这一步不授权或启动安装，随后执行消费同一关联，避免核心先停机而来不及取凭据。未安装的预留记录到期作废。响应秘密由 CLI 直接保存 `0600` 文件，不进入 MCP tool result。网关新增 `GET /api/update-progress/agent/operations/{id}`，只接受对应 derived capability；原 PAT 不在核心离线时被网关自行解释成有效身份。两端请求模型仍来自唯一 contracts。
 
-新增 CLI 本地管理参数 `--update-progress <handle>`（待实现）只选择已登记同 origin/instance 的进度凭据；不跟随响应提供的新域名或自动连接任意宿主地址。STDIO 桥接可以在核心停机时用这一只读路径续查；直接 HTTP MCP 客户端若没有网关适配，只能等待原核心恢复后以原 operationId 查询，明确显示“核心暂时不可用，更新结果待查询”。不能宣称所有 MCP 客户端都能在停机期间维持连接。
+新增 CLI 本地管理参数 `--update-progress <handle>`只选择已登记同 origin/instance 的进度凭据；不跟随响应提供的新域名或自动连接任意宿主地址。STDIO 桥接可以在核心停机时用这一只读路径续查；直接 HTTP MCP 客户端若没有网关适配，只能等待原核心恢复后以原 operationId 查询，明确显示“核心暂时不可用，更新结果待查询”。不能宣称所有 MCP 客户端都能在停机期间维持连接。
 
 进度 capability 到期不自动续签；正常核心恢复后重新鉴权。核心停机期间无法查询业务授权撤销状态时，进度权限仅按原定操作范围与期限有效，可由宿主操作者立即撤销；这种短期只读边界不得演变成离线写权限。恢复/安装 epoch 变更立即撤销旧 capability。
 
 ## 7. skill 工作流与允许的处理
 
-实施时新增 `integrations/ai/skills/sedge-update/SKILL.md` 及包内 `references/update-flow.md`、`sources.md`、`recovery.md`，内容如下列流程；本轮不创建可分发 skill，避免现有客户端把尚不存在的操作当成可用工具。
+分发包已包含 [`sedge-update`](../integrations/ai/skills/sedge-update/SKILL.md) 及其 `references/update-flow.md`、`sources.md`、`recovery.md`。技能按下列流程组织任务，执行前仍须发现当前实例能力。
 
-1. 读取 context/capabilities，核对实例与用户目标：检查更新、系统升级、主题升级或排障。没有新能力时说明当前服务未实现，不能用 shell 代替。
+1. 读取 context/capabilities，核对实例与用户目标：检查更新、系统升级、主题升级或排障。没有新能力时先核对 Go 版本、宿主纳管状态及授权范围，不能用 shell 代替。
 2. 读取当前发行、来源及最后检查时间，检查新版本，分析升级边、主题/运行时、迁移、资源和备份条件。只输出任务相关结论。
 3. 连接失败先读取 source 状态并探测已登记源，区分超时、凭据、镜像缺件、过期元数据和签名失败。需要换源时准备具体来源变更计划，等本人批准再执行，不向用户索要粘贴密钥。
 4. 在既有授权/流量预算内下载，返回目标版本、实际来源、备份/维护影响和安装计划。本人批准后使用原 planId/digest 执行；不得在等待批准时循环刷新的方式自动批准。
@@ -181,7 +181,7 @@ AI 的 analyze 返回服务端确定性证据，不要求博客配置内置 LLM�
 
 U0 增加 source/profile/probe、AI 更新 schema 和共享 fixture；U1 实现三类传输适配及镜像同步工具；U2 负责受控 OCI 获取/本地导入、来源修订与宿主机器回执；U4 增加来源页面/网关只读 capability；U5 增加 AI catalog/plan bindings 和新 skill；共享模块/锁文件/生成基线继续由集成者统一维护。
 
-机器目录只在实际领域 handler 可用后注册。新增 capability 与 owner 授予规则同步进入 security、生成 Go/HTTP/MCP/CLI；`integrations/ai/manifest.json`、digests 和包检查器一起更新。目前检查器固定九个技能，实现新 skill 时应改为 manifest 驱动的精确期望集合并验证重复/未知依赖，不能只添加目录或放宽掉依赖检查。更新现有 diagnose/backup/configure skill 的引用与分工，不复制第二套恢复规则。skill 与对应最低 API/系统版本通过能力发现协调；博客升级不自动在用户电脑全局安装/更新 skills。
+机器目录只在实际领域 handler 可用后注册。新增 capability 与 owner 授予规则同步进入 security、生成 Go/HTTP/MCP/CLI；`integrations/ai/manifest.json`、digests 和包检查器一起更新。当前检查器已按 manifest 校验精确技能集合及重复/未知依赖，新增技能必须同步 manifest 和 digests，不能只添加目录或放宽依赖检查。更新现有 diagnose/backup/configure skill 的引用与分工，不复制第二套恢复规则。skill 与对应最低 API/系统版本通过能力发现协调；博客升级不自动在用户电脑全局安装/更新 skills。
 
 | 编号 | 新增必需场景 | 判定 |
 | --- | --- | --- |

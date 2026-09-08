@@ -1,4 +1,6 @@
-# 容器运行与维护
+# Node 兼容核心：容器运行与维护
+
+本文用于保留的 Node 兼容实例。新服务器从[浏览器安装与维护](browser-installation.md)开始；手工 Go 部署见[Go 容器运行](go-container-deployment.md)。已纳管的系统更新、停机进度和宿主恢复按[系统与主题更新](online-update-guide.md)执行。以下 `compose.yaml` 与 Node 命令不能用于替换 Go 受管实例。
 
 SEdgeBlog 核心在一个 Node.js 进程中提供管理界面、API 和持久发布任务。SQLite、备份及冻结发布产物保存在 `/data` 数据卷。主题构建交给独立 runner，由固定 Docker 镜像在无网络、只读、非 root 的一次性容器中执行。核心仅访问受鉴权的构建协议，不挂载 Docker socket。配置与镜像保存见 [主题构建器](theme-builder.md)。
 

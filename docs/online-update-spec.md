@@ -1,6 +1,6 @@
 # 在线更新实施规格与验收
 
-本规格配合[系统与主题在线更新设计](online-update-design.md)，定义待实现的共享模型、宿主协议、更新事务和验收。2026-09-08 的代码基线为 `9ce1349`；本文中的新端点、CLI、目录、表和 workflow 尚不存在，不能当作当前操作命令使用。
+本规格保留从 `9ce1349` 基线制定的共享模型、宿主协议、更新事务和验收要求，相关实现已在 `4147f05` 集成。下文接口表为设计规格，实际调用以[实施契约](online-update-implementation-contract.md)、共享 schema 和处理器为准；操作命令见[更新指南](online-update-guide.md)，已执行与待执行矩阵见[集成证据](evidence/online-update-2026-09-08.md)。
 
 基于设计提交 `6886ad6` 的追加要求详见[更新源与 AI 协作规格](online-update-sources-ai.md)。首版增加 source/profile/probe 模型、来源管理接口和机器更新操作；下面的原始来源约束已调整为逻辑发行身份＋可选传输端点，原 owner 本人批准仍保留。
 
@@ -39,7 +39,7 @@ TUF 和制品签名直接验证原始字节。计划由服务端一次序列化�
 | `rollback` | `beforeCommit=previous-generation`；`afterCommit=compatible-current-data/manual-recovery`；后者必须列明精确受测兼容发行 |
 | `updateClass` | patch/minor/major；`autoEligible` 必须结合本地策略、无迁移、无权限/信任变化重新计算，不能单独授权 |
 
-`runtimeDigest` 涵盖构建环境，不由版本号推导。保留旧执行器需要在 runtime registry 中按每 kind/digest 查找；当前核心历史绑定主要覆盖 media，实施时必须补齐旧 build/render/upload 所需的受限绑定或在升级前确认没有相应未完成任务。只有旧镜像文件还在磁盘，不代表旧协议仍能调用它。
+`runtimeDigest` 涵盖构建环境，不由版本号推导。保留旧执行器需要在 runtime registry 中按每 kind/digest 查找；设计基线的历史绑定主要覆盖 media；现已补充 [historicalBuild/legacyBuild 约束](online-update-implementation-contract.md)，旧 render/upload 等任务仍需按升级预检确认可排空或兼容。只有旧镜像文件还在磁盘，不代表旧协议仍能调用它。
 
 ### ThemeReleaseManifest
 
@@ -57,7 +57,7 @@ TUF 和制品签名直接验证原始字节。计划由服务端一次序列化�
 
 普通接口沿用 `{error:{code,message}}` 错误形态，用户消息不含 provider 原始异常。新接口位于 Go 核心，Node 返回能力不支持，不构造更新成功。下表后台修改接口要求 Cookie、CSRF、owner；安装/恢复额外 step-up。机器入口沿用 `/api/agent/v1`、精确操作 grant 和既有 plans.execute，不能以 Bearer 调用后台批准路由；其操作目录见[AI 更新规格](online-update-sources-ai.md)。主题查看/安装沿用 `settings.manage` 与既有来源信任规则，发布仍遵循 `content.publish` 与本人批准。
 
-| 方法与路径（待实现） | 请求要点 | 响应/行为 |
+| 方法与路径（设计规格） | 请求要点 | 响应/行为 |
 | --- | --- | --- |
 | `GET /api/admin/updates/status` | 无 | 当前版本、enabled/managed、策略、最后检查时间、候选、正在执行记录；缓存过期要显式标出 |
 | `POST /api/admin/updates/check` | operationId | `202`，合并同源并发检查，后台刷新目录；限流返回可重试时间 |

@@ -94,6 +94,35 @@ sudo docker compose -f /opt/sedgeblog/compose.json \
 
 根据命令提示读取私有凭证文件，再进入维护页。它用于恢复配置和业务进程，不会重建损坏的数据库或绕过数据库恢复检查。
 
+## 启用系统与主题在线更新
+
+首次建号后，按[系统与主题更新](online-update-guide.md)准备受信发行、宿主更新器及独立进度代理，再执行 `enable-updates`。源码构建的五类镜像不能直接当作某个已签名发行；接管时必须核对当前镜像身份。
+
+启用后继续使用 `manage.py start/stop/status/apply-resources`：工具会读取当前活动世代并检查部署归属。不要再用本指南前面的固定 `compose.json` 命令启动旧世代。签发维护凭据或检查容器时，先在服务器读取当前路径和 Compose 项目名（仅显示部署位置，不读取凭据）：
+
+```sh
+sudo python3 - <<'PYCODE'
+import json
+from pathlib import Path
+root = Path('/opt/sedgeblog')
+active = json.loads((root / 'updates/active.json').read_text())
+registration = json.loads((root / 'updates/registration.json').read_text())
+print('project:', registration['project'])
+print('compose:', active['compose'])
+print('configDirectory:', active['configDirectory'])
+PYCODE
+```
+
+将查到的值设置为 `SEDGE_COMPOSE_PROJECT` 和 `SEDGE_ACTIVE_COMPOSE`，再针对当前核心签发凭据：
+
+```sh
+sudo docker compose --project-name "$SEDGE_COMPOSE_PROJECT" \
+  -f "$SEDGE_ACTIVE_COMPOSE" -f /opt/sedgeblog/compose.resources.yml \
+  exec core sedge console-token --state-dir=/installation --purpose=recovery
+```
+
+更新后的 `targets.json`、`provider.env`、`upload-policies.json` 等应从查到的 `configDirectory` 定位，不假定仍在初装 `config/` 下。仅在没有更新事务时处理配置；不要改写 `active.json`、世代摘要或旧恢复目录。更新卡住时先按[更新恢复](online-update-guide.md)查询原操作。
+
 ## 迁移与排错
 
 本入口只准备新的独立实例。已有 Node/Go 实例、生产文章和旧站地址应按备份恢复与迁移流程处理，不要把旧数据库直接放入新安装目录。

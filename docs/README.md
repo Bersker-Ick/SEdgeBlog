@@ -20,7 +20,7 @@
 | -------------------------------- | ------------------------------------------------------------------------------ |
 | 准备服务器、检查上线条件         | [发布准备](release-readiness.md)                                               |
 | 浏览器首次建号、故障维护、调整资源 | [浏览器安装与维护](browser-installation.md) |
-| 安装核心、HTTPS、升级与恢复      | [容器运行](operations.md)                                                      |
+| 手工 Go 部署、维护 Node 兼容实例 | [Go 容器运行](go-container-deployment.md)、[Node 兼容运维](operations.md)                                                      |
 | 配置隔离构建、预览、保存镜像     | [主题构建服务](theme-builder.md)                                               |
 | 配置发布目标、处理未知部署与撤回 | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
 | 配置定时任务与独立私有备份       | [日常运维配置](operations-configuration.md)                                    |
@@ -39,6 +39,7 @@
 - [Go 上传执行器](go-runner-uploads.md)：上传出口、任务凭据、Unix 桥接与有界工作盘。
 - [项目代理约定](../AGENTS.md)：授权、协作边界及不可破坏的规则。
 - [界面设计规则](../DESIGN.md)、[主题开发](theme-development.md)、[主题 SDK](../packages/theme-sdk/README.md)。
+- [在线更新实施契约](online-update-implementation-contract.md)、[AI 操作实施契约](ai-operations-implementation-contract.md)：当前接口、授权与运行时约束。
 - 共享契约：[API](api-contract.md)、[主题](theme-implementation-contract.md)、[写作与维护](writing-operations-contract.md)、[进阶能力](advanced-implementation-contract.md)、[多存储](multi-storage-implementation-contract.md)、[Dream 升级](dream-upgrade-contract.md)。
 - [开源复用](open-source-reuse.md)、[第三方声明](../THIRD_PARTY_NOTICES.md)与[锁定依赖许可清单](dependency-licenses.json)。
 

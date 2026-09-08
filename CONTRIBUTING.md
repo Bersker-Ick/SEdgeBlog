@@ -18,6 +18,9 @@
 | `tests`                                      | 隔离回归和明确标识的合成 fixture                        |
 | `tools`                                      | 管理、迁移、构建及仓库检查命令；固定 Node 执行器入口     |
 | `tools/install`、`apps/core-go/internal/installation` | Linux 安装器、私有配置修订、独立浏览器安装和维护控制台 |
+| `integrations/ai` | 客户端示例、技能 manifest/摘要与分发工具；操作模型仍由 contracts 生成 |
+| `apps/core-go/internal/updatefeed`、`internal/updater`（同一 Go 模块） | 可信来源、宿主事务与进度服务；入口为 `cmd/sedge-updater` |
+| `tools/update-release`、`.github/workflows/online-update-*.yml` | 发行与镜像工具、手动发行流程；提交代码不授权执行发布 |
 | `deploy/go`、`compose.go.yml`                | Go 部署样例；真实配置和凭据放在忽略目录                |
 | `docs`                                       | 操作手册、契约、设计与验收证据；旧过程放 `docs/archive` |
 | `资料`                                       | 原始设计来源；`资料/补充` 为忽略的私有输入              |
@@ -46,9 +49,13 @@
 | Go 执行器与容器          | 对应固定镜像构建、`python3 tests/go-containers-smoke.py`；媒体运行 `python3 tests/media-executor-smoke.py --build-scan`，上传隔离按对应文档验证 |
 | 后台流程或样式           | 上述验证及受影响流程的浏览器检查；包含窄屏、权限、失败恢复                                                                      |
 | 安装与维护控制台         | `python3 tools/install/test_install.py`；构建本轮 `sedge` 后运行 `python3 tests/installation-console-smoke.py --binary <sedge路径>`；安装器另用隔离 Linux Docker 验证新目录与失败续接 |
+| AI 操作、MCP/CLI、skills | `npm run verify`、`npm run verify:go`；分发变更另跑 `python3 integrations/ai/tools/test-check-bundle.py`；按影响验证实际客户端、授权撤销及候选批准，见[AI 证据](docs/evidence/ai-operations-2026-09-07.md) |
+| 在线更新、宿主与来源工具 | Node/Go 基础检查、安装器回归；来源脚本按[发行工具](tools/update-release/README.md)核对导出与 updater；系统事务另做受管 Docker 升级/恢复及独立进度，按[更新证据](docs/evidence/online-update-2026-09-08.md)与[规格](docs/online-update-spec.md)选择矩阵 |
 | 主题、SDK、静态宿主      | `npm run verify`，三主题 `npm run theme -- check themes/<name>`，受影响页面构建与阅读检查                                       |
 | Docker、构建上下文       | `docker build -t sedgeblog:local .`、`node tools/docker-smoke.mjs`；涉及 builder 时另建 `Dockerfile.theme-builder` 并核对运行时 |
 | 发布、备份、迁移、运行时 | 受影响的隔离发布、完整恢复与重建验证；云端验证须符合当前授权和专用目标配置                                                      |
+
+`npm run verify` 包含 `check:ai` 技能依赖及摘要校验；它不等于实际客户端完成业务任务。发行工作流 `online-update-release.yml` 与 `online-update-promote.yml` 仅手动触发，与 Validate 分开；标签、GHCR、正式目录和仓库公开继续保留授权边界。
 
 Linux CI 配置分别运行 Node `verify`、原有核心容器 smoke，以及 Go `verify:go` 和原生媒体测试；工作流配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
 

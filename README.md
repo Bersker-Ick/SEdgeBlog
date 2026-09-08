@@ -8,7 +8,9 @@
 
 手工配置 Go 核心与执行控制器见 [Go 容器运行](docs/go-container-deployment.md)，服务器预算选择见 [Go 资源配置](docs/go-resource-configuration.md)。核心处理 API 与持久任务，Node/Astro 仅在构建或服务端正文渲染时按需启动；新图片使用 Go/libvips，普通资源上传使用 Go。
 
-已有 Node 实例的升级、数据接管和回退按 [迁移实施与验收](docs/go-core-migration-validation.md) 准备隔离副本，再执行实例切换。
+系统与主题版本更新见[系统与主题更新](docs/online-update-guide.md)，包括首次启用宿主更新器、下载来源、安装进度和失败恢复。
+
+已有 Node 实例的数据接管和回退按 [迁移实施与验收](docs/go-core-migration-validation.md) 准备隔离副本，再执行实例切换。
 
 ## Node 兼容环境本地运行
 
@@ -66,7 +68,7 @@ AI 摘要先生成草稿，邮件订阅需读者确认后才发送新文章通�
 
 - [接口与数据约定](docs/api-contract.md)
 - [部署与故障处理](docs/deployment.md)
-- [Docker 运行与备份恢复](docs/operations.md)
+- [Node 兼容容器与备份恢复](docs/operations.md)
 - [自动备份与日常维护配置](docs/operations-configuration.md)
 - [开源组件](docs/open-source-reuse.md)
 - [输入与迁移记录](docs/input-validation.md)

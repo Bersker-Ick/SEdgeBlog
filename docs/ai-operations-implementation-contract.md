@@ -21,13 +21,17 @@ MCP adapter 自身不鉴权，宿主包裹认证并在 context 放 Principal，�
 
 CLI 包提供 `Run(context.Context, []string, io.Reader, io.Writer, io.Writer) error`；args 首项为 `ai` 或 `mcp`，集成者在 main.go 委托。profile 通过明确配置文件指定 URL、instanceId 和 credentialFile。不得把本机文件路径发送给远端当服务器路径；禁止重定向带凭据和输出 token。STDIO 桥接只调用 HTTP，不打开 DB。
 
+在线更新的宿主协议、停机进度和主题运行时约束另见[在线更新实施契约](online-update-implementation-contract.md)，仍复用本操作目录及同一批准流程。
+
 ## 身份契约
 
 Security 提供 `AuthenticateAgent(*http.Request)(*Principal,error)`、`WithPrincipal(context.Context,*Principal) context.Context`、`AuthorizeAgentOperation(context.Context,*Principal,string) error`、`AgentGrantFor(context.Context,*Principal)(any,error)`。Principal 扩展 `AgentGrantID`、`AgentOperation`、`AgentApprovalID` 字符串，所有 Recheck 路径保留并重新验证。机器身份不替代浏览器会话，旧 Require 不接受 Bearer。
 
 操作目录由 `SetAgentOperations([]AgentOperationPermission)` 注入，结构为 `Name,Capability string; ReadOnly bool`。grant 限制 exact operation IDs，业务能力/归属继续由 Authorize 检查。scope 包含 own/all/selected 的内容约束、contentIds/targetIds/storagePolicyIds、maxUploadBytes/maxBatchItems。agent 未指定操作时不能直接执行领域业务。机器 RequireStepUp 默认拒绝；集成者可通过 `SetAgentApprovalCheck(func(context.Context,*Principal)error)` 注入验证具体已批准计划的回调。
 
-`GET /api/admin/agent-grants` 返回当前账号的 grant 数组。POST 同一路径 body 为 `{name,operations,contentScope,contentIds,targetIds,storagePolicyIds,maxUploadBytes,maxBatchItems,expiresAt}`；需要浏览器 CSRF 和近期二次验证，返回 `{data:{grant,token}}`，token 只交付这一次。DELETE `/{id}` 撤销自己的 grant。Grant 输出字段 `id,name,operations,contentScope,contentIds,targetIds,storagePolicyIds,maxUploadBytes,maxBatchItems,expiresAt,createdAt,revokedAt`；revokedAt 可 null，秘密不列出。
+`GET /api/admin/agent-grants` 返回当前账号的 grant 数组。POST 同一路径 body 为 `{updateScope?,name,operations,contentScope,contentIds,targetIds,storagePolicyIds,maxUploadBytes,maxBatchItems,expiresAt}`；需要浏览器 CSRF 和近期二次验证，返回 `{data:{grant,token}}`，token 只交付这一次。DELETE `/{id}` 撤销自己的 grant。Grant 输出字段 `updateScope?,id,name,operations,contentScope,contentIds,targetIds,storagePolicyIds,maxUploadBytes,maxBatchItems,expiresAt,createdAt,revokedAt`；revokedAt 可 null，秘密不列出。
+
+可选 `updateScope` 的结构由 `AgentUpdateScopeSchema` 定义，限制来源、版本类别、渠道、预算和修复动作；更新操作仅在宿主 Caller 配置可用且授权范围允许时提供。旧授权不会自动扩权。
 
 OAuth 使用经核对的成熟 Go OAuth 组件，授权码+PKCE、短 access token、刷新轮换、资源/issuer/client绑定。先支持明确预注册 public client，元数据宣告必须与实际实现一致；没有实现的注册方式不广告。账号登录、近期验证、本人明确同意后签发范围受限 grant。认证任务先通知集成者准确 SQL 和 consent HTTP 类型，再补 UI；不另造共享 schema。
 

@@ -2,7 +2,7 @@
 
 核对日期：2026-09-08。设计起点为 `main/9ce1349`。本文记录选择依据；目标流程见[设计](online-update-design.md)，接口、故障恢复和验收见[实施规格](online-update-spec.md)。
 
-用户追加镜像/自定义地址与 AI 协作后，基于 `6886ad6` 扩展[来源与 AI 规格](online-update-sources-ai.md)。GitHub 是发行原源，下载端不再要求直连；镜像传输不能更换签名身份。现有 [AI 实施契约](ai-operations-implementation-contract.md)、[统一操作目录](../packages/contracts/src/agent-operations.ts)和[技能检查器](../integrations/ai/tools/check-bundle.py)支持复用，但新更新操作与第十个 skill 仍待实现。
+用户追加镜像/自定义地址与 AI 协作后，基于 `6886ad6` 扩展[来源与 AI 规格](online-update-sources-ai.md)。GitHub 是发行原源，下载端不再要求直连；镜像传输不能更换签名身份。现有 [AI 实施契约](ai-operations-implementation-contract.md)、[统一操作目录](../packages/contracts/src/agent-operations.ts)和[技能检查器](../integrations/ai/tools/check-bundle.py)支持复用，新更新操作和第十个 skill 后续已在 `4147f05` 实现；本文保留当时调研依据，当前行为见[更新指南](online-update-guide.md)和[实施契约](online-update-implementation-contract.md)。
 
 ## 现有代码如何接入
 

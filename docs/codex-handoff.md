@@ -1,5 +1,7 @@
 # SEdgeBlog 开发交接
 
+文档维护：2026-09-08。最近实现状态见下文；根计划与进度已精简，旧过程保留在 `docs/archive/`。本次核对修正 Go/Node 入口、设计状态、受管配置路径及 AI/更新开发说明，检查结果见[进度](../progress.md)。本机进程和端口为各轮记录，继续操作前必须重新核对。
+
 ## 最新实施：系统与主题在线更新（2026-09-08）
 
 实现 `4147f05` 已推送私有 main，[Validate 34235905966](https://github.com/Sorkai/SEdgeBlog/actions/runs/34235905966) 三个任务通过。基础 CI 429 通过/1 项媒体工具环境跳过，本机 430 项无跳过。基线 `22e3076`，本轮实现可信源与签名验证、固定五类 OCI 镜像、独立宿主更新器/只读进度网关、安装接管、候选检查点迁移与恢复、后台系统/来源/主题更新、受限 AI 操作及 `sedge-update`。当前共 78 项共享能力、10 个技能。操作入口为[在线更新指南](online-update-guide.md)，接口与归属见[实施契约](online-update-implementation-contract.md)，真实业务结果见[集成验收](evidence/online-update-2026-09-08.md)、[宿主恢复证据](evidence/online-update-host-2026-09-08.md)及[来源证据](evidence/online-update-feed-2026-09-08.md)。
@@ -10,23 +12,13 @@
 
 本机 `.local/online-update-review/`、`.local/online-update-ui/` 和 `.local/updater-release-receipt-final/` 保存日志与私有 fixture；Docker 容器 `sedge-update-e2e-dind` 是本轮合成实例，根目录 `/opt/sedge-update-test`。更新器 root 服务与 UID 1001 网关分离；不得把测试根或合成数据库配置到生产。维护现存实例前先核对进程、世代、来源修订及凭据有效期。不要删除旧检查点、builder 和仍有引用的下载缓存。
 
-## 历史设计：系统与主题在线更新（2026-09-08，实施前）
+## 设计来源
 
-追加设计基线 `6886ad6`：用户要求境内服务器可选择 GitHub 镜像站/自定义更新地址，并增加 AI skill 更新分析与处理。[更新源与 AI 协作](online-update-sources-ai.md)已将两项纳入首版：metadata/artifacts/images 分流，标准静态快照与 OCI 映射、完全禁回源、原签名身份不变；AI 复用精确 grant 和本人批准，补 source scope/流量预算、宿主回执关联与停机只读进度。既有在线更新主文档已消除“固定 GitHub 地址/镜像留待第三期/AI 仅后续只读”的旧限制。
-
-本轮仍只修改设计文档；未新增已注册操作或可分发技能。现有九技能/63操作保持原状态，未来 `sedge-update` 必须与新 handler、contracts、权限、manifest/digests 和包校验器一同实现，不能先给客户端安装一个引用不存在工具的 skill。未配置第三方镜像、传递凭据或执行国内服务器连通测试。
-
-用户已确认使用 GitHub 能力，计划完成开发后公开仓库，本轮要求完整设计。基线 `9ce1349`、main，交付[设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[选型与源码依据](online-update-research.md)。这是待实施方案，不是已提供在线升级入口；本轮仅文档变更。
-
-方向：Actions 构建/验收，GHCR 固定五类镜像，Releases 不可变制品，独立签名元数据分支；TUF 与固定公钥制品验签。默认自动检查、手工安装，主题下载后沿用配置、预览再发布。私有 API/Packages 凭据分开，公开仓库和各 GHCR 包分别验证；未更改可见性或创建发行。
-
-实现重点：宿主 updater 和独立进度网关、跨数据库世代的实例锁、全部写入口/worker 维护门、停止写入后的完整检查点与候选库迁移、committed 后不自动回旧库、旧 runtime 引用保留。当前数据库 Open 会迁移，普通备份/恢复有数据处理语义，必须明确升级检查点和只检查模式。更新器自升级独立进行；源码运行/旧 Node 不自动接管。先冻结 `packages/contracts/src/updates.ts` 及 U0–U6 文件归属，再按项目协作约定实施。
-
-文档检查结果见 [progress.md](../progress.md)。系统升级、两架构 Docker、断电、GitHub 私有/公开下载和主题发布矩阵均是未来验收要求，不引用历史测试当作本方案已通过；生产和正式公开仍另行执行。
+在线更新与 AI 的实施前计划、假设及进度已保留在[历史计划](archive/task_plan-2026-09-08.md)、[历史发现](archive/findings-2026-09-08.md)和[历史进度](archive/progress-2026-09-08.md)。技术设计继续保留，当前使用与准确字段以操作指南、实施契约和共享模型为准。
 
 ## 最新实施：AI 操作能力与 skills（2026-09-07）
 
-基线 `db45e83`，用户授权开发设计 A–D。实现 `91f9deb` 已推送私有 main；[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 三项通过。CI Node 420 通过/1 项媒体工具环境跳过，本机 421 无跳过；详情见证据。现已实现 63 项共享能力、PAT/OAuth、HTTP/MCP/CLI、后台连接/本人批准、候选发布、诊断与管理接口，以及九个可分发 skills。操作见[管理员指南](ai-operations-guide.md)和[客户端配置](../integrations/ai/README.md)；验证与保留边界见[本轮证据](evidence/ai-operations-2026-09-07.md)。原[设计](ai-operations-design.md)与[研究](ai-operations-research.md)保留实施依据，不能把其中建议端点当成当前额外入口。
+基线 `db45e83`，用户授权开发设计 A–D。实现 `91f9deb` 已推送私有 main；[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 三项通过。CI Node 420 通过/1 项媒体工具环境跳过，本机 421 无跳过；详情见证据。该轮实现 63 项共享能力（在线更新后共 78 项）、PAT/OAuth、HTTP/MCP/CLI、后台连接/本人批准、候选发布、诊断与管理接口，以及九个可分发 skills（在线更新后共十个）。操作见[管理员指南](ai-operations-guide.md)和[客户端配置](../integrations/ai/README.md)；验证与保留边界见[本轮证据](evidence/ai-operations-2026-09-07.md)。原[设计](ai-operations-design.md)与[研究](ai-operations-research.md)保留实施依据，不能把其中建议端点当成当前额外入口。
 
 `npm run verify`、`verify:go`、native、真实候选 Docker、核心容器和实际 Codex 写作送审已通过。Claude Code 无可用客户端/登录环境，双客户端验收尚未闭合；九技能实际模型执行目前覆盖 connect/write，其他有边界场景与领域回归。不要将协议通过或静态技能检查描述成第二客户端实测。
 
@@ -36,9 +28,9 @@
 
 本轮使用 `.local/ai-operations/` 独立合成环境，当前验证日志、技能 ZIP、候选输出和私有凭据均不入库。后续先核对所属进程再复用；不能把本地测试库接入真实发布配置。没有生产导入、云发布、域名切换、发布标签或全局 skills 安装。
 
-更新：2026-09-07。私有仓库 `Sorkai/SEdgeBlog`，当前协作分支 `main`。本轮整理仓库、忽略规则、文档入口和协作指南，执行结果见[仓库整理验证](evidence/repository-preparation-2026-09-06.md)及 [progress.md](../progress.md)。发布顺序和未闭合条件统一见[发布准备](release-readiness.md)，开发命令见[协作指南](../CONTRIBUTING.md)。
+以下为 2026-09-06 仓库整理与 Node 环境历史交接。私有仓库 `Sorkai/SEdgeBlog`，当前协作分支 `main`。本轮整理仓库、忽略规则、文档入口和协作指南，执行结果见[仓库整理验证](evidence/repository-preparation-2026-09-06.md)及 [progress.md](../progress.md)。发布顺序和未闭合条件统一见[发布准备](release-readiness.md)，开发命令见[协作指南](../CONTRIBUTING.md)。
 
-最近一轮业务代码审查完成本地修复、393 项回归、核心容器和隔离构建恢复，见[全项目本地审查](evidence/full-review-2026-09-06.md)。更早记录保留在[证据目录](evidence/)和[历史进度](archive/progress-2026-09-06.md)。生产核心、域名、DNS 和旧 Halo 服务未据本轮操作切换；线上业务验收仍需单独执行。
+2026-09-06 一轮业务代码审查完成本地修复、393 项回归、核心容器和隔离构建恢复，见[全项目本地审查](evidence/full-review-2026-09-06.md)。更早记录保留在[证据目录](evidence/)和[历史进度](archive/progress-2026-09-06.md)。生产核心、域名、DNS 和旧 Halo 服务未据本轮操作切换；线上业务验收仍需单独执行。
 
 ## 当前可使用的部分
 

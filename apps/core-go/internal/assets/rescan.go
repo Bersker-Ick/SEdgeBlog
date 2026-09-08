@@ -70,6 +70,9 @@ func (s *Service) Rescan(ctx context.Context, p *security.Principal, id string, 
 		if _, e = s.DB.Exec(ctx, `INSERT INTO asset_rescan_jobs(id,source_id,actor_id,username,security_version,permissions_version,source_revision,policy_revision,source_sha256,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'queued',?,?)`, job, id, p.AccountID, p.Username, p.SecurityVersion, p.PermissionsVersion, input.BaseRevision+1, policy.Revision, source["sha256"], stamp, stamp); e != nil {
 			return nil, e
 		}
+		if e = s.Security.BindAgentJob(ctx, p, "asset-rescan", job); e != nil {
+			return nil, e
+		}
 		if e = s.audit(ctx, "asset.rescan.request", job); e != nil {
 			return nil, e
 		}

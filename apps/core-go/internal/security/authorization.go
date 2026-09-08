@@ -14,8 +14,8 @@ import (
 )
 
 var capabilities = map[string]map[string]bool{
-	"owner":  capSet("content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage backup.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
-	"admin":  capSet("content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
+	"owner":  capSet("diagnostics.read content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage backup.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
+	"admin":  capSet("diagnostics.read content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
 	"editor": capSet("content.read content.write content.publish content.review media.read media.write analytics.read security.self template.read template.write comments.manage"),
 	"author": capSet("content.read content.write media.read media.write analytics.read security.self template.read template.write"),
 }
@@ -174,6 +174,17 @@ func (s *Service) Recheck(ctx context.Context, p *Principal) (*Principal, error)
 	if state.Bool("restore_locked") {
 		return nil, failure(401, "ACCOUNT_CHANGED", "会话或权限已改变，请重新登录")
 	}
+	if p.AgentGrantID != "" {
+		if _, err := s.agentGrant(ctx, p); err != nil {
+			return nil, err
+		}
+		fresh.AgentGrantID = p.AgentGrantID
+		fresh.AgentOperation = p.AgentOperation
+		fresh.AgentApprovalID = p.AgentApprovalID
+		if p.AgentOAuthScopes != nil {
+			fresh.AgentOAuthScopes = append([]string{}, p.AgentOAuthScopes...)
+		}
+	}
 	fresh.TokenHash = p.TokenHash
 	fresh.CSRFToken = p.CSRFToken
 	fresh.AuthMethod = p.AuthMethod
@@ -184,6 +195,12 @@ func (s *Service) Recheck(ctx context.Context, p *Principal) (*Principal, error)
 func (s *Service) Can(ctx context.Context, p *Principal, action string, resource Resource) (bool, error) {
 	if p == nil || !capabilities[p.Role][action] {
 		return false, nil
+	}
+	if p.AgentGrantID != "" {
+		ok, err := s.agentCan(ctx, p, action, resource)
+		if err != nil || !ok {
+			return ok, err
+		}
 	}
 	if p.Role == "owner" || p.Role == "admin" {
 		return true, nil
@@ -245,6 +262,15 @@ func (s *Service) RequireStepUp(ctx context.Context, p *Principal) error {
 	if err != nil {
 		return err
 	}
+	if p.AgentGrantID != "" {
+		if err := s.AuthorizeAgentOperation(ctx, actor, actor.AgentOperation); err != nil {
+			return err
+		}
+		if s.agentApprovalCheck == nil || p.AgentApprovalID == "" {
+			return failure(403, "AGENT_APPROVAL_REQUIRED", "请由本人批准这次操作")
+		}
+		return s.agentApprovalCheck(ctx, actor)
+	}
 	fresh, err := s.db.One(ctx, "SELECT x.* FROM session_security x JOIN sessions s ON s.token_hash=x.token_hash WHERE x.token_hash=? AND s.expires_at>?", p.TokenHash, s.now())
 	if err != nil {
 		return err
@@ -275,6 +301,11 @@ func cr(methods, pattern, action string) capabilityRoute {
 
 // Keep this allow-list aligned with authorization.ts: unknown routes fail closed.
 var capabilityRoutes = []capabilityRoute{
+	cr("GET|POST|DELETE", `agent-grants(?:/[^/]+)?`, "security.self"),
+	cr("GET|POST", `agent-consents/[^/]+`, "security.self"),
+	cr("GET", `agent-candidates/[^/]+`, "security.self"),
+	cr("POST", `agent-candidates/[^/]+/preview-access`, "security.self"),
+	cr("GET|POST", `agent-(catalog|plans|operations)(?:/[^/]+(?:/(approve|reject))?)?`, "security.self"),
 	cr("GET|PATCH", `scan-policy`, "storage.manage"),
 	cr("POST", `assets/[^/]+/rescan|assets/jobs/[^/]+/retry-scan-policy`, "storage.manage"),
 	cr("GET", `asset-rescans/[^/]+`, "media.read"),

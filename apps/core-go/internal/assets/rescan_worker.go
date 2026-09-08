@@ -76,6 +76,10 @@ func (s *Service) RunRescan(ctx context.Context, id string) (bool, error) {
 		if p.Role != "owner" || p.AccountID != job.String("actor_id") || p.SecurityVersion != job.Int("security_version") || p.PermissionsVersion != job.Int("permissions_version") {
 			return fail(401, "ASSET_AUTH_CHANGED", "所有者账号已更新，请重新创建补扫任务")
 		}
+		p, e = s.Security.RecheckAgentJob(ctx, p, "asset-rescan", job.String("id"))
+		if e != nil {
+			return e
+		}
 		source, e := s.AuthorizeAsset(ctx, p, job.String("source_id"), true)
 		if e != nil {
 			return e

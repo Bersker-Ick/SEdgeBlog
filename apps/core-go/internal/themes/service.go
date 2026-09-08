@@ -14,9 +14,13 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/contracts"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/executor"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 )
 
 type Service struct {
+	// CandidatePreviewCheck performs local expiry, baseline and grant checks.
+	CandidatePreviewCheck                                                  func(context.Context, string) error
+	Security                                                               *security.Service
 	DB                                                                     *database.Store
 	Root, BuiltinRoot, RuntimeDigest, DataDir, PreviewPattern, AdminOrigin string
 	Parse                                                                  func(string, any) (Object, error)

@@ -271,6 +271,7 @@ for (const [name, schema] of Object.entries(contracts))
     const positive = sample(schema);
     if (name === 'MediaUpdateSchema') positive.alt = '';
     if (name === 'WritingBatchSchema') positive.patch = { tags: [] };
+    if (name === 'AgentBatchSchema') positive.batch.patch = { tags: [] };
     if (!schema.safeParse(positive).success)
       throw new Error(
         `Invalid generated positive sample ${name}: ${JSON.stringify(schema.safeParse(positive))}`,
@@ -583,3 +584,5 @@ console.log(
     bindings: Object.keys(bindings).length,
   }),
 );
+
+await writeFile(`${output}/agent-catalog.generated.json`, JSON.stringify(contracts.agentOperations.map(op => ({...op, inputSchema: z.toJSONSchema((contracts as any)[op.schemaName], {io: 'input', unrepresentable: 'any'})})), null, 2) + '\n');

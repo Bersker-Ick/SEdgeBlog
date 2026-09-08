@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "default": {
+      "url": "https://blog.example.com",
+      "instanceId": "COPY_FROM_AGENT_ACCESS",
+      "credentialFile": "agent-token"
+    }
+  }
+}

@@ -118,6 +118,9 @@ func (s *Service) CreateUpload(ctx context.Context, p *security.Principal, raw a
 		if e = s.Storage.AuthorizeBinding(ctx, p, binding, t.Kind, false); e != nil {
 			return e
 		}
+		if e = s.Security.BindAgentJob(ctx, p, "asset-upload", input.OperationID); e != nil {
+			return e
+		}
 		if e = s.bindStorage(ctx, "upload", input.OperationID, binding); e != nil {
 			return e
 		}
@@ -142,6 +145,9 @@ func (s *Service) receiving(ctx context.Context, p *security.Principal, id strin
 	}
 	if row == nil || row.String("account_id") != p.AccountID {
 		return nil, fail(404, "ASSET_UPLOAD_MISSING", "上传记录不存在")
+	}
+	if _, e = s.Security.RecheckAgentJob(ctx, p, "asset-upload", id); e != nil {
+		return nil, e
 	}
 	b, e := s.Binding(ctx, "upload", id)
 	if e != nil {

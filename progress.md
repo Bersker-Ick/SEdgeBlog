@@ -1,5 +1,20 @@
 # SEdgeBlog 执行进度
 
+
+## AI 操作能力集成（2026-09-07）
+
+- 63 项共享操作、PAT/OAuth、HTTP/MCP/CLI、候选批准、12 类诊断、受控修复、后台管理与九个 skills 已集成。
+- `npm run verify` 421 项测试通过；`verify:go` 包含 race、36 项真实 HTTP 差分及 3 阶段迁移恢复通过；native 全包通过。最后限流真实 HTTP/MCP race 回归也通过。
+- 实际 Codex 0.153.4 通过本机 STDIO MCP 读取授权、写稿、分页正文回读及精确修订送审；使用当前 connect/write skills 的第二轮也通过。测试使用独立合成库与有限授权，无发布权限。
+- 候选 Docker 验收 102 文件、批准前零部署、批准原产物入队、重放不重建、过期/撤权拒绝；新核心容器非 root/只读根/重启持久化通过。
+- 浏览器验证权限分组、写作预设不带发布、375px 响应式和实际操作回执。Claude Code 未找到可执行客户端，未宣称第二客户端验收完成；未变更生产。
+- 使用指南、许可清单与可分发技能 ZIP 已准备；仓库、私有路径与 diff 检查通过，正在提交推送。
+
+## AI 操作能力开发（2026-09-07，进行中）
+
+已核对干净 main/db45e83、代码入口与独立运行环境，冻结实施契约。原有 warm 容器保持运行与归属不变；新增测试使用 `.local/ai-operations/` 和临时数据库。Node 基线 verify 正在执行，尚未宣称本轮实现通过。
+
+
 ## AI 操作接口与 skills 设计（2026-09-07，设计完成）
 
 基线 `2272af2`、`main`，开始时工作区干净。完成现有认证、内容、发布、运维与安装维护入口的源码核对，以及 MCP / Agent Skills / Codex / Claude Code 官方资料调研。交付[设计](docs/ai-operations-design.md)与[调研依据](docs/ai-operations-research.md)，覆盖统一操作层、委托身份、候选发布与批准、持久回执、九个任务 skills、十二类排障流程及阶段验收。

@@ -16,7 +16,7 @@ func (s *Store) migrateGo(ctx context.Context, fresh bool) error {
 		if e != nil {
 			return e
 		}
-		if row.Int("version") > 10 {
+		if row.Int("version") > 11 {
 			return errors.New("database requires a newer Go core")
 		}
 		if row.Int("version") < 1 {
@@ -130,6 +130,26 @@ CREATE INDEX go_executor_disposals_due ON go_executor_disposals(eligible_after);
 				return e
 			}
 			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(10,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 11 {
+			if _, e = s.Exec(ctx, `CREATE TABLE agent_grants(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,instance_id TEXT NOT NULL,token_hash TEXT UNIQUE,grant_json TEXT NOT NULL,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL,revoked_at TEXT);
+CREATE INDEX agent_grants_account ON agent_grants(account_id);
+CREATE TABLE agent_oauth_sessions(signature TEXT PRIMARY KEY,kind TEXT NOT NULL,request_id TEXT NOT NULL,payload TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1);
+CREATE INDEX agent_oauth_requests ON agent_oauth_sessions(request_id,kind);
+CREATE TABLE agent_oauth_consents(id TEXT PRIMARY KEY,account_id TEXT NOT NULL,session_hash TEXT NOT NULL,authorize_query TEXT NOT NULL,expires_at TEXT NOT NULL,consumed_at TEXT);
+CREATE TABLE agent_operations(id TEXT NOT NULL,grant_id TEXT NOT NULL,account_id TEXT NOT NULL,operation TEXT NOT NULL,request_hash TEXT NOT NULL,state TEXT NOT NULL,result_json TEXT,error_code TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,request_json TEXT NOT NULL DEFAULT '{}',PRIMARY KEY(grant_id,id));
+CREATE INDEX agent_operations_account ON agent_operations(account_id,created_at);
+CREATE TABLE agent_plans(id TEXT PRIMARY KEY,grant_id TEXT NOT NULL,account_id TEXT NOT NULL,operation TEXT NOT NULL,digest TEXT NOT NULL,state TEXT NOT NULL,plan_json TEXT NOT NULL,input_json TEXT NOT NULL,fingerprint TEXT NOT NULL,created_at TEXT NOT NULL,expires_at TEXT NOT NULL,approved_at TEXT,executed_at TEXT,result_json TEXT);
+CREATE INDEX agent_plans_account ON agent_plans(account_id,created_at);
+CREATE TABLE agent_job_grants(kind TEXT NOT NULL,job_id TEXT NOT NULL,grant_id TEXT NOT NULL,operation TEXT NOT NULL,approval_id TEXT NOT NULL DEFAULT '',oauth_scopes TEXT,PRIMARY KEY(kind,job_id));
+CREATE TABLE agent_diagnostics(id TEXT PRIMARY KEY,grant_id TEXT NOT NULL,account_id TEXT NOT NULL,report_json TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE TABLE agent_candidates(id TEXT PRIMARY KEY,grant_id TEXT NOT NULL,account_id TEXT NOT NULL,request_json TEXT NOT NULL,fingerprint TEXT NOT NULL,bundle_json TEXT NOT NULL,artifact_json TEXT,state TEXT NOT NULL,error_code TEXT,created_at TEXT NOT NULL,expires_at TEXT NOT NULL);`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(11,?)", Now()); e != nil {
 				return e
 			}
 		}

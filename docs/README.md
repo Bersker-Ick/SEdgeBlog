@@ -10,6 +10,7 @@
 | 管理图片与附件                   | [媒体管理](media-management.md)、[素材处理](asset-operations.md)、[存储位置](storage-operations.md) |
 | 设置登录方式、恢复账号、协同投稿 | [进阶操作](advanced-operations.md)、[账号安全](security-operations.md)                              |
 | 更换主题、沿用 Dream 配置        | [Dream 迁移](dream-migration.md)                                                                    |
+| 授权外部 AI 写作、发布与维护 | [AI 操作指南](ai-operations-guide.md)、[客户端连接](../integrations/ai/README.md) |
 | 使用友链、相册、订阅和 AI        | [扩展功能](extensions-operations.md)                                                                |
 
 ## 部署与运维
@@ -26,7 +27,7 @@
 
 ## 开发与协作
 
-- [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：机器授权、MCP/HTTP/CLI、业务能力目录、排障修复和分阶段验收，当前为待实施提案。
+- [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：原始设计与调研；当前操作方式见 [AI 操作指南](ai-operations-guide.md)，接口约定见[实施契约](ai-operations-implementation-contract.md)。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。
 - [安装维护流程](installation-console-design.md)：浏览器流程、父子进程、身份验证和配置恢复协议。

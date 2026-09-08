@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/agentapi"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/analytics"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/assets"
@@ -59,6 +60,8 @@ type Options struct {
 	UploadPolicies                                           map[string][]string
 }
 type App struct {
+	Agents        *agentapi.Service
+	Candidates    *publishing.CandidateService
 	requestSlots  chan struct{}
 	metrics       requestMetrics
 	Capacity      *capacity.Service
@@ -120,6 +123,7 @@ func New(db *database.Store, options Options) (*App, error) {
 	if e = a.registerServices(); e != nil {
 		return nil, e
 	}
+	a.registerAgents()
 	return a, nil
 }
 

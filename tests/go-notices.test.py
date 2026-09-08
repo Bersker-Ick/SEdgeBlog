@@ -27,6 +27,13 @@ class GoNoticesTests(unittest.TestCase):
         self.assertEqual(arguments["env"]["GOFLAGS"], "-mod=readonly")
         self.assertEqual(arguments["env"]["GOWORK"], "off")
 
+    def test_native_and_test_package_modules_are_collected_once(self):
+        packages = [{"Module": {"Path": "local", "Main": True}}, {"Module": {"Path": "example.test/native", "Version": "v1.0.0"}}, {"Module": {"Path": "example.test/test-only", "Version": "v2.0.0"}}, {"Module": {"Path": "example.test/native", "Version": "v1.0.0"}}, {}]
+        with patch.object(notices, "go", return_value="\n".join(json.dumps(p) for p in packages)) as read:
+            selected = notices.selected_modules()
+        read.assert_called_once_with("list", "-deps", "-test", "-tags", "native", "-json", "./...")
+        self.assertEqual([m["Path"] for m in selected], ["example.test/native", "example.test/test-only"])
+
     def test_nested_notices_are_kept_without_binary_copyright_fixtures(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

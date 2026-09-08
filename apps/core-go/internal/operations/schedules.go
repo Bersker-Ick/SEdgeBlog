@@ -257,6 +257,10 @@ func (s *Service) runSchedules(ctx context.Context, owns func() bool) (bool, err
 				if e != nil {
 					return e
 				}
+				actor, e = s.Security.RecheckAgentJob(ctx, actor, "publication", link.String("grant_id"))
+				if e != nil {
+					return e
+				}
 				release, e := prepared.QueueAuthorizedRelease(ctx, actor, selection, targets, grant.String("reason"))
 				if e != nil {
 					return e

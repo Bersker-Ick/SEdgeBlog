@@ -7,10 +7,17 @@
       "ContentInputSchema.tags.inner[]",
       "ContentInputSchema.categories.inner[]",
       "AdminCommentReplyInputSchema.body",
+      "AgentAssetUploadSchema.name",
+      "AgentAssetUploadSchema.group.inner",
+      "AgentBatchSchema.batch.lazy|0.patch.group.inner",
+      "AgentBatchSchema.batch.lazy|1.reason.inner",
+      "AgentGrantInputSchema.name",
+      "AgentScheduleSchema.schedule.lazy.reason.inner",
+      "AgentTemplateSaveSchema.template.name",
+      "AgentTemplateSaveSchema.template.defaultMetadata.inner.tags.inner[]",
+      "AgentTemplateSaveSchema.template.defaultMetadata.inner.categories.inner[]",
       "AssetPatchSchema.name.inner",
       "AssetPatchSchema.group.inner",
-      "AssetUploadSchema.name",
-      "AssetUploadSchema.group.inner",
       "CommentInputSchema.name",
       "CommentInputSchema.body",
       "FeedSourceInputSchema.title",
@@ -28,7 +35,6 @@
       "ReschedulePublishInputSchema.reason.inner",
       "ReviewCommentInputSchema.body",
       "ReviewDecisionInputSchema.note",
-      "SchedulePublishInputSchema.reason.inner",
       "StorageConfigSchema.bucket.inner",
       "StorageConfigSchema.region.inner",
       "StorageConfigSchema.endpoint.inner",
@@ -37,12 +43,7 @@
       "StorageConfigSchema.credentialRef.inner",
       "StoragePolicyInputSchema.name",
       "ThemeManifestSchema.name",
-      "ThemePublishInputSchema.reason.inner",
-      "WritingBatchSchema|0.patch.group.inner",
-      "WritingBatchSchema|1.reason.inner",
-      "WritingTemplateCreateSchema.name",
-      "WritingTemplateCreateSchema.defaultMetadata.inner.tags.inner[]",
-      "WritingTemplateCreateSchema.defaultMetadata.inner.categories.inner[]"
+      "ThemePublishInputSchema.reason.inner"
     ]
   },
   "public-path:d374fd96502c": {
@@ -143,6 +144,20 @@
       "PublishedExtensionsSchema"
     ]
   },
+  "unique-ids:c26928d46660": {
+    "source": "xs=>new Set(xs.map(x=>x.id)).size===xs.length",
+    "sha256": "c26928d466606f0d3f7ff23b8ec9a0814a27f15adfed8d790566f54f54b6ea7e",
+    "locations": [
+      "AgentBatchSchema.batch.lazy|0.selections"
+    ]
+  },
+  "nonempty-object:6240e236992f": {
+    "source": "x=>Object.keys(x).length>0",
+    "sha256": "6240e236992f931ff6e2a593f218593fe17b9694538b9490004fb5ece4e1e373",
+    "locations": [
+      "AgentBatchSchema.batch.lazy|0.patch"
+    ]
+  },
   "unique-ids:f3231d237811": {
     "source": "items=>new Set(items.map(item=>item.id)).size===items.length",
     "sha256": "f3231d2378110f8e6bcc966cd99c2fb511d3f0a476d0aada1ab0bc2abef9f777",
@@ -190,20 +205,6 @@
     "sha256": "6c2e9b05ae774d77dbc965cbc72e633c6718265a95d9a98ca66a61832019a589",
     "locations": [
       "ThemeSnapshotSchema.options.out.value.lazy|4.key"
-    ]
-  },
-  "unique-ids:c26928d46660": {
-    "source": "xs=>new Set(xs.map(x=>x.id)).size===xs.length",
-    "sha256": "c26928d466606f0d3f7ff23b8ec9a0814a27f15adfed8d790566f54f54b6ea7e",
-    "locations": [
-      "WritingBatchSchema|0.selections"
-    ]
-  },
-  "nonempty-object:6240e236992f": {
-    "source": "x=>Object.keys(x).length>0",
-    "sha256": "6240e236992f931ff6e2a593f218593fe17b9694538b9490004fb5ece4e1e373",
-    "locations": [
-      "WritingBatchSchema|0.patch"
     ]
   }
 }

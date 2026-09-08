@@ -1,0 +1,12 @@
+{
+  "skills/sedge-connect/SKILL.md": "4c627e86b5fd2a8a85d91ed73d9b9bf77ab3bea389ad4f3130a982bdefe0d8d4",
+  "skills/sedge-write/SKILL.md": "e03f81bdcc31e5d8e51eecff451161b49be1fe3904916e3b50bec675b58bdd2c",
+  "skills/sedge-publish/SKILL.md": "eb0ce03a3801ac4bd9cf3c160712e3c3581628081915c93803d96c5fab98ec96",
+  "skills/sedge-media/SKILL.md": "c1d69f691caa0a7dee7928c868a143e8ec8925b0d62a883824d5f66b04140084",
+  "skills/sedge-moderate/SKILL.md": "a8b834058069fd63d22bcefddd6a488dd0a8f82aeca4a724f2fae4c9e2985757",
+  "skills/sedge-configure/SKILL.md": "4fab41606ecd2c060011c018e1a9dc9d771c99d8b5aa1053745e97c7ab6052b1",
+  "skills/sedge-insights/SKILL.md": "78cdeb5e67fe573431c4d4ccf628b02adc0bd0d6ac3925eb6181d384361dec0a",
+  "skills/sedge-diagnose/SKILL.md": "dbe7626c035b4bbd35c5954eb83e91a7a86bc91ad30a657380c1ffc1825ad386",
+  "skills/sedge-diagnose/references/runbooks.md": "8535a0f814d397169e11d2a30128b1d489724763c7d00372ca1d295c9559a696",
+  "skills/sedge-backup-restore/SKILL.md": "767dd9ebc271731c141246d709cccc954889ed2fdec8080264aa86c14ea80a8f"
+}

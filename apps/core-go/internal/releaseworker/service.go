@@ -19,6 +19,7 @@ import (
 
 type Service struct {
 	CheckBundleScan func(context.Context, cryptox.OrderedObject) error
+	CandidateCheck  func(context.Context, string) error
 	DB              *database.Store
 	Publishing      *publishing.Service
 	Builder         *build.Service

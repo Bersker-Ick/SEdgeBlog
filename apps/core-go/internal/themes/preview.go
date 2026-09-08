@@ -15,6 +15,7 @@ import (
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 )
 
 var previewID = regexp.MustCompile(`^[a-z0-9-]{1,100}$`)
@@ -141,9 +142,16 @@ func (s *Service) previewRow(ctx context.Context, id string) (database.Row, erro
 	if row == nil {
 		return nil, apierr.New(404, "THEME_PREVIEW_NOT_FOUND", "预览不存在，请重新生成")
 	}
+	if e = s.checkCandidatePreview(ctx, row); e != nil {
+		return nil, e
+	}
 	return row, nil
 }
 func (s *Service) previewStale(ctx context.Context, row database.Row, bundle Object) (bool, error) {
+	if isCandidatePreview(row.String("id")) {
+		e := s.checkCandidatePreview(ctx, row)
+		return e != nil, e
+	}
 	state, e := s.DB.One(ctx, "SELECT selected_digest,selection_revision FROM theme_state WHERE id=1")
 	if e != nil {
 		return false, e
@@ -163,6 +171,9 @@ func (s *Service) previewStale(ctx context.Context, row database.Row, bundle Obj
 	return s.containsWithdrawn(ctx, bundle)
 }
 func (s *Service) Preview(ctx context.Context, id string) (map[string]any, error) {
+	if isCandidatePreview(id) {
+		return nil, apierr.New(403, "CANDIDATE_PREVIEW_READ_ONLY", "请从候选页面查看和批准发布")
+	}
 	row, e := s.previewRow(ctx, id)
 	if e != nil {
 		return nil, e
@@ -263,6 +274,14 @@ func (s *Service) CreatePreviewAuthorized(ctx context.Context, input PreviewInpu
 		if _, e = s.DB.Exec(ctx, "INSERT INTO theme_previews(id,bundle,base_fingerprint,selection_revision,package_digest,config_revision,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)", id, string(raw(bundle)), before, input.SelectionRevision, input.PackageDigest, input.ConfigRevision, stamp, expires); e != nil {
 			return e
 		}
+		if p := security.FromContext(ctx); p != nil && p.AgentGrantID != "" {
+			if s.Security == nil {
+				return apierr.New(503, "AGENT_AUTH_UNAVAILABLE", "预览授权服务尚未配置")
+			}
+			if e = s.Security.BindAgentJob(ctx, p, "theme-preview", id); e != nil {
+				return e
+			}
+		}
 		return s.audit(ctx, "theme.preview", id)
 	})
 	if e != nil {
@@ -287,6 +306,24 @@ func (s *Service) RunPreviewJob(ctx context.Context, owns func() bool) (bool, er
 	if _, e = s.DB.Exec(ctx, "UPDATE theme_previews SET state='building',error=NULL WHERE id=? AND state IN ('queued','building')", row.String("id")); e != nil {
 		return false, e
 	}
+	if s.Security != nil {
+		machine, err := s.Security.RecheckAgentJob(ctx, nil, "theme-preview", row.String("id"))
+		if err != nil {
+			_, saveErr := s.DB.Exec(ctx, "UPDATE theme_previews SET state='failed',error='AI 授权已失效，请重新生成预览' WHERE id=?", row.String("id"))
+			return true, saveErr
+		}
+		if machine != nil {
+			ctx = security.WithPrincipal(ctx, machine)
+		}
+	} else {
+		link, err := s.DB.One(ctx, "SELECT 1 FROM agent_job_grants WHERE kind='theme-preview' AND job_id=?", row.String("id"))
+		if err != nil {
+			return true, err
+		}
+		if link != nil {
+			return true, apierr.New(503, "AGENT_AUTH_UNAVAILABLE", "预览授权服务尚未配置")
+		}
+	}
 	bundle, e := decode([]byte(row.String("bundle")))
 	if e != nil {
 		return true, e
@@ -310,6 +347,12 @@ func (s *Service) RunPreviewJob(ctx context.Context, owns func() bool) (bool, er
 		return true, saveErr
 	}
 	e = s.DB.Tx(ctx, func(ctx context.Context) error {
+		if s.Security != nil {
+			if _, e := s.Security.RecheckAgentJob(ctx, nil, "theme-preview", row.String("id")); e != nil {
+				_, saveErr := s.DB.Exec(ctx, "UPDATE theme_previews SET state='failed',error='AI 授权已失效，请重新生成预览' WHERE id=?", row.String("id"))
+				return saveErr
+			}
+		}
 		current, e := s.previewRow(ctx, row.String("id"))
 		if e != nil {
 			return e
@@ -332,6 +375,9 @@ func (s *Service) RunPreviewJob(ctx context.Context, owns func() bool) (bool, er
 	return true, e
 }
 func (s *Service) PublishPreview(ctx context.Context, id string, targets []string) (Object, error) {
+	if isCandidatePreview(id) {
+		return nil, apierr.New(403, "CANDIDATE_PREVIEW_READ_ONLY", "请从候选页面查看和批准发布")
+	}
 	if s.PersistRelease == nil || s.ReleaseIdentity == nil {
 		return nil, apierr.New(503, "PUBLISHING_UNAVAILABLE", "发布服务尚未配置")
 	}
@@ -414,6 +460,9 @@ func token() string {
 	return base64.RawURLEncoding.EncodeToString(b[:])
 }
 func (s *Service) PreviewAccess(ctx context.Context, id, adminOrigin string) (map[string]any, error) {
+	if isCandidatePreview(id) {
+		return nil, apierr.New(403, "CANDIDATE_PREVIEW_READ_ONLY", "请从候选页面查看和批准发布")
+	}
 	row, e := s.previewRow(ctx, id)
 	if e != nil {
 		return nil, e

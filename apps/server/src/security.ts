@@ -406,6 +406,12 @@ export function resetSecurityAfterRestore(db: Db) {
     db.prepare('UPDATE security_state SET restore_locked=1 WHERE id=1').run();
     db.prepare('DELETE FROM sessions').run();
     db.prepare('DELETE FROM session_security').run();
+    // A Go-created backup can carry delegated access. Node recovery must revoke it too.
+    const hasAgentTable = (name: string) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name));
+    if (hasAgentTable('agent_grants')) db.prepare('UPDATE agent_grants SET revoked_at=COALESCE(revoked_at,?)').run(now());
+    if (hasAgentTable('agent_oauth_sessions')) db.prepare('DELETE FROM agent_oauth_sessions').run();
+    if (hasAgentTable('agent_oauth_consents')) db.prepare('DELETE FROM agent_oauth_consents').run();
+    if (hasAgentTable('agent_plans')) db.prepare("UPDATE agent_plans SET state='revoked' WHERE state!='executed'").run();
     db.prepare('DELETE FROM auth_challenges').run();
     db.prepare('DELETE FROM account_recovery_codes').run();
     db.prepare(

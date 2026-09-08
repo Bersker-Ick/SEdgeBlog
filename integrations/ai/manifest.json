@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "agentApiVersion": "1",
+  "skills": [
+    {
+      "name": "sedge-connect",
+      "path": "skills/sedge-connect",
+      "requiredOperations": [
+        "context.get",
+        "capabilities.list"
+      ]
+    },
+    {
+      "name": "sedge-write",
+      "path": "skills/sedge-write",
+      "requiredOperations": [
+        "content.search",
+        "content.get",
+        "content.save",
+        "content.compare",
+        "content.preview",
+        "reviews.submit",
+        "operations.get"
+      ]
+    },
+    {
+      "name": "sedge-publish",
+      "path": "skills/sedge-publish",
+      "requiredOperations": [
+        "release.prepare",
+        "release.get",
+        "release.deploy.plan",
+        "release.schedule.plan",
+        "release.withdraw.plan",
+        "release.rollback.plan",
+        "release.reconcile",
+        "plans.execute",
+        "operations.get",
+        "plans.get"
+      ]
+    },
+    {
+      "name": "sedge-media",
+      "path": "skills/sedge-media",
+      "requiredOperations": [
+        "assets.search",
+        "assets.get",
+        "assets.references",
+        "uploads.begin",
+        "uploads.get",
+        "assets.transfer.plan",
+        "assets.retry",
+        "operations.get",
+        "asset-jobs.get"
+      ]
+    },
+    {
+      "name": "sedge-moderate",
+      "path": "skills/sedge-moderate",
+      "requiredOperations": [
+        "reviews.list",
+        "reviews.decide",
+        "comments.list",
+        "comments.moderate.plan",
+        "comments.reply.plan",
+        "plans.execute",
+        "operations.get",
+        "plans.get"
+      ]
+    },
+    {
+      "name": "sedge-configure",
+      "path": "skills/sedge-configure",
+      "requiredOperations": [
+        "themes.list",
+        "themes.configure.plan",
+        "settings.get",
+        "settings.update.plan",
+        "storage.list",
+        "extensions.list",
+        "extensions.configure.plan",
+        "plans.execute",
+        "plans.get"
+      ]
+    },
+    {
+      "name": "sedge-insights",
+      "path": "skills/sedge-insights",
+      "requiredOperations": [
+        "analytics.query",
+        "content.search"
+      ]
+    },
+    {
+      "name": "sedge-diagnose",
+      "path": "skills/sedge-diagnose",
+      "requiredOperations": [
+        "diagnostics.create",
+        "diagnostics.get",
+        "repairs.plan",
+        "repairs.verify",
+        "plans.execute",
+        "operations.get",
+        "plans.get"
+      ]
+    },
+    {
+      "name": "sedge-backup-restore",
+      "path": "skills/sedge-backup-restore",
+      "requiredOperations": [
+        "backups.list",
+        "backups.create",
+        "operations.get",
+        "plans.execute",
+        "plans.get"
+      ]
+    }
+  ]
+}

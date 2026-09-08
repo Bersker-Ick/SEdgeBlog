@@ -155,6 +155,14 @@ func (s *Service) deploy(ctx context.Context, owner string, owns func() bool, ta
 			}
 			continue
 		}
+		if s.CandidateCheck != nil {
+			if e = s.CandidateCheck(ctx, d.String("release_id")); e != nil {
+				if _, e = s.DB.Exec(ctx, "UPDATE deployments SET state='blocked',error='候选已改变，请重新生成并确认发布' WHERE id=?", d.String("id")); e != nil {
+					return false, e
+				}
+				continue
+			}
+		}
 		if e = s.Publishing.ValidateReleaseGrant(ctx, d.String("release_id")); e != nil {
 			if _, e = s.DB.Exec(ctx, "UPDATE deployments SET state='blocked',error='发布授权已失效，请重新确认发布' WHERE id=?", d.String("id")); e != nil {
 				return false, e
@@ -198,6 +206,11 @@ func (s *Service) deploy(ctx context.Context, owner string, owns func() bool, ta
 			}
 			if e := s.checkReleaseScan(ctx, d.String("release_id")); e != nil {
 				return e
+			}
+			if s.CandidateCheck != nil {
+				if e := s.CandidateCheck(ctx, d.String("release_id")); e != nil {
+					return e
+				}
 			}
 			if e := s.Publishing.ValidateReleaseGrant(ctx, d.String("release_id")); e != nil {
 				return e

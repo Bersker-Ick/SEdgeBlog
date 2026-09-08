@@ -32,73 +32,77 @@ func (a *App) registerPreview() {
 		if e != nil {
 			return response{}, e
 		}
-		input, e := contracts.ParseObject("PreviewInputSchema", raw)
-		if e != nil {
-			return response{}, e
-		}
-		if a.options.Executors == nil {
-			return response{}, apierr.New(503, "EXECUTOR_UNAVAILABLE", "正文预览暂不可用，请检查渲染服务配置后重试")
-		}
-		settings, e := a.settings(r.Context())
-		if e != nil {
-			return response{}, e
-		}
-		siteURL := content.Text(settings, "siteUrl")
-		directory, e := os.MkdirTemp(a.options.Executors.Root, "render-input-")
-		if e != nil {
-			return response{}, e
-		}
-		defer os.RemoveAll(directory)
-		manifest, e := a.previewMediaManifest(r.Context(), security.FromContext(r.Context()))
-		if e != nil {
-			return response{}, e
-		}
-		values := map[string]any{}
-		for _, field := range input {
-			values[field.Name] = field.Value
-		}
-		values["siteUrl"] = siteURL
-		values["mediaManifest"] = manifest
-		payload, e := json.Marshal(values)
-		if e != nil {
-			return response{}, e
-		}
-		inputFile := filepath.Join(directory, "render.json")
-		if e = os.WriteFile(inputFile, payload, 0600); e != nil {
-			return response{}, e
-		}
-		blob := filepath.Join(directory, "input")
-		if e = executor.CreateInput(blob, "render", map[string]string{"render.json": inputFile}); e != nil {
-			return response{}, e
-		}
-		task, e := a.options.Executors.EnqueuePreview(r.Context(), blob)
-		if e != nil {
-			return response{}, e
-		}
-		defer func() {
-			cleanup, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
-			defer cancel()
-			_ = a.options.Executors.AbandonPreview(cleanup, task)
-		}()
-		output, e := a.options.Executors.Await(r.Context(), task)
-		if e != nil {
-			return response{}, e
-		}
-		if _, e = a.Security.Recheck(r.Context(), security.FromContext(r.Context())); e != nil {
-			return response{}, e
-		}
-		bytes, e := os.ReadFile(output)
-		if e != nil {
-			return response{}, e
-		}
-		var result map[string]any
-		if e = json.Unmarshal(bytes, &result); e != nil {
-			return response{}, e
-		}
-		result["siteUrl"] = siteURL
-		_ = a.options.Executors.Release(context.WithoutCancel(r.Context()), task)
-		return response{Data: result}, nil
+		return a.renderPreview(r.Context(), security.FromContext(r.Context()), raw)
 	})
+}
+
+func (a *App) renderPreview(ctx context.Context, p *security.Principal, raw any) (response, error) {
+	input, e := contracts.ParseObject("PreviewInputSchema", raw)
+	if e != nil {
+		return response{}, e
+	}
+	if a.options.Executors == nil {
+		return response{}, apierr.New(503, "EXECUTOR_UNAVAILABLE", "正文预览暂不可用，请检查渲染服务配置后重试")
+	}
+	settings, e := a.settings(ctx)
+	if e != nil {
+		return response{}, e
+	}
+	siteURL := content.Text(settings, "siteUrl")
+	directory, e := os.MkdirTemp(a.options.Executors.Root, "render-input-")
+	if e != nil {
+		return response{}, e
+	}
+	defer os.RemoveAll(directory)
+	manifest, e := a.previewMediaManifest(ctx, p)
+	if e != nil {
+		return response{}, e
+	}
+	values := map[string]any{}
+	for _, field := range input {
+		values[field.Name] = field.Value
+	}
+	values["siteUrl"] = siteURL
+	values["mediaManifest"] = manifest
+	payload, e := json.Marshal(values)
+	if e != nil {
+		return response{}, e
+	}
+	inputFile := filepath.Join(directory, "render.json")
+	if e = os.WriteFile(inputFile, payload, 0600); e != nil {
+		return response{}, e
+	}
+	blob := filepath.Join(directory, "input")
+	if e = executor.CreateInput(blob, "render", map[string]string{"render.json": inputFile}); e != nil {
+		return response{}, e
+	}
+	task, e := a.options.Executors.EnqueuePreview(ctx, blob)
+	if e != nil {
+		return response{}, e
+	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = a.options.Executors.AbandonPreview(cleanup, task)
+	}()
+	output, e := a.options.Executors.Await(ctx, task)
+	if e != nil {
+		return response{}, e
+	}
+	if _, e = a.Security.Recheck(ctx, p); e != nil {
+		return response{}, e
+	}
+	bytes, e := os.ReadFile(output)
+	if e != nil {
+		return response{}, e
+	}
+	var result map[string]any
+	if e = json.Unmarshal(bytes, &result); e != nil {
+		return response{}, e
+	}
+	result["siteUrl"] = siteURL
+	_ = a.options.Executors.Release(context.WithoutCancel(ctx), task)
+	return response{Data: result}, nil
 }
 
 // A browser receives its own or shared media only; the global publication

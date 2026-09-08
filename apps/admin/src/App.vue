@@ -140,6 +140,7 @@ function reloadWorkspace() {
           to="/accounts"
           >团队</RouterLink
         >
+        <RouterLink to="/ai">AI 连接</RouterLink>
         <RouterLink to="/security">账号安全</RouterLink>
         <RouterLink to="/reviews">投稿审核</RouterLink>
         <RouterLink to="/analytics">访问统计</RouterLink>

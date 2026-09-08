@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "moduleFile": "apps/core-go/go.mod",
-  "scope": "selected-module-graph",
+  "scope": "local-build-and-test-package-graph-including-native",
   "goVersion": "go1.27.0",
   "modules": [
     {
@@ -11,6 +11,16 @@
         {
           "path": "LICENSE",
           "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "github.com/asaskevich/govalidator",
+      "version": "v0.0.0-20230301143203-a9d515a09cc2",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "e1a36eac3f3109d06869f57127cc32683f70a170dcefe5f143ee378ff313ddfe"
         }
       ]
     },
@@ -45,16 +55,6 @@
     {
       "path": "github.com/aws/aws-sdk-go-v2/credentials",
       "version": "v1.20.3",
-      "files": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds",
-      "version": "v1.19.2",
       "files": [
         {
           "path": "LICENSE.txt",
@@ -143,46 +143,6 @@
       ]
     },
     {
-      "path": "github.com/aws/aws-sdk-go-v2/service/signin",
-      "version": "v1.9.0",
-      "files": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/sso",
-      "version": "v1.37.0",
-      "files": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/ssooidc",
-      "version": "v1.42.0",
-      "files": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
-      "path": "github.com/aws/aws-sdk-go-v2/service/sts",
-      "version": "v1.49.0",
-      "files": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        }
-      ]
-    },
-    {
       "path": "github.com/aws/smithy-go",
       "version": "v1.28.1",
       "files": [
@@ -205,6 +165,26 @@
       ]
     },
     {
+      "path": "github.com/cenkalti/backoff/v4",
+      "version": "v4.3.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "5c0476add4c38b55d0ed5ac11b85e00c38f26e1caee20dfe3ab58190103d1fbc"
+        }
+      ]
+    },
+    {
+      "path": "github.com/cespare/xxhash/v2",
+      "version": "v2.3.0",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c"
+        }
+      ]
+    },
+    {
       "path": "github.com/clbanning/mxj",
       "version": "v1.8.4",
       "files": [
@@ -219,22 +199,12 @@
       ]
     },
     {
-      "path": "github.com/creack/pty",
-      "version": "v1.1.9",
+      "path": "github.com/cristalhq/jwt/v4",
+      "version": "v4.0.2",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "a2a1cea59d9c2d71908082f516f86bb560abf857646ecf69d70c121ead14aef4"
-        }
-      ]
-    },
-    {
-      "path": "github.com/davecgh/go-spew",
-      "version": "v1.1.1",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "1b93a317849ee09d3d7e4f1d20c2b78ddb230b4becb12d7c224c927b9d470251"
+          "sha256": "77c5f954aca36ffa2fa0823f55aaa876280bf1314e43a9036d4764d56d160408"
         }
       ]
     },
@@ -245,6 +215,40 @@
         {
           "path": "LICENSE",
           "sha256": "1b3aeff3c1b68e687bb2128f7761c96779743413de27705e9fb463986838ea9d"
+        }
+      ]
+    },
+    {
+      "path": "github.com/dgraph-io/ristretto",
+      "version": "v1.0.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+        },
+        {
+          "path": "z/LICENSE",
+          "sha256": "349fec2711443e0da8f36e388931fdfe2f874fdd4df307b9a379d01bb9764dc8"
+        }
+      ]
+    },
+    {
+      "path": "github.com/dustin/go-humanize",
+      "version": "v1.0.1",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "a973b4498c13eb74baa2a8e5c351426a6826f2fcdd909916dbe53ee2e755fd71"
+        }
+      ]
+    },
+    {
+      "path": "github.com/felixge/httpsnoop",
+      "version": "v1.0.4",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "8108e14b5cb2b6bcd51583d3849ef0c2b5c4de61758256c20308bc70d1775dbb"
         }
       ]
     },
@@ -265,6 +269,40 @@
         {
           "path": "LICENSE",
           "sha256": "a2d51b7515acfaff2f7a88688650f2fc4fd99561383e72bba2305e3db59a1647"
+        }
+      ]
+    },
+    {
+      "path": "github.com/go-jose/go-jose/v3",
+      "version": "v3.0.5",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "path": "json/LICENSE",
+          "sha256": "dd26a7abddd02e2d0aba97805b31f248ef7835d9e10da289b22e3b8ab78b324d"
+        }
+      ]
+    },
+    {
+      "path": "github.com/go-logr/logr",
+      "version": "v1.3.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ]
+    },
+    {
+      "path": "github.com/go-logr/stdr",
+      "version": "v1.2.2",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }
       ]
     },
@@ -311,6 +349,30 @@
       ]
     },
     {
+      "path": "github.com/gobuffalo/pop/v6",
+      "version": "v6.1.1",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "692e24554548f7b323c6ecdc05fdbd30a7de1c9865cb478626c32183794fea4b"
+        }
+      ]
+    },
+    {
+      "path": "github.com/gogo/protobuf",
+      "version": "v1.3.2",
+      "files": [
+        {
+          "path": "AUTHORS",
+          "sha256": "9911f8d2709636251fe7770b5d76a84c1c81e1a7d69205228b5a0a1c1d824ee6"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "3f571768c0ba2f330e5fee90de89bfe5141f48c1939be8008fa61461c30ca07f"
+        }
+      ]
+    },
+    {
       "path": "github.com/golang-jwt/jwt/v5",
       "version": "v5.3.1",
       "files": [
@@ -321,12 +383,30 @@
       ]
     },
     {
-      "path": "github.com/google/go-cmp",
-      "version": "v0.5.9",
+      "path": "github.com/golang/mock",
+      "version": "v1.6.0",
       "files": [
         {
+          "path": "AUTHORS",
+          "sha256": "638fe32585f50191c76b3f7ccfc0e0710c7bcd9f11620709bcc705083395b913"
+        },
+        {
           "path": "LICENSE",
-          "sha256": "17b5d209ba8f9684257ecfcff87df6ceda6194143a8fbd074f29727cff6f0c40"
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "path": "github.com/golang/protobuf",
+      "version": "v1.5.3",
+      "files": [
+        {
+          "path": "AUTHORS",
+          "sha256": "b82446c166daa6932dc33418961ed7a7f06c5a9fee17e9d214e16079e3442757"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "8778a9fc1eaffb03ab873caae251df2d224f6b5502be8777d3cd573a4dd43903"
         }
       ]
     },
@@ -351,16 +431,12 @@
       ]
     },
     {
-      "path": "github.com/google/go-tpm-tools",
-      "version": "v0.3.13-0.20230620182252-4639ecce2aba",
+      "path": "github.com/google/jsonschema-go",
+      "version": "v0.4.3",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "b3e41fc1800f639af26e8d8f00d1d359f05535374d8fb95a6f49cf7a3931c819"
-        },
-        {
-          "path": "simulator/ms-tpm-20-ref/LICENSE",
-          "sha256": "c931e1e609ad4d4e93a9db05c63681a76ed6177176dc560fade9476420a72834"
+          "sha256": "2d56c53449691d85d9aea245eb8dac12713e9075d70d5557b82ae1e94805b357"
         }
       ]
     },
@@ -375,22 +451,46 @@
       ]
     },
     {
+      "path": "github.com/grpc-ecosystem/grpc-gateway/v2",
+      "version": "v2.18.1",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "a15b1d1b168954c92ff7fb1620382418f7c72f4f4d251ee791d1098ad68ab0c4"
+        },
+        {
+          "path": "internal/casing/LICENSE.md",
+          "sha256": "20873bd48d04a4e4075ee881ec2a5f3a3b14bf4920018b1131a7c52ec9b4a318"
+        }
+      ]
+    },
+    {
+      "path": "github.com/hashicorp/go-cleanhttp",
+      "version": "v0.5.2",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "60222c28c1a7f6a92c7df98e5c5f4459e624e6e285e0b9b94467af5f6ab3343d"
+        }
+      ]
+    },
+    {
+      "path": "github.com/hashicorp/go-retryablehttp",
+      "version": "v0.7.7",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "d6b1a865f1c8c697d343bd4e0ce61025f91898486a1f00d727f32e8644af77d3"
+        }
+      ]
+    },
+    {
       "path": "github.com/klauspost/cpuid/v2",
       "version": "v2.0.9",
       "files": [
         {
           "path": "LICENSE",
           "sha256": "5d966570d7a442d4e969892860a914e542c97f262c873baee8f0aa48e1f40212"
-        }
-      ]
-    },
-    {
-      "path": "github.com/kr/text",
-      "version": "v0.2.0",
-      "files": [
-        {
-          "path": "License",
-          "sha256": "283c28b781bc7487bd7bcaf453cbd811f5ee8d7ce625cfcf8dcacae6ba1f4bb5"
         }
       ]
     },
@@ -406,11 +506,31 @@
     },
     {
       "path": "github.com/mitchellh/mapstructure",
-      "version": "v1.4.3",
+      "version": "v1.5.0",
       "files": [
         {
           "path": "LICENSE",
           "sha256": "22adc4abdece712a737573672f082fd61ac2b21df878efb87ffcff4354a07f26"
+        }
+      ]
+    },
+    {
+      "path": "github.com/modelcontextprotocol/go-sdk",
+      "version": "v1.7.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "af679003d933f045393a6a029f43da113f9ae364eac651d9ae268392985580f5"
+        }
+      ]
+    },
+    {
+      "path": "github.com/mohae/deepcopy",
+      "version": "v0.0.0-20170929034955-c48cc78d4826",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "f10ae61f1256dcd24b2d826590b90662da5d8b3af10e1b8c19ebcf5f046217ff"
         }
       ]
     },
@@ -425,12 +545,46 @@
       ]
     },
     {
-      "path": "github.com/niemeyer/pretty",
-      "version": "v0.0.0-20200227124842-a10e7caefd8e",
+      "path": "github.com/openzipkin/zipkin-go",
+      "version": "v0.4.2",
       "files": [
         {
-          "path": "License",
-          "sha256": "283c28b781bc7487bd7bcaf453cbd811f5ee8d7ce625cfcf8dcacae6ba1f4bb5"
+          "path": "LICENSE",
+          "sha256": "b6e1c0e0078b720f92237bb3c5bfd21742cb78da8fe9759515b9d84ea0e96595"
+        }
+      ]
+    },
+    {
+      "path": "github.com/ory/fosite",
+      "version": "v0.49.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "github.com/ory/go-convenience",
+      "version": "v0.1.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "dcc411d98b4d19cbfdcf830d44e3c062969e517a7dbd8a2b18c68a32ca20ee89"
+        }
+      ]
+    },
+    {
+      "path": "github.com/ory/x",
+      "version": "v0.0.665",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "reqlog/LICENSE",
+          "sha256": "251edef5722cf5df6dfa3aeff0f8eb42dea56b823ce4781153d4a832ec9e80ea"
         }
       ]
     },
@@ -445,32 +599,56 @@
       ]
     },
     {
-      "path": "github.com/pmezard/go-difflib",
-      "version": "v1.0.0",
+      "path": "github.com/pkg/errors",
+      "version": "v0.9.1",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "2eb550be6801c1ea434feba53bf6d12e7c71c90253e0a9de4a4f46cf88b56477"
+          "sha256": "8d427fd87bc9579ea368fde3d49f9ca22eac857f91a9dec7e3004bdfab7dee86"
         }
       ]
     },
     {
-      "path": "github.com/rs/dnscache",
-      "version": "v0.0.0-20230804202142-fc85eb664529",
+      "path": "github.com/seatgeek/logrus-gelf-formatter",
+      "version": "v0.0.0-20210414080842-5b05eb8ff761",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "ad7742605df8a12453d09ceb6b4003ffa1f5b4dc21bef5e0364311ac75d8149d"
+          "sha256": "27eff290da703b56bbdd046a8d45e3710b4ff68b08f761a890264618401971db"
         }
       ]
     },
     {
-      "path": "github.com/stretchr/objx",
-      "version": "v0.1.0",
+      "path": "github.com/segmentio/asm",
+      "version": "v1.1.3",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "b2663894033a05fd80261176cd8da1d72546e25842d5c1abcc852ca23b6b61b0"
+          "sha256": "e2a78de21d6d8ded2dff0f3189cd32e011630d785da127ebfbc8949012c0947b"
+        }
+      ]
+    },
+    {
+      "path": "github.com/segmentio/encoding",
+      "version": "v0.5.4",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "d6d71a1f7dc6539e371120cc7af6e3257e55ca79634d473211f217b8965b0f16"
+        },
+        {
+          "path": "json/fuzz/LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ]
+    },
+    {
+      "path": "github.com/sirupsen/logrus",
+      "version": "v1.9.3",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "51a0c9ec7f8b7634181b8d4c03e5b5d204ac21d6e72f46c313973424664b2e6b"
         }
       ]
     },
@@ -493,42 +671,12 @@
       ]
     },
     {
-      "path": "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common",
-      "version": "v1.0.563",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "009c8843a98fcd3a6c167ea2d1c1ba38f55d849f3997f99f768391ec9e039d1c"
-        }
-      ]
-    },
-    {
-      "path": "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/kms",
-      "version": "v1.0.563",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "009c8843a98fcd3a6c167ea2d1c1ba38f55d849f3997f99f768391ec9e039d1c"
-        }
-      ]
-    },
-    {
       "path": "github.com/tencentyun/cos-go-sdk-v5",
       "version": "v0.7.75",
       "files": [
         {
           "path": "LICENSE",
           "sha256": "89ac55df747e4776088c3e77531ef61b973a1a59dd8e6a4548a58996da9a4f70"
-        }
-      ]
-    },
-    {
-      "path": "github.com/tencentyun/qcloud-cos-sts-sdk",
-      "version": "v0.0.0-20250515025012-e0eec8a5d123",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "a83f9220ef3929a358f9d55ad4812e53bc5f08a1cc11b5cda27771032bcbd8a9"
         }
       ]
     },
@@ -553,16 +701,160 @@
       ]
     },
     {
-      "path": "go.uber.org/mock",
-      "version": "v0.6.0",
+      "path": "github.com/yosida95/uritemplate/v3",
+      "version": "v3.0.2",
       "files": [
         {
-          "path": "AUTHORS",
-          "sha256": "638fe32585f50191c76b3f7ccfc0e0710c7bcd9f11620709bcc705083395b913"
-        },
+          "path": "LICENSE",
+          "sha256": "0761aadfb1921103752869ee942d4a71bdd54494697684d4b13dc17ad9781191"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace",
+      "version": "v0.46.1",
+      "files": [
         {
           "path": "LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp",
+      "version": "v0.46.1",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/propagators/b3",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/propagators/jaeger",
+      "version": "v1.21.1",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/contrib/samplers/jaegerremote",
+      "version": "v0.15.1",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/jaeger",
+      "version": "v1.17.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "internal/third_party/thrift/LICENSE",
+          "sha256": "d315e6cdedc07c478de6992027bfb66f220886c6216fd7e9885ced30c3703646"
+        },
+        {
+          "path": "internal/third_party/thrift/NOTICE",
+          "sha256": "c2534e065069887565f871f0648b013a7e5f4a422809faf4ae3c590b7c0bf561"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/exporters/zipkin",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/metric",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/sdk",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/otel/trace",
+      "version": "v1.21.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "path": "go.opentelemetry.io/proto/otlp",
+      "version": "v1.0.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }
       ]
     },
@@ -609,8 +901,8 @@
       ]
     },
     {
-      "path": "golang.org/x/mod",
-      "version": "v0.38.0",
+      "path": "golang.org/x/net",
+      "version": "v0.58.0",
       "files": [
         {
           "path": "LICENSE",
@@ -623,16 +915,12 @@
       ]
     },
     {
-      "path": "golang.org/x/net",
-      "version": "v0.58.0",
+      "path": "golang.org/x/oauth2",
+      "version": "v0.35.0",
       "files": [
         {
           "path": "LICENSE",
           "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
-        },
-        {
-          "path": "PATENTS",
-          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
     },
@@ -665,20 +953,6 @@
       ]
     },
     {
-      "path": "golang.org/x/term",
-      "version": "v0.45.0",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
-        },
-        {
-          "path": "PATENTS",
-          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
-        }
-      ]
-    },
-    {
       "path": "golang.org/x/text",
       "version": "v0.41.0",
       "files": [
@@ -694,21 +968,7 @@
     },
     {
       "path": "golang.org/x/time",
-      "version": "v0.4.0",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "2d36597f7117c38b006835ae7f537487207d8ec407aa9d9980794b2030cbc067"
-        },
-        {
-          "path": "PATENTS",
-          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
-        }
-      ]
-    },
-    {
-      "path": "golang.org/x/tools",
-      "version": "v0.48.0",
+      "version": "v0.15.0",
       "files": [
         {
           "path": "LICENSE",
@@ -721,12 +981,54 @@
       ]
     },
     {
-      "path": "gopkg.in/check.v1",
-      "version": "v1.0.0-20200902074654-038fdea0a05b",
+      "path": "google.golang.org/genproto/googleapis/api",
+      "version": "v0.0.0-20231106174013-bbf56f31fb17",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "69ce77f2b1c9c608d27f2d749b0e7d0c13960ed3b0dc07b973ac940e362e5d9c"
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "path": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20231106174013-bbf56f31fb17",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "path": "google.golang.org/grpc",
+      "version": "v1.59.0",
+      "files": [
+        {
+          "path": "AUTHORS",
+          "sha256": "627c695f80fdac6412d66e6ad4160a4acb41923ca7ee3fd7e112e105f0ff46b9"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "path": "NOTICE.txt",
+          "sha256": "693ff28ec216d5112ac1bbfe64ef539005867d1c7bd427b57d579683293b947f"
+        }
+      ]
+    },
+    {
+      "path": "google.golang.org/protobuf",
+      "version": "v1.33.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "4835612df0098ca95f8e7d9e3bffcb02358d435dbb38057c844c99d7f725eb20"
+        },
+        {
+          "path": "PATENTS",
+          "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
         }
       ]
     },

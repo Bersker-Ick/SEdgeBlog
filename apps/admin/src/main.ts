@@ -58,6 +58,7 @@ const router = createRouter({
     { path: '/releases', component: Releases },
     { path: '/backups', component: Backups },
     { path: '/operations', component: () => import('./views/Operations.vue') },
+    { path: '/ai', component: () => import('./views/AgentAccess.vue') },
     { path: '/security', component: () => import('./views/Security.vue') },
     { path: '/reviews', component: () => import('./views/Reviews.vue') },
     { path: '/analytics', component: () => import('./views/Analytics.vue') },

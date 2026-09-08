@@ -90,7 +90,7 @@ func (a *App) registerServices() error {
 	a.Storage.RegisterRoutes(a.moduleRoute)
 	a.Assets.RegisterRoutes(a.moduleRoute)
 	a.Assets.RegisterStreams(a.mux, writeError)
-	a.Themes = &themes.Service{DB: a.DB, Root: themeRoot, BuiltinRoot: a.options.BuiltinThemeRoot, RuntimeDigest: a.options.ThemeRuntimeDigest, DataDir: dataDir, PreviewPattern: a.options.PreviewOrigin, AdminOrigin: storageOptions.AdminOrigin, Parse: contracts.ParseObject, Executors: a.options.Executors}
+	a.Themes = &themes.Service{DB: a.DB, Security: a.Security, Root: themeRoot, BuiltinRoot: a.options.BuiltinThemeRoot, RuntimeDigest: a.options.ThemeRuntimeDigest, DataDir: dataDir, PreviewPattern: a.options.PreviewOrigin, AdminOrigin: storageOptions.AdminOrigin, Parse: contracts.ParseObject, Executors: a.options.Executors}
 	a.Build = &build.Service{DB: a.DB, Executors: a.options.Executors, AssetRoot: assetOptions.Root, ThemeArchive: func(ctx context.Context, digest string) (string, error) { return a.Themes.ArchivePath(digest) }}
 	a.Themes.Build = a.Build.Build
 	a.Themes.EnsureExtensions = a.Extensions.Ensure

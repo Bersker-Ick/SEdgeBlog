@@ -50,18 +50,22 @@ def go(*arguments: str) -> str:
 
 
 def selected_modules() -> list[dict]:
-    remaining = go("list", "-m", "-json", "all")
+    # Fosite's historic module graph also lists tools/tests of its dependencies
+    # which are never built here. Resolve every local package and test, including
+    # the native executors, and preserve notices for the modules actually used.
+    remaining = go("list", "-deps", "-test", "-tags", "native", "-json", "./...")
     decoder = json.JSONDecoder()
-    result = []
+    result = {}
     while remaining.strip():
-        item, position = decoder.raw_decode(remaining.lstrip())
+        package, position = decoder.raw_decode(remaining.lstrip())
         remaining = remaining.lstrip()[position:]
-        if item.get("Main"):
+        item = package.get("Module")
+        if not item or item.get("Main"):
             continue
         if item.get("Replace") or not item.get("Version"):
             raise NoticeError(f"模块替换需先显式核对许可来源：{item['Path']}")
-        result.append(item)
-    return sorted(result, key=lambda item: item["Path"])
+        result[item["Path"]] = item
+    return sorted(result.values(), key=lambda item: item["Path"])
 
 
 def cache_name(value: str) -> str:
@@ -101,7 +105,7 @@ def generate() -> tuple[bytes, bytes, int]:
     fragments = [
         b"SEdgeBlog Go third-party notices\n\n"
         b"This file preserves license, copyright, patent and NOTICE texts from\n"
-        b"the selected Go module graph, including build and test dependencies,\n"
+        b"the Go packages used by all local builds and tests (including native),\n"
         b"and the Go standard library. Inclusion does not mean that every module\n"
         b"is linked into each executable. Native system libraries retain their\n"
         b"separate notices in the operating-system packages.\n",
@@ -109,7 +113,7 @@ def generate() -> tuple[bytes, bytes, int]:
     index = {
         "schemaVersion": 1,
         "moduleFile": "apps/core-go/go.mod",
-        "scope": "selected-module-graph",
+        "scope": "local-build-and-test-package-graph-including-native",
         "goVersion": version,
         "modules": [],
         "standardLibrary": {"files": []},

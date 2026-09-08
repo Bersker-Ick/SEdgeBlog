@@ -313,7 +313,10 @@ func (s *Service) CreatePublicationGrant(ctx context.Context, actor *security.Pr
 			return e
 		}
 		_, e = s.DB.Exec(ctx, "INSERT INTO publication_grants VALUES(?,?,?,?,?,?,?,?,?,'active',?)", id, actor.AccountID, actor.Username, fresh.SecurityVersion, fresh.PermissionsVersion, string(selectionsJSON), string(targetsJSON), string(linksJSON), reason, database.Now())
-		return e
+		if e != nil {
+			return e
+		}
+		return s.Security.BindAgentJob(ctx, fresh, "publication", id)
 	})
 	return
 }
@@ -332,6 +335,10 @@ func (s *Service) ValidateGrant(ctx context.Context, id string) (database.Row, e
 	}
 	if actor.AccountID != grant.String("actor_id") || actor.SecurityVersion != grant.Int("security_version") || actor.PermissionsVersion != grant.Int("permissions_version") {
 		return nil, reconfirm("发起人权限已变更，请重新确认发布")
+	}
+	actor, e = s.Security.RecheckAgentJob(ctx, actor, "publication", id)
+	if e != nil {
+		return nil, e
 	}
 	if _, e = s.Security.Authorize(ctx, actor, "content.publish", security.Resource{}); e != nil {
 		return nil, e

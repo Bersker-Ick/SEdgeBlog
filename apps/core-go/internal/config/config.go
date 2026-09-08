@@ -115,6 +115,29 @@ func load(maintenance bool) (Config, error) {
 		return raw
 	}
 	c.HTTP.Security = security.Options{Origins: origins, RPID: rpID, SecureCookies: production, PasswordConcurrency: 1, Keyring: LoadKeyring, ClientIP: c.HTTP.ClientIP, SMTPConfigured: os.Getenv("SEDGE_SMTP_HOST") != "" && os.Getenv("SEDGE_SMTP_FROM") != ""}
+
+	if clientsPath := os.Getenv("SEDGE_AGENT_OAUTH_CLIENTS_FILE"); clientsPath != "" && !maintenance {
+		f, err := os.Open(clientsPath)
+		if err != nil {
+			return c, errors.New("AI OAuth client configuration unavailable")
+		}
+		data, err := io.ReadAll(io.LimitReader(f, 65537))
+		_ = f.Close()
+		if err != nil || len(data) > 65536 {
+			return c, errors.New("invalid AI OAuth client configuration")
+		}
+		decoder := json.NewDecoder(strings.NewReader(string(data)))
+		decoder.DisallowUnknownFields()
+		if err = decoder.Decode(&c.HTTP.Security.AgentOAuthClients); err != nil {
+			return c, errors.New("invalid AI OAuth client configuration")
+		}
+		var trailing any
+		if decoder.Decode(&trailing) != io.EOF || len(c.HTTP.Security.AgentOAuthClients) == 0 {
+			return c, errors.New("invalid AI OAuth client configuration")
+		}
+		c.HTTP.Security.AgentIssuer = os.Getenv("SEDGE_AGENT_OAUTH_ISSUER")
+		c.HTTP.Security.AgentResource = os.Getenv("SEDGE_AGENT_OAUTH_RESOURCE")
+	}
 	c.HTTP.Mail = notifications.Options{Host: os.Getenv("SEDGE_SMTP_HOST"), From: os.Getenv("SEDGE_SMTP_FROM"), Username: os.Getenv("SEDGE_SMTP_USER"), Password: os.Getenv("SEDGE_SMTP_PASSWORD"), Secure: os.Getenv("SEDGE_SMTP_SECURE") == "1" || os.Getenv("SEDGE_SMTP_SECURE") == "true"}
 	if c.HTTP.Mail.Host != "" {
 		port, err := strconv.Atoi(fallback("SEDGE_SMTP_PORT", "587"))

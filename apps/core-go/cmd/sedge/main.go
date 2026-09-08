@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/aiclient"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/assets"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/config"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/contracts"
@@ -42,6 +43,9 @@ func run() error {
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		command = args[0]
 		args = args[1:]
+	}
+	if command == "ai" || command == "mcp" {
+		return aiclient.Run(context.Background(), append([]string{command}, args...), os.Stdin, os.Stdout, os.Stderr)
 	}
 	if command == "resources" {
 		return resourceCommand(args, os.Stdout)

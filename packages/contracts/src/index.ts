@@ -527,3 +527,5 @@ export * from './theme-requests.ts';
 export * from './publication-requests.ts';
 
 export * from './moderation-requests.ts';
+
+export * from './agent-operations.ts';

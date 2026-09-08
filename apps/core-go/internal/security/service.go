@@ -17,6 +17,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/ory/fosite"
+
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/cryptox"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 )
@@ -33,28 +35,41 @@ type Options struct {
 	Keyring             func(context.Context) (Keyring, error)
 	// ClientIP must return an already validated proxy address, or "direct".
 	// The security module never trusts X-Forwarded-For by itself.
-	ClientIP       func(*http.Request) string
-	SMTPConfigured bool
-	Now            func() time.Time
+	ClientIP          func(*http.Request) string
+	SMTPConfigured    bool
+	Now               func() time.Time
+	AgentIssuer       string
+	AgentResource     string
+	AgentOAuthClients []AgentOAuthClient
 }
 
 type Principal struct {
-	AccountID          string `json:"accountId"`
-	Username           string `json:"username"`
-	Role               string `json:"role"`
-	SecurityVersion    int64  `json:"-"`
-	PermissionsVersion int64  `json:"-"`
-	TokenHash          string `json:"-"`
-	CSRFToken          string `json:"csrfToken"`
-	AuthMethod         string `json:"-"`
-	AuthTime           string `json:"-"`
-	StepUpTime         string `json:"-"`
+	AccountID          string   `json:"accountId"`
+	Username           string   `json:"username"`
+	Role               string   `json:"role"`
+	SecurityVersion    int64    `json:"-"`
+	PermissionsVersion int64    `json:"-"`
+	TokenHash          string   `json:"-"`
+	CSRFToken          string   `json:"csrfToken"`
+	AuthMethod         string   `json:"-"`
+	AuthTime           string   `json:"-"`
+	StepUpTime         string   `json:"-"`
+	AgentGrantID       string   `json:"-"`
+	AgentOperation     string   `json:"-"`
+	AgentApprovalID    string   `json:"-"`
+	AgentOAuthScopes   []string `json:"-"`
 }
-type Resource struct{ ContentID, MediaID string }
+type Resource struct {
+	ContentID, MediaID, TargetID, StoragePolicyID string
+	UploadBytes, BatchItems                       int64
+}
 type Service struct {
-	db        *database.Store
-	options   Options
-	passwords chan struct{}
+	db                 *database.Store
+	options            Options
+	passwords          chan struct{}
+	agentOperations    map[string]AgentOperationPermission
+	agentApprovalCheck func(context.Context, *Principal) error
+	oauth              fosite.OAuth2Provider
 }
 type principalKey struct{}
 
@@ -119,6 +134,10 @@ func Register(mux *http.ServeMux, store *database.Store, options Options) (*Serv
 	s.registerFactors(mux)
 	s.registerPasskeys(mux)
 	s.registerAccounts(mux)
+	s.registerAgentGrants(mux)
+	if err := s.registerAgentOAuth(mux); err != nil {
+		return nil, err
+	}
 	return s, nil
 }
 

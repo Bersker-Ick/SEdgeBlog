@@ -40,6 +40,9 @@ func (s *Service) BindTask(ctx context.Context, kind, id string, identity Identi
 		if e != nil {
 			return e
 		}
+		if e = s.Security.BindAgentJob(ctx, p, kind, id); e != nil {
+			return e
+		}
 		v = map[string]any{"accountId": p.AccountID, "username": p.Username, "role": p.Role, "securityVersion": p.SecurityVersion, "permissionsVersion": p.PermissionsVersion}
 	} else {
 		switch identity.Service {
@@ -83,9 +86,13 @@ func (s *Service) ValidateTask(ctx context.Context, kind, id, service string) (*
 		if value != service {
 			return nil, apierr.New(409, "TASK_RECONFIRM", "后台任务身份与操作不匹配")
 		}
-		return nil, nil
+		return s.Security.RecheckAgentJob(ctx, nil, kind, id)
 	}
 	p := &security.Principal{AccountID: str(v, "accountId"), Username: str(v, "username"), Role: str(v, "role"), SecurityVersion: number(v["securityVersion"]), PermissionsVersion: number(v["permissionsVersion"])}
+	p, e = s.Security.RecheckAgentJob(ctx, p, kind, id)
+	if e != nil {
+		return nil, e
+	}
 	return s.Security.Authorize(ctx, p, r.String("capability"), security.Resource{ContentID: r.String("content_id")})
 }
 func (s *Service) ensureTaskAuthorization(ctx context.Context) error {

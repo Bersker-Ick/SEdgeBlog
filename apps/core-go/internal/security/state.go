@@ -338,7 +338,7 @@ func (s *Service) enqueueMail(ctx context.Context, eventID, account, to, subject
 // material and blocks public login until the offline owner recovery completes.
 func (s *Service) ResetAfterRestore(ctx context.Context) error {
 	return s.db.Tx(ctx, func(ctx context.Context) error {
-		for _, q := range []string{"UPDATE security_state SET restore_locked=1 WHERE id=1", "DELETE FROM sessions", "DELETE FROM session_security", "DELETE FROM auth_challenges", "DELETE FROM account_recovery_codes", "UPDATE account_profiles SET security_version=security_version+1"} {
+		for _, q := range []string{"UPDATE security_state SET restore_locked=1 WHERE id=1", "UPDATE agent_grants SET revoked_at=COALESCE(revoked_at,CURRENT_TIMESTAMP)", "DELETE FROM agent_oauth_sessions", "DELETE FROM agent_oauth_consents", "UPDATE agent_plans SET state='revoked' WHERE state!='executed'", "DELETE FROM sessions", "DELETE FROM session_security", "DELETE FROM auth_challenges", "DELETE FROM account_recovery_codes", "UPDATE account_profiles SET security_version=security_version+1"} {
 			if _, err := s.db.Exec(ctx, q); err != nil {
 				return err
 			}

@@ -74,6 +74,9 @@ func (s *Service) enqueueVersion(ctx context.Context, p *security.Principal, sou
 	if _, e = s.DB.Exec(ctx, "INSERT INTO asset_jobs(id,version_id,actor_id,username,security_version,permissions_version,state,created_at,updated_at) VALUES(?,?,?,?,?,?,'processing',?,?)", job, version, p.AccountID, p.Username, p.SecurityVersion, p.PermissionsVersion, stamp, stamp); e != nil {
 		return nil, e
 	}
+	if e = s.Security.BindAgentJob(ctx, p, "asset", job); e != nil {
+		return nil, e
+	}
 	if e = s.bindStorage(ctx, "version", version, b); e != nil {
 		return nil, e
 	}
@@ -196,6 +199,9 @@ func (s *Service) TransferVersion(ctx context.Context, p *security.Principal, id
 			return nil, e
 		}
 		if _, e = s.DB.Exec(ctx, "INSERT INTO asset_jobs(id,version_id,actor_id,username,security_version,permissions_version,state,action,created_at,updated_at) VALUES(?,?,?,?,?,?,'processing','transfer',?,?)", job, next, p.AccountID, p.Username, p.SecurityVersion, p.PermissionsVersion, stamp, stamp); e != nil {
+			return nil, e
+		}
+		if e = s.Security.BindAgentJob(ctx, p, "asset", job); e != nil {
 			return nil, e
 		}
 		if e = s.bindStorage(ctx, "version", next, binding); e != nil {
@@ -353,6 +359,9 @@ func (s *Service) RetryJob(ctx context.Context, p *security.Principal, id string
 		if reconcile {
 			action = "reconcile"
 		}
+		if e = s.Security.BindAgentJob(ctx, p, "asset", id); e != nil {
+			return e
+		}
 		if _, e = s.DB.Exec(ctx, "UPDATE asset_jobs SET state='processing',action=?,error=NULL,actor_id=?,username=?,security_version=?,permissions_version=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?", action, p.AccountID, p.Username, p.SecurityVersion, p.PermissionsVersion, s.now(), id); e != nil {
 			return e
 		}
@@ -419,6 +428,10 @@ func (s *Service) jobActor(ctx context.Context, row database.Row) (*security.Pri
 	}
 	if p.AccountID != row.String("actor_id") || p.SecurityVersion != row.Int("security_version") || p.PermissionsVersion != row.Int("permissions_version") {
 		return nil, fail(401, "ASSET_AUTH_CHANGED", "上传者的账号权限已改变，请由有权人员重新确认")
+	}
+	p, e = s.Security.RecheckAgentJob(ctx, p, "asset", row.String("id"))
+	if e != nil {
+		return nil, e
 	}
 	source, e := s.AuthorizeAsset(ctx, p, row.String("source_id"), true)
 	if e != nil {

@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## 镜像源与 AI 更新设计扩展（2026-09-08，设计完成）
+
+以干净的 `6886ad6/main` 开始，读取当前更新设计、机器操作契约、plans.execute 与技能校验器。新增[来源与 AI 规格](docs/online-update-sources-ai.md)，同步总体设计、实施规格、依据、导航与交接。明确三类传输、全镜像路径、自定义静态布局、签名/身份不变、OCI 受控获取、来源测试/修订/故障切换，以及 AI 操作/scope、本人批准、停机进度、宿主回执和修复矩阵。
+
+新增 17 项镜像及 AI 验收要求。`npm run check:repository` 通过（842 路径、93 份当前 Markdown），`npm run check:private` 通过（paths-only、0 违规），`git diff --check` 通过。一次补丁因同文件段落顺序定位失败，已按正文顺序重新应用并核对，无遗留阻塞。未修改业务代码、技能分发包、运行配置、下载凭据或 GitHub 设置；本轮未测试国内服务器或第三方镜像，不把新操作/skill 写成已实现。
+
 ## 在线更新设计（2026-09-08，设计完成）
 
 以干净的 `main/9ce1349` 开始，核对安装控制台、主题版本及配置迁移、数据库/备份、执行器绑定和当前 CI。完成[设计](docs/online-update-design.md)、[实施规格](docs/online-update-spec.md)、[选型依据](docs/online-update-research.md)，更新文档导航与交接。范围包含 Actions/GHCR/Releases、TUF/制品签名、私有转公开、宿主更新器和独立进度、候选库迁移、写入提交点、主题在线安装、旧 runtime 恢复、接口状态机及实施分工。

@@ -2,6 +2,8 @@
 
 核对日期：2026-09-08。设计起点为 `main/9ce1349`。本文记录选择依据；目标流程见[设计](online-update-design.md)，接口、故障恢复和验收见[实施规格](online-update-spec.md)。
 
+用户追加镜像/自定义地址与 AI 协作后，基于 `6886ad6` 扩展[来源与 AI 规格](online-update-sources-ai.md)。GitHub 是发行原源，下载端不再要求直连；镜像传输不能更换签名身份。现有 [AI 实施契约](ai-operations-implementation-contract.md)、[统一操作目录](../packages/contracts/src/agent-operations.ts)和[技能检查器](../integrations/ai/tools/check-bundle.py)支持复用，但新更新操作与第十个 skill 仍待实现。
+
 ## 现有代码如何接入
 
 | 入口 | 本轮核对到的行为 | 设计影响 |
@@ -33,13 +35,15 @@
 | [Cosign 验签](https://docs.sigstore.dev/cosign/verifying/verify/) | 能验镜像和 blob；identity 验证需限定 issuer/identity，固定公钥也可验证 | 私有/公开阶段先统一维护者公钥模式；策略中分离制品签名密钥与 TUF 角色 |
 | [Docker 按摘要拉取](https://docs.docker.com/reference/cli/docker/image/pull/) | 镜像可以按 digest 固定读取 | 清单提供每架构 OCI/镜像配置映射，安装后探测实际 executor/runtime 绑定 |
 | [SQLite Backup API](https://www.sqlite.org/backup.html) | SQLite 提供一致性备份机制 | 复用仓库已有快照能力；不把活动 WAL 库主文件复制当作完整检查点 |
+| [Docker Hub 镜像说明](https://docs.docker.com/docker-hub/image-library/mirror/) | 文档中的 registry-mirrors 针对 Docker Hub，不能直接推导任意 GHCR registry 已加速 | OCI 使用显式映射及受控获取，不修改全局 daemon 配置 |
+| [OCI Distribution 规范](https://github.com/opencontainers/distribution-spec/blob/main/spec.md) | index/manifest/blob 按 digest 分发，实际内容及 mediaType 须校验 | 镜像复制保留字节/摘要，签名验证保持逻辑原源身份，物理地址可替换 |
 
 上述事实支持架构选择，不证明本仓库已启用不可变 Release、发行环境、GHCR 权限或签名服务。本轮没有读取账户计费套餐、创建发布、修改可见性或写入平台配置。
 
 ## 取舍与后续核对
 
 - 不使用源码现场编译和浮动镜像自动重启：当前存在五类镜像、资源修订、数据库迁移和冻结主题 runtime，需要以发行组合控制。Docker pull/up 只是执行手段，不承担完整事务。
-- 签名目录放独立 Git 分支：公开与私有阶段均可使用 GitHub 能力，省去新的版本服务。取舍是需要定期刷新 TUF 短期元数据，长期密钥续签要有维护者提醒；GitHub 服务中断时只影响新更新，不影响当前实例运行。
+- 原源签名目录放独立 Git 分支，镜像可复制成标准 HTTPS 快照目录，省去新的动态版本服务。需定期刷新 TUF 短期元数据，长期密钥续签要有维护者提醒；镜像不能自行延长签名有效期。所有源都失效时只影响新更新，不影响当前实例运行。
 - 使用候选库切换：停写窗口比在线双栈迁移简单，适合 SQLite 单实例；取舍是额外磁盘与维护时长。后台检查点时间、迁移规模应来自真实演练，不给未经测量的秒数承诺。
 - 两层身份验证：TUF 决定哪些版本与元数据可接受，Cosign 绑定制品来源。业务批准再决定何时应用。下载可信、用户批准和组件可用性是三个独立检查。
 - 第一版只管理本站维护者发行的主题：已有主题允许构建代码，签名不等于代码审查；后续第三方源应使用受限委派，不复制全权更新源。

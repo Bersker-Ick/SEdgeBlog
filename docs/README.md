@@ -27,7 +27,7 @@
 
 ## 开发与协作
 
-- [系统与主题在线更新设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[选型依据](online-update-research.md)：GitHub 分发、宿主更新器、候选库迁移、主题在线安装与失败恢复；当前为设计，尚未实现。
+- [系统与主题在线更新设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[更新源与 AI 协作](online-update-sources-ai.md)、[选型依据](online-update-research.md)：GitHub/镜像/自定义下载、宿主更新器、候选库迁移、主题在线安装与 AI 受控更新；当前为设计，尚未实现。
 - [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：原始设计与调研；当前操作方式见 [AI 操作指南](ai-operations-guide.md)，接口约定见[实施契约](ai-operations-implementation-contract.md)。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。

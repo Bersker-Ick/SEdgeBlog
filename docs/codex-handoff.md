@@ -2,6 +2,10 @@
 
 ## 最新设计：系统与主题在线更新（2026-09-08）
 
+追加设计基线 `6886ad6`：用户要求境内服务器可选择 GitHub 镜像站/自定义更新地址，并增加 AI skill 更新分析与处理。[更新源与 AI 协作](online-update-sources-ai.md)已将两项纳入首版：metadata/artifacts/images 分流，标准静态快照与 OCI 映射、完全禁回源、原签名身份不变；AI 复用精确 grant 和本人批准，补 source scope/流量预算、宿主回执关联与停机只读进度。既有在线更新主文档已消除“固定 GitHub 地址/镜像留待第三期/AI 仅后续只读”的旧限制。
+
+本轮仍只修改设计文档；未新增已注册操作或可分发技能。现有九技能/63操作保持原状态，未来 `sedge-update` 必须与新 handler、contracts、权限、manifest/digests 和包校验器一同实现，不能先给客户端安装一个引用不存在工具的 skill。未配置第三方镜像、传递凭据或执行国内服务器连通测试。
+
 用户已确认使用 GitHub 能力，计划完成开发后公开仓库，本轮要求完整设计。基线 `9ce1349`、main，交付[设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[选型与源码依据](online-update-research.md)。这是待实施方案，不是已提供在线升级入口；本轮仅文档变更。
 
 方向：Actions 构建/验收，GHCR 固定五类镜像，Releases 不可变制品，独立签名元数据分支；TUF 与固定公钥制品验签。默认自动检查、手工安装，主题下载后沿用配置、预览再发布。私有 API/Packages 凭据分开，公开仓库和各 GHCR 包分别验证；未更改可见性或创建发行。

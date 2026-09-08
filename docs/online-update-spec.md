@@ -2,6 +2,8 @@
 
 本规格配合[系统与主题在线更新设计](online-update-design.md)，定义待实现的共享模型、宿主协议、更新事务和验收。2026-09-08 的代码基线为 `9ce1349`；本文中的新端点、CLI、目录、表和 workflow 尚不存在，不能当作当前操作命令使用。
 
+基于设计提交 `6886ad6` 的追加要求详见[更新源与 AI 协作规格](online-update-sources-ai.md)。首版增加 source/profile/probe 模型、来源管理接口和机器更新操作；下面的原始来源约束已调整为逻辑发行身份＋可选传输端点，原 owner 本人批准仍保留。
+
 ## 1. 模型归属和身份
 
 新增模型统一放入 `packages/contracts/src/updates.ts`，主题请求复用 `themes.ts` 与 `theme-requests.ts`，安装身份复用 `installation.ts`，通过既有导出工具生成 Go 校验绑定。禁止 Go updater、Vue 页面或发布脚本各维护一套不同清单。TUF 元数据由官方库负责，不复制到 Zod 自行解释签名。
@@ -17,7 +19,7 @@ TUF 和制品签名直接验证原始字节。计划由服务端一次序列化�
 | `schemaVersion`, `kind`, `releaseId`, `version`, `channel` | schema=1；kind=system/theme/updater；正式三段 SemVer，system/updater 可用 rc；渠道来自签名目录 |
 | `repositoryId`, `repository`, `commit`, `tag` | 数值仓库 ID、名称、确切源码 commit 与命名空间匹配；目录不信任可变 latest |
 | `publishedAt`, `status`, `replaces` | status=available/revoked；撤销通过新目录，不修改旧附件；replaces 只作描述不授权降级 |
-| `manifest` | Release asset ID、长度、SHA-256、签名附件定位；不含任意下载 URL |
+| `manifest` | 原始 Release asset ID、长度、SHA-256、签名附件定位；支持直连 locator 和自定义源 hash locator，不含任意执行 URL |
 | `compatibility` | 明确的当前发行/schema 升级边、最低 updater/installer、宿主平台/能力要求、维护级别 |
 | `changes`, `risk`, `support` | 有界纯文本或受净化 Markdown 说明、迁移风险、版本支持期限与替代版本；不能嵌入活动 HTML/脚本 |
 
@@ -29,7 +31,7 @@ TUF 和制品签名直接验证原始字节。计划由服务端一次序列化�
 | --- | --- |
 | `schemaVersion`, `releaseId`, `version`, `source` | 与 descriptor 一致，source 固定 commit 和源码仓库身份 |
 | `platforms[]` | 明确 linux/amd64、linux/arm64；每个平台必须提供五类镜像，禁混架构 |
-| `images.<kind>` | GHCR 允许的 repository、indexDigest、platformManifestDigest、configDigest、签名引用、压缩/展开预算；kind 限 core/runner/executor/media/upload |
+| `images.<kind>` | 原源逻辑 GHCR repository、indexDigest、platformManifestDigest、configDigest、签名引用、压缩/展开预算；kind 限 core/runner/executor/media/upload；物理下载由已登记 OCI 映射选择，签名身份不变 |
 | `runtimeBindings` | 实际镜像探测得到的每 kind executorDigest、themeRuntimeDigest、处理版本、runner 协议范围；资源修订由安装目标配置生成 |
 | `database` | `from[]` 包含受测来源发行和 schema 指纹；`to` 包含基础 schema 与 Go migration 版本；`migrationIds[]`、校验摘要、兼容回退发行列表 |
 | `configuration` | 安装配置 schema 范围、目标 schema、声明式变更 ID 和影响；未知 key 不丢弃，冲突不应用 |
@@ -47,13 +49,13 @@ TUF 和制品签名直接验证原始字节。计划由服务端一次序列化�
 
 ### UpdatePlan 与策略
 
-计划包含：`planId`、原始字节 `digest`、`instanceId`、`installationEpoch`、`baseGeneration`、目标 release/manifest、schema/配置/资源/主题目录指纹、actor 权限世代、安装步骤、维护影响、空间预算、回退模式和 `expiresAt`。计划默认有效 24 小时；进维护前任何影响结果的基线变化都要重新生成。数据库内容可在下载时继续写入，因此计划不固定文章修订；排空后捕获最终检查点，迁移前再次核对数据量/空间及领域不变量。
+计划包含：`planId`、原始字节 `digest`、`instanceId`、`installationEpoch`、`baseGeneration`、目标 release/manifest、schema/配置/资源/主题目录指纹、`sourceProfileRevision`/候选集合/网络策略修订、actor 权限世代、安装步骤、维护影响、空间预算、回退模式和 `expiresAt`；机器计划另绑定 grant 与 agent operation。计划默认有效 24 小时；进维护前任何影响结果的基线变化都要重新生成。数据库内容可在下载时继续写入，因此计划不固定文章修订；排空后捕获最终检查点，迁移前再次核对数据量/空间及领域不变量。
 
-策略含 `revision`、`enabled`、`channel`、`checkIntervalHours=24`、`autoDownload=false`、下载限速和缓存预算。首版固定 `installMode=manual`；第二期 `patch-window` 另含维护窗口、IANA timezone、窗口最大时长、policy owner/security version 和暂停开关。策略不能包含任意源或 shell hook。来源、信任根与 GHCR 身份的变更只由宿主受限 CLI 管理并留痕。
+策略含 `revision`、`enabled`、`channel`、`checkIntervalHours=24`、`autoDownload=false`、下载限速和缓存预算。首版固定 `installMode=manual`；第二期 `patch-window` 另含维护窗口、IANA timezone、窗口最大时长、policy owner/security version 和暂停开关。来源采用版本化 sourceProfile，分别管理元数据/附件/OCI 的候选和回源许可，不接受 shell hook。owner 可在后台测试并批准传输地址变更，AI 可提出同范围计划并在本人批准后执行；信任根、发行身份和内网/CA 规则仍通过独立宿主流程管理。
 
 ## 2. HTTP 与宿主协议
 
-普通接口沿用 `{error:{code,message}}` 错误形态，用户消息不含 provider 原始异常。新接口位于 Go 核心，Node 返回能力不支持，不构造更新成功。修改接口要求 Cookie、CSRF、owner；安装/恢复额外 step-up。主题查看/安装沿用 `settings.manage` 与既有来源信任规则，发布仍遵循 `content.publish` 与本人批准。
+普通接口沿用 `{error:{code,message}}` 错误形态，用户消息不含 provider 原始异常。新接口位于 Go 核心，Node 返回能力不支持，不构造更新成功。下表后台修改接口要求 Cookie、CSRF、owner；安装/恢复额外 step-up。机器入口沿用 `/api/agent/v1`、精确操作 grant 和既有 plans.execute，不能以 Bearer 调用后台批准路由；其操作目录见[AI 更新规格](online-update-sources-ai.md)。主题查看/安装沿用 `settings.manage` 与既有来源信任规则，发布仍遵循 `content.publish` 与本人批准。
 
 | 方法与路径（待实现） | 请求要点 | 响应/行为 |
 | --- | --- | --- |
@@ -75,13 +77,15 @@ TUF 和制品签名直接验证原始字节。计划由服务端一次序列化�
 
 独立网关只提供 `POST /api/update-progress/exchange`（单次票据换 cookie）、`GET /api/update-progress/operation`、`GET /api/update-progress/events?after=<sequence>` 和 `POST /api/update-progress/logout`。交换票据 60 秒过期，仅一次消费；会话 1 小时，绑定实例/操作/管理来源，返回 Cache-Control:no-store。events 是有界增量轮询或 SSE，断线按序号补读，不含任意历史操作和日志秘密。网关重启后会话由 updater 私有记录恢复；撤销/到期后拒绝，不依赖长驻浏览器标签页。
 
+AI 追加范围另增加固定的 `/api/update-progress/agent/operations/{id}` 只读路由，使用单操作 derived capability，不接受普通 PAT/OAuth 或浏览器 cookie 混用；签发、期限、撤销及不回传模型的规则见[停机期间 AI 进度](online-update-sources-ai.md)。网关仍无更新、探测或修复写入口。
+
 宿主控制协议使用 Unix socket 上的 HTTP/JSON `/v1/`，固定方法 `status/check/plan/download/apply/cancel/recovery-plan/recover`。请求同时携带通道认证和 `instanceId/installationEpoch/requestId`。updater 独立计算基线/计划校验，不信任核心传入的摘要映射和磁盘结论。IPC 外层 `AuthorizationGrant` 含 `action/planDigest/actor/securityVersion/issuedAt/expiresAt/nonce`，HMAC-SHA256 覆盖持久存储的原始授权字节；nonce 持久消费，默认 5 分钟有效。通道凭据轮换使尚未执行授权失效。
 
 主题获取另有 `theme-list/theme-fetch/theme-download-status` 方法，只接受签名目录中的 theme releaseId，使用绑定 `settings.manage` 身份和原业务 operationId 的短期授权；不能调用 system/updater 的 plan/apply。获取成功通过受控 socket 流式传输已校验文件，不给核心任意宿主路径访问。核心二次核对 archiveSha256 和 packageDigest；临时 ZIP 继续受既有大小/解压限制。宿主信任状态单实例串行管理，网关只读 socket 不开放任何获取/检查触发方法。
 
 进入维护前由 updater 对受管核心执行 authenticated revalidate，返回原授权对应的 owner/security version 和基线；不可用或不匹配则 `AUTH_STALE`。停机后的续接只允许已有授权目标；恢复凭据不得改写计划或把失败操作重定向至另一个版本。
 
-拟新增宿主 CLI：`sedge-updater inspect`、`enable`、`check`、`plan`、`download`、`apply`、`status`、`recovery-plan`、`recover`、`issue-recovery-token`、`trust inspect`、`self-update`。`enable/apply/recover/trust` 涉及的实例由本地受管注册表选择；CLI 不能接收网页传来的任意安装根目录。凭据读取文件或 stdin，不作命令行值。远端在线 API 不暴露 `enable`、`trust` 和 supervisor 替换。
+拟新增宿主 CLI：`sedge-updater inspect`、`enable`、`check`、`plan`、`download`、`apply`、`status`、`recovery-plan`、`recover`、`issue-recovery-token`、`sources`、`trust inspect`、`self-update`。`enable/apply/recover/trust` 涉及的实例由本地受管注册表选择；CLI 不能接收网页传来的任意安装根目录。凭据读取文件或 stdin，不作命令行值。sources 与后台来源计划共用校验/修订规则。远端在线 API 不暴露 `enable`、`trust` 和 supervisor 替换；AI 的独立进度能力仅允许原操作只读，不取得这些 CLI 权限。
 
 ### 幂等和错误
 

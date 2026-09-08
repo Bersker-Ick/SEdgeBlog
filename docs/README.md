@@ -26,6 +26,7 @@
 
 ## 开发与协作
 
+- [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：机器授权、MCP/HTTP/CLI、业务能力目录、排障修复和分阶段验收，当前为待实施提案。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。
 - [安装维护流程](installation-console-design.md)：浏览器流程、父子进程、身份验证和配置恢复协议。

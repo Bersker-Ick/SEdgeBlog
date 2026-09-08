@@ -1,5 +1,13 @@
 # SEdgeBlog 开发交接
 
+## 最新设计：AI 操作接口与 skills（2026-09-07）
+
+用户要求仔细调研设计通过 AI 操作大多数功能及辅助排障的接口与配套 skills。本轮基线 `2272af2`，交付[设计](ai-operations-design.md)与[调研依据](ai-operations-research.md)，未实施业务代码或修改运行配置。默认建议外部 AI 优先、后台助手后续复用；这是本轮设计假设，尚不是用户明确选择的入口优先级。
+
+方案复用 Go 领域服务与 contracts，新增委托身份、应用操作层、HTTP/MCP/CLI、固定修复 runbook 和九个任务 skills。现有发布接口直接入队，后续必须增加不可部署候选与精确批准，不能伪造 dry-run；恢复通道与普通 AI grant 分离，父进程保持不打开活动库。MCP 规范/Go SDK 已核对至 2026-07-28 / v1.7.0，兼容旧客户端需实测。
+
+后续从设计 A+B 开始并先冻结 C 的候选与批准契约；A–D 才构成大多数功能覆盖。仅设计交付不代表接口已可调用、skills 已安装或取得新的生产操作授权。本文以下为此前实现交接，原有运行与生产边界继续适用。
+
 更新：2026-09-07。私有仓库 `Sorkai/SEdgeBlog`，当前协作分支 `main`。本轮整理仓库、忽略规则、文档入口和协作指南，执行结果见[仓库整理验证](evidence/repository-preparation-2026-09-06.md)及 [progress.md](../progress.md)。发布顺序和未闭合条件统一见[发布准备](release-readiness.md)，开发命令见[协作指南](../CONTRIBUTING.md)。
 
 最近一轮业务代码审查完成本地修复、393 项回归、核心容器和隔离构建恢复，见[全项目本地审查](evidence/full-review-2026-09-06.md)。更早记录保留在[证据目录](evidence/)和[历史进度](archive/progress-2026-09-06.md)。生产核心、域名、DNS 和旧 Halo 服务未据本轮操作切换；线上业务验收仍需单独执行。

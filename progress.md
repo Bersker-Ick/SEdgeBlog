@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## AI 操作接口与 skills 设计（2026-09-07，设计完成）
+
+基线 `2272af2`、`main`，开始时工作区干净。完成现有认证、内容、发布、运维与安装维护入口的源码核对，以及 MCP / Agent Skills / Codex / Claude Code 官方资料调研。交付[设计](docs/ai-operations-design.md)与[调研依据](docs/ai-operations-research.md)，覆盖统一操作层、委托身份、候选发布与批准、持久回执、九个任务 skills、十二类排障流程及阶段验收。
+
+已按文档变更矩阵通过 `npm run check:repository`（771 路径、75 份当前 Markdown）、`npm run check:private`（仅路径检查、0 违规）、`git diff --check`。三段 JSON 示例可解析，两份主文档各只有一个主标题；文档包含两幅架构/流程图。本轮没有执行新接口、AI 客户端或 OAuth 的运行验收，没有安装 skills、修改业务代码/运行配置或连接生产实例。
+
 ## 浏览器安装与维护开发（2026-09-07）
 
 以干净的 `main`、`bd9b15d` 开始，完成[安装维护设计](docs/installation-console-design.md)与可运行入口。Linux 安装器准备独立目录、五种固定镜像和有界上传工作盘；内嵌 `/setup/` 建号、`/maintenance/` 配置与恢复、原有 `/admin/` 写作流程已接通。私有配置修订、初始化中断续接、owner/MFA、短期恢复凭证、完整备份、停止意图和跨文件/站点设置恢复日志均已实现。

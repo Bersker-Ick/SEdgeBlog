@@ -1,5 +1,17 @@
 # SEdgeBlog 当前决策与发现
 
+## 在线更新设计发现（2026-09-08）
+
+现有安装器固定五类镜像并生成执行器摘要/资源修订，只有安装、启动和资源应用，不具备发行升级事务。`sedge console` 位于核心镜像内，不能独自承担替换自身容器期间的更新恢复。主题已有不可变包、配置迁移与预览发布；需要新增可信版本目录和在线获取。系统切换必须同步核心、控制器及执行器兼容组合，并保留历史发布引用的 builder。
+
+本轮文档面向实现者与维护者，页面描述面向站长的更新决策；验收要求单独放实施规格。用户同意使用 GitHub，并计划开发后公开仓库；本轮不实际公开或发布。
+
+完整设计已形成[总体设计](docs/online-update-design.md)、[实施规格](docs/online-update-spec.md)与[依据](docs/online-update-research.md)。采用容器外 updater、独立只读进度网关、停写检查点和候选数据库迁移；先持久提交再开放业务，提交后不自动回旧库。主题新版独立安装并迁移配置，线上变化仍走现有预览发布。更新器/系统/主题版本与凭据分离，多实例操作按注册归属隔离。
+
+GitHub 不可变 Release 锁定附件和 tag，但说明、latest/prerelease 标记仍可变化，因此不能据这些字段决定可信渠道。私有 GHCR 下载与 Releases API 凭据分别处理，公开后分别核对可见性。GitHub 原生 artifact attestation 在私有仓库有套餐条件；首版使用固定公钥签名，避免依赖未确认的套餐或把私有构建信息送入公共透明日志。TUF 使用官方 Go 客户端，签名目录通过专用元数据分支发布，不依赖私有 GitHub Pages。
+
+当前数据库 Open 会执行迁移，更新必须新增禁止隐式迁移的版本检查/候选启动模式；不能拿启动新核心来做无副作用预检。现有镜像 ID、OCI manifest digest、主题 runtimeDigest 含义不同，发行清单须建立每架构映射并实际探测。读取 CI 时曾尝试不存在的 validate.yml，已通过文件列表定位为 `.github/workflows/ci.yml`。
+
 ## AI 操作能力实施发现（2026-09-07）
 
 A–D 已实现为共享 63 项操作目录、Go 委托授权与应用层、HTTP/MCP/CLI、后台 AI 连接及九个任务 skills。入口见[管理员指南](docs/ai-operations-guide.md)、[客户端与技能包](integrations/ai/README.md)。下节调研中的“尚无”是实施前状态。

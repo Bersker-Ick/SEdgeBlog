@@ -1,5 +1,15 @@
 # SEdgeBlog 开发交接
 
+## 最新设计：系统与主题在线更新（2026-09-08）
+
+用户已确认使用 GitHub 能力，计划完成开发后公开仓库，本轮要求完整设计。基线 `9ce1349`、main，交付[设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[选型与源码依据](online-update-research.md)。这是待实施方案，不是已提供在线升级入口；本轮仅文档变更。
+
+方向：Actions 构建/验收，GHCR 固定五类镜像，Releases 不可变制品，独立签名元数据分支；TUF 与固定公钥制品验签。默认自动检查、手工安装，主题下载后沿用配置、预览再发布。私有 API/Packages 凭据分开，公开仓库和各 GHCR 包分别验证；未更改可见性或创建发行。
+
+实现重点：宿主 updater 和独立进度网关、跨数据库世代的实例锁、全部写入口/worker 维护门、停止写入后的完整检查点与候选库迁移、committed 后不自动回旧库、旧 runtime 引用保留。当前数据库 Open 会迁移，普通备份/恢复有数据处理语义，必须明确升级检查点和只检查模式。更新器自升级独立进行；源码运行/旧 Node 不自动接管。先冻结 `packages/contracts/src/updates.ts` 及 U0–U6 文件归属，再按项目协作约定实施。
+
+文档检查结果见 [progress.md](../progress.md)。系统升级、两架构 Docker、断电、GitHub 私有/公开下载和主题发布矩阵均是未来验收要求，不引用历史测试当作本方案已通过；生产和正式公开仍另行执行。
+
 ## 最新实施：AI 操作能力与 skills（2026-09-07）
 
 基线 `db45e83`，用户授权开发设计 A–D。实现 `91f9deb` 已推送私有 main；[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 三项通过。CI Node 420 通过/1 项媒体工具环境跳过，本机 421 无跳过；详情见证据。现已实现 63 项共享能力、PAT/OAuth、HTTP/MCP/CLI、后台连接/本人批准、候选发布、诊断与管理接口，以及九个可分发 skills。操作见[管理员指南](ai-operations-guide.md)和[客户端配置](../integrations/ai/README.md)；验证与保留边界见[本轮证据](evidence/ai-operations-2026-09-07.md)。原[设计](ai-operations-design.md)与[研究](ai-operations-research.md)保留实施依据，不能把其中建议端点当成当前额外入口。

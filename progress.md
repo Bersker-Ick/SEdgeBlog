@@ -1,5 +1,13 @@
 # SEdgeBlog 执行进度
 
+## 在线更新设计（2026-09-08，设计完成）
+
+以干净的 `main/9ce1349` 开始，核对安装控制台、主题版本及配置迁移、数据库/备份、执行器绑定和当前 CI。完成[设计](docs/online-update-design.md)、[实施规格](docs/online-update-spec.md)、[选型依据](docs/online-update-research.md)，更新文档导航与交接。范围包含 Actions/GHCR/Releases、TUF/制品签名、私有转公开、宿主更新器和独立进度、候选库迁移、写入提交点、主题在线安装、旧 runtime 恢复、接口状态机及实施分工。
+
+`npm run check:repository` 通过（841 路径、92 份当前 Markdown），`npm run check:private` 通过（paths-only、0 违规，未读取本机秘密值），`git diff --check` 通过。已重新 fetch origin/main 核对保存基线；提交仅本轮文档。自查补齐跨数据库世代单写者锁、普通备份与升级检查点语义区分、私有元数据获取、网关只读授权和不回退新写入规则。源码路径初次探测的不存在项及一次 patch 定位失败均已定位更正，无遗留工具阻塞。
+
+未修改业务代码、运行服务、用户数据、GitHub 设置或制品；未安装依赖、创建 Release/tag、公开仓库或升级生产。验收矩阵是待实现要求，未执行其 Docker/两架构/GitHub/浏览器运行验收，也未重跑无关业务测试。
+
 
 ## AI 操作能力集成（2026-09-07）
 

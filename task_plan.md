@@ -10,7 +10,7 @@
 - [x] D：其余管理业务、后台授权/批准、恢复边界与全部任务 skills。
 - [x] Node/Go/native、候选 Docker、核心容器、HTTP/MCP/CLI、恢复及实际 Codex 写作送审验证。
 - [x] 最后限流回归与使用/证据文档。
-- [ ] 提交推送并核对 CI。
+- [x] 实现 `91f9deb` 已推送私有 main，[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 三项任务通过。
 - [ ] Claude Code 实际客户端验收：待可用客户端及登录环境，单列此验收缺口。
 
 

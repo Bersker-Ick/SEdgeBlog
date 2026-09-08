@@ -47,3 +47,9 @@
 - 本地技能包 `.local/ai-operations/sedge-ai-skills-20260907.zip`，凭据与数据库位于忽略目录，不入库。候选测试保留自身证据并清理所属临时控制器/容器；已有 warm executor 不动。生产域名、旧站和真实内容保持原验收边界。
 
 最终核心镜像：`sha256:c6039522e37b60fa5af924b4de920e3ca24af62ae1af4cb1486fd18ac1732d40`，对应上述七项容器 smoke；沿用独立 runner/media 已保存镜像，未重建未变更的执行器运行时。
+
+## 提交与 CI
+
+实现 `91f9deb2a390038de67d68e081d1678635525ac1` 已推送私有 main。[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 的 validate、container、go-core 三项成功，包含 Linux Go 许可、native、安装器与安装维护 smoke。CI Node 421 项中 420 通过、1 项“OGA/Opus 真实探测与 ClamAV”因缺少外部工具跳过；本机同项通过且总计 421 无跳过。云 CI 的 Node 兼容容器也完成认证/MFA、实际构建、非 root/只读根、重启及完整备份恢复。
+
+原始 CI 日志保留于 `.local/ai-operations/logs/ci-34179816786.log`。后续验收记录补记仅修改文档，另跑仓库链接、私有路径与 diff 检查，不重跑同一业务代码的全套 CI。技能 ZIP SHA-256 为 `abae47415b2d6545d11b947a30c06fac43ec288eca1a2394d507c64ee050a9ab`。

@@ -8,7 +8,7 @@
 - 实际 Codex 0.153.4 通过本机 STDIO MCP 读取授权、写稿、分页正文回读及精确修订送审；使用当前 connect/write skills 的第二轮也通过。测试使用独立合成库与有限授权，无发布权限。
 - 候选 Docker 验收 102 文件、批准前零部署、批准原产物入队、重放不重建、过期/撤权拒绝；新核心容器非 root/只读根/重启持久化通过。
 - 浏览器验证权限分组、写作预设不带发布、375px 响应式和实际操作回执。Claude Code 未找到可执行客户端，未宣称第二客户端验收完成；未变更生产。
-- 使用指南、许可清单与可分发技能 ZIP 已准备；仓库、私有路径与 diff 检查通过，正在提交推送。
+- 使用指南、许可清单与可分发技能 ZIP 已准备；仓库、私有路径与 diff 检查通过；实现 `91f9deb` 已推送私有 main。[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 的 validate/container/go-core 三项均通过。CI 的 Node 测试为 420 通过、1 项 ffprobe/ClamAV 环境跳过，该项本机通过。测试专属后台已停止，原有 warm executor 保留。
 
 ## AI 操作能力开发（2026-09-07，进行中）
 

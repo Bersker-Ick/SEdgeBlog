@@ -2,7 +2,7 @@
 
 ## 最新实施：AI 操作能力与 skills（2026-09-07）
 
-基线 `db45e83`，用户授权开发设计 A–D。现已实现 63 项共享能力、PAT/OAuth、HTTP/MCP/CLI、后台连接/本人批准、候选发布、诊断与管理接口，以及九个可分发 skills。操作见[管理员指南](ai-operations-guide.md)和[客户端配置](../integrations/ai/README.md)；验证与保留边界见[本轮证据](evidence/ai-operations-2026-09-07.md)。原[设计](ai-operations-design.md)与[研究](ai-operations-research.md)保留实施依据，不能把其中建议端点当成当前额外入口。
+基线 `db45e83`，用户授权开发设计 A–D。实现 `91f9deb` 已推送私有 main；[Validate 34179816786](https://github.com/Sorkai/SEdgeBlog/actions/runs/34179816786) 三项通过。CI Node 420 通过/1 项媒体工具环境跳过，本机 421 无跳过；详情见证据。现已实现 63 项共享能力、PAT/OAuth、HTTP/MCP/CLI、后台连接/本人批准、候选发布、诊断与管理接口，以及九个可分发 skills。操作见[管理员指南](ai-operations-guide.md)和[客户端配置](../integrations/ai/README.md)；验证与保留边界见[本轮证据](evidence/ai-operations-2026-09-07.md)。原[设计](ai-operations-design.md)与[研究](ai-operations-research.md)保留实施依据，不能把其中建议端点当成当前额外入口。
 
 `npm run verify`、`verify:go`、native、真实候选 Docker、核心容器和实际 Codex 写作送审已通过。Claude Code 无可用客户端/登录环境，双客户端验收尚未闭合；九技能实际模型执行目前覆盖 connect/write，其他有边界场景与领域回归。不要将协议通过或静态技能检查描述成第二客户端实测。
 

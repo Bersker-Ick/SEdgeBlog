@@ -2,7 +2,7 @@
 
 ## 最新实施：系统与主题在线更新（2026-09-08）
 
-基线 `22e3076`，本轮实现可信源与签名验证、固定五类 OCI 镜像、独立宿主更新器/只读进度网关、安装接管、候选检查点迁移与恢复、后台系统/来源/主题更新、受限 AI 操作及 `sedge-update`。当前共 78 项共享能力、10 个技能。操作入口为[在线更新指南](online-update-guide.md)，接口与归属见[实施契约](online-update-implementation-contract.md)，真实业务结果见[集成验收](evidence/online-update-2026-09-08.md)、[宿主恢复证据](evidence/online-update-host-2026-09-08.md)及[来源证据](evidence/online-update-feed-2026-09-08.md)。
+实现 `4147f05` 已推送私有 main，[Validate 34235905966](https://github.com/Sorkai/SEdgeBlog/actions/runs/34235905966) 三个任务通过。基础 CI 429 通过/1 项媒体工具环境跳过，本机 430 项无跳过。基线 `22e3076`，本轮实现可信源与签名验证、固定五类 OCI 镜像、独立宿主更新器/只读进度网关、安装接管、候选检查点迁移与恢复、后台系统/来源/主题更新、受限 AI 操作及 `sedge-update`。当前共 78 项共享能力、10 个技能。操作入口为[在线更新指南](online-update-guide.md)，接口与归属见[实施契约](online-update-implementation-contract.md)，真实业务结果见[集成验收](evidence/online-update-2026-09-08.md)、[宿主恢复证据](evidence/online-update-host-2026-09-08.md)及[来源证据](evidence/online-update-feed-2026-09-08.md)。
 
 本地基础、Go race/差分/接管、native、双架构五类镜像及 updater 构建检查通过。隔离 Linux/arm64 实际通过系统升级、提交前自动回滚、兼容程序回退、提交确认持续丢失后 SIGKILL 恢复、新写入保留、停机 CLI 进度、主题升级预览与历史构建；移动端和核心停机静态阅读完成浏览器检查。最终合成实例在 rc.4，实际恢复使用最终 arm64 updater，详见证据。AMD64 使用本机模拟架构运行，尚不代表原生目标机器全矩阵。
 

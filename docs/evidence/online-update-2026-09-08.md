@@ -57,6 +57,10 @@
 
 rc.4 的 core、runner、executor、media、upload 五类镜像均完成 linux/arm64 与 linux/amd64 构建及实际镜像身份检查。最终宿主程序两架构均完成构建、容器运行与 SQLite 检查，最终制品位于 `.local/updater-release-receipt-final/`；arm64 SHA-256 为 `de0c9644a6c1b056ca60b9978f0c56f7471ae140cf8cff91c16edeae8918c610`，amd64 为 `87c93ea95ada6a9564e4194b0cc1e813664359fea480860b5b6b262fedf1bac2`。最终真实恢复使用该 arm64 程序。
 
+## 私有仓库保存与 CI
+
+实现提交 `4147f0549a22003e634336b761087474cefc4b15` 已推送私有 main。[Validate 34235905966](https://github.com/Sorkai/SEdgeBlog/actions/runs/34235905966) 的 validate、container、go-core 三个任务全部通过，包含 Go 完整验证、native、安装器和安装 API/恢复 smoke。基础 CI 为 429 项通过、1 项 ffprobe/ClamAV 环境跳过；本机为 430 项无跳过。仓库路径、私有路径及本机凭据精确值比对通过：954 路径、4 个私有值、0 违规。该检查不将凭据内容写入日志。
+
 ## 证据边界
 
 Linux/arm64 完成了上述实际升级和浏览器路径。Linux/amd64 镜像与宿主程序在本机通过 Docker 模拟架构构建、运行身份和 SQLite 检查；这不等于原生 amd64 宿主全套升级验收。故障状态机的自动化集成测试与真实进程/Docker 故障分别记录，不把内存 fake 的测试写成断电验收。

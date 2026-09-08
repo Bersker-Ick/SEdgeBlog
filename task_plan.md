@@ -10,7 +10,7 @@
 - [x] U2–U4：宿主更新器、进度、安装接管、维护门、候选迁移与恢复。
 - [x] U5：后台系统/来源/主题流程、AI 操作及 skill。
 - [x] U6：完成适用本地、容器、浏览器和真实恢复验收，补齐操作与分层证据。
-- [ ] 保存私有 GitHub 并核对 CI。
+- [x] 实现 `4147f05` 已保存私有 GitHub；[Validate 34235905966](https://github.com/Sorkai/SEdgeBlog/actions/runs/34235905966) 三个任务全部通过。
 
 详见 [本轮集成证据](docs/evidence/online-update-2026-09-08.md)。原生目标机器、GitHub/GHCR 公开与私有发行、境内网络、systemd 自升级及其余外部矩阵仍按发布准备单独验收，不将本地结果描述成全部生产矩阵通过。
 

@@ -10,7 +10,11 @@ import { renderContent } from '../packages/render/src/index.ts';
 async function main() {
   if (process.versions.node !== RUNTIME_NODE_VERSION || process.getuid?.() !== 1000)
     throw new Error('EXECUTOR_RUNTIME_INVALID');
-  if (process.argv[2] === '--describe' && process.argv.length === 3) { process.stdout.write(JSON.stringify({ schemaVersion: 2, runtimeDigest: runtimeDigest(), nodeVersion: process.versions.node, profile: 'astro-static-v1', architecture: process.arch })); return; }
+  if (process.argv[2] === '--describe' && process.argv.length === 3) {
+    const release = JSON.parse(await readFile(new URL('./release.json', import.meta.url), 'utf8'));
+    if (!release || !/^(development|[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)$/.test(release.releaseVersion) || !/^(unknown|[a-f0-9]{40})$/.test(release.commit)) throw new Error('EXECUTOR_RELEASE_INVALID');
+    process.stdout.write(JSON.stringify({ schemaVersion: 2, releaseVersion: release.releaseVersion, commit: release.commit, runtimeDigest: runtimeDigest(), nodeVersion: process.versions.node, profile: 'astro-static-v1', architecture: process.arch })); return;
+  }
   if (process.argv.length > 2) throw new Error('EXECUTOR_RUNTIME_INVALID');
   if (process.env.SEDGE_EXECUTOR_MODE === 'warm') { await runWarmRenderer(); return; }
   const manifest = await receiveExecutorInput(process.stdin, '/work/input');

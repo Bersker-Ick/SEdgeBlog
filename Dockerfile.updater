@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+# Native amd64/arm64 builders use the same pinned compiler and Debian baseline.
+ARG GO_IMAGE=golang:1.27.0-bookworm@sha256:ded31c68586d2e49e760acc2e65a884b23d032e9bbbed0ae0c55abd3fcaf4452
+FROM ${GO_IMAGE} AS build
+WORKDIR /src
+COPY apps/core-go/go.mod apps/core-go/go.sum ./
+RUN go mod download
+COPY apps/core-go ./
+ARG TARGETARCH
+ARG SEDGE_RELEASE_VERSION
+ARG SEDGE_RELEASE_COMMIT
+# SQLite checkpoint/LocalActor require CGO. netgo/osusergo remove glibc NSS
+# dependencies; dynamic SQLite extensions are not an updater capability.
+ENV CGO_ENABLED=1 GOMAXPROCS=2
+RUN set -eu; \
+    test "$(go env GOOS)" = linux; \
+    test "$(go env GOARCH)" = "$TARGETARCH"; \
+    printf '%s\n' "$SEDGE_RELEASE_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; \
+    printf '%s\n' "$SEDGE_RELEASE_COMMIT" | grep -Eq '^[a-f0-9]{40}$'; \
+    mkdir -p /out; \
+    tags='netgo,osusergo,sqlite_omit_load_extension'; \
+    flags="-s -w -B 0x$SEDGE_RELEASE_COMMIT -linkmode external -extldflags '-static' -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Version=$SEDGE_RELEASE_VERSION -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Commit=$SEDGE_RELEASE_COMMIT -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updater.Version=$SEDGE_RELEASE_VERSION"; \
+    go build -p 2 -trimpath -tags "$tags" -ldflags "$flags" -o "/out/sedge-updater-linux-$TARGETARCH" ./cmd/sedge-updater; \
+    if readelf -l "/out/sedge-updater-linux-$TARGETARCH" | grep -q INTERP; then exit 1; fi; \
+    if readelf -d "/out/sedge-updater-linux-$TARGETARCH" | grep -q NEEDED; then exit 1; fi; \
+    test "$("/out/sedge-updater-linux-$TARGETARCH" self-test)" = "$SEDGE_RELEASE_VERSION"; \
+    go test -c -p 2 -trimpath -tags "$tags" -ldflags "$flags" -o /tmp/updater-sqlite-smoke ./internal/updater; \
+    /tmp/updater-sqlite-smoke -test.run '^TestCheckpointPreservesWALAndSource$' -test.count=1 -test.v > "/out/updater-sqlite-smoke-$TARGETARCH.txt"; \
+    grep -q -- '--- PASS: TestCheckpointPreservesWALAndSource' "/out/updater-sqlite-smoke-$TARGETARCH.txt"; \
+    go version -m "/out/sedge-updater-linux-$TARGETARCH" > "/out/updater-build-$TARGETARCH.txt"
+
+FROM scratch AS export
+COPY --from=build /out/ /
+COPY docs/go-third-party-notices.txt docs/go-dependency-licenses.json /

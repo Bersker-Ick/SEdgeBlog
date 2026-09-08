@@ -2,7 +2,9 @@ package config
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -20,6 +22,8 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/providers"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/resources"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updater"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
 )
 
 type Config struct {
@@ -165,6 +169,22 @@ func load(maintenance bool) (Config, error) {
 	if e = c.SetPaths(c.Database, ""); e != nil {
 		return c, e
 	}
+	c.HTTP.Updates = httpapi.UpdateOptions{InstanceID: os.Getenv("SEDGE_UPDATE_INSTANCE_ID"), Epoch: os.Getenv("SEDGE_UPDATE_INSTALLATION_EPOCH"), Generation: os.Getenv("SEDGE_UPDATE_GENERATION"), Version: version.Version, Platform: os.Getenv("SEDGE_UPDATE_PLATFORM"), GateFile: os.Getenv("SEDGE_UPDATE_GATE_FILE"), SecretFile: os.Getenv("SEDGE_UPDATE_SECRET_FILE"), ResourceRevision: c.Resources.Revision(), ConfigRevision: c.Resources.Revision()}
+	if socket := os.Getenv("SEDGE_UPDATE_SOCKET"); socket != "" {
+		if c.HTTP.Updates.InstanceID == "" || c.HTTP.Updates.Epoch == "" || c.HTTP.Updates.SecretFile == "" || c.HTTP.Updates.GateFile == "" {
+			return c, errors.New("incomplete managed update configuration")
+		}
+		paths := map[string]string{}
+		for _, key := range []string{"SEDGE_RESOURCES_FILE", "SEDGE_EXECUTORS_FILE", "SEDGE_TARGETS_FILE"} {
+			paths[key] = os.Getenv(key)
+		}
+		effectiveResourceRevision := c.Resources.Revision()
+		c.HTTP.Updates.ReadConfigRevision = func() (string, error) { return updateConfigurationRevision(paths, effectiveResourceRevision) }
+		if _, e = c.HTTP.Updates.ReadConfigRevision(); e != nil {
+			return c, e
+		}
+		c.HTTP.Updates.Caller = updater.NewClient(socket, c.HTTP.Updates.SecretFile, c.HTTP.Updates.InstanceID, c.HTTP.Updates.Epoch)
+	}
 	return c, nil
 }
 
@@ -278,4 +298,31 @@ func LoadKeyring(ctx context.Context) (security.Keyring, error) {
 		return unavailable()
 	}
 	return ring, nil
+}
+
+func updateConfigurationRevision(paths map[string]string, effectiveResources string) (string, error) {
+	hashes := map[string]string{"effectiveResources": effectiveResources}
+	for key, path := range paths {
+		if path == "" {
+			hashes[key] = "absent"
+			continue
+		}
+		f, e := os.Open(path)
+		if e != nil {
+			return "", errors.New("managed configuration unavailable")
+		}
+		raw, e := io.ReadAll(io.LimitReader(f, (8<<20)+1))
+		f.Close()
+		if e != nil || len(raw) > 8<<20 {
+			return "", errors.New("managed configuration invalid")
+		}
+		h := sha256.Sum256(raw)
+		hashes[key] = hex.EncodeToString(h[:])
+	}
+	raw, e := json.Marshal(hashes)
+	if e != nil {
+		return "", e
+	}
+	h := sha256.Sum256(raw)
+	return hex.EncodeToString(h[:]), nil
 }

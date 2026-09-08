@@ -43,7 +43,7 @@ func runtimePinFor(d *Descriptor, kind, digest string) (runtimePin, error) {
 		if v.ExecutorDigest == digest {
 			image = v.Image
 		}
-		if kind == "media" {
+		if kind == "media" || kind == "build" {
 			for _, old := range v.HistoricalExecutors {
 				if old.ExecutorDigest == digest {
 					image = old.Image
@@ -72,7 +72,7 @@ func (m *Manager) initializeRuntimePins(ctx context.Context) error {
 			return e
 		}
 		pins[runtimePinKey{b.Client, kind, b.ExecutorDigest}] = pin
-		if kind == "media" {
+		if kind == "media" || kind == "build" {
 			for _, v := range d.Executors {
 				if v.Kind == kind {
 					for _, old := range v.HistoricalExecutors {
@@ -86,10 +86,43 @@ func (m *Manager) initializeRuntimePins(ctx context.Context) error {
 			}
 		}
 	}
+	for runtime, b := range m.HistoricalBuildRuntimes {
+		current, exists := m.Bindings["build"]
+		if !runtimeDigest.MatchString(runtime) || !exists || b.Client != current.Client || b.MaxInputBytes <= 0 || b.MaxOutputBytes <= 0 || b.MaxInputBytes > current.MaxInputBytes || b.MaxOutputBytes > current.MaxOutputBytes {
+			return errors.New("invalid historical build runtime binding")
+		}
+		d, err := b.Client.Runtime(ctx)
+		if err != nil || !d.AcceptsResourceRevision(b.ResourceRevision) {
+			return errors.New("historical build resource revision is unavailable")
+		}
+		if _, exists := pins[runtimePinKey{b.Client, "build", b.ExecutorDigest}]; !exists {
+			return errors.New("historical builder is not retained by controller")
+		}
+	}
 	m.runtimeMu.Lock()
 	m.runtimePins = pins
 	m.runtimeMu.Unlock()
 	return nil
+}
+
+func (m *Manager) HasHistoricalBuildRuntime(runtime string) bool {
+	if m == nil {
+		return false
+	}
+	_, ok := m.HistoricalBuildRuntimes[runtime]
+	return ok
+}
+
+// EnqueueBuildLinked routes only by a mounted runtime-to-executor mapping. The
+// browser bundle cannot supply a controller, image, or resource override.
+func (m *Manager) EnqueueBuildLinked(ctx context.Context, runtime, input string, link func(context.Context, string) error) (string, error) {
+	if runtimeDigest.MatchString(runtime) && runtime == m.CurrentBuildRuntime {
+		return m.EnqueueLinked(ctx, "build", input, link)
+	}
+	if b, ok := m.HistoricalBuildRuntimes[runtime]; ok {
+		return m.EnqueueFrozenLinked(ctx, "build", input, b, link)
+	}
+	return "", errors.New("frozen theme runtime has no registered builder")
 }
 func (m *Manager) bindingForEnqueue(ctx context.Context, kind string, b TemplateBinding) (TemplateBinding, error) {
 	m.runtimeMu.Lock()

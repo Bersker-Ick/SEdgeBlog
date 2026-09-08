@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as vue from 'vue';
+import { AgentUpdateScopeSchema } from '../../../packages/contracts/src/updates.ts';
 async function harness(query: Record<string, string> = {}) {
   const redirects: string[] = [];
   const raw = await readFile(
@@ -13,7 +14,7 @@ async function harness(query: Record<string, string> = {}) {
   const source = raw.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)![1];
   const code = ts.transpileModule(
     source +
-      '\nObject.assign(exports, {load,create,decide,reset,openForm,form,catalog,grants,plans,token,notice,error,busy,consent,consentGrant,compatibleGrants,authorizeClient,resumeOAuth,selectPreset,operationGroups,review,reviewAccess,preparePreviewAccess});',
+      '\nObject.assign(exports, {load,create,decide,reset,openForm,form,catalog,grants,plans,token,notice,error,busy,consent,consentGrant,compatibleGrants,authorizeClient,resumeOAuth,selectPreset,operationGroups,review,reviewAccess,preparePreviewAccess,updateScope,updateSources});',
     {
       compilerOptions: {
         target: ts.ScriptTarget.ES2023,
@@ -60,13 +61,22 @@ async function harness(query: Record<string, string> = {}) {
                   api: async (p: string) =>
                     hooks.read?.(p) ?? (p.endsWith('catalog') ? catalog : []),
                   send: async (p: string, m: string, b: any) => {
-                    writes.push({ p, m, b: b === undefined ? undefined : JSON.parse(JSON.stringify(b)) });
+                    writes.push({
+                      p,
+                      m,
+                      b:
+                        b === undefined
+                          ? undefined
+                          : JSON.parse(JSON.stringify(b)),
+                    });
                     return hooks.write?.(p, m, b);
                   },
                 }
               : name.endsWith('/confirmation')
                 ? { confirmAction: async () => true }
-                : {},
+                : name.endsWith('/updates')
+                  ? { AgentUpdateScopeSchema }
+                  : {},
       URL,
       window: {
         location: {
@@ -292,28 +302,84 @@ test('task presets choose only their explicit workflow and preserve no previousl
   }
 });
 test('candidate preview access discards late ticket after logout and rejects unsafe entries', async () => {
-  const h = await harness({ candidate: '00000000-0000-4000-8000-000000000001' });
+  const h = await harness({
+    candidate: '00000000-0000-4000-8000-000000000001',
+  });
   try {
     h.review.value = { id: 'candidate', state: 'ready' };
     let finish: any;
     h.hooks.write = () => new Promise((resolve) => (finish = resolve));
     const pending = h.preparePreviewAccess();
-    assert.equal(h.writes.at(-1).p, '/admin/agent-candidates/candidate/preview-access');
+    assert.equal(
+      h.writes.at(-1).p,
+      '/admin/agent-candidates/candidate/preview-access',
+    );
     h.session.value = null;
     await vue.nextTick();
-    finish({ url: 'https://preview.example/__preview/enter?ticket=synthetic', expiresAt: 'future' });
+    finish({
+      url: 'https://preview.example/__preview/enter?ticket=synthetic',
+      expiresAt: 'future',
+    });
     await pending;
     assert.equal(h.reviewAccess.value, null);
     h.session.value = { accountId: 'owner', role: 'owner' };
     await vue.nextTick();
     await h.load();
     h.review.value = { id: 'candidate', state: 'ready' };
-    h.hooks.write = async () => ({ url: 'https://user:password@preview.example/__preview/enter', expiresAt: 'future' });
+    h.hooks.write = async () => ({
+      url: 'https://user:password@preview.example/__preview/enter',
+      expiresAt: 'future',
+    });
     await h.preparePreviewAccess();
     assert.equal(h.reviewAccess.value, null);
     assert.match(String(h.error.value), /预览入口无效/);
-    h.hooks.write = async () => ({ url: 'https://preview.example/__preview/enter?ticket=synthetic', expiresAt: 'future' });
+    h.hooks.write = async () => ({
+      url: 'https://preview.example/__preview/enter?ticket=synthetic',
+      expiresAt: 'future',
+    });
     await h.preparePreviewAccess();
     assert.match(h.reviewAccess.value.url, /__preview\/enter/);
-  } finally { h.close(); }
+  } finally {
+    h.close();
+  }
+});
+
+test('update preset grants only read and analysis and requires explicit source and budget scope', async () => {
+  const h = await harness();
+  try {
+    h.catalog.value.operations = [
+      'context.get',
+      'capabilities.list',
+      'updates.status',
+      'updates.check',
+      'updates.analyze',
+      'updates.sources.list',
+      'updates.download',
+      'updates.apply.plan',
+      'updates.repair.plan',
+      'plans.execute',
+    ].map((name) => ({ name, title: name, approval: 'none' }));
+    h.selectPreset('updates');
+    assert.ok(h.form.operations.includes('updates.status'));
+    assert.ok(!h.form.operations.includes('updates.download'));
+    assert.ok(!h.form.operations.includes('updates.apply.plan'));
+    assert.ok(!h.form.operations.includes('plans.execute'));
+    h.form.name = '更新检查';
+    h.form.expiresAt = '2099-01-01';
+    await h.create();
+    assert.equal(h.writes.length, 0);
+    h.updateScope.sourceIds = ['main'];
+    h.updateScope.maxDownloadBytes = 0;
+    h.updateScope.maxProbeBytes = 1024;
+    h.hooks.write = (_p: string, _m: string, b: any) => ({
+      token: 'new-private-token',
+      grant: { id: 'grant-update', name: b.name },
+    });
+    await h.create();
+    assert.equal(h.writes.length, 1);
+    assert.deepEqual(h.writes[0].b.updateScope.sourceIds, ['main']);
+    assert.equal(h.writes[0].b.updateScope.maxDownloadBytes, 0);
+  } finally {
+    h.close();
+  }
 });

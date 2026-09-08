@@ -56,6 +56,7 @@ docker build -f Dockerfile.theme-builder -t sedgeblog-theme-builder:local .
 | 云素材交付              | COS/AWS 专用配置尚缺实云验收；OSS 源站已有测试，但最近探针公共域 HEAD 404，附件响应头需实际核对                      |
 | 备份、SMTP、AI、Passkey | 独立私有备份桶、生产邮件/AI 配置和实体设备认证仍需对应环境验证；只在使用相关能力时启用                               |
 | 历史部署撤回            | Cloudflare 历史地址仍需逐文件核对；EdgeOne 历史清理需控制台处理。当前首页替换不代表所有旧地址失效                    |
+| 在线更新发行源          | 配置独立维护者信任根、GitHub Release/GHCR 凭据与签名目录，完成实际私有下载及目标架构升级/恢复验收；本机 fixture 根和测试版本不能用于正式站点。操作见[更新指南](online-update-guide.md)与[发行工具](../tools/update-release/README.md) |
 | 最终变更授权            | 生产内容导入、正式域名切换、旧站下线需明确授权；公开仓库、整体软件许可或正式发布标签也不由本清单自动决定             |
 
 ## 5. 切换与回退

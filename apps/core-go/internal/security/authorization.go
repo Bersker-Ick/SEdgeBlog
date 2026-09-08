@@ -14,7 +14,7 @@ import (
 )
 
 var capabilities = map[string]map[string]bool{
-	"owner":  capSet("diagnostics.read content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage backup.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
+	"owner":  capSet("updates.read updates.prepare updates.manage diagnostics.read content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage backup.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
 	"admin":  capSet("diagnostics.read content.read content.write content.publish content.review content.override media.read media.write settings.manage storage.manage team.manage analytics.read analytics.manage security.self template.read template.write comments.manage"),
 	"editor": capSet("content.read content.write content.publish content.review media.read media.write analytics.read security.self template.read template.write comments.manage"),
 	"author": capSet("content.read content.write media.read media.write analytics.read security.self template.read template.write"),
@@ -301,6 +301,12 @@ func cr(methods, pattern, action string) capabilityRoute {
 
 // Keep this allow-list aligned with authorization.ts: unknown routes fail closed.
 var capabilityRoutes = []capabilityRoute{
+	cr("GET", `updates/(status|sources|operations/[^/]+)`, "updates.read"),
+	cr("POST", `updates/(check|downloads|sources/probe)`, "updates.prepare"),
+	cr("PUT", `updates/policy`, "updates.manage"),
+	cr("POST", `updates/(plans|apply|recovery-plans|recover|progress-grants|sources/(plans|apply)|operations/[^/]+/cancel)`, "updates.manage"),
+	cr("GET", `theme-updates(?:/operations/[^/]+)?`, "settings.manage"),
+	cr("POST", `theme-updates/(plans|install)`, "settings.manage"),
 	cr("GET|POST|DELETE", `agent-grants(?:/[^/]+)?`, "security.self"),
 	cr("GET|POST", `agent-consents/[^/]+`, "security.self"),
 	cr("GET", `agent-candidates/[^/]+`, "security.self"),

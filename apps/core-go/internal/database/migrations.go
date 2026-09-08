@@ -5,6 +5,8 @@ import (
 	"errors"
 )
 
+const LatestGoSchema = 12
+
 // Go-owned metadata is additive. The existing Node schema and historical
 // revision/hash fields remain untouched so a controlled rollback retains writes.
 func (s *Store) migrateGo(ctx context.Context, fresh bool) error {
@@ -16,7 +18,7 @@ func (s *Store) migrateGo(ctx context.Context, fresh bool) error {
 		if e != nil {
 			return e
 		}
-		if row.Int("version") > 11 {
+		if row.Int("version") > LatestGoSchema {
 			return errors.New("database requires a newer Go core")
 		}
 		if row.Int("version") < 1 {
@@ -150,6 +152,19 @@ CREATE TABLE agent_candidates(id TEXT PRIMARY KEY,grant_id TEXT NOT NULL,account
 				return e
 			}
 			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(11,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 12 {
+			if _, e = s.Exec(ctx, `CREATE TABLE update_audit_links(host_operation_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,grant_id TEXT NOT NULL,agent_operation_id TEXT NOT NULL,agent_plan_id TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE TABLE theme_update_plans(plan_id TEXT PRIMARY KEY,digest TEXT NOT NULL,actor_id TEXT NOT NULL,release_id TEXT NOT NULL,source_revision INTEGER NOT NULL,source_package_digest TEXT NOT NULL,source_config_revision INTEGER NOT NULL,theme_id TEXT NOT NULL);
+CREATE TABLE theme_update_operations(operation_id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,request_hash TEXT NOT NULL,state TEXT NOT NULL,result_json TEXT,error_code TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+CREATE TABLE theme_package_origins(package_digest TEXT PRIMARY KEY,release_id TEXT NOT NULL,archive_sha256 TEXT NOT NULL,source_revision INTEGER NOT NULL,installed_at TEXT NOT NULL);
+CREATE TABLE update_grant_budget(grant_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,download_bytes INTEGER NOT NULL,probe_bytes INTEGER NOT NULL,PRIMARY KEY(grant_id,operation_id));`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(12,?)", Now()); e != nil {
 				return e
 			}
 		}

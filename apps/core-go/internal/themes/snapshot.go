@@ -135,3 +135,5 @@ func verifyReferences(ctx context.Context, s *Service) error {
 	return nil
 }
 func valueOf(o Object, key string) any { return value(o, key) }
+
+func (s *Service) VerifyUpdateSnapshot(ctx context.Context) error { return verifyReferences(ctx, s) }

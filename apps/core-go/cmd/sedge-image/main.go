@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
 	"os"
 	"os/signal"
 	"syscall"
@@ -11,6 +13,14 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--describe" {
+		data := version.JSON()
+		data["processorVersion"] = imageprocess.ProcessorVersion()
+		if json.NewEncoder(os.Stdout).Encode(data) != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
 		fmt.Println(imageprocess.ProcessorVersion())
 		return

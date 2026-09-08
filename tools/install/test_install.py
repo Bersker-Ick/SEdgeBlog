@@ -52,6 +52,34 @@ class InstallerTests(unittest.TestCase):
         instance.docker_gid = 999
         return instance
 
+    def test_failed_enable_pointer_does_not_override_original_compose(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            instance = self.fixture(root)
+            (root / 'updates').mkdir()
+            (root / 'updates' / 'active.json').write_text(json.dumps({'compose': '/failed-candidate/compose.json'}))
+            with patch.object(instance, 'docker') as docker:
+                instance.compose('up', '-d')
+            self.assertEqual(docker.call_args.args[2], str(root / 'compose.json'))
+
+    def test_registered_compose_requires_recorded_digest_and_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            instance = self.fixture(root)
+            generation = root / 'updates' / 'generations' / 'one'
+            generation.mkdir(parents=True)
+            compose = generation / 'compose.json'
+            compose.write_text('{}')
+            (root / 'updates' / 'registration.json').write_text(json.dumps({'root': str(root), 'instanceId': 'instance', 'project': 'sedge-test'}))
+            active = root / 'updates' / 'active.json'
+            active.write_text(json.dumps({'instanceId': 'instance', 'compose': str(compose), 'composeDigest': install.hashlib.sha256(b'{}').hexdigest()}))
+            with patch.object(instance, 'docker') as docker:
+                instance.compose('up', '-d')
+                self.assertIn('--project-name', docker.call_args.args)
+                compose.write_text('{"modified":true}')
+                with self.assertRaises(install.InstallError):
+                    instance.compose('up', '-d')
+
     def test_composition_separates_privileged_and_secret_mounts(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()

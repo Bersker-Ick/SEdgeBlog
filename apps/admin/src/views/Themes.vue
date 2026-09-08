@@ -31,6 +31,7 @@ import {
   themeConfigurationLabel as configurationLabel,
 } from '../theme-form';
 import ErrorMessage from '../components/ErrorMessage.vue';
+import ThemeUpdates from '../components/ThemeUpdates.vue';
 import { publicationPermissions } from '../publication-permissions';
 
 import PublishReason from '../components/PublishReason.vue';
@@ -1072,6 +1073,7 @@ onBeforeUnmount(() => {
         </section>
       </aside>
     </div>
+    <ThemeUpdates :themes="state.themes" :disabled="!!busy || dirty" @installed="refreshState()" />
     <section
       id="theme-library"
       class="theme-library"

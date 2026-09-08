@@ -328,6 +328,9 @@ func (s *Service) inspectArchive(ctx context.Context, path string) (*Package, st
 	return &Package{Digest: text(descriptor, "packageDigest"), Manifest: manifest, Settings: settings}, task, nil
 }
 func (s *Service) storeArchive(ctx context.Context, path string, inspect bool) (*Package, error) {
+	return s.storeArchiveExpected(ctx, path, inspect, "")
+}
+func (s *Service) storeArchiveExpected(ctx context.Context, path string, inspect bool, expectedDigest string) (*Package, error) {
 	if e := os.MkdirAll(s.Root, 0700); e != nil {
 		return nil, e
 	}
@@ -340,6 +343,9 @@ func (s *Service) storeArchive(ctx context.Context, path string, inspect bool) (
 	local, e := inspectLocal(temporary)
 	if e != nil {
 		return nil, e
+	}
+	if expectedDigest != "" && local.Digest != expectedDigest {
+		return nil, errorCode("TRUST_INVALID", "主题内容与签名版本不匹配")
 	}
 	var task string
 	if inspect {

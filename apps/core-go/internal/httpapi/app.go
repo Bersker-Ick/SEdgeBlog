@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/agentapi"
@@ -38,6 +39,8 @@ import (
 )
 
 type Options struct {
+	SkipInitialization                                       bool
+	Updates                                                  UpdateOptions
 	MaxRequests                                              int
 	RequestTimeout                                           time.Duration
 	ReadHeaderTimeout                                        time.Duration
@@ -60,6 +63,7 @@ type Options struct {
 	UploadPolicies                                           map[string][]string
 }
 type App struct {
+	themeUpdateMu sync.Mutex
 	Agents        *agentapi.Service
 	Candidates    *publishing.CandidateService
 	requestSlots  chan struct{}
@@ -105,6 +109,7 @@ func New(db *database.Store, options Options) (*App, error) {
 	if options.MaxRequests < 1 || options.RequestTimeout < time.Millisecond || options.ReadHeaderTimeout < time.Millisecond {
 		return nil, errors.New("invalid HTTP resource bounds")
 	}
+	options.Security.SkipInitialization = options.SkipInitialization
 	mux := http.NewServeMux()
 	sec, e := security.Register(mux, db, options.Security)
 	if e != nil {
@@ -123,7 +128,9 @@ func New(db *database.Store, options Options) (*App, error) {
 	if e = a.registerServices(); e != nil {
 		return nil, e
 	}
+	a.registerUpdates()
 	a.registerAgents()
+	a.registerUpdateControl()
 	return a, nil
 }
 
@@ -255,6 +262,14 @@ func (a *App) settings(ctx context.Context) (content.Object, error) {
 }
 func (a *App) Handler() http.Handler {
 	return a.requestBounds(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/api/internal/updates/") {
+			if !a.DB.Maintenance.Enter() {
+				w.Header().Set("Retry-After", "60")
+				writeError(w, apierr.New(503, "UPDATE_MAINTENANCE", "站点正在维护，请稍后重试"))
+				return
+			}
+			defer a.DB.Maintenance.Leave()
+		}
 		if a.serveThemePreview(w, r) {
 			return
 		}

@@ -14,12 +14,20 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/mcpadapter"
 )
 
 const maxBody = 4 << 20
+
+type RequestError struct {
+	Status  int
+	Message string
+}
+
+func (e *RequestError) Error() string { return e.Message }
 
 type Profile struct {
 	URL            string `json:"url"`
@@ -39,10 +47,13 @@ type Operation struct {
 	Approval    string         `json:"approval"`
 }
 type Client struct {
-	base       string
-	instanceID string
-	token      string
-	http       *http.Client
+	progressDir string
+	progressMu  sync.RWMutex
+	progress    *progressRecord
+	base        string
+	instanceID  string
+	token       string
+	http        *http.Client
 }
 
 func readPrivate(path string) ([]byte, error) {
@@ -108,7 +119,7 @@ func Load(configPath, profileName string) (*Client, error) {
 	if token == "" || strings.ContainsAny(token, "\r\n\t ") {
 		return nil, errors.New("invalid credential file")
 	}
-	return &Client{base: strings.TrimSuffix(u.String(), "/"), instanceID: p.InstanceID, token: token, http: &http.Client{Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	return &Client{progressDir: filepath.Join(filepath.Dir(configPath), "update-progress"), base: strings.TrimSuffix(u.String(), "/"), instanceID: p.InstanceID, token: token, http: &http.Client{Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 func (c *Client) request(ctx context.Context, method, path string, body io.Reader) (json.RawMessage, error) {
@@ -130,12 +141,12 @@ func (c *Client) requestContent(ctx context.Context, method, path string, body i
 	}
 	res, err := c.http.Do(req)
 	if err != nil {
-		return nil, errors.New("agent request failed; query the original operation receipt before retrying a write")
+		return nil, &RequestError{Message: "agent request failed; query the original operation receipt before retrying a write"}
 	}
 	defer res.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
 	if err != nil {
-		return nil, errors.New("agent response interrupted; query the original operation receipt")
+		return nil, &RequestError{Message: "agent response interrupted; query the original operation receipt"}
 	}
 	if len(raw) > maxBody {
 		return nil, errors.New("response exceeds output budget; use pagination")
@@ -159,7 +170,10 @@ func (c *Client) requestContent(ctx context.Context, method, path string, body i
 		if len(code) > 80 {
 			code = ""
 		}
-		return nil, fmt.Errorf("agent request rejected (HTTP %d, %s)", res.StatusCode, strings.ReplaceAll(code, c.token, "[redacted]"))
+		if p := c.progressRecord(); p != nil {
+			code = strings.ReplaceAll(code, p.Capability, "[redacted]")
+		}
+		return nil, &RequestError{Status: res.StatusCode, Message: fmt.Sprintf("agent request rejected (HTTP %d, %s)", res.StatusCode, strings.ReplaceAll(code, c.token, "[redacted]"))}
 	}
 	var envelope struct {
 		Data json.RawMessage `json:"data"`
@@ -168,6 +182,9 @@ func (c *Client) requestContent(ctx context.Context, method, path string, body i
 		return nil, errors.New("invalid agent response")
 	}
 	// A credential is never meaningful response data.
+	if p := c.progressRecord(); p != nil && bytes.Contains(envelope.Data, []byte(p.Capability)) {
+		return nil, errors.New("response contains credential material")
+	}
 	if bytes.Contains(envelope.Data, []byte(c.token)) {
 		return nil, errors.New("response contains credential material")
 	}
@@ -206,6 +223,9 @@ func (c *Client) Capabilities(ctx context.Context) ([]Operation, error) {
 func (c *Client) Tools(ctx context.Context) ([]mcpadapter.Tool, error) {
 	ops, err := c.Capabilities(ctx)
 	if err != nil {
+		if fallback := c.progressTools(); len(fallback) > 0 {
+			return fallback, nil
+		}
 		return nil, err
 	}
 	out := make([]mcpadapter.Tool, 0, len(ops))
@@ -215,6 +235,9 @@ func (c *Client) Tools(ctx context.Context) ([]mcpadapter.Tool, error) {
 	return out, nil
 }
 func (c *Client) Call(ctx context.Context, name string, input json.RawMessage) (any, error) {
+	if name == progressTool && c.progressRecord() != nil {
+		return c.progressInput(ctx, input)
+	}
 	ops, err := c.Capabilities(ctx)
 	if err != nil {
 		return nil, err
@@ -227,6 +250,9 @@ func (c *Client) Call(ctx context.Context, name string, input json.RawMessage) (
 	return nil, errors.New("operation unavailable in this grant")
 }
 func (c *Client) Execute(ctx context.Context, name string, input json.RawMessage) (json.RawMessage, error) {
+	if name == "updates.operation.get" && c.progressRecord() != nil {
+		return c.progressInput(ctx, input)
+	}
 	ops, err := c.Capabilities(ctx)
 	if err != nil {
 		return nil, err
@@ -249,7 +275,30 @@ func (c *Client) Execute(ctx context.Context, name string, input json.RawMessage
 	if err := mcpadapter.ValidateInput(schema, input); err != nil {
 		return nil, err
 	}
-	return c.request(ctx, "POST", "/operations/"+url.PathEscape(name), bytes.NewReader(input))
+	var progress *progressRecord
+	hasUpdates := false
+	for _, op := range ops {
+		if op.Name == "updates.apply.plan" {
+			hasUpdates = true
+		}
+	}
+	if name == "plans.execute" && hasUpdates {
+		progress, err = c.prepareProgress(ctx, input)
+		if err != nil {
+			return nil, err
+		}
+	}
+	raw, err := c.request(ctx, "POST", "/operations/"+url.PathEscape(name), bytes.NewReader(input))
+	if progress != nil {
+		if err == nil {
+			return progressResult(raw, progress, progress.AgentOperationID, false), nil
+		}
+		var requestErr *RequestError
+		if !errors.As(err, &requestErr) || requestErr.Status == 0 || requestErr.Status >= 500 {
+			return progressResult(nil, progress, progress.AgentOperationID, true), nil
+		}
+	}
+	return raw, err
 }
 func (c *Client) Receipt(ctx context.Context, id string) (json.RawMessage, error) {
 	if _, err := c.Context(ctx); err != nil {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/agentapi"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/contracts"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/mcpadapter"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 )
@@ -102,6 +103,7 @@ func (a *App) registerAgents() {
 	a.registerAgentManagement()
 	a.registerAgentPublishing()
 	a.registerAgentDiagnostics()
+	a.registerAgentUpdates()
 	mux := http.NewServeMux()
 	route := func(pattern string, h func(*http.Request) (any, error)) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
@@ -129,6 +131,20 @@ func (a *App) registerAgents() {
 	})
 	route("GET /api/agent/v1/operations/{id}", func(r *http.Request) (any, error) {
 		return a.Agents.Receipt(r.Context(), security.FromContext(r.Context()), r.PathValue("id"))
+	})
+	route("POST /api/agent/v1/update-progress-grants", func(r *http.Request) (any, error) {
+		raw, e := body(r)
+		if e != nil {
+			return nil, e
+		}
+		v, e := contracts.ParseObject("UpdateProgressGrantInputSchema", raw)
+		if e != nil {
+			return nil, e
+		}
+		b, _ := json.Marshal(contracts.Plain(v))
+		var m map[string]any
+		_ = json.Unmarshal(b, &m)
+		return a.updateAgentProgressGrant(r.Context(), security.FromContext(r.Context()), m)
 	})
 	a.agentUploadRoutes(mux, route)
 	a.mux.Handle("/api/agent/v1/", a.agentAuthenticate(mux))

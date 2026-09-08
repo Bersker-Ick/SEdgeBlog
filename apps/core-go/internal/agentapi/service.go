@@ -28,10 +28,11 @@ type Change struct {
 	After  any    `json:"after"`
 }
 type Service struct {
-	DB       *database.Store
-	Security *security.Service
-	bindings map[string]Binding
-	catalog  map[string]contracts.AgentOperation
+	ReconcileUpdate func(context.Context, *security.Principal, map[string]any) (any, bool, error)
+	DB              *database.Store
+	Security        *security.Service
+	bindings        map[string]Binding
+	catalog         map[string]contracts.AgentOperation
 }
 
 func New(db *database.Store, sec *security.Service) *Service {
@@ -166,6 +167,30 @@ func (s *Service) Invoke(ctx context.Context, p *security.Principal, name string
 		m["operationId"] = id
 	}
 	digest := Hash(m)
+	if name == "plans.execute" && s.ReconcileUpdate != nil {
+		v, found, e := s.ReconcileUpdate(ctx, p, m)
+		if e != nil {
+			return nil, e
+		}
+		if found {
+			encoded, e := json.Marshal(v)
+			if e != nil {
+				return nil, e
+			}
+			e = s.DB.Tx(ctx, func(ctx context.Context) error {
+				row, e := s.DB.One(ctx, "SELECT * FROM agent_operations WHERE grant_id=? AND id=?", p.AgentGrantID, id)
+				if e != nil {
+					return e
+				}
+				if row != nil && (row.String("request_hash") != digest || row.String("operation") != name) {
+					return fail(409, "OPERATION_CONFLICT", "同一操作号的参数已改变")
+				}
+				_, e = s.DB.Exec(ctx, "INSERT INTO agent_operations(id,grant_id,account_id,operation,request_hash,state,result_json,created_at,updated_at,request_json) VALUES(?,?,?,?,?,'succeeded',?,?,?,?) ON CONFLICT(grant_id,id) DO UPDATE SET state='succeeded',result_json=excluded.result_json,updated_at=excluded.updated_at", id, p.AgentGrantID, p.AccountID, name, digest, string(encoded), database.Now(), database.Now(), string(raw))
+				return e
+			})
+			return v, e
+		}
+	}
 	var replay bool
 	err = s.DB.Tx(ctx, func(ctx context.Context) error {
 		if err := s.Security.AuthorizeAgentOperation(ctx, p, name); err != nil {

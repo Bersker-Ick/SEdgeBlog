@@ -274,7 +274,7 @@ func (s *Service) Publishing(ctx context.Context) (Object, error) {
 	return snapshot, nil
 }
 func (s *Service) AssertPublishingCompatibility(ctx context.Context, theme, extensions Object) error {
-	if text(theme, "runtimeDigest") != s.RuntimeDigest {
+	if text(theme, "runtimeDigest") != s.RuntimeDigest && (s.Executors == nil || !s.Executors.HasHistoricalBuildRuntime(text(theme, "runtimeDigest"))) {
 		return apierr.New(409, "THEME_RUNTIME_UPGRADE_REQUIRED", "构建环境已升级，请在外观中重新生成预览并发布，再发布内容")
 	}
 	pkg, e := s.ReadPackage(ctx, text(theme, "packageDigest"))
@@ -404,6 +404,9 @@ func (s *Service) SaveConfig(ctx context.Context, digest string, baseRevision in
 	return s.Installed(ctx, digest)
 }
 func (s *Service) Install(ctx context.Context, archive, trustedBy string, authorize func(context.Context) error) (map[string]any, error) {
+	return s.InstallExpected(ctx, archive, trustedBy, "", authorize)
+}
+func (s *Service) InstallExpected(ctx context.Context, archive, trustedBy, expectedDigest string, authorize func(context.Context) error) (map[string]any, error) {
 	if authorize != nil {
 		if e := authorize(ctx); e != nil {
 			return nil, e
@@ -412,7 +415,7 @@ func (s *Service) Install(ctx context.Context, archive, trustedBy string, author
 	if e := s.Ensure(ctx); e != nil {
 		return nil, e
 	}
-	pkg, e := s.storeArchive(ctx, archive, true)
+	pkg, e := s.storeArchiveExpected(ctx, archive, true, expectedDigest)
 	if e != nil {
 		return nil, e
 	}
@@ -436,11 +439,17 @@ func (s *Service) Install(ctx context.Context, archive, trustedBy string, author
 	return s.Installed(ctx, pkg.Digest)
 }
 func (s *Service) CopyConfig(ctx context.Context, digest, fromDigest string, baseRevision int64) (map[string]any, error) {
+	return s.CopyConfigRevision(ctx, digest, fromDigest, -1, baseRevision)
+}
+func (s *Service) CopyConfigRevision(ctx context.Context, digest, fromDigest string, sourceRevision, baseRevision int64) (map[string]any, error) {
 	var result map[string]any
 	e := s.DB.Tx(ctx, func(ctx context.Context) error {
 		_, from, e := s.themeRow(ctx, fromDigest)
 		if e != nil {
 			return e
+		}
+		if sourceRevision >= 0 && from.Int("revision") != sourceRevision {
+			return apierr.New(409, "THEME_CONFIG_CONFLICT", "来源配置已修改，请重新准备更新计划")
 		}
 		to, _, e := s.themeRow(ctx, digest)
 		if e != nil {

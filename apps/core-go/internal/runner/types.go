@@ -110,8 +110,8 @@ type Template struct {
 	HistoricalExecutors []HistoricalExecutor `json:"historicalExecutors,omitempty"`
 }
 
-// HistoricalExecutor is an explicitly retained processor implementation. Only
-// media may select one, using the digest frozen in an existing asset version.
+// HistoricalExecutor is an explicitly retained implementation. Media and build
+// may select one using the digest frozen in an asset recipe or theme runtime.
 type HistoricalExecutor struct {
 	ExecutorDigest string `json:"executorDigest"`
 	Image          string `json:"image"`

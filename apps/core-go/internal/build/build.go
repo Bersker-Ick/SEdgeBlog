@@ -379,7 +379,7 @@ func (s *Service) Build(ctx context.Context, bundle Object, outputDirectory stri
 		if e = executor.CreateInput(input, "build", map[string]string{"bundle.json": bundlePath, "theme.zip": archive}); e != nil {
 			return nil, e
 		}
-		task, e = s.Executors.EnqueueLinked(ctx, "build", input, func(ctx context.Context, task string) error {
+		task, e = s.Executors.EnqueueBuildLinked(ctx, text(theme, "runtimeDigest"), input, func(ctx context.Context, task string) error {
 			_, err := s.DB.Exec(ctx, "INSERT INTO go_artifact_builds(output_dir,bundle_sha256,release_id,executor_task_id,created_at) VALUES(?,?,?,?,?)", directory, sourceHash, releaseID, task, database.Now())
 			return err
 		})

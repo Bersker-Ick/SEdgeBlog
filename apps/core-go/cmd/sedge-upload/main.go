@@ -2,14 +2,22 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/uploadtask"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
 	"os"
 	"os/signal"
 	"syscall"
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--describe" {
+		if json.NewEncoder(os.Stdout).Encode(version.JSON()) != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) != 1 {
 		os.Exit(2)
 	}

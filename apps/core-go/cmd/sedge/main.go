@@ -29,6 +29,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/operations"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/themes"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
 )
 
 func main() {
@@ -43,6 +44,12 @@ func run() error {
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		command = args[0]
 		args = args[1:]
+	}
+	if command == "version" || command == "--version" {
+		return json.NewEncoder(os.Stdout).Encode(version.JSON())
+	}
+	if command == "update-candidate" || command == "update-inspect" || command == "update-revoke-restored-auth" {
+		return updateCandidateCommand(command, args, os.Stdout)
 	}
 	if command == "ai" || command == "mcp" {
 		return aiclient.Run(context.Background(), append([]string{command}, args...), os.Stdin, os.Stdout, os.Stderr)
@@ -144,6 +151,13 @@ func run() error {
 	if e = os.MkdirAll(filepath.Dir(absolute), 0700); e != nil {
 		return e
 	}
+	instanceLease, e := instanceWriterLease()
+	if e != nil {
+		return e
+	}
+	if instanceLease != nil {
+		defer instanceLease.Close()
+	}
 	lockPath := absolute + ".core.lock"
 	if info, err := os.Lstat(lockPath); err == nil && (!info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0) {
 		return errors.New("invalid core lock file")
@@ -164,7 +178,7 @@ func run() error {
 		}
 		return printImport(r)
 	}
-	db, e := database.Open(absolute, database.Options{ReadConnections: c.Resources.Database.ReadConnections, CacheKiB: int(c.Resources.Database.CachePerConnection) / 1024, BusyTimeout: time.Duration(c.Resources.Database.BusyTimeout)})
+	db, e := database.Open(absolute, database.Options{ExistingOnly: c.HTTP.Updates.Caller != nil, NoMigrate: c.HTTP.Updates.Caller != nil, ReadConnections: c.Resources.Database.ReadConnections, CacheKiB: int(c.Resources.Database.CachePerConnection) / 1024, BusyTimeout: time.Duration(c.Resources.Database.BusyTimeout)})
 	if e != nil {
 		return fmt.Errorf("cannot open database: %w", e)
 	}
@@ -244,6 +258,7 @@ func run() error {
 			return e
 		}
 	}
+	c.HTTP.SkipInitialization = c.HTTP.Updates.Caller != nil
 	c.HTTP.Executors = manager
 	if manager != nil {
 		initCtx, cancel := context.WithTimeout(stop, 15*time.Second)
@@ -295,7 +310,7 @@ func run() error {
 		return json.NewEncoder(os.Stdout).Encode(contracts.Plain(v))
 	}
 	// Theme package validation may enqueue work, so the manager must already run.
-	if !maintenance && c.HTTP.ThemeRuntimeDigest != "" && manager != nil {
+	if !maintenance && !db.Maintenance.Closed() && c.HTTP.ThemeRuntimeDigest != "" && manager != nil {
 		if e = app.Themes.Ensure(stop); e != nil {
 			return e
 		}

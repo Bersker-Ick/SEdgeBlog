@@ -11,7 +11,10 @@ COPY apps/core-go/internal/imageprocess ./internal/imageprocess
 COPY apps/core-go/internal/assets/protocol ./internal/assets/protocol
 COPY apps/core-go/internal/contracts ./internal/contracts
 COPY apps/core-go/internal/cryptox ./internal/cryptox
-RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags='-s -w' -o /sedge-image ./cmd/sedge-image
+COPY apps/core-go/internal/version ./internal/version
+ARG SEDGE_RELEASE_VERSION=development
+ARG SEDGE_RELEASE_COMMIT=unknown
+RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags="-s -w -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Version=${SEDGE_RELEASE_VERSION} -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Commit=${SEDGE_RELEASE_COMMIT}" -o /sedge-image ./cmd/sedge-image
 
 FROM ${DEBIAN_IMAGE} AS media
 RUN apt-get update && apt-get install -y --no-install-recommends libvips42 ffmpeg && rm -rf /var/lib/apt/lists/*

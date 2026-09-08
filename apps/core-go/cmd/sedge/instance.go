@@ -92,6 +92,13 @@ func instanceCommand(args []string, stdout io.Writer) error {
 			return errors.New("database directory unavailable")
 		}
 	}
+	instanceLease, err := instanceWriterLease()
+	if err != nil {
+		return err
+	}
+	if instanceLease != nil {
+		defer instanceLease.Close()
+	}
 	lock, err := instanceLock(path + ".core.lock")
 	if err != nil {
 		return err

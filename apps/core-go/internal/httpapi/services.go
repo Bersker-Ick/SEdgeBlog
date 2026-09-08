@@ -58,11 +58,13 @@ func (a *App) registerServices() error {
 		storageOptions.AssetRoot = filepath.Join(dataDir, "assets")
 	}
 	a.Storage = storage.New(a.DB, a.Security, storageOptions)
-	if e := a.Storage.Initialize(context.Background()); e != nil {
-		return e
-	}
-	if e := a.Extensions.Ensure(context.Background()); e != nil {
-		return e
+	if !a.options.SkipInitialization {
+		if e := a.Storage.Initialize(context.Background()); e != nil {
+			return e
+		}
+		if e := a.Extensions.Ensure(context.Background()); e != nil {
+			return e
+		}
 	}
 	assetOptions := a.options.Assets
 	assetOptions.Executors = a.options.Executors

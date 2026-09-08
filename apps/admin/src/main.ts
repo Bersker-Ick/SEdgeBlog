@@ -57,6 +57,8 @@ const router = createRouter({
     { path: '/themes', component: Themes },
     { path: '/releases', component: Releases },
     { path: '/backups', component: Backups },
+    { path: '/updates', component: () => import('./views/Updates.vue') },
+    { path: '/updates/sources', component: () => import('./views/UpdateSources.vue') },
     { path: '/operations', component: () => import('./views/Operations.vue') },
     { path: '/ai', component: () => import('./views/AgentAccess.vue') },
     { path: '/security', component: () => import('./views/Security.vue') },

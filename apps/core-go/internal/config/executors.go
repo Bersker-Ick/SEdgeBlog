@@ -30,6 +30,7 @@ type executorConfiguration struct {
 		TokenFile   string                     `json:"tokenFile"`
 		Kinds       map[string]executorBinding `json:"kinds"`
 		LegacyMedia map[string]executorBinding `json:"legacyMedia"`
+		LegacyBuild map[string]executorBinding `json:"legacyBuild"`
 	} `json:"connections"`
 }
 
@@ -71,7 +72,7 @@ func LoadExecutors(ctx context.Context, db *database.Store) (*executor.Manager, 
 	if e != nil {
 		return nil, e
 	}
-	manager := &executor.Manager{DB: db, Root: root, Bindings: map[string]executor.TemplateBinding{}}
+	manager := &executor.Manager{DB: db, Root: root, Bindings: map[string]executor.TemplateBinding{}, HistoricalBuildRuntimes: map[string]executor.TemplateBinding{}, CurrentBuildRuntime: os.Getenv("SEDGE_THEME_RUNTIME_DIGEST")}
 	instance, e := db.One(ctx, "SELECT instance_id FROM ops_settings WHERE id=1")
 	if e != nil {
 		return nil, e
@@ -96,6 +97,20 @@ func LoadExecutors(ctx context.Context, db *database.Store) (*executor.Manager, 
 				return nil, errors.New("executor binding needs frozen digests and byte limits")
 			}
 			manager.Bindings[kind] = executor.TemplateBinding{Client: client, ExecutorDigest: b.ExecutorDigest, ResourceRevision: b.ResourceRevision, MaxInputBytes: b.MaxInputBytes, MaxOutputBytes: b.MaxOutputBytes}
+		}
+		if len(connection.LegacyBuild) > 16 {
+			return nil, errors.New("too many historical build runtimes")
+		}
+		for runtime, b := range connection.LegacyBuild {
+			current, ok := connection.Kinds["build"]
+			runtimeBytes, err := hex.DecodeString(runtime)
+			if !ok || err != nil || len(runtimeBytes) != 32 || runtime != strings.ToLower(runtime) || runtime == os.Getenv("SEDGE_THEME_RUNTIME_DIGEST") || !validBinding(b) || b.MaxInputBytes > current.MaxInputBytes || b.MaxOutputBytes > current.MaxOutputBytes {
+				return nil, errors.New("invalid historical build binding")
+			}
+			if _, exists := manager.HistoricalBuildRuntimes[runtime]; exists {
+				return nil, errors.New("duplicate historical build runtime")
+			}
+			manager.HistoricalBuildRuntimes[runtime] = executor.TemplateBinding{Client: client, ExecutorDigest: b.ExecutorDigest, ResourceRevision: b.ResourceRevision, MaxInputBytes: b.MaxInputBytes, MaxOutputBytes: b.MaxOutputBytes}
 		}
 	}
 	if len(manager.Bindings) == 0 {

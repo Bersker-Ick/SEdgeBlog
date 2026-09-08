@@ -72,4 +72,4 @@ README 放使用入口，操作手册写可执行步骤，AGENTS 放稳定约定
 
 操作 schema 与目录统一维护在 `packages/contracts/src/agent-operations.ts`，生成 Go 绑定使用 `node --import tsx tools/migration/export-go-contracts.ts`。领域服务继续承担业务规则；机器操作增加同授权回执、范围检查和需要时的本人批准，不能直接复用 Cookie 身份绕过它们。操作者入口见 [AI 操作指南](docs/ai-operations-guide.md)。
 
-修改 skills 后运行 `python3 integrations/ai/tools/check-bundle.py --write-digests`，`npm run check:ai` 检查九个技能及操作引用（已包含在 `npm run verify`）。分发包由 `python3 integrations/ai/tools/package-bundle.py --output <私有输出目录>/sedge-ai-skills.zip` 生成，ZIP 不入库。Go 接口、OAuth、MCP wire、原生多图上传和恢复回归位于 `apps/core-go/internal`；额外真实构建验收用 `python3 tools/ai-candidate-smoke.py`，只在隔离数据上运行，不向提供商提交。
+修改 skills 后运行 `python3 integrations/ai/tools/check-bundle.py --write-digests`，`npm run check:ai` 检查十个技能及操作引用（已包含在 `npm run verify`）。分发包由 `python3 integrations/ai/tools/package-bundle.py --output <私有输出目录>/sedge-ai-skills.zip` 生成，ZIP 不入库。Go 接口、OAuth、MCP wire、原生多图上传和恢复回归位于 `apps/core-go/internal`；额外真实构建验收用 `python3 tools/ai-candidate-smoke.py`，只在隔离数据上运行，不向提供商提交。

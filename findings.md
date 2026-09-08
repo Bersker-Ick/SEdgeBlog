@@ -1,5 +1,13 @@
 # SEdgeBlog 当前决策与发现
 
+## 在线更新实施集成发现（2026-09-08）
+
+共享操作目录增至 78 项，但仅在受管更新 Caller 配置存在且 grant 有明确 updateScope 时注册更新操作。宿主与核心分别验证 owner 的安全/权限版本，机器操作沿用本人批准和原操作回执。主题安装校验在线 archive SHA256 与 packageDigest，并冻结来源配置修订；配置迁移写入新主题草稿，不修改已发布快照。
+
+Docker Desktop 的 `.Id` 可能是 OCI index，经典 Docker 则为 config ID；发行与导入必须保留 index/platform manifest/config 的完整映射，不能混用。go-tuf 初始化每次传 bootstrap root 会覆盖已经轮换的本地可信根，现使用持久 root 并通过真实轮换后再次刷新回归。只读 Node 描述容器仍需有界 `/tmp` 供 tsx 使用。
+
+真实隔离运行发现并修复：静态 updater 必须保留 CGO SQLite；Docker 重启后的遗留 Unix socket 仅在独占锁和无活跃监听确认后清理；本地存储或 Docker 导入失败不应误报来源不可达。Mac 宿主 APFS 剩余空间与 DinD 内部可用空间不同，构建和下载需同时核对宿主容量。机器授权使用 ops_settings 的实例 ID，宿主登记使用安装 ID；CLI 进度授权分别绑定并校验，不能将两者要求相等。
+
 ## 镜像源与 AI 更新扩展（2026-09-08）
 
 用户追加镜像和自定义地址支持，应将传输地址与发行信任身份分离，并分别覆盖元数据、Release 附件/签名及 GHCR 镜像，避免仅加速主题 ZIP。现有 AI 有精确操作授权、本人批准、plans.execute、诊断与同授权回执，可复用；更新时核心会重启，需新增限定本次操作的只读进度能力和跨数据库世代的宿主回执同步。现有九 skills/63 操作继续按已实现状态保留，新更新 skill 只写设计、不提前登记不存在的工具。

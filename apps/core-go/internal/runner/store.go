@@ -62,7 +62,7 @@ func Open(cfg Config, engine Engine) (*Controller, error) {
 		if t.Network != "" && t.Network != "none" {
 			return nil, fail(400, "INVALID_EXECUTOR_NETWORK")
 		}
-		if len(t.HistoricalExecutors) > 16 || (k != "media" && len(t.HistoricalExecutors) != 0) {
+		if len(t.HistoricalExecutors) > 16 || (k != "media" && k != "build" && len(t.HistoricalExecutors) != 0) {
 			return nil, fail(400, "INVALID_HISTORICAL_EXECUTOR")
 		}
 		seen := map[string]bool{t.ExecutorDigest: true}
@@ -356,7 +356,7 @@ func (c *Controller) Submit(req Request) (Record, error) {
 	t, ok := c.cfg.Templates[req.Kind]
 	selectedImage := t.Image
 	matched := ok && t.ExecutorDigest == req.ExecutorDigest
-	if ok && !matched && req.Kind == "media" {
+	if ok && !matched && (req.Kind == "media" || req.Kind == "build") {
 		for _, historical := range t.HistoricalExecutors {
 			if historical.ExecutorDigest == req.ExecutorDigest {
 				selectedImage, matched = historical.Image, true

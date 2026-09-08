@@ -43,7 +43,8 @@
       "StorageConfigSchema.credentialRef.inner",
       "StoragePolicyInputSchema.name",
       "ThemeManifestSchema.name",
-      "ThemePublishInputSchema.reason.inner"
+      "ThemePublishInputSchema.reason.inner",
+      "UpdateSourcePlanInputSchema.candidate.name"
     ]
   },
   "public-path:d374fd96502c": {

@@ -23,7 +23,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 	mode := args[0]
 	args = args[1:]
-	var config, profile, input, operationID, policyID, sessionID, mimeType string
+	var config, profile, input, operationID, policyID, sessionID, mimeType, updateProgress string
 	profile = "default"
 	input = "-"
 	positional := []string{}
@@ -31,12 +31,14 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch a {
-		case "--config", "--profile", "--input", "--operation-id", "--storage-policy", "--session", "--mime":
+		case "--config", "--profile", "--input", "--operation-id", "--storage-policy", "--session", "--mime", "--update-progress":
 			if i+1 >= len(args) {
 				return fmt.Errorf("missing value for %s", a)
 			}
 			i++
 			switch a {
+			case "--update-progress":
+				updateProgress = args[i]
 			case "--config":
 				config = args[i]
 			case "--profile":
@@ -56,7 +58,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		case "--stdio":
 			stdio = true
 		case "--help", "-h":
-			_, err := io.WriteString(stdout, "sedge ai --config <private.json> --profile <name> context|capabilities|call <operation> --input <file|->|operation get <id>\nsedge mcp --stdio --config <private.json> --profile <name>\n")
+			_, err := io.WriteString(stdout, "sedge ai --config <private.json> --profile <name> context|capabilities|call <operation> --input <file|->|operation get <id>\nsedge mcp --stdio --config <private.json> --profile <name> [--update-progress <handle>]\nsedge ai update-progress --config <private.json> --profile <name> --update-progress <handle>\n")
 			return err
 		default:
 			positional = append(positional, a)
@@ -68,6 +70,11 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	client, err := Load(config, profile)
 	if err != nil {
 		return err
+	}
+	if updateProgress != "" {
+		if err = client.SelectProgress(updateProgress); err != nil {
+			return err
+		}
 	}
 	if mode == "mcp" {
 		if !stdio || len(positional) != 0 {
@@ -84,6 +91,11 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 	var result any
 	switch positional[0] {
+	case "update-progress":
+		if len(positional) != 1 || updateProgress == "" {
+			return errors.New("expected update-progress --update-progress <handle>")
+		}
+		result, err = client.Progress(ctx, updateProgress)
 	case "context":
 		if len(positional) != 1 {
 			return errors.New("unexpected context arguments")

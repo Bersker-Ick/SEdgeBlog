@@ -132,6 +132,7 @@ function reloadWorkspace() {
         <RouterLink v-if="session?.role === 'owner'" to="/backups"
           >备份与导出</RouterLink
         >
+        <RouterLink v-if="session?.role === 'owner'" to="/updates">系统更新</RouterLink>
         <RouterLink v-if="session?.role === 'owner'" to="/operations"
           >日常维护</RouterLink
         >

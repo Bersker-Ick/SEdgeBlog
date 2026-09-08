@@ -15,6 +15,7 @@ import (
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/executor"
 )
 
 func themeFixture(t *testing.T) *Service {
@@ -108,6 +109,19 @@ func TestDraftConfigAndRuntimeNeverRewritePublishedSnapshot(t *testing.T) {
 		t.Fatal("runtime upgraded historical snapshot", e)
 	}
 	wantCode(t, s.AssertPublishingCompatibility(ctx, next, nil), "THEME_RUNTIME_UPGRADE_REQUIRED")
+	s.Executors = &executor.Manager{HistoricalBuildRuntimes: map[string]executor.TemplateBinding{strings.Repeat("a", 64): {ExecutorDigest: strings.Repeat("c", 64)}}}
+	if e = s.AssertPublishingCompatibility(ctx, next, nil); e != nil {
+		t.Fatal("registered historical build runtime rejected", e)
+	}
+	currentPreview, e := s.Freeze(ctx, digest, &revision)
+	if e != nil || text(currentPreview, "runtimeDigest") != s.RuntimeDigest {
+		t.Fatal("new theme preview did not freeze current runtime", e)
+	}
+	after, e := s.Publishing(ctx)
+	if e != nil || !same(published, after) {
+		t.Fatal("historical build registration changed published snapshot", e)
+	}
+
 	if e = s.Disable(ctx, digest); e == nil {
 		t.Fatal("selected theme disabled")
 	}
@@ -263,5 +277,35 @@ func TestPreviewAuthorizationRecheckedAfterPreparation(t *testing.T) {
 	count, e := s.DB.One(ctx, "SELECT count(*) AS n FROM theme_previews")
 	if e != nil || count.Int("n") != 0 {
 		t.Fatal("revoked preview committed", count, e)
+	}
+}
+
+func TestOnlineUpdateConfigRejectsChangedSourceAndPreservesPublishing(t *testing.T) {
+	s := themeFixture(t)
+	ctx := context.Background()
+	rows, e := s.DB.Query(ctx, "SELECT package_digest FROM themes ORDER BY package_digest")
+	if e != nil || len(rows) < 2 {
+		t.Fatal(e)
+	}
+	from, to := rows[0].String("package_digest"), rows[1].String("package_digest")
+	before, e := s.Publishing(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.SaveConfig(ctx, from, 1, Object{}); e != nil {
+		t.Fatal(e)
+	}
+	_, e = s.CopyConfigRevision(ctx, to, from, 1, 1)
+	wantCode(t, e, "THEME_CONFIG_CONFLICT")
+	row, e := s.DB.One(ctx, "SELECT max(revision) revision FROM theme_configs WHERE package_digest=?", to)
+	if e != nil || row.Int("revision") != 1 {
+		t.Fatal("stale source changed target", e)
+	}
+	if _, e = s.CopyConfigRevision(ctx, to, from, 2, 1); e != nil {
+		t.Fatal(e)
+	}
+	after, e := s.Publishing(ctx)
+	if e != nil || !same(before, after) {
+		t.Fatal("config migration changed published theme", e)
 	}
 }

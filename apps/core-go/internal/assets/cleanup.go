@@ -68,6 +68,14 @@ func (s *Service) Worker(ctx context.Context, onError func(error)) {
 	defer ticker.Stop()
 	count := 0
 	for {
+		if !s.DB.Maintenance.Enter() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				continue
+			}
+		}
 		rescanned, re := s.RunRescan(ctx, "")
 		if re != nil && onError != nil {
 			onError(re)
@@ -83,6 +91,7 @@ func (s *Service) Worker(ctx context.Context, onError func(error)) {
 				onError(e)
 			}
 		}
+		s.DB.Maintenance.Leave()
 		if worked && e == nil {
 			continue
 		}

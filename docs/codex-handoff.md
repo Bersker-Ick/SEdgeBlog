@@ -1,6 +1,16 @@
 # SEdgeBlog 开发交接
 
-## 最新设计：系统与主题在线更新（2026-09-08）
+## 最新实施：系统与主题在线更新（2026-09-08）
+
+基线 `22e3076`，本轮实现可信源与签名验证、固定五类 OCI 镜像、独立宿主更新器/只读进度网关、安装接管、候选检查点迁移与恢复、后台系统/来源/主题更新、受限 AI 操作及 `sedge-update`。当前共 78 项共享能力、10 个技能。操作入口为[在线更新指南](online-update-guide.md)，接口与归属见[实施契约](online-update-implementation-contract.md)，真实业务结果见[集成验收](evidence/online-update-2026-09-08.md)、[宿主恢复证据](evidence/online-update-host-2026-09-08.md)及[来源证据](evidence/online-update-feed-2026-09-08.md)。
+
+本地基础、Go race/差分/接管、native、双架构五类镜像及 updater 构建检查通过。隔离 Linux/arm64 实际通过系统升级、提交前自动回滚、兼容程序回退、提交确认持续丢失后 SIGKILL 恢复、新写入保留、停机 CLI 进度、主题升级预览与历史构建；移动端和核心停机静态阅读完成浏览器检查。最终合成实例在 rc.4，实际恢复使用最终 arm64 updater，详见证据。AMD64 使用本机模拟架构运行，尚不代表原生目标机器全矩阵。
+
+本轮镜像来自含未提交修改的开发源，版本内嵌基线提交仅作验收身份，不能作正式可复现发行。正式 GitHub/GHCR 私有/公开下载、生产签名根与轮换、境内目标服务器、完整 systemd 自升级及其余故障组合仍按[发布准备](release-readiness.md)单独闭合。未创建 Release、推送镜像、公开仓库、安装全局 skill 或切换生产。CI 与本地测试分别记录于进度。
+
+本机 `.local/online-update-review/`、`.local/online-update-ui/` 和 `.local/updater-release-receipt-final/` 保存日志与私有 fixture；Docker 容器 `sedge-update-e2e-dind` 是本轮合成实例，根目录 `/opt/sedge-update-test`。更新器 root 服务与 UID 1001 网关分离；不得把测试根或合成数据库配置到生产。维护现存实例前先核对进程、世代、来源修订及凭据有效期。不要删除旧检查点、builder 和仍有引用的下载缓存。
+
+## 历史设计：系统与主题在线更新（2026-09-08，实施前）
 
 追加设计基线 `6886ad6`：用户要求境内服务器可选择 GitHub 镜像站/自定义更新地址，并增加 AI skill 更新分析与处理。[更新源与 AI 协作](online-update-sources-ai.md)已将两项纳入首版：metadata/artifacts/images 分流，标准静态快照与 OCI 映射、完全禁回源、原签名身份不变；AI 复用精确 grant 和本人批准，补 source scope/流量预算、宿主回执关联与停机只读进度。既有在线更新主文档已消除“固定 GitHub 地址/镜像留待第三期/AI 仅后续只读”的旧限制。
 

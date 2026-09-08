@@ -8,5 +8,9 @@
   "skills/sedge-insights/SKILL.md": "78cdeb5e67fe573431c4d4ccf628b02adc0bd0d6ac3925eb6181d384361dec0a",
   "skills/sedge-diagnose/SKILL.md": "dbe7626c035b4bbd35c5954eb83e91a7a86bc91ad30a657380c1ffc1825ad386",
   "skills/sedge-diagnose/references/runbooks.md": "8535a0f814d397169e11d2a30128b1d489724763c7d00372ca1d295c9559a696",
-  "skills/sedge-backup-restore/SKILL.md": "767dd9ebc271731c141246d709cccc954889ed2fdec8080264aa86c14ea80a8f"
+  "skills/sedge-backup-restore/SKILL.md": "767dd9ebc271731c141246d709cccc954889ed2fdec8080264aa86c14ea80a8f",
+  "skills/sedge-update/SKILL.md": "502c5c243db4729700aa1afa7a096dc7f8ceebf01705a83d1d78cab29a901448",
+  "skills/sedge-update/references/recovery.md": "2984bc1807a61b29f7505fc342e1233700762490959f3e8c565bfa424b8c42b2",
+  "skills/sedge-update/references/sources.md": "10ce3b311dac33f18a7ca180e116d61a98a7782a11c2045ae197a89ea592d6bd",
+  "skills/sedge-update/references/update-flow.md": "b7368e81f16f7410024cf8cac782b6a4c67e1fe631cd6db69c1167bd5e1a6f25"
 }

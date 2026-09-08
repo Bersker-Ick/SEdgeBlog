@@ -6,6 +6,8 @@
 
 AI 操作能力入口为 `docs/ai-operations-guide.md` 与 `integrations/ai/README.md`，实施证据见 `docs/evidence/ai-operations-2026-09-07.md`。共享能力保持在 `packages/contracts`，变更后同步生成 Go 绑定及检查技能引用。实际 Codex 与协议测试已通过，Claude Code 客户端实测待补；本轮没有安装全局 skills 或开放生产接入。
 
+在线系统/主题更新和更新源实现入口为 `docs/online-update-guide.md`，唯一契约见 `docs/online-update-implementation-contract.md`，实际集成证据见 `docs/evidence/online-update-2026-09-08.md`。宿主更新器独立于核心，TUF 根与高水位不随来源切换重置；AI 更新复用本人批准及限额，当前分发包包含十个 skills、78 项共享操作。发行工作流均为手动触发，代码推送不授权发布标签、GHCR 包、正式更新目录或仓库公开。
+
 `资料/` 的 v0.3 原包保留为来源证据。本文件记录用户后续明确决定，冲突时以用户最新指示及下列覆盖项为准，不能恢复旧版已取消的要求。
 
 ## 已确定的方向

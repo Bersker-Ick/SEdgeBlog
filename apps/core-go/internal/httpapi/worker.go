@@ -62,10 +62,14 @@ func (a *App) Run(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		worked, e := scheduler.Once(ctx)
-		if time.Now().After(nextMaintenance) {
-			_ = a.Analytics.Maintain(ctx)
-			nextMaintenance = time.Now().Add(time.Minute)
+		worked, e := false, error(nil)
+		if a.DB.Maintenance.Enter() {
+			worked, e = scheduler.Once(ctx)
+			if time.Now().After(nextMaintenance) {
+				_ = a.Analytics.Maintain(ctx)
+				nextMaintenance = time.Now().Add(time.Minute)
+			}
+			a.DB.Maintenance.Leave()
 		}
 		if worked && e == nil {
 			continue

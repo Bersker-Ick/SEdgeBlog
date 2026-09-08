@@ -41,6 +41,19 @@ func authenticateTestToken(f *securityFixture, token string) (*Principal, error)
 	r.Header.Set("Authorization", "Bearer "+token)
 	return f.s.AuthenticateAgent(r)
 }
+func TestAgentGrantInvalidUpdateScopeReturnsValidationWithoutCreatingGrant(t *testing.T) {
+	f := agentFixture(t, false)
+	client := f.client()
+	login := f.login(client, "owner", testPassword)
+	requireStatus(t, login, 200)
+	body := map[string]any{"name": "Invalid update grant", "operations": []string{"content.read"}, "contentScope": "own", "expiresAt": f.s.stamp(f.s.nowTime().Add(time.Hour)), "updateScope": map[string]any{"sourceIds": []string{"source-a"}, "releaseKinds": []string{"system"}, "channels": []string{"stable"}, "maxDownloadBytes": 1024, "maxProbeBytes": 1024, "allowedRepairActions": []string{"restart-core"}}}
+	result := f.request(client, "POST", "/api/admin/agent-grants", body, login.data["csrfToken"].(string))
+	requireStatus(t, result, 400)
+	row, err := f.db.One(t.Context(), "SELECT count(*) AS n FROM agent_grants")
+	if err != nil || row.Int("n") != 0 {
+		t.Fatalf("invalid grant persisted: %v", err)
+	}
+}
 func TestAgentPATScopeRevocationAndSessionIsolation(t *testing.T) {
 	f := agentFixture(t, false)
 	client := f.client()

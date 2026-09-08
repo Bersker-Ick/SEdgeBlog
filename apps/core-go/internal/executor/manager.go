@@ -25,13 +25,15 @@ type TemplateBinding struct {
 	MaxInputBytes, MaxOutputBytes    int64
 }
 type Manager struct {
-	DB                   *database.Store
-	Root                 string
-	Bindings             map[string]TemplateBinding
-	ResolveUploadSecrets func(context.Context, runner.Request) (json.RawMessage, time.Time, error)
-	locks                [64]sync.Mutex
-	runtimeMu            sync.Mutex
-	runtimePins          map[runtimePinKey]runtimePin
+	DB                      *database.Store
+	Root                    string
+	Bindings                map[string]TemplateBinding
+	HistoricalBuildRuntimes map[string]TemplateBinding
+	CurrentBuildRuntime     string
+	ResolveUploadSecrets    func(context.Context, runner.Request) (json.RawMessage, time.Time, error)
+	locks                   [64]sync.Mutex
+	runtimeMu               sync.Mutex
+	runtimePins             map[runtimePinKey]runtimePin
 }
 
 func (m *Manager) Initialize(ctx context.Context) error {
@@ -360,6 +362,14 @@ func (m *Manager) Run(ctx context.Context) {
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	for {
+		if !m.DB.ExecutionMaintenance.Enter() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				continue
+			}
+		}
 		rows, e := m.DB.Query(ctx, "SELECT id FROM go_executor_tasks t WHERE state NOT IN ('accepted','failed','cancelled','released') OR acknowledged=0 OR EXISTS(SELECT 1 FROM go_executor_disposals d WHERE d.executor_task_id=t.id AND d.eligible_after<=?) ORDER BY updated_at LIMIT 32", time.Now().UnixMilli())
 		if e == nil {
 			var group sync.WaitGroup
@@ -369,6 +379,7 @@ func (m *Manager) Run(ctx context.Context) {
 				case slots <- struct{}{}:
 				case <-ctx.Done():
 					group.Wait()
+					m.DB.ExecutionMaintenance.Leave()
 					return
 				}
 				group.Go(func() {
@@ -380,6 +391,7 @@ func (m *Manager) Run(ctx context.Context) {
 			}
 			group.Wait()
 		}
+		m.DB.ExecutionMaintenance.Leave()
 		select {
 		case <-ctx.Done():
 			return

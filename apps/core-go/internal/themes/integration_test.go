@@ -64,7 +64,7 @@ func TestActualThemeInstallPreviewAndAstroBuild(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	manager := &executor.Manager{DB: db, Root: filepath.Join(root, "executions"), Bindings: map[string]executor.TemplateBinding{"build": {Client: client, ExecutorDigest: identity, ResourceRevision: res.Revision(), MaxInputBytes: 48 << 20, MaxOutputBytes: 96 << 20}}}
+	manager := &executor.Manager{CurrentBuildRuntime: runtime.RuntimeDigest, DB: db, Root: filepath.Join(root, "executions"), Bindings: map[string]executor.TemplateBinding{"build": {Client: client, ExecutorDigest: identity, ResourceRevision: res.Revision(), MaxInputBytes: 48 << 20, MaxOutputBytes: 96 << 20}}}
 	if e = manager.Initialize(ctx); e != nil {
 		t.Fatal(e)
 	}

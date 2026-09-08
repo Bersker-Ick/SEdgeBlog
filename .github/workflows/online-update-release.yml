@@ -1,0 +1,124 @@
+name: Build online update candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact embedded release version
+        required: true
+        type: string
+      commit:
+        description: Full reviewed mainline commit SHA
+        required: true
+        type: string
+      channel:
+        description: Signed release channel
+        required: true
+        type: choice
+        options: [stable, prerelease]
+      plan_path:
+        description: Committed release plan with exact acceptance evidence and compatibility
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: online-update-release
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_COMMIT: ${{ inputs.commit }}
+      RELEASE_CHANNEL: ${{ inputs.channel }}
+      RELEASE_PLAN: ${{ inputs.plan_path }}
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.20.0'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: apps/core-go/go.mod
+      - run: python3 tools/update-release/plan.py --plan "$RELEASE_PLAN" --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT" --channel "$RELEASE_CHANNEL"
+      - run: sudo apt-get update && sudo apt-get install -y libvips-dev pkg-config ffmpeg clamav
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run verify:go
+      - run: npm run test:go:native
+      - run: python3 -m unittest discover -s tools/update-release -p 'test_*.py'
+  build:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_COMMIT: ${{ inputs.commit }}
+      RELEASE_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: apps/core-go/go.mod
+      - uses: anchore/sbom-action/download-syft@f8bdd1d8ac5e901a77a92f111440fdb1b593736b
+        id: syft
+        with:
+          syft-version: v1.23.1
+      - name: Build the exact five-image set and collect image SBOMs
+        env:
+          SYFT: ${{ steps.syft.outputs.cmd }}
+        run: |
+          mkdir -p .local/release/sbom
+          for role in core runner executor media upload; do
+            docker build --platform "linux/$RELEASE_ARCH" --build-arg "SEDGE_RELEASE_VERSION=$RELEASE_VERSION" --build-arg "SEDGE_RELEASE_COMMIT=$RELEASE_COMMIT" -f "Dockerfile.$role" -t "sedge-release:$role-$RELEASE_ARCH" .
+            "$SYFT" "sedge-release:$role-$RELEASE_ARCH" -o "spdx-json=.local/release/sbom/$role-$RELEASE_ARCH.spdx.json"
+          done
+      - name: Export verified immutable OCI bytes
+        run: python3 tools/update-release/export_images.py --image "core=sedge-release:core-$RELEASE_ARCH" --image "runner=sedge-release:runner-$RELEASE_ARCH" --image "executor=sedge-release:executor-$RELEASE_ARCH" --image "media=sedge-release:media-$RELEASE_ARCH" --image "upload=sedge-release:upload-$RELEASE_ARCH" --output .local/release/images --inspect-runtime
+      - name: Build host updater with the same embedded identity
+        run: |
+          docker build --platform "linux/$RELEASE_ARCH" --build-arg "SEDGE_RELEASE_VERSION=$RELEASE_VERSION" --build-arg "SEDGE_RELEASE_COMMIT=$RELEASE_COMMIT" -f Dockerfile.updater --output type=local,dest=.local/release .
+          test "$(.local/release/sedge-updater-linux-$RELEASE_ARCH self-test)" = "$RELEASE_VERSION"
+          python3 tools/update-release/check_updater.py --binary ".local/release/sedge-updater-linux-$RELEASE_ARCH" --arch "$RELEASE_ARCH" --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT" --evidence-directory .local/release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-${{ matrix.arch }}
+          path: .local/release/
+          compression-level: 0
+          if-no-files-found: error
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: release-*
+          path: .local/candidates
+      - run: python3 tools/update-release/merge_layouts.py --input .local/candidates/release-amd64/images --input .local/candidates/release-arm64/images --output .local/candidate/images
+      - name: Preserve the original platform receipts and SBOMs
+        run: cp -R .local/candidates .local/candidate/platform-evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-release-candidate
+          path: .local/candidate/
+          compression-level: 0
+          if-no-files-found: error

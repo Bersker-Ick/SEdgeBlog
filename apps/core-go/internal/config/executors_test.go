@@ -64,3 +64,43 @@ func TestHistoricalMediaRequiresAuthenticatedRetainedDigest(t *testing.T) {
 		t.Fatal("unretained image accepted")
 	}
 }
+
+func TestHistoricalBuildConfigurationKeepsCurrentRuntimeDistinct(t *testing.T) {
+	root := t.TempDir()
+	token := filepath.Join(root, "token")
+	if err := os.WriteFile(token, []byte(strings.Repeat("s", 32)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "executors.json")
+	t.Setenv("SEDGE_EXECUTORS_FILE", path)
+	currentRuntime, oldRuntime := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	t.Setenv("SEDGE_THEME_RUNTIME_DIGEST", currentRuntime)
+	current := executorBinding{ExecutorDigest: strings.Repeat("c", 64), ResourceRevision: strings.Repeat("d", 64), MaxInputBytes: 1024, MaxOutputBytes: 2048}
+	old := current
+	old.ExecutorDigest = strings.Repeat("e", 64)
+	write := func(runtime string, binding executorBinding) {
+		raw, _ := json.Marshal(map[string]any{"connections": []any{map[string]any{"url": "http://127.0.0.1:1", "tokenFile": token, "kinds": map[string]executorBinding{"build": current}, "legacyBuild": map[string]executorBinding{runtime: binding}}}})
+		if err := os.WriteFile(path, raw, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db, err := database.Open(filepath.Join(root, "db"), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	write(oldRuntime, old)
+	m, err := LoadExecutors(context.Background(), db)
+	if err != nil || m.HistoricalBuildRuntimes[oldRuntime].ExecutorDigest != old.ExecutorDigest || m.HistoricalBuildRuntimes[oldRuntime].Client != m.Bindings["build"].Client {
+		t.Fatal("historical builder connection mapping changed", err)
+	}
+	write(currentRuntime, old)
+	if _, err := LoadExecutors(context.Background(), db); err == nil {
+		t.Fatal("historical mapping hijacked current preview runtime")
+	}
+	old.MaxOutputBytes++
+	write(oldRuntime, old)
+	if _, err := LoadExecutors(context.Background(), db); err == nil {
+		t.Fatal("historical mapping exceeded current byte policy")
+	}
+}

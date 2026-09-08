@@ -19,6 +19,7 @@ import (
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/resources"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/runner"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
 )
 
 func main() {
@@ -28,6 +29,9 @@ func main() {
 	}
 }
 func run() error {
+	if len(os.Args) == 2 && os.Args[1] == "--describe" {
+		return json.NewEncoder(os.Stdout).Encode(version.JSON())
+	}
 	configPath := flag.String("config", "", "resource YAML file")
 	root := flag.String("state-dir", "", "absolute durable runner state directory")
 	secrets := flag.String("tokens-file", "", "JSON object mapping instance IDs to bearer tokens")
@@ -122,11 +126,8 @@ func run() error {
 		if !filepath.IsAbs(path) {
 			return fmt.Errorf("Unix socket path must be absolute")
 		}
-		// Refuse to remove an existing socket; the operator can verify ownership.
-		listener, err = net.Listen("unix", path)
-		if err == nil {
-			err = os.Chmod(path, 0600)
-		}
+		// runner.Open above holds the exclusive state lock until c.Close.
+		listener, err = listenControllerUnix(path)
 	} else {
 		host, _, e := net.SplitHostPort(*listen)
 		if e != nil {

@@ -239,6 +239,16 @@ func (c *Console) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.proxy.ServeHTTP(w, r)
 		return
 	}
+	if c.updateControlRequest(r) {
+		if !c.process.Running() {
+			consoleError(w, 503, "CORE_UNAVAILABLE", "更新控制服务暂不可用")
+			return
+		}
+		// The core verifies the registered envelope's HMAC, nonce, epoch,
+		// action and fresh authority before any update control effect.
+		c.proxy.ServeHTTP(w, r)
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/.sedge-console-") || strings.HasPrefix(r.URL.Path, "/api/internal/") {
 		http.NotFound(w, r)
 		return
@@ -500,4 +510,25 @@ func (c *Console) unlock(w http.ResponseWriter, r *http.Request) {
 	ttl := min(15*time.Minute, time.Until(token.ExpiresAt))
 	session := c.newSession(w, r, purpose, tokenHash(token.Token), "", ttl)
 	consoleJSON(w, 200, map[string]string{"csrfToken": session.CSRF, "purpose": purpose})
+}
+
+func (c *Console) updateControlRequest(r *http.Request) bool {
+	if r.Method != http.MethodPost || len(r.Header.Get("X-Sedge-Update-Signature")) != 64 {
+		return false
+	}
+	switch r.URL.Path {
+	case "/api/internal/updates/identity", "/api/internal/updates/preflight", "/api/internal/updates/revalidate", "/api/internal/updates/drain", "/api/internal/updates/probe", "/api/internal/updates/commit", "/api/internal/updates/resume":
+	default:
+		return false
+	}
+	registered, credential := false, false
+	for _, entry := range c.options.Environment {
+		if value, ok := strings.CutPrefix(entry, "SEDGE_UPDATE_INSTANCE_ID="); ok && value != "" {
+			registered = true
+		}
+		if value, ok := strings.CutPrefix(entry, "SEDGE_UPDATE_SECRET_FILE="); ok && value != "" {
+			credential = true
+		}
+	}
+	return registered && credential
 }

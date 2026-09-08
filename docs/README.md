@@ -10,6 +10,7 @@
 | 管理图片与附件                   | [媒体管理](media-management.md)、[素材处理](asset-operations.md)、[存储位置](storage-operations.md) |
 | 设置登录方式、恢复账号、协同投稿 | [进阶操作](advanced-operations.md)、[账号安全](security-operations.md)                              |
 | 更换主题、沿用 Dream 配置        | [Dream 迁移](dream-migration.md)                                                                    |
+| 更新系统、安装主题新版、调整下载来源 | [系统与主题更新](online-update-guide.md) |
 | 授权外部 AI 写作、发布与维护 | [AI 操作指南](ai-operations-guide.md)、[客户端连接](../integrations/ai/README.md) |
 | 使用友链、相册、订阅和 AI        | [扩展功能](extensions-operations.md)                                                                |
 
@@ -27,7 +28,9 @@
 
 ## 开发与协作
 
-- [系统与主题在线更新设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[更新源与 AI 协作](online-update-sources-ai.md)、[选型依据](online-update-research.md)：GitHub/镜像/自定义下载、宿主更新器、候选库迁移、主题在线安装与 AI 受控更新；当前为设计，尚未实现。
+- [系统与主题在线更新设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[更新源与 AI 协作](online-update-sources-ai.md)、[选型依据](online-update-research.md)：设计与技术约定；当前操作入口见[系统与主题更新](online-update-guide.md)，发行工具见[制品与镜像工具说明](../tools/update-release/README.md)，来源与双架构更新器验证见[技术证据](evidence/online-update-feed-2026-09-08.md)。
+- [在线更新集成验收](evidence/online-update-2026-09-08.md)：实际系统回滚/升级、主题配置预览、来源和 AI 流程。
+- [宿主更新器验证](evidence/online-update-host-2026-09-08.md)：缓存、恢复状态机和故障测试的证据分层。
 - [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：原始设计与调研；当前操作方式见 [AI 操作指南](ai-operations-guide.md)，接口约定见[实施契约](ai-operations-implementation-contract.md)。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。

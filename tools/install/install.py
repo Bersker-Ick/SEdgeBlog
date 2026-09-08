@@ -3,6 +3,7 @@
 import argparse
 import fcntl
 import http.client
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -311,7 +312,18 @@ class Installation:
         target.chmod(0o700)
 
     def compose(self, *arguments):
-        return self.docker('compose', '-f', str(self.root / 'compose.json'), '-f', str(self.root / 'compose.resources.yml'), *arguments)
+        active = self.root / 'updates' / 'active.json'
+        registration = self.root / 'updates' / 'registration.json'
+        compose_path = self.root / 'compose.json'
+        project_args = []
+        if registration.is_file():
+            registered = read_json(registration)
+            managed = read_json(active)
+            compose_path = Path(managed['compose'])
+            if registered['root'] != str(self.root) or registered['instanceId'] != managed['instanceId'] or compose_path.is_symlink() or not compose_path.is_relative_to(self.root / 'updates' / 'generations') or compose_path.resolve() != compose_path or hashlib.sha256(compose_path.read_bytes()).hexdigest() != managed['composeDigest']:
+                raise InstallError('受管部署归属或摘要不一致，请先核对更新记录')
+            project_args = ['--project-name', registered['project']]
+        return self.docker('compose', *project_args, '-f', str(compose_path), '-f', str(self.root / 'compose.resources.yml'), *arguments)
 
     def start(self):
         self.compose('config', '-q')
@@ -372,6 +384,15 @@ class Installation:
         raise InstallError('安装维护入口尚未就绪；请查看 core 容器日志')
 
     def apply_resources(self):
+        managed = None
+        compose_path = self.root / 'compose.json'
+        if (self.root / 'updates' / 'registration.json').exists():
+            managed = read_json(self.root / 'updates' / 'active.json')
+            compose_path = Path(managed['compose'])
+            if hashlib.sha256(compose_path.read_bytes()).hexdigest() != managed['composeDigest']:
+                raise InstallError('受管部署模板摘要变化，请先核对更新记录')
+            self.config = Path(managed['configDirectory'])
+            self.images = managed['images']
         active = read_json(self.root / 'console' / 'active.json')
         revision = active.get('revision', '')
         profile = active.get('settings', {}).get('profile')
@@ -392,17 +413,32 @@ class Installation:
         if resolved['config']['profile'] != profile:
             raise InstallError('页面选择与受管资源候选不一致')
         overlay = self.run_image('core', ['resources', 'compose', '--source=/run/config/resources.yaml'], mounts=mounts)
-        document = read_json(self.root / 'compose.json')
+        document = read_json(compose_path)
         document['services']['core']['environment']['SEDGE_INSTALL_PROFILE'] = profile
         _, bindings = self.bindings(resolved)
+        if managed:
+            existing_bindings = read_json(self.config / 'executors.json')
+            for connection in existing_bindings['connections']:
+                for kind, binding in connection['kinds'].items():
+                    limits = resolved['config']['executors'][kind]
+                    binding.update(resourceRevision=resolved['resourceRevision'], maxInputBytes=limits['maxInputBytes'], maxOutputBytes=limits['maxOutputBytes'])
+                build_limits = resolved['config']['executors']['build']
+                for binding in connection.get('legacyBuild', {}).values():
+                    for key in ('maxInputBytes', 'maxOutputBytes'):
+                        binding[key] = min(binding[key], build_limits[key])
+            bindings = existing_bindings
         metadata = dict(self.meta, profile=profile)
         changes = {
             self.config / 'resources.yaml': candidate.read_bytes(),
             self.config / 'executors.json': encoded(bindings),
             self.root / 'compose.resources.yml': overlay,
-            self.root / 'compose.json': encoded(document),
+            compose_path: encoded(document),
             self.root / 'installation.json': encoded(metadata),
         }
+        if managed:
+            managed = dict(managed, composeDigest=hashlib.sha256(changes[compose_path]).hexdigest(), resourceRevision=resolved['resourceRevision'])
+            changes[self.root / 'updates' / 'active.json'] = encoded(managed)
+            changes[self.root / 'updates' / 'generations' / managed['generation'] / 'generation.json'] = encoded(managed)
         if all(path.read_bytes() == body for path, body in changes.items()):
             print('宿主资源配置已与当前页面设置一致。')
             return
@@ -414,7 +450,7 @@ class Installation:
             if path.is_symlink():
                 raise InstallError('拒绝替换符号链接配置')
             originals[path] = path.read_bytes()
-            atomic(backup / path.name, originals[path])
+            atomic(backup / (hashlib.sha256(str(path).encode()).hexdigest()[:12] + '-' + path.name), originals[path])
         atomic(backup / 'pending-revision.json', encoded({'revision': revision, 'profile': profile}))
         self.compose('stop')
         try:
@@ -470,7 +506,7 @@ class Installation:
 
 def main():
     parser = argparse.ArgumentParser(description='在独立目录初始化或管理 SEdgeBlog Linux Docker 安装')
-    parser.add_argument('action', choices=('install', 'start', 'stop', 'status', 'apply-resources', 'enable-service'))
+    parser.add_argument('action', choices=('install', 'start', 'stop', 'status', 'apply-resources', 'enable-service', 'enable-updates'))
     parser.add_argument('root', help='全新私有安装目录，例如 /opt/sedgeblog')
     parser.add_argument('--origin', default='http://localhost:3000')
     parser.add_argument('--profile', choices=PROFILES, default='compact')
@@ -479,6 +515,11 @@ def main():
     parser.add_argument('--image', action='append', default=[], metavar='KIND=IMAGE', help='使用已准备镜像，未指定种类仍本地构建')
     parser.add_argument('--enable-service', action='store_true', help='显式安装并启用本实例 systemd 服务')
     parser.add_argument('--plan', action='store_true', help='只显示操作计划，不写文件或调用 Docker')
+    parser.add_argument('--updater-binary')
+    parser.add_argument('--updater-sha256')
+    parser.add_argument('--update-config')
+    parser.add_argument('--release')
+    parser.add_argument('--progress-port', type=int, default=3041)
     args = parser.parse_args()
     root = safe_root(args.root)
     checked_origin(args.origin)
@@ -502,8 +543,13 @@ def main():
     if (root / 'installation.json').exists():
         installation.load()
     installation.preflight()
+    if args.action == 'enable-updates':
+        from updates import enable_updates
+        enable_updates(installation, args)
+        return
     # Lock the directory without adding a file that would invalidate empty-root checks.
-    descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    lock_path = root / "updates" / "install.lock"
+    descriptor = os.open(lock_path, os.O_RDWR) if (root / "updates" / "registration.json").is_file() else os.open(root, os.O_RDONLY | os.O_DIRECTORY)
     try:
         try:
             fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)

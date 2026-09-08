@@ -1,0 +1,71 @@
+name: Promote signed online update
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact embedded release version
+        required: true
+        type: string
+      commit:
+        description: Full reviewed mainline commit SHA
+        required: true
+        type: string
+      channel:
+        description: Signed release channel
+        required: true
+        type: choice
+        options: [stable, prerelease]
+      plan_path:
+        description: Committed reviewed release plan
+        required: true
+        type: string
+      prepared_run_id:
+        description: Run containing the independently signed prepared feed artifact
+        required: true
+        type: string
+      prepared_artifact:
+        description: Artifact name containing index.json, snapshots, objects and v2
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: online-update-publication
+  cancel-in-progress: false
+jobs:
+  promote:
+    # Configure this environment with required maintainer review before use.
+    environment: online-update-publication
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_COMMIT: ${{ inputs.commit }}
+      RELEASE_CHANNEL: ${{ inputs.channel }}
+      RELEASE_PLAN: ${{ inputs.plan_path }}
+      PREPARED_RUN_ID: ${{ inputs.prepared_run_id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: apps/core-go/go.mod
+      - name: Verify artifact run provenance and protected plan
+        run: |
+          python3 tools/update-release/plan.py --plan "$RELEASE_PLAN" --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT" --channel "$RELEASE_CHANNEL"
+          python3 tools/update-release/check_run.py "$GITHUB_REPOSITORY" "$PREPARED_RUN_ID" "$RELEASE_COMMIT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.prepared_artifact }}
+          run-id: ${{ inputs.prepared_run_id }}
+          github-token: ${{ github.token }}
+          path: .local/prepared-feed
+      - name: Reverify uploaded assets and OCI, publish immutable release, then advance catalog
+        run: python3 tools/update-release/publish.py promote --repo "$GITHUB_REPOSITORY" --version "$RELEASE_VERSION" --commit "$RELEASE_COMMIT" --channel "$RELEASE_CHANNEL" --plan "$RELEASE_PLAN" --prepared .local/prepared-feed

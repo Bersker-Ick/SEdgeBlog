@@ -35,16 +35,20 @@ var schemaModelJSON []byte
 
 type Row map[string]any
 type Options struct {
+	ExistingOnly    bool
+	NoMigrate       bool
 	ReadConnections int
 	CacheKiB        int
 	BusyTimeout     time.Duration
 }
 type Store struct {
-	Read, Write *sql.DB
-	Path        string
-	savepoint   atomic.Uint64
-	writeGate   chan struct{}
-	busyTimeout time.Duration
+	Read, Write          *sql.DB
+	Maintenance          WorkGate
+	ExecutionMaintenance WorkGate
+	Path                 string
+	savepoint            atomic.Uint64
+	writeGate            chan struct{}
+	busyTimeout          time.Duration
 }
 type txKey struct{}
 type txState struct {
@@ -141,6 +145,9 @@ func Open(path string, options Options) (*Store, error) {
 		return nil, err
 	}
 	if tables == 0 {
+		if options.ExistingOnly {
+			return nil, errors.New("existing managed database required")
+		}
 		if err = s.initialize(ctx); err != nil {
 			return nil, err
 		}
@@ -148,7 +155,12 @@ func Open(path string, options Options) (*Store, error) {
 	if err = s.checkSchema(ctx); err != nil {
 		return nil, err
 	}
-	if err = s.migrateGo(ctx, tables == 0); err != nil {
+	if options.NoMigrate {
+		var version int
+		if err = w.QueryRowContext(ctx, "SELECT COALESCE(max(version),0) FROM go_schema_migrations").Scan(&version); err != nil || version != LatestGoSchema {
+			return nil, errors.New("managed database requires explicit candidate migration")
+		}
+	} else if err = s.migrateGo(ctx, tables == 0); err != nil {
 		return nil, err
 	}
 	q.Set("_query_only", "true")
@@ -433,6 +445,10 @@ var ErrWriterBusy = errors.New("SQLite writer busy")
 func (s *Store) acquireWriter(ctx context.Context) error {
 	select {
 	case s.writeGate <- struct{}{}:
+		if s.Maintenance.frozen.Load() {
+			s.releaseWriter()
+			return ErrMaintenance
+		}
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
@@ -453,6 +469,9 @@ func (s *Store) TryTx(ctx context.Context, fn func(context.Context) error) (err 
 		return ErrWriterBusy
 	}
 	defer s.releaseWriter()
+	if s.Maintenance.frozen.Load() {
+		return ErrMaintenance
+	}
 	conn, err := s.Write.Conn(ctx)
 	if err != nil {
 		return err

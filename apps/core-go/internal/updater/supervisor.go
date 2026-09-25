@@ -27,6 +27,9 @@ func (e *Engine) StageSelfUpdate(ctx context.Context, releaseID, platform string
 	if e.active != "" || len(e.downloads) > 0 || e.pendingRecovery() {
 		return result, fault("UPDATE_BUSY")
 	}
+	if !e.Profile.Enabled {
+		return result, fault("SOURCE_DISABLED")
+	}
 	lock, err := e.Store.Lock()
 	if err != nil {
 		return result, err

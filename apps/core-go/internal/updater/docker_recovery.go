@@ -11,7 +11,24 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 )
+
+func fenceRestoredExecutionState(ctx context.Context, path string) error {
+	db, err := database.Open(path, database.Options{ExistingOnly: true, NoMigrate: true})
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	return db.Tx(ctx, func(ctx context.Context) error {
+		if _, err := db.Exec(ctx, "DELETE FROM go_executor_disposals; DELETE FROM go_render_cache; DELETE FROM go_upload_tasks; DELETE FROM go_artifact_builds; UPDATE go_executor_tasks SET state='released',acknowledged=1,error_code='RESTORE_EPOCH_CHANGED',updated_at=?;", database.Now()); err != nil {
+			return err
+		}
+		_, err := db.Exec(ctx, "UPDATE go_execution_state SET epoch=? WHERE id=1;", database.ID())
+		return err
+	})
+}
 
 // RecoveryCandidate only uses a previously registered immutable program set. It
 // never runs migrations or overwrites a database generation.
@@ -73,6 +90,11 @@ func (d *DockerRuntime) RecoveryCandidate(ctx context.Context, current, program 
 	}
 	if err = backupSQLite(ctx, checkpoint, g.Database); err != nil {
 		return g, err
+	}
+	if restore {
+		if err = fenceRestoredExecutionState(ctx, g.Database); err != nil {
+			return g, err
+		}
 	}
 	if err = os.Chown(filepath.Dir(g.Database), 1000, 1000); err != nil {
 		return g, err

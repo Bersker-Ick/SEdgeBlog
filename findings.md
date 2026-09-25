@@ -16,7 +16,14 @@ Docker Desktop 的 `.Id` 可能是 OCI index，经典 Docker 则为 config ID；
 - 协作验证矩阵缺少 AI 分发包、来源工具和宿主更新器；接口导航缺少安装、AI 与更新契约。
 - 根计划、发现和进度混入过期进行中状态；已整体保留在[历史归档](docs/archive/findings-2026-09-08.md)，当前记录只保留继续工作所需信息。
 
-## 持续约束与证据
+## 逐级安全修复发现（2026-09-25）
+
+- M-06 要求 Cloudflare 目标显式保存合法 `branch`，并核对项目、部署环境、部署分支和项目 ID；EdgeOne 目标必须保存项目 ID，部署响应必须严格匹配 `Env` 与布尔/数值 `UsedInProd`。
+- Cloudflare/EdgeOne 的 Node 与 Go 适配器都存在发布身份核对缺口；本轮已在两端统一拒绝缺失或错误身份，Node/Go 定向回归及全量测试通过。
+- 下一阶段 M-07 聚焦发布产物遍历、远端响应体和 Cloudflare/EdgeOne 分页的有界处理；不得把 provider 返回的 URL 或部署字段直接视为可信身份。
+- M-08 已将停用来源门禁扩展到 scheduler、自更新、下载和 retry-download，并在待恢复状态冻结后台检查；活动来源配置以 revision+digest 持久校验，损坏或不一致时 fail-closed。
+- M-09 已将制品/OCI 完整性 quarantine 按 profile digest 与端点类别持久化；来源切换保留隔离记录，但不同来源修订不会共享 quarantine。
+- M-10 为 source apply 增加 `committing_source` 持久阶段；恢复比较活动 profile 的 revision/digest，只有明确等于 from 或 to 才自动收束，否则保持 `RECOVERY_REQUIRED`。
 
 Astro 静态前台、Vue 后台、Go 核心及执行控制器、SQLite；Node 核心保留兼容与恢复。唯一共享模型在 `packages/contracts`，机器凭据不替代后台会话或本人批准。系统更新宿主独立于业务核心，来源切换不重置信任身份与 TUF 高水位。
 

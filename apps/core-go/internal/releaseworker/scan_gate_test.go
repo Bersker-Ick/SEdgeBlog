@@ -73,7 +73,7 @@ func TestReconcileRetainsRemoteReceiptButBlocksNewlyRejectedContent(t *testing.T
 			return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"releaseId":"` + id + `"}`))}, nil
 		}
 
-		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"success":true,"result":[{"id":"dep-1","environment":"preview","url":"https://test.pages.dev","latest_stage":{"status":"success"},"deployment_trigger":{"metadata":{"commit_message":"sedge:` + id + `"}}}]}`))}, nil
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"success":true,"result":[{"id":"dep-1","environment":"preview","url":"https://test.pages.dev","latest_stage":{"status":"success"},"deployment_trigger":{"metadata":{"commit_message":"sedge:` + id + `","branch":"sedge-preview"}}}]}`))}, nil
 	})}}
 	// target binding is required for reconciling a historical cloud attempt.
 	raw, _ := json.Marshal(target)
@@ -114,7 +114,7 @@ func TestAcceptedButUnfinishedDeploymentKeepsBarrierAfterScanRejection(t *testin
 			return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"releaseId":"` + id + `"}`))}, nil
 		}
 
-		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"success":true,"result":{"id":"dep-1","environment":"preview","url":"https://test.pages.dev","latest_stage":{"status":"` + stage + `"},"deployment_trigger":{"metadata":{"commit_message":"sedge:` + id + `"}}}}`))}, nil
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"success":true,"result":{"id":"dep-1","environment":"preview","url":"https://test.pages.dev","latest_stage":{"status":"` + stage + `"},"deployment_trigger":{"metadata":{"commit_message":"sedge:` + id + `","branch":"sedge-preview"}}}}`))}, nil
 	})}}
 	if _, e := s.RunOne(ctx, "owner", func() bool { return true }); e != nil {
 		t.Fatal(e)

@@ -38,6 +38,7 @@
 - [Go 核心迁移方案](go-core-migration-design.md)、[迁移实施与验收](go-core-migration-validation.md)：架构、Node 兼容、资源和恢复验收要求；本地证据与实例接管分开记录。
 - [Go 上传执行器](go-runner-uploads.md)：上传出口、任务凭据、Unix 桥接与有界工作盘。
 - [项目代理约定](../AGENTS.md)：授权、协作边界及不可破坏的规则。
+- [变更记录](../CHANGELOG.md)：当前未发布修复、验证结果与后续整改。
 - [界面设计规则](../DESIGN.md)、[主题开发](theme-development.md)、[主题 SDK](../packages/theme-sdk/README.md)。
 - [在线更新实施契约](online-update-implementation-contract.md)、[AI 操作实施契约](ai-operations-implementation-contract.md)：当前接口、授权与运行时约束。
 - 共享契约：[API](api-contract.md)、[主题](theme-implementation-contract.md)、[写作与维护](writing-operations-contract.md)、[进阶能力](advanced-implementation-contract.md)、[多存储](multi-storage-implementation-contract.md)、[Dream 升级](dream-upgrade-contract.md)。

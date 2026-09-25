@@ -88,6 +88,32 @@ func TestUpdateControlRequiresDurableGateFreshOwnerAndSingleNonce(t *testing.T) 
 		t.Fatal("committed generation not opened")
 	}
 }
+func TestUpdateControlPrunesExpiredNonces(t *testing.T) {
+	a, _, _ := managementFixture(t)
+	directory := filepath.Join(t.TempDir(), "update-control-nonces")
+	if err := os.MkdirAll(directory, 0700); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	if err := os.WriteFile(filepath.Join(directory, "expired"), []byte(now.Add(-time.Minute).Format(time.RFC3339)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, "active"), []byte(now.Add(time.Minute).Format(time.RFC3339)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	count, err := pruneUpdateNonces(directory, now)
+	if err != nil || count != 1 {
+		t.Fatalf("unexpected prune result: %d %v", count, err)
+	}
+	if _, err := os.Stat(filepath.Join(directory, "expired")); !os.IsNotExist(err) {
+		t.Fatalf("expired nonce retained: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(directory, "active")); err != nil {
+		t.Fatal(err)
+	}
+	a.options.DataDir = filepath.Dir(directory)
+}
+
 func TestOldAgentGrantDoesNotAcquireUpdateCapabilities(t *testing.T) {
 	a, p, owner := managementFixture(t)
 	if e := a.Security.AuthorizeAgentOperation(t.Context(), p, "updates.status"); e == nil {

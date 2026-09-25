@@ -71,7 +71,7 @@ func (s *Service) RunOne(ctx context.Context, owner string, owns func() bool) (b
 		if !owns() {
 			return errOwnershipLost
 		}
-		r, e := s.DB.One(ctx, "SELECT id FROM extension_jobs WHERE id=? AND state='running' AND lease_owner=?", job.String("id"), owner)
+		r, e := s.DB.One(ctx, "SELECT id FROM extension_jobs WHERE id=? AND state='running' AND lease_owner=? AND lease_until>?", job.String("id"), owner, time.Now().UnixMilli())
 		if e != nil {
 			return e
 		}
@@ -243,7 +243,7 @@ func (s *Service) execute(ctx context.Context, job database.Row, owner string, c
 			if _, e := s.validate(ctx, job.String("id"), ""); e != nil {
 				return e
 			}
-			_, e := s.DB.Exec(ctx, "UPDATE extension_jobs SET result=? WHERE id=? AND lease_owner=?", encode(generated), job.String("id"), owner)
+			_, e := s.DB.Exec(ctx, "UPDATE extension_jobs SET result=? WHERE id=? AND lease_owner=? AND lease_until>?", encode(generated), job.String("id"), owner, time.Now().UnixMilli())
 			return e
 		}); e != nil {
 			return e
@@ -286,7 +286,7 @@ func (s *Service) execute(ctx context.Context, job database.Row, owner string, c
 				return e
 			}
 			generated["draftRevision"] = saved.Revision
-			_, e = s.DB.Exec(ctx, "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=?", encode(generated), job.String("id"), owner)
+			_, e = s.DB.Exec(ctx, "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=? AND lease_until>?", encode(generated), job.String("id"), owner, time.Now().UnixMilli())
 			return e
 		})
 	case "mail.confirm", "mail.notify", "mail.manage":
@@ -353,7 +353,7 @@ func (s *Service) execute(ctx context.Context, job database.Row, owner string, c
 		if e := checkOwner(ctx); e != nil {
 			return e
 		}
-		_, e := s.DB.Exec(ctx, "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=?", encode(result), job.String("id"), owner)
+		_, e := s.DB.Exec(ctx, "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=? AND lease_until>?", encode(result), job.String("id"), owner, time.Now().UnixMilli())
 		return e
 	})
 }

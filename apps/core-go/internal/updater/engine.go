@@ -137,7 +137,7 @@ func (e *Engine) now() string {
 	return time.Now().UTC().Format(time.RFC3339Nano)
 }
 func fault(code string) error {
-	return &updateprotocol.Error{Code: code, Message: map[string]string{"PLAN_STALE": "计划已失效，请重新检查并生成计划", "UPDATE_BUSY": "另一个维护操作正在执行", "AUTH_STALE": "授权已失效，请重新验证身份", "RECOVERY_REQUIRED": "需要在服务器核对恢复记录", "UPDATE_INCOMPATIBLE": "此版本不适用于当前安装", "IDEMPOTENCY_CONFLICT": "操作编号已用于其他请求", "UPDATE_NOT_MANAGED": "需要在服务器启用在线更新"}[code]}
+	return &updateprotocol.Error{Code: code, Message: map[string]string{"PLAN_STALE": "计划已失效，请重新检查并生成计划", "UPDATE_BUSY": "另一个维护操作正在执行", "AUTH_STALE": "授权已失效，请重新验证身份", "RECOVERY_REQUIRED": "需要在服务器核对恢复记录", "UPDATE_INCOMPATIBLE": "此版本不适用于当前安装", "IDEMPOTENCY_CONFLICT": "操作编号已用于其他请求", "UPDATE_NOT_MANAGED": "需要在服务器启用在线更新", "SOURCE_DISABLED": "当前更新来源已停用"}[code]}
 }
 func (e *Engine) save(o *Operation) error {
 	o.UpdatedAt = e.now()
@@ -202,6 +202,9 @@ func (e *Engine) Plan(ctx context.Context, a updateprotocol.Actor, releaseID, ba
 	}
 	if !contains(r.Platforms, b.Platform) || !contains(r.FromVersions, b.Version) || b.Schema < r.SchemaMin || b.Schema > r.SchemaMax {
 		blocks = append(blocks, "当前发行、数据库或宿主平台不在已验证升级范围内")
+	}
+	if semver.Compare("v"+r.Version, "v"+b.Version) <= 0 {
+		blocks = append(blocks, "普通更新目标版本必须高于当前版本")
 	}
 	if r.DatabaseMigration.FromFingerprint != "" && r.DatabaseMigration.FromFingerprint != b.SchemaFingerprint {
 		blocks = append(blocks, "数据库结构与受测升级起点不同")
@@ -308,6 +311,12 @@ func (e *Engine) Download(ctx context.Context, id, planID, hash string, a update
 	p, err := e.readPlan(planID, hash, a)
 	if err != nil {
 		return Operation{}, err
+	}
+	if !e.Profile.Enabled {
+		return Operation{}, fault("SOURCE_DISABLED")
+	}
+	if e.pendingRecovery() {
+		return Operation{}, fault("RECOVERY_REQUIRED")
 	}
 	o, exists, err := e.begin(id, "download", p, a)
 	if err != nil || exists {
@@ -432,7 +441,7 @@ func (e *Engine) Apply(ctx context.Context, id, planID, hash string, a updatepro
 		lock.Close()
 		return o, fault("AUTH_STALE")
 	}
-	cat, err := e.checkedCatalog(ctx, a)
+	cat, err := e.freshCatalog(ctx, a)
 	if err != nil {
 		lock.Close()
 		return o, err
@@ -467,11 +476,13 @@ func (e *Engine) Apply(ctx context.Context, id, planID, hash string, a updatepro
 	e.active = id
 	runOperation := o
 	go func() {
-		defer lock.Close()
+		defer func() {
+			lock.Close()
+			e.mu.Lock()
+			e.active = ""
+			e.mu.Unlock()
+		}()
 		e.execute(context.Background(), &runOperation, bundle)
-		e.mu.Lock()
-		e.active = ""
-		e.mu.Unlock()
 	}()
 	return o, nil
 }
@@ -648,6 +659,12 @@ func (e *Engine) RecoverPending(ctx context.Context) error {
 			return fault("RECOVERY_REQUIRED")
 		}
 		if e.recoveryResolved(o.OperationID) || contains([]string{"succeeded", "rolled_back", "failed", "cancelled", "prepared", "planned", "blocked"}, o.Phase) {
+			continue
+		}
+		if o.Kind == "source" && o.Phase == "committing_source" {
+			if er = e.recoverSourceCommit(&o); er != nil {
+				return er
+			}
 			continue
 		}
 		if o.Kind != "apply" && o.Kind != "recovery" && !(o.Kind == "repair" && o.Previous.Generation != "") {

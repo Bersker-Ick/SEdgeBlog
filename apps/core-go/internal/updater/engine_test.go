@@ -73,7 +73,7 @@ func fixture(t *testing.T) (*Engine, *testRuntime, updateprotocol.Actor, Plan) {
 		t.Fatal(err)
 	}
 	r := &testRuntime{base: Baseline{InstanceID: "instance", Epoch: "epoch", Generation: "original", Version: "1.0.0", Platform: "linux/amd64", Schema: 12}}
-	e := &Engine{Store: s, Runtime: r, Profile: updatefeed.SourceProfile{ID: "direct", Revision: 1}, Feed: &testFeed{updatefeed.Release{ID: "system-1.0.1", Kind: "system", Version: "1.0.1", ManifestDigest: strings.Repeat("a", 64), Platforms: []string{"linux/amd64"}, FromVersions: []string{"1.0.0"}, SchemaMin: 12, SchemaMax: 12, TargetSchema: 12}}}
+	e := &Engine{Store: s, Runtime: r, Profile: updatefeed.SourceProfile{ID: "direct", Revision: 1, Enabled: true}, Feed: &testFeed{updatefeed.Release{ID: "system-1.0.1", Kind: "system", Version: "1.0.1", ManifestDigest: strings.Repeat("a", 64), Platforms: []string{"linux/amd64"}, FromVersions: []string{"1.0.0"}, SchemaMin: 12, SchemaMax: 12, TargetSchema: 12}}}
 	if err = s.Put("active.json", Generation{Baseline: r.base}); err != nil {
 		t.Fatal(err)
 	}

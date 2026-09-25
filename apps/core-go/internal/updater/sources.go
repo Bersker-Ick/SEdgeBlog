@@ -101,6 +101,9 @@ func (e *Engine) ProbeSource(ctx context.Context, a updateprotocol.Actor, raw js
 	if input.Revision != 0 && profile.Revision != input.Revision {
 		return nil, fault("PLAN_STALE")
 	}
+	if input.Candidate == nil && !profile.Enabled {
+		return nil, fault("SOURCE_DISABLED")
+	}
 	if a.GrantID != "" && (a.UpdateScope == nil || !contains(a.UpdateScope.SourceIDs, profile.ID)) {
 		return nil, fault("AUTH_STALE")
 	}

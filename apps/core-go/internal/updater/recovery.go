@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updatefeed"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updateprotocol"
 	"github.com/google/uuid"
 )
@@ -178,6 +179,42 @@ func (e *Engine) runRecovery(ctx context.Context, o *Operation, old Operation, m
 		return err
 	}
 	return e.completeRecovery(old.OperationID, o.OperationID)
+}
+
+func (e *Engine) recoverSourceCommit(o *Operation) error {
+	result, ok := o.Result.(map[string]any)
+	if !ok {
+		return fault("RECOVERY_REQUIRED")
+	}
+	fromRevision, fromOK := result["fromProfileRevision"].(float64)
+	toRevision, toOK := result["toProfileRevision"].(float64)
+	fromDigest, fromDigestOK := result["fromProfileDigest"].(string)
+	toDigest, toDigestOK := result["toProfileDigest"].(string)
+	if !fromOK || !toOK || !fromDigestOK || !toDigestOK {
+		return fault("RECOVERY_REQUIRED")
+	}
+	var active updatefeed.SourceProfile
+	if err := e.Store.Read("source-profile.json", &active); err != nil {
+		return fault("RECOVERY_REQUIRED")
+	}
+	activeDigest := sourceProfileDigest(active)
+	switch {
+	case int64(active.Revision) == int64(toRevision) && activeDigest == toDigest:
+		raw, _ := json.Marshal(active)
+		if err := e.Store.Put("source-profile-state.json", map[string]any{"revision": active.Revision, "digest": updatefeed.SHA256(raw)}); err != nil {
+			return err
+		}
+		o.Phase = "succeeded"
+		o.Error = nil
+		o.RecoveryActions = []string{}
+		return e.step(o, "succeeded")
+	case int64(active.Revision) == int64(fromRevision) && activeDigest == fromDigest:
+		o.Phase = "failed"
+		o.Error = &updateprotocol.Error{Code: "SOURCE_UNAVAILABLE", Message: "来源切换未完成，继续使用原来源"}
+		return e.save(o)
+	default:
+		return fault("RECOVERY_REQUIRED")
+	}
 }
 
 func (e *Engine) pendingRecovery() bool {

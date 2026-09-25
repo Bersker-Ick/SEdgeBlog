@@ -118,7 +118,7 @@ func (s *Service) fetchImage(ctx context.Context, i Image, dest string, b *budge
 		return "", errors.New("image signature identity mismatch")
 	}
 	for _, e := range s.cfg.Profile.Images {
-		if s.quarantined[e.ID] {
+		if s.isQuarantined("image", e.ID) {
 			continue
 		}
 		physical := ""
@@ -142,7 +142,9 @@ func (s *Service) fetchImage(ctx context.Context, i Image, dest string, b *budge
 			return "", err
 		}
 		if strings.Contains(err.Error(), "digest") {
-			s.quarantined[e.ID] = true
+			if quarantineErr := s.quarantineEndpoint("image", e.ID, "digest_mismatch"); quarantineErr != nil {
+				return "", quarantineErr
+			}
 		}
 	}
 	return "", errors.New("verified OCI image unavailable from approved candidates")

@@ -13,6 +13,11 @@ import (
 	"time"
 )
 
+func sourceProfileDigest(profile updatefeed.SourceProfile) string {
+	raw, _ := json.Marshal(profile)
+	return digest(raw)
+}
+
 type ActionPlan struct {
 	PlanID                string               `json:"planId"`
 	Digest                string               `json:"digest"`
@@ -345,14 +350,28 @@ func (e *Engine) ExecuteAction(ctx context.Context, id, planID, hash string, a u
 			e.save(&o)
 			return o, nil
 		}
+		input.Candidate.Revision = e.Profile.Revision + 1
+		o.Result = map[string]any{
+			"fromProfileRevision": e.Profile.Revision,
+			"fromProfileDigest":   sourceProfileDigest(e.Profile),
+			"toProfileRevision":   input.Candidate.Revision,
+			"toProfileDigest":     sourceProfileDigest(input.Candidate),
+		}
+		o.Phase = "committing_source"
+		if err = e.save(&o); err != nil {
+			return nil, err
+		}
 		if err = e.Store.Put("sources/"+e.Profile.ID+".json", e.Profile); err != nil {
 			return nil, err
 		}
-		input.Candidate.Revision = e.Profile.Revision + 1
 		if err = e.Store.Put("sources/"+input.Candidate.ID+".json", input.Candidate); err != nil {
 			return nil, err
 		}
 		if err = e.Store.Put("source-profile.json", input.Candidate); err != nil {
+			return nil, err
+		}
+		rawCandidate, _ := json.Marshal(input.Candidate)
+		if err = e.Store.Put("source-profile-state.json", map[string]any{"revision": input.Candidate.Revision, "digest": updatefeed.SHA256(rawCandidate)}); err != nil {
 			return nil, err
 		}
 		e.Profile = input.Candidate
@@ -360,7 +379,12 @@ func (e *Engine) ExecuteAction(ctx context.Context, id, planID, hash string, a u
 		if err != nil {
 			return nil, err
 		}
-		o.Result = map[string]any{"sourceProfileRevision": input.Candidate.Revision}
+		result, _ := o.Result.(map[string]any)
+		if result == nil {
+			result = map[string]any{}
+		}
+		result["sourceProfileRevision"] = input.Candidate.Revision
+		o.Result = result
 	case "repair":
 		var input struct {
 			HostOperationID string `json:"hostOperationId"`
@@ -397,6 +421,12 @@ func (e *Engine) ExecuteAction(ctx context.Context, id, planID, hash string, a u
 			var stored Plan
 			raw, er := e.Store.Bytes("plans/" + old.PlanID + "/plan.json")
 			if er != nil || json.Unmarshal(raw, &stored) != nil {
+				return nil, fault("PLAN_STALE")
+			}
+			if !e.Profile.Enabled {
+				return nil, fault("SOURCE_DISABLED")
+			}
+			if stored.SourceProfileRevision != e.Profile.Revision {
 				return nil, fault("PLAN_STALE")
 			}
 			bundle, er := e.boundedDownload(ctx, stored.Release, filepath.Join(e.Store.root, "staging", id), a)

@@ -74,7 +74,103 @@ func New(c Config) (*Service, error) {
 	if e := os.MkdirAll(c.TrustDir, 0700); e != nil {
 		return nil, e
 	}
-	return &Service{cfg: c, quarantined: map[string]bool{}}, nil
+	service := &Service{cfg: c, quarantined: map[string]bool{}, quarantineRecords: map[string]quarantineRecord{}}
+	if err := service.loadQuarantine(); err != nil {
+		return nil, err
+	}
+	return service, nil
+}
+
+func (s *Service) quarantinePath() string {
+	if s.cfg.TrustDir == "" || s.cfg.PublisherID == "" {
+		return ""
+	}
+	return filepath.Join(s.cfg.TrustDir, s.cfg.PublisherID, "quarantine.json")
+}
+
+func (s *Service) profileDigest() string {
+	raw, _ := json.Marshal(s.cfg.Profile)
+	return SHA256(raw)
+}
+
+func (s *Service) quarantineKey(category, endpointID string) string {
+	return s.profileDigest() + ":" + category + ":" + endpointID
+}
+
+func (s *Service) loadQuarantine() error {
+	path := s.quarantinePath()
+	if path == "" {
+		return nil
+	}
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var disk quarantineDisk
+	if json.Unmarshal(raw, &disk) != nil {
+		return errors.New("quarantine state unavailable")
+	}
+	for _, record := range disk.Records {
+		if record.ProfileDigest == "" || record.Category == "" || record.EndpointID == "" || record.Reason == "" {
+			return errors.New("quarantine state unavailable")
+		}
+		key := record.ProfileDigest + ":" + record.Category + ":" + record.EndpointID
+		s.quarantineRecords[key] = record
+		s.quarantined[key] = true
+	}
+	return nil
+}
+
+func (s *Service) persistQuarantine() error {
+	path := s.quarantinePath()
+	if path == "" {
+		return nil
+	}
+	disk := quarantineDisk{Records: make([]quarantineRecord, 0, len(s.quarantineRecords))}
+	for _, record := range s.quarantineRecords {
+		disk.Records = append(disk.Records, record)
+	}
+	raw, err := json.Marshal(disk)
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
+	}
+	temporary := path + ".tmp-" + newID()
+	if err = os.WriteFile(temporary, raw, 0600); err != nil {
+		return err
+	}
+	if err = os.Rename(temporary, path); err != nil {
+		_ = os.Remove(temporary)
+		return err
+	}
+	return nil
+}
+
+func (s *Service) isQuarantined(category, endpointID string) bool {
+	return s.quarantined[s.quarantineKey(category, endpointID)]
+}
+
+func (s *Service) quarantineEndpoint(category, endpointID, reason string) error {
+	if s.quarantined == nil {
+		s.quarantined = map[string]bool{}
+	}
+	if s.quarantineRecords == nil {
+		s.quarantineRecords = map[string]quarantineRecord{}
+	}
+	profileDigest := s.profileDigest()
+	key := profileDigest + ":" + category + ":" + endpointID
+	s.quarantined[key] = true
+	s.quarantineRecords[key] = quarantineRecord{ProfileDigest: profileDigest, Category: category, EndpointID: endpointID, Reason: reason, ObservedAt: time.Now().UTC()}
+	if err := s.persistQuarantine(); err != nil {
+		s.quarantineErr = err
+		return err
+	}
+	return nil
 }
 func ValidateProfile(p SourceProfile) error {
 	if p.Images == nil {
@@ -206,7 +302,7 @@ func (s *Service) check(ctx context.Context, b *budget) (catalog Catalog, result
 	defer cancel()
 	var last error
 	for _, e := range s.cfg.Profile.Metadata {
-		if s.quarantined[e.ID] {
+		if s.isQuarantined("metadata", e.ID) {
 			continue
 		}
 		meta, target, f, err := s.metadataLocation(ctx, e, b)
@@ -405,7 +501,7 @@ func (s *Service) object(ctx context.Context, a Object, b *budget) ([]byte, erro
 		return nil, errors.New("invalid artifact locator")
 	}
 	for _, e := range s.cfg.Profile.Artifacts {
-		if s.quarantined[e.ID] {
+		if s.isQuarantined("artifact", e.ID) {
 			continue
 		}
 		t, err := s.transport(ctx, e, b)
@@ -428,7 +524,9 @@ func (s *Service) object(ctx context.Context, a Object, b *budget) ([]byte, erro
 			continue
 		}
 		if int64(len(data)) != a.Length || SHA256(data) != a.SHA256 {
-			s.quarantined[e.ID] = true
+			if err = s.quarantineEndpoint("artifact", e.ID, "digest_mismatch"); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		return data, nil

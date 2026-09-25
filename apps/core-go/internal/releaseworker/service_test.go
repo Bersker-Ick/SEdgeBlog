@@ -34,7 +34,7 @@ func fixture(t *testing.T) (*Service, *security.Principal, providers.Target) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	target := providers.Target{ID: "cf", Provider: "cloudflare-pages", ProjectName: "site", AccountID: strings.Repeat("a", 32), Environment: "preview"}
+	target := providers.Target{ID: "cf", Provider: "cloudflare-pages", ProjectName: "site", Branch: "sedge-preview", AccountID: strings.Repeat("a", 32), Environment: "preview"}
 	s := &Service{DB: db, DataDir: t.TempDir(), Publishing: &publishing.Service{DB: db, Security: sec}, Targets: func(context.Context) ([]providers.Target, error) { return []providers.Target{target}, nil }, Capacity: func(context.Context, string, []providers.Target, func() bool) (bool, error) { return true, nil }}
 	return s, actor, target
 }

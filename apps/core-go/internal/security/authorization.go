@@ -358,6 +358,30 @@ func (s *Service) AuthorizeRoute(ctx context.Context, p *Principal, method, path
 	return failure(403, "UNREGISTERED_CAPABILITY", "此操作尚未开放")
 }
 
+func isStepUpRoute(method, requestPath string) bool {
+	if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions {
+		return false
+	}
+	path := strings.TrimRight(requestPath, "/")
+	prefixes := []string{
+		"/api/admin/settings",
+		"/api/admin/plugins",
+		"/api/admin/feeds",
+		"/api/admin/extension-jobs",
+		"/api/admin/themes",
+		"/api/admin/theme-previews",
+		"/api/admin/analytics/settings",
+		"/api/admin/moderation",
+	}
+	for _, prefix := range prefixes {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
+	}
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	return len(parts) == 5 && parts[0] == "api" && parts[1] == "admin" && parts[2] == "contents" && parts[4] == "summarize"
+}
+
 // Require gates all admin endpoints. Business handlers must still call
 // Authorize inside the final write transaction, especially after external I/O.
 func (s *Service) Require(next http.Handler) http.Handler {
@@ -378,6 +402,12 @@ func (s *Service) Require(next http.Handler) http.Handler {
 		if err := s.AuthorizeRoute(r.Context(), p, r.Method, r.URL.Path); err != nil {
 			WriteError(w, err)
 			return
+		}
+		if isStepUpRoute(r.Method, r.URL.Path) {
+			if err := s.RequireStepUp(r.Context(), p); err != nil {
+				WriteError(w, err)
+				return
+			}
 		}
 		path := r.URL.Path
 		if path == "/api/admin/export" || strings.HasPrefix(path, "/api/admin/backups/") || ((r.Method != "GET" && r.Method != "HEAD") && (path == "/api/admin/backups" || strings.HasPrefix(path, "/api/admin/operations"))) {

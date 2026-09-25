@@ -110,6 +110,40 @@ function safeRelease(
     'an unapproved, never-deployed selection must not acquire fresh publication authority',
   );
 }
+test('recovery sessions require step-up for sensitive settings and integrations', async () => {
+  const { db } = await fixture();
+  try {
+    const session = newSession(db, 'owner', 'recovery');
+    const app = createApp(db);
+    const headers = {
+      cookie: `sedge_session=${session.token}`,
+      origin: 'http://localhost:3000',
+      'x-csrf-token': session.csrfToken,
+      'content-type': 'application/json',
+    };
+    const requests = [
+      ['PUT', '/api/admin/settings', settings(db)],
+      ['PUT', '/api/admin/plugins/ai', {}],
+      ['POST', '/api/admin/themes/install', {}],
+      ['PUT', '/api/admin/analytics/settings', {}],
+      ['POST', '/api/admin/contents/missing/summarize', {}],
+    ] as const;
+    for (const [method, path, body] of requests) {
+      const response = await app.request(path, {
+        method,
+        headers,
+        body: JSON.stringify(body),
+      });
+      assert.equal(response.status, 403, `${method} ${path}`);
+      assert.equal(((await response.json()) as any).error.code, 'STEP_UP_REQUIRED');
+    }
+    const plugins = await app.request('/api/admin/plugins', { headers });
+    assert.equal(plugins.status, 200);
+  } finally {
+    db.close();
+  }
+});
+
 test('review submit receipt is inaccessible after content is transferred to another author', async () => {
   const { db, writer, other } = await fixture();
   try {

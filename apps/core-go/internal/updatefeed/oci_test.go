@@ -100,7 +100,7 @@ func TestOCIMirrorRealDockerBothArchitectures(t *testing.T) {
 				t.Fatal("offline cache validation made a network request")
 			}
 			files["/v2/mirror/core/manifests/"+id] = []byte("tampered")
-			if _, err = s.fetchImage(context.Background(), image, t.TempDir(), &budget{remaining: 8 << 20}, true); err == nil || !s.quarantined["images"] {
+			if _, err = s.fetchImage(context.Background(), image, t.TempDir(), &budget{remaining: 8 << 20}, true); err == nil || !s.isQuarantined("image", "images") {
 				t.Fatal("tampered OCI accepted or not quarantined")
 			}
 			_ = strings.Builder{}

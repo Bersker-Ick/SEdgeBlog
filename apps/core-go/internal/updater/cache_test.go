@@ -51,7 +51,7 @@ func cacheFixture(t *testing.T) (*Engine, *diskCacheFeed, updateprotocol.Actor) 
 	data := []byte("verified disk payload")
 	f := &diskCacheFeed{data: data, release: updatefeed.Release{ID: "release", Kind: "system", Version: "1.0.1", ManifestDigest: strings.Repeat("d", 64), Platforms: []string{"linux/amd64"}, FromVersions: []string{"1.0.0"}, Artifacts: []updatefeed.Artifact{{Name: "payload.bin", Length: int64(len(data)), SHA256: digest(data)}}}}
 	r := &testRuntime{base: Baseline{InstanceID: "instance", Epoch: "epoch", Generation: "original", Version: "1.0.0", Platform: "linux/amd64"}}
-	e := &Engine{Store: store, Feed: f, Runtime: r, Profile: updatefeed.SourceProfile{ID: "direct", Revision: 1}}
+	e := &Engine{Store: store, Feed: f, Runtime: r, Profile: updatefeed.SourceProfile{ID: "direct", Revision: 1, Enabled: true}}
 	if err := store.Put("active.json", Generation{Baseline: r.base}); err != nil {
 		t.Fatal(err)
 	}

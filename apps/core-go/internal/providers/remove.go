@@ -42,6 +42,9 @@ func (c *Client) remove(ctx context.Context, t Target, deploymentID, releaseID s
 		if text(metadata, "commit_message") != "sedge:"+releaseID {
 			return RemovalResult{"blocked", "历史部署不属于指定发布"}, nil
 		}
+		if !cloudflareDeploymentMatches(t, t.Branch, d) {
+			return RemovalResult{"blocked", "历史部署身份与目标不匹配"}, nil
+		}
 		project, e := c.cf(ctx, t, "", http.MethodGet, nil, "", false)
 		if e != nil {
 			return RemovalResult{}, e

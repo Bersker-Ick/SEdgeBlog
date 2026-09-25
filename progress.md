@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## 逐级安全修复（2026-09-25）
+
+基于 `f2fba56/main` 开始按审查优先级修复，尚未提交或发布。已完成 H-01 至 H-04、M-01 至 M-10：恢复码会话的敏感 Node/Go 路由统一要求近期 step-up；Go 检查点恢复轮换执行 epoch 并释放旧任务；更新 nonce 增加过期清理和容量边界，updater Gateway 增加 HTTP 超时；Wrangler 升级后 npm audit 清零；扩展 worker 增加 lease 到期和条件写回 fencing；停用更新来源不能继续检查或探测；普通更新/镜像/apply 增加 anti-rollback 与撤销刷新保护；修复 updater worker 状态/安装锁释放竞态；发布目标严格绑定 Cloudflare 分支、EdgeOne 项目/环境；发布产物、远端响应和部署分页增加硬边界；停用来源阻断后台任务与 retry-download，待恢复冻结 scheduler，活动来源配置 fail-closed；制品/OCI quarantine 按来源摘要和端点分类持久化；来源 apply 提交窗口可按活动来源头恢复。新增 Node/Go 回归测试，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+本轮 `npm run verify`（437 项）、`npm run verify:go`（Go vet/race、36 项 HTTP 差分、3 阶段接管）、`npm ci`、`npm audit`（0 vulnerabilities）、`check:repository`、`check:private`、TypeScript 检查和 `git diff --check` 均通过。仍未修改生产数据、云资源、发布标签或镜像。
+
 ## 最近更新后的文档维护（2026-09-08）
 
 基线 `2548fc2/main`，工作区干净。核对最近 Go 迁移、安装维护、AI 与在线更新提交，以及实际安装器、机器操作目录、后台预览实现和 CI 配置。更新当前入口与遗漏的使用/开发说明，保留旧过程到 `docs/archive/`；原始资料及历史验收数字不改写为本轮结果。

@@ -348,7 +348,8 @@ func compareMirrorWatermarks(source, destination string) error {
 		return e
 	}
 	for role, version := range current {
-		if incoming, ok := next[role]; ok && incoming < version {
+		incoming, ok := next[role]
+		if !ok || incoming < version {
 			return errors.New("mirror synchronization would roll back signed metadata")
 		}
 	}

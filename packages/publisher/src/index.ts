@@ -10,6 +10,7 @@ import {
   repositoryRoot,
   runProcess,
   safeEnvironment,
+  readBoundedText,
 } from './build.ts';
 import { preflightArtifact } from './storage-preflight.ts';
 export * from './build.ts';
@@ -38,17 +39,77 @@ export interface ReconciliationResult {
   error?: string;
 }
 const require = createRequire(import.meta.url);
+const branchPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$/;
+function validBranch(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    branchPattern.test(value) &&
+    !value.includes('..') &&
+    !value.includes('//') &&
+    !value.endsWith('/')
+  );
+}
+function edgeOneEnvironment(target: DeploymentTarget) {
+  return target.environment === 'production' ? 'Production' : 'Preview';
+}
+function edgeOneUsedInProd(value: unknown): boolean | null {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  return null;
+}
+function cloudflareProjectMatches(target: DeploymentTarget, project: any) {
+  return (
+    project?.name === target.projectName &&
+    !project?.source &&
+    (!target.projectId || project?.id === target.projectId)
+  );
+}
+function cloudflareDeploymentMatches(
+  target: DeploymentTarget,
+  branch: string,
+  deployment: any,
+) {
+  const metadata = deployment?.deployment_trigger?.metadata;
+  const projectId = deployment?.project_id ?? deployment?.projectId;
+  return (
+    deployment?.environment === target.environment &&
+    metadata?.branch === branch &&
+    deployment?.is_skipped !== true &&
+    (!target.projectId || projectId === target.projectId)
+  );
+}
+function edgeOneDeploymentMatches(target: DeploymentTarget, deployment: any) {
+  const usedInProd = edgeOneUsedInProd(deployment?.UsedInProd);
+  return (
+    (deployment?.Env ?? deployment?.Environment) ===
+      edgeOneEnvironment(target) &&
+    usedInProd !== null &&
+    (target.environment === 'production' ? usedInProd : !usedInProd)
+  );
+}
 function validate(target: DeploymentTarget) {
   if (
     !/^[a-z0-9][a-z0-9-]{0,62}$/.test(target.projectName) ||
-    !['production', 'preview'].includes(target.environment)
+    !['production', 'preview'].includes(target.environment) ||
+    !['cloudflare-pages', 'edgeone'].includes(target.provider)
   )
     throw new DeploymentError('TARGET_INVALID', '发布项目配置错误');
-  if (
-    target.provider === 'cloudflare-pages' &&
-    !/^[a-f0-9]{32}$/.test(target.accountId ?? '')
+  if (target.provider === 'cloudflare-pages') {
+    if (!validBranch(target.branch))
+      throw new DeploymentError('TARGET_INVALID', 'Cloudflare 发布分支配置错误');
+    if (!/^[a-f0-9]{32}$/.test(target.accountId ?? ''))
+      throw new DeploymentError('ACCOUNT_INVALID', 'Cloudflare 账户配置错误');
+  } else if (
+    typeof target.projectId !== 'string' ||
+    !target.projectId ||
+    target.projectId.length > 256 ||
+    /[\r\n]/.test(target.projectId)
   )
-    throw new DeploymentError('ACCOUNT_INVALID', 'Cloudflare 账户配置错误');
+    throw new DeploymentError('PROJECT_MISMATCH', 'EdgeOne 项目身份配置错误');
+  if (target.branch !== undefined && !validBranch(target.branch))
+    throw new DeploymentError('TARGET_INVALID', '发布分支配置错误');
+  if (target.region && !['china', 'global'].includes(target.region))
+    throw new DeploymentError('TARGET_INVALID', '发布区域配置错误');
 }
 function token(target: DeploymentTarget) {
   const value =
@@ -61,6 +122,43 @@ function token(target: DeploymentTarget) {
   if (!value)
     throw new DeploymentError('TOKEN_MISSING', '缺少发布目标的服务端密钥');
   return value;
+}
+
+const providerResponseLimit = 16 * 1024 * 1024;
+const resourceResponseLimit = 201 * 1024 * 1024;
+async function boundedResponse(response: Response, limit: number) {
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > limit)
+    throw new Error('response exceeds limit');
+  if (!response.body) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > limit) throw new Error('response exceeds limit');
+    return bytes;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new Error('response exceeds limit');
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 async function request(
   url: string,
@@ -88,7 +186,8 @@ async function request(
       uncertain && response.status >= 500,
     );
   try {
-    return await response.json();
+    const bytes = await boundedResponse(response, providerResponseLimit);
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     throw new DeploymentError(
       'PROVIDER_RESPONSE',
@@ -106,7 +205,7 @@ async function cf(t: DeploymentTarget, path = '', method = 'GET') {
     { method, headers: { Authorization: `Bearer ${token(t)}` } },
     method !== 'GET',
   );
-  if (!result.success)
+  if (result.success !== true)
     throw new DeploymentError(
       'PROVIDER_REJECTED',
       'Cloudflare 请求未被接受',
@@ -151,22 +250,76 @@ async function eoProject(t: DeploymentTarget) {
     Limit: 10,
     OrderBy: 'CreatedOn',
   });
-  const p = data.Projects?.find((p: any) => p.Name === t.projectName);
-  if (
-    !p ||
-    p.Provider !== 'Upload' ||
-    (t.projectId && p.ProjectId !== t.projectId)
-  )
+  const p = data.Projects?.find(
+    (p: any) =>
+      p.Name === t.projectName &&
+      p.Provider === 'Upload' &&
+      p.ProjectId === t.projectId,
+  );
+  if (!p)
     throw new DeploymentError(
       'PROJECT_MISMATCH',
       'EdgeOne 项目不存在或身份、类型不匹配',
     );
   return p;
 }
+
+const maxDeploymentPages = 10;
+async function cloudflareDeploymentRows(
+  target: DeploymentTarget,
+  deploymentId: string | null,
+) {
+  if (deploymentId)
+    return [
+      await cf(
+        target,
+        `/deployments/${encodeURIComponent(deploymentId)}`,
+      ),
+    ];
+  const rows: any[] = [];
+  for (let page = 1; page <= maxDeploymentPages; page++) {
+    const result = await cf(
+      target,
+      `/deployments?per_page=100&page=${page}`,
+    );
+    if (!Array.isArray(result) || result.length > 100)
+      throw new DeploymentError('PROVIDER_RESPONSE', '平台部署列表响应无效');
+    rows.push(...result);
+    if (result.length < 100) break;
+  }
+  return rows;
+}
+async function edgeOneDeploymentRows(
+  target: DeploymentTarget,
+  projectId: string,
+) {
+  const rows: any[] = [];
+  for (let page = 0; page < maxDeploymentPages; page++) {
+    const data = await eo(target, 'DescribePagesDeployments', {
+      ProjectId: projectId,
+      Offset: page * 50,
+      Limit: 50,
+      OrderBy: 'CreatedOn',
+      Order: 'Desc',
+    });
+    const result = data.Deployments;
+    if (result === undefined) break;
+    if (!Array.isArray(result) || result.length > 50)
+      throw new DeploymentError('PROVIDER_RESPONSE', '平台部署列表响应无效');
+    rows.push(...result);
+    if (result.length < 50) break;
+  }
+  return rows;
+}
 export async function inspectTarget(target: DeploymentTarget) {
   validate(target);
   if (target.provider === 'cloudflare-pages') {
     const p = await cf(target);
+    if (!cloudflareProjectMatches(target, p))
+      throw new DeploymentError(
+        'PROJECT_MISMATCH',
+        'Cloudflare 项目身份或类型不匹配',
+      );
     return {
       projectId: p.id,
       projectName: p.name,
@@ -208,6 +361,7 @@ const accessCookies = new Map<
 export interface DeploymentResourceOptions {
   method?: 'GET' | 'HEAD';
   range?: string;
+  maxBytes?: number;
 }
 export interface DeploymentResource {
   status: number;
@@ -223,6 +377,15 @@ async function remoteResource(
 ): Promise<DeploymentResource> {
   if (!path.startsWith('/') || path.startsWith('//') || /[\\\r\n]/.test(path))
     throw new DeploymentError('RESOURCE_PATH', '无效的部署资源路径');
+  if (
+    options.maxBytes !== undefined &&
+    (!Number.isSafeInteger(options.maxBytes) || options.maxBytes <= 0)
+  )
+    throw new DeploymentError('RESOURCE_LIMIT', '部署资源读取上限无效');
+  const maxBytes = Math.min(
+    options.maxBytes ?? resourceResponseLimit,
+    resourceResponseLimit,
+  );
   const url = new URL(path, origin);
   if (url.origin !== origin)
     throw new DeploymentError('RESOURCE_PATH', '资源必须位于指定部署');
@@ -296,10 +459,16 @@ async function remoteResource(
         '部署资源重定向到不同来源',
       );
   }
+  let body: Uint8Array;
+  try {
+    body = await boundedResponse(response, maxBytes);
+  } catch {
+    throw new DeploymentError('RESOURCE_LIMIT', '部署资源超过读取上限');
+  }
   return {
     status: response.status,
     headers: clean,
-    body: new Uint8Array(await response.arrayBuffer()),
+    body,
   };
 }
 /** Read only. Authentication cookies remain in this process; responses omit Set-Cookie and signed URLs. */
@@ -314,6 +483,15 @@ export async function readDeploymentResource(
     const data = deploymentId
       ? await cf(target, `/deployments/${encodeURIComponent(deploymentId)}`)
       : await cf(target);
+    if (deploymentId) {
+      if (!cloudflareDeploymentMatches(target, target.branch!, data))
+        throw new DeploymentError('RESOURCE_IDENTITY', '部署身份与目标不匹配');
+    } else if (!cloudflareProjectMatches(target, data)) {
+      throw new DeploymentError(
+        'PROJECT_MISMATCH',
+        'Cloudflare 项目身份或类型不匹配',
+      );
+    }
     const origin = publicUrl(
       deploymentId ? data.url : (target.projectUrl ?? data.subdomain),
     );
@@ -324,18 +502,12 @@ export async function readDeploymentResource(
   const project = await eoProject(target);
   let origin = publicUrl(target.projectUrl ?? project.PresetDomain);
   if (deploymentId) {
-    const data = await eo(target, 'DescribePagesDeployments', {
-      ProjectId: project.ProjectId,
-      Offset: 0,
-      Limit: 50,
-      OrderBy: 'CreatedOn',
-      Order: 'Desc',
-    });
-    const d = data.Deployments?.find(
-      (d: any) => d.DeploymentId === deploymentId,
-    );
+    const rows = await edgeOneDeploymentRows(target, project.ProjectId);
+    const d = rows.find((item: any) => item.DeploymentId === deploymentId);
     if (!d)
       throw new DeploymentError('DEPLOYMENT_MISSING', '未找到指定项目中的部署');
+    if (!edgeOneDeploymentMatches(target, d))
+      throw new DeploymentError('RESOURCE_IDENTITY', '部署身份与目标不匹配');
     origin = publicUrl(d.PreviewUrl);
   }
   if (!origin) throw new DeploymentError('RESOURCE_ORIGIN', '部署访问地址无效');
@@ -355,11 +527,21 @@ export function redactProviderDiagnostic(text: string, secrets: string[] = []) {
       '[REDACTED_JWT]',
     );
 }
-async function matchesRelease(url: string, releaseId: string) {
+async function matchesRelease(
+  target: DeploymentTarget,
+  url: string,
+  releaseId: string,
+) {
   try {
-    const data = await request(`${url.replace(/\/$/, '')}/release.json`, {
-      headers: { 'Cache-Control': 'no-cache' },
-    });
+    const resource = await remoteResource(
+      target,
+      url,
+      '/release.json',
+      false,
+      { maxBytes: 64 * 1024 },
+    );
+    if (resource.status !== 200) return false;
+    const data = JSON.parse(Buffer.from(resource.body).toString('utf8'));
     return data.releaseId === releaseId;
   } catch {
     return false;
@@ -371,17 +553,15 @@ async function cfDeploy(
   releaseId: string,
 ): Promise<DeploymentResult> {
   const project = await cf(t);
-  if (project.name !== t.projectName || project.source)
+  if (!cloudflareProjectMatches(t, project))
     throw new DeploymentError(
       'PROJECT_MISMATCH',
       'Cloudflare 项目必须是已配置的 Direct Upload 项目',
     );
-  const branch =
-    t.branch ??
-    (t.environment === 'production'
-      ? project.production_branch
-      : 'sedge-preview');
+  const branch = t.branch!;
   if (
+    typeof project.production_branch !== 'string' ||
+    !project.production_branch ||
     (t.environment === 'preview' && branch === project.production_branch) ||
     (t.environment === 'production' && branch !== project.production_branch)
   )
@@ -444,7 +624,9 @@ async function cfDeploy(
         logPath,
       );
     }
-    const manifest = JSON.parse(await readFile(outputManifest, 'utf8'));
+    const manifest = JSON.parse(
+      await readBoundedText(outputManifest, 8 * 1024 * 1024),
+    );
     const form = new FormData();
     form.set('manifest', JSON.stringify(manifest));
     form.set('branch', branch);
@@ -478,7 +660,11 @@ async function cfDeploy(
         return { state: 'unknown', deploymentId: null, url: null };
       throw error;
     }
-    if (!response.success || typeof response.result?.id !== 'string')
+    if (
+      response.success !== true ||
+      typeof response.result?.id !== 'string' ||
+      !cloudflareDeploymentMatches(t, branch, response.result)
+    )
       return { state: 'unknown', deploymentId: null, url: null };
     return {
       state: 'verifying',
@@ -617,22 +803,23 @@ export async function reconcileDeployment(
   validate(target);
   try {
     if (target.provider === 'cloudflare-pages') {
-      const rows = deploymentId
-        ? [await cf(target, `/deployments/${encodeURIComponent(deploymentId)}`)]
-        : await cf(target, '/deployments?per_page=100');
-      const d = rows.find(
+      const rows = await cloudflareDeploymentRows(target, deploymentId);
+      const candidates = rows.filter(
         (d: any) =>
           d.deployment_trigger?.metadata?.commit_message ===
             `sedge:${releaseId}` &&
           (!deploymentId || d.id === deploymentId),
       );
+      const d = candidates.find((candidate: any) =>
+        cloudflareDeploymentMatches(target, target.branch!, candidate),
+      );
       if (!d)
         return {
           state: 'unknown',
-          error: '平台中尚未找到本次发布，保持阻塞并继续核对',
+          error: candidates.length
+            ? '部署身份与目标不匹配'
+            : '平台中尚未找到本次发布，保持阻塞并继续核对',
         };
-      if (d.environment && d.environment !== target.environment)
-        return { state: 'unknown', error: '部署环境与目标不匹配' };
       const status = d.latest_stage?.status;
       const url = publicUrl(d.url);
       if (status === 'failure' || status === 'canceled')
@@ -648,7 +835,7 @@ export async function reconcileDeployment(
             error: '此部署尚未成为当前生产版本',
           };
       }
-      if (!url || !(await matchesRelease(url, releaseId)))
+      if (!url || !(await matchesRelease(target, url, releaseId)))
         return {
           state: 'unknown',
           deploymentId: d.id,
@@ -657,17 +844,15 @@ export async function reconcileDeployment(
       return { state: 'succeeded', deploymentId: d.id, url };
     }
     const project = await eoProject(target);
-    const data = await eo(target, 'DescribePagesDeployments', {
-      ProjectId: project.ProjectId,
-      Offset: 0,
-      Limit: 50,
-      OrderBy: 'CreatedOn',
-      Order: 'Desc',
-    });
-    const rows = (data.Deployments ?? []).filter(
-      (d: any) => !deploymentId || d.DeploymentId === deploymentId,
-    );
+    const rows = (
+      await edgeOneDeploymentRows(target, project.ProjectId)
+    ).filter((d: any) => !deploymentId || d.DeploymentId === deploymentId);
     for (const d of rows) {
+      if (!edgeOneDeploymentMatches(target, d)) {
+        if (deploymentId)
+          return { state: 'unknown', deploymentId, error: '部署身份与目标不匹配' };
+        continue;
+      }
       if (
         deploymentId &&
         ['Fail', 'Failed', 'Failure', 'Canceled'].includes(d.Status)
@@ -677,10 +862,9 @@ export async function reconcileDeployment(
         if (deploymentId) return { state: 'verifying', deploymentId };
         continue;
       }
-      if (target.environment === 'production' && !d.UsedInProd) continue;
       const url =
         publicUrl(d.PreviewUrl) ||
-        (target.environment === 'production' && d.UsedInProd
+        (target.environment === 'production'
           ? publicUrl(target.projectUrl ?? project.PresetDomain)
           : undefined);
       if (url) {
@@ -689,6 +873,7 @@ export async function reconcileDeployment(
           url,
           '/release.json',
           project.IsTld !== 1,
+          { maxBytes: 64 * 1024 },
         );
         let published;
         try {
@@ -741,6 +926,8 @@ export async function removeDeployment(
         d.deployment_trigger?.metadata?.commit_message !== `sedge:${releaseId}`
       )
         return { state: 'blocked', error: '历史部署不属于指定发布' };
+      if (!cloudflareDeploymentMatches(target, target.branch!, d))
+        return { state: 'blocked', error: '历史部署身份与目标不匹配' };
       const project = await cf(target);
       if (project.canonical_deployment?.id === deploymentId)
         return { state: 'blocked', error: '先完成清理发布，再删除历史部署' };
@@ -763,7 +950,9 @@ export async function removeDeployment(
       let path = initialPath;
       let gone = false;
       for (let redirect = 0; redirect < 4; redirect++) {
-        const resource = await remoteResource(target, origin, path);
+        const resource = await remoteResource(target, origin, path, false, {
+          maxBytes: 1024 * 1024,
+        });
         if ([404, 410].includes(resource.status)) {
           gone = true;
           break;

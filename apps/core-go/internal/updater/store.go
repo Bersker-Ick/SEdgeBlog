@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 // Store keeps updater authority outside the business database. Every replacement
@@ -217,6 +218,67 @@ func WritePrivateJSON(path string, value any) error {
 	}
 	return store.PutBytes(filepath.Base(path), raw)
 }
+func (s *Store) PruneExpired(directory string, now time.Time) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	directoryPath, err := s.path(directory)
+	if err != nil {
+		return 0, err
+	}
+	entries, err := os.ReadDir(directoryPath)
+	if os.IsNotExist(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	removed := false
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		path := filepath.Join(directoryPath, entry.Name())
+		info, err := entry.Info()
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return 0, err
+		}
+		if !info.Mode().IsRegular() {
+			continue
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return 0, err
+		}
+		expires, err := time.Parse(time.RFC3339, strings.TrimSpace(string(raw)))
+		if err == nil && expires.After(now) {
+			count++
+			continue
+		}
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return 0, err
+		}
+		removed = true
+	}
+	if removed {
+		dir, err := os.Open(directoryPath)
+		if err != nil {
+			return 0, err
+		}
+		defer dir.Close()
+		if err := dir.Sync(); err != nil {
+			return 0, err
+		}
+	}
+	return count, nil
+}
+
 func (s *Store) Once(name string, raw []byte) error {
 	p, err := s.path(name)
 	if err != nil {

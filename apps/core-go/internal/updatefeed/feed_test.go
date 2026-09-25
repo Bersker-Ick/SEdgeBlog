@@ -177,6 +177,37 @@ func TestMirrorTUFRefreshTamperExpiryReplay(t *testing.T) {
 	}
 }
 
+func TestQuarantinePersistsAndSeparatesEndpointCategories(t *testing.T) {
+	profile := SourceProfile{ID: "source", Name: "Source", Revision: 1, Mode: "sedge-static-v1", PublisherID: "publisher", Enabled: true, Metadata: []Endpoint{{ID: "same", Kind: "sedge-static-v1", BaseURL: "https://metadata.example"}}, Artifacts: []Endpoint{{ID: "same", Kind: "sedge-static-v1", BaseURL: "https://artifacts.example"}}, Images: []ImageEndpoint{{ID: "same", RegistryOrigin: "https://registry.example", RepositoryMappings: []RepositoryMapping{{Logical: "ghcr.io/sorkai/core", Physical: "mirror/core"}}}}, Policy: SourcePolicy{TimeoutSeconds: 30, MaxDownloadBytes: 1 << 20, MaxProbeBytes: 1 << 20}}
+	cfg := Config{TrustDir: t.TempDir(), Root: []byte("root"), PublisherID: "publisher", RepositoryID: "123456789", Repository: "owner/repo", Profile: profile, Platform: "linux/amd64"}
+	service, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = service.quarantineEndpoint("artifact", "same", "digest_mismatch"); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(cfg.TrustDir, "publisher", "quarantine.json"))
+	if err != nil || !strings.Contains(string(raw), "digest_mismatch") {
+		t.Fatalf("quarantine receipt missing: %v", err)
+	}
+	reloaded, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reloaded.isQuarantined("artifact", "same") || reloaded.isQuarantined("metadata", "same") || reloaded.isQuarantined("image", "same") {
+		t.Fatal("quarantine category was not isolated")
+	}
+	cfg.Profile.Revision = 2
+	changed, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed.isQuarantined("artifact", "same") {
+		t.Fatal("quarantine leaked to a different source revision")
+	}
+}
+
 func TestNativeAndPrefixMetadataPinOneCommit(t *testing.T) {
 	for _, kind := range []string{"github-native", "github-prefix"} {
 		t.Run(kind, func(t *testing.T) {

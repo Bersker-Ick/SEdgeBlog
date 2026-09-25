@@ -79,6 +79,9 @@ func (e *Engine) Scheduler(ctx context.Context) {
 	}
 }
 func (e *Engine) scheduledCheck(ctx context.Context) {
+	if e.pendingRecovery() {
+		return
+	}
 	p := e.Policy()
 	if !p.Enabled {
 		return
@@ -93,7 +96,7 @@ func (e *Engine) scheduledCheck(ctx context.Context) {
 		return
 	}
 	e.mu.Lock()
-	if e.active != "" {
+	if e.active != "" || !e.Profile.Enabled {
 		e.mu.Unlock()
 		return
 	}
@@ -103,6 +106,12 @@ func (e *Engine) scheduledCheck(ctx context.Context) {
 	cat, err := feed.Check(ctx)
 	if err != nil {
 		e.Store.Put("next-check.json", time.Now().Add(time.Hour))
+		return
+	}
+	e.mu.Lock()
+	stillCurrent := e.Profile.Enabled && e.Profile.ID == profile.ID && e.Profile.Revision == profile.Revision
+	e.mu.Unlock()
+	if !stillCurrent {
 		return
 	}
 	e.Store.Put("catalog.json", catalogProjection(cat.Releases))
@@ -124,7 +133,7 @@ func (e *Engine) scheduledCheck(ctx context.Context) {
 			continue
 		}
 		e.mu.Lock()
-		same := e.Profile.Revision == profile.Revision
+		same := e.Profile.Enabled && e.Profile.ID == profile.ID && e.Profile.Revision == profile.Revision
 		e.mu.Unlock()
 		if !same {
 			return

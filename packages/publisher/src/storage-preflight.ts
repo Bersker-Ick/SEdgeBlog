@@ -1,11 +1,16 @@
-import { readFile, statfs } from 'node:fs/promises';
+import { statfs } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import type {
   DeploymentCapacityIssue,
   DeploymentCapacityReport,
 } from '../../contracts/src/storage.ts';
 import { ARTIFACT_LIMITS } from '../../theme-tools/src/zip.ts';
-import { verifyArtifact, sha256, type ArtifactManifest } from './build.ts';
+import {
+  readBoundedText,
+  verifyArtifact,
+  sha256,
+  type ArtifactManifest,
+} from './build.ts';
 import type { DeploymentTarget } from './index.ts';
 import type { ContentBundle } from '../../contracts/src/index.ts';
 import { bundledAssetPath } from './bundled-assets.ts';
@@ -44,7 +49,7 @@ export async function preflightArtifact(
   targets: DeploymentTarget[],
 ): Promise<DeploymentCapacityReport[]> {
   const stored = JSON.parse(
-    await readFile(`${directory}.manifest.json`, 'utf8'),
+    await readBoundedText(`${directory}.manifest.json`, 8 * 1024 * 1024),
   ) as ArtifactManifest;
   const manifest = await verifyArtifact(directory, stored.releaseId);
   const filesystem = await statfs(tmpdir());
@@ -62,11 +67,20 @@ export function capacityReportsForFiles(
     availableDiskBytes?: number;
   },
 ): DeploymentCapacityReport[] {
-  const totalBytes = files.reduce((total, file) => total + file.bytes, 0),
-    largestFile = [...files].sort(
-      (a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path, 'en'),
-    )[0],
-    localAssets = files.some((file) => file.path.startsWith('_media/'));
+  for (const file of files) {
+    if (!Number.isSafeInteger(file.bytes) || file.bytes < 0)
+      throw new Error('artifact file size is invalid');
+  }
+  const totalBytes = files.reduce((total, file) => {
+    const next = total + file.bytes;
+    if (!Number.isSafeInteger(next))
+      throw new Error('artifact total size is invalid');
+    return next;
+  }, 0);
+  const largestFile = [...files].sort(
+    (a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path, 'en'),
+  )[0];
+  const localAssets = files.some((file) => file.path.startsWith('_media/'));
   const stage = options.stage || 'artifact';
   return targets.map((target) => {
     const policy = CAPACITY_POLICIES[target.provider];

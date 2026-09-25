@@ -532,10 +532,12 @@ export async function runExtensionJob(
       (!options.owns || options.owns()) &&
       !!db
         .prepare(
-          "SELECT id FROM extension_jobs WHERE id=? AND state='running' AND lease_owner=?",
+          "SELECT id FROM extension_jobs WHERE id=? AND state='running' AND lease_owner=? AND lease_until>?",
         )
-        .get(job.id, owner);
-  const check = () =>
+        .get(job.id, owner, Date.now());
+  const check = () => {
+    if (!owns())
+      throw new AppError(409, 'JOB_OWNERSHIP_LOST', '任务所有权已失效');
     validateTask(
       db,
       'extension',
@@ -548,6 +550,7 @@ export async function runExtensionJob(
             ? 'subscription-mail'
             : undefined,
     );
+  };
   let result: unknown = null;
   try {
     check();
@@ -651,10 +654,9 @@ export async function runExtensionJob(
       }
       if (!owns()) return true;
       check();
-      db.prepare('UPDATE extension_jobs SET result=? WHERE id=?').run(
-        JSON.stringify(generated),
-        job.id,
-      );
+      db.prepare(
+        'UPDATE extension_jobs SET result=? WHERE id=? AND lease_owner=? AND lease_until>?',
+      ).run(JSON.stringify(generated), job.id, owner, Date.now());
       requirePlugin(db, 'ai');
       const current = rowOf(db, job.content_id);
       if (current.withdrawn) fail(409, 'WITHDRAWN', '文章已撤回');
@@ -680,8 +682,8 @@ export async function runExtensionJob(
         );
         result = { ...generated, draftRevision: saved.revision };
         db.prepare(
-          "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=?",
-        ).run(JSON.stringify(result), job.id, owner);
+          "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=? AND lease_until>?",
+        ).run(JSON.stringify(result), job.id, owner, Date.now());
       })();
       return true;
     } else if (
@@ -726,8 +728,8 @@ export async function runExtensionJob(
     } else fail(400, 'JOB_UNSUPPORTED', '不支持的任务类型');
     if (owns())
       db.prepare(
-        "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=?",
-      ).run(JSON.stringify(result), job.id);
+        "UPDATE extension_jobs SET state='succeeded',result=?,error=NULL,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=? AND lease_until>?",
+      ).run(JSON.stringify(result), job.id, owner, Date.now());
   } catch (error) {
     if (owns()) {
       const uncertain =
@@ -740,8 +742,8 @@ export async function runExtensionJob(
           ? error.message
           : '任务未完成，请检查服务配置后重试';
       db.prepare(
-        'UPDATE extension_jobs SET state=?,error=?,lease_owner=NULL,lease_until=NULL WHERE id=?',
-      ).run(uncertain ? 'unknown' : 'failed', message, job.id);
+        'UPDATE extension_jobs SET state=?,error=?,lease_owner=NULL,lease_until=NULL WHERE id=? AND lease_owner=? AND lease_until>?',
+      ).run(uncertain ? 'unknown' : 'failed', message, job.id, owner, Date.now());
       if (job.kind === 'feed.refresh')
         db.prepare(
           'UPDATE feed_sources SET error=?,next_fetch_at=? WHERE id=? AND revision=?',

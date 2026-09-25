@@ -345,6 +345,33 @@ test('RSS任务持久抓取、去重、下次调度与发布快照隔离', async
   }
 });
 
+test('过期扩展租约阻止旧worker提交抓取结果', async () => {
+  const f = await fixture();
+  try {
+    enable(f.db, 'feeds');
+    const source = saveFeed(f.db, {
+      title: '朋友',
+      url: 'https://friend.example/rss',
+      enabled: true,
+    });
+    const job = queueFeedRefresh(f.db, source.id);
+    await runExtensionJob(f.db, {
+      hooks: {
+        request: async (url) => {
+          f.db
+            .prepare('UPDATE extension_jobs SET lease_until=0 WHERE id=?')
+            .run(job.jobId);
+          return { status: 200, url, body: rss, headers: {} };
+        },
+      },
+    });
+    assert.equal(feedOf(f.db, source.id).entryCount, 0);
+    assert.equal(extensionJobDetail(f.db, job.jobId).state, 'running');
+  } finally {
+    await f.close();
+  }
+});
+
 test('RSS XML实体拒绝，Atom仅保留链接与摘要，停用不提交在途抓取结果', async () => {
   const f = await fixture();
   try {

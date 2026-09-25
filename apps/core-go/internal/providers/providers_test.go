@@ -92,7 +92,7 @@ func localClient(t *testing.T, h http.HandlerFunc) *Client {
 	return client
 }
 func cfTarget() Target {
-	return Target{ID: "cf-test", Provider: "cloudflare-pages", ProjectName: "test-project", Environment: "preview", AccountID: strings.Repeat("a", 32)}
+	return Target{ID: "cf-test", Provider: "cloudflare-pages", ProjectName: "test-project", Environment: "preview", Branch: "sedge-preview", AccountID: strings.Repeat("a", 32)}
 }
 func answer(w http.ResponseWriter, result any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -166,7 +166,7 @@ func TestCFNativeUploadAndLostCommitReceipt(t *testing.T) {
 			}
 			answer(w, map[string]string{"id": "dep-1", "url": "https://test.pages.dev"})
 		case strings.HasSuffix(r.URL.Path, "/deployments"):
-			answer(w, []any{map[string]any{"id": "dep-1", "environment": "preview", "url": "https://test.pages.dev", "latest_stage": map[string]string{"status": "success"}, "deployment_trigger": map[string]any{"metadata": map[string]string{"commit_message": "sedge:" + id}}}})
+			answer(w, []any{map[string]any{"id": "dep-1", "environment": "preview", "branch": "sedge-preview", "url": "https://test.pages.dev", "latest_stage": map[string]string{"status": "success"}, "deployment_trigger": map[string]any{"metadata": map[string]string{"commit_message": "sedge:" + id, "branch": "sedge-preview"}}}})
 		default:
 			answer(w, map[string]any{"name": "test-project", "id": "project-id", "production_branch": "main", "source": nil})
 		}
@@ -193,6 +193,126 @@ func TestCFRefusesWrongEnvironmentBeforeAssets(t *testing.T) {
 		t.Fatalf("environment check missing %v %d", e, calls)
 	}
 }
+func TestCFReconcileRejectsMismatchedDeploymentIdentity(t *testing.T) {
+	c := localClient(t, func(w http.ResponseWriter, r *http.Request) {
+		answer(w, []any{map[string]any{
+			"id":           "dep-1",
+			"environment":  "production",
+			"url":          "https://test.pages.dev",
+			"latest_stage": map[string]string{"status": "success"},
+			"deployment_trigger": map[string]any{"metadata": map[string]string{
+				"commit_message": "sedge:release-test",
+				"branch":         "main",
+			}},
+		}})
+	})
+	out := c.Reconcile(context.Background(), cfTarget(), "", "release-test")
+	if out.State != "unknown" {
+		t.Fatalf("mismatched deployment accepted: %+v", out)
+	}
+}
+
+func TestCFReconcilePaginatesBoundedDeploymentRows(t *testing.T) {
+	var pages []string
+	c := localClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Host == "test.pages.dev" {
+			io.WriteString(w, `{"releaseId":"release-test"}`)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/deployments") {
+			pages = append(pages, r.URL.Query().Get("page"))
+			if r.URL.Query().Get("page") == "1" {
+				rows := make([]any, 100)
+				for i := range rows {
+					rows[i] = map[string]any{"id": fmt.Sprintf("old-%d", i)}
+				}
+				answer(w, rows)
+				return
+			}
+			answer(w, []any{map[string]any{
+				"id":           "dep-1",
+				"environment":  "production",
+				"url":          "https://test.pages.dev",
+				"latest_stage": map[string]string{"status": "success"},
+				"deployment_trigger": map[string]any{"metadata": map[string]string{
+					"commit_message": "sedge:release-test",
+					"branch":         "sedge-preview",
+				}},
+			}})
+			return
+		}
+		answer(w, map[string]any{"canonical_deployment": map[string]string{"id": "dep-1"}})
+	})
+	out := c.Reconcile(context.Background(), Target{ID: "cf-page", Provider: "cloudflare-pages", ProjectName: "test-project", Environment: "production", Branch: "sedge-preview", AccountID: strings.Repeat("a", 32)}, "", "release-test")
+	if out.State != "succeeded" || len(pages) != 2 {
+		t.Fatalf("pagination failed: %+v pages=%v", out, pages)
+	}
+}
+
+func TestEdgeOneReconcilePaginatesBoundedDeploymentRows(t *testing.T) {
+	var offsets []string
+	c := localClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Host == "preview.edgeone.example" {
+			io.WriteString(w, `{"releaseId":"release-test"}`)
+			return
+		}
+		var body map[string]any
+		if e := json.NewDecoder(r.Body).Decode(&body); e != nil {
+			t.Fatal(e)
+		}
+		var data any
+		switch body["Action"] {
+		case "DescribePagesProjects":
+			data = map[string]any{"Projects": []any{map[string]any{"Name": "test-project", "Provider": "Upload", "ProjectId": "eo-project", "PresetDomain": "preview.edgeone.example", "IsTld": 1}}}
+		case "DescribePagesDeployments":
+			offsets = append(offsets, fmt.Sprint(body["Offset"]))
+			if body["Offset"] == float64(0) {
+				rows := make([]any, 50)
+				for i := range rows {
+					rows[i] = map[string]any{"DeploymentId": fmt.Sprintf("old-%d", i), "Status": "Success"}
+				}
+				data = map[string]any{"Deployments": rows}
+			} else {
+				data = map[string]any{"Deployments": []any{map[string]any{"DeploymentId": "eo-deploy", "Status": "Success", "Env": "Preview", "UsedInProd": false, "PreviewUrl": "https://preview.edgeone.example"}}}
+			}
+		default:
+			t.Fatalf("unexpected action %v", body["Action"])
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"Code": 0, "Data": map[string]any{"Response": data}})
+	})
+	target := Target{ID: "eo-page", Provider: "edgeone", ProjectName: "test-project", ProjectID: "eo-project", Environment: "preview"}
+	out := c.Reconcile(context.Background(), target, "", "release-test")
+	if out.State != "succeeded" || len(offsets) != 2 || offsets[0] != "0" || offsets[1] != "50" {
+		t.Fatalf("pagination failed: %+v offsets=%v", out, offsets)
+	}
+}
+
+func TestEdgeOneReconcileRejectsMismatchedEnvironment(t *testing.T) {
+	c := localClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var request map[string]any
+		if e := json.NewDecoder(r.Body).Decode(&request); e != nil {
+			t.Fatal(e)
+		}
+		var data any
+		switch request["Action"] {
+		case "DescribePagesProjects":
+			data = map[string]any{"Projects": []any{map[string]any{"Name": "test-project", "Provider": "Upload", "ProjectId": "eo-project", "PresetDomain": "preview.edgeone.example", "IsTld": 1}}}
+		case "DescribePagesDeployments":
+			data = map[string]any{"Deployments": []any{map[string]any{"DeploymentId": "eo-deploy", "Status": "Success", "Env": "Production", "UsedInProd": true, "PreviewUrl": "https://preview.edgeone.example"}}}
+		default:
+			t.Fatalf("unexpected action %v", request["Action"])
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"Code": 0, "Data": map[string]any{"Response": data}})
+	})
+	target := Target{ID: "eo-test", Provider: "edgeone", ProjectName: "test-project", ProjectID: "eo-project", Environment: "preview"}
+	out := c.Reconcile(context.Background(), target, "eo-deploy", "release-test")
+	if out.State != "unknown" {
+		t.Fatalf("mismatched environment accepted: %+v", out)
+	}
+}
+
 func TestBeforeSubmitFencePreventsVisibleMutation(t *testing.T) {
 	dir, id := artifact(t)
 	submissions := 0
@@ -282,7 +402,7 @@ func TestEdgeOneNativeTemporaryUploadsAndIdentityReconcile(t *testing.T) {
 			}
 			data = map[string]string{"DeploymentId": "eo-deploy"}
 		case "DescribePagesDeployments":
-			data = map[string]any{"Deployments": []any{map[string]any{"DeploymentId": "eo-deploy", "Status": "Success", "PreviewUrl": "https://preview.edgeone.example"}}}
+			data = map[string]any{"Deployments": []any{map[string]any{"DeploymentId": "eo-deploy", "Status": "Success", "Env": "Preview", "UsedInProd": false, "PreviewUrl": "https://preview.edgeone.example"}}}
 		case "DescribePagesEncipherToken":
 			data = map[string]any{"Token": "access", "Timestamp": 12345}
 		default:

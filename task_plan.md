@@ -1,5 +1,24 @@
 # SEdgeBlog 当前工作计划
 
+## 逐级安全修复（2026-09-25）
+
+- [x] H-01：恢复码会话敏感 Node/Go 路由统一 step-up，并增加回归测试。
+- [x] H-02：Go 检查点恢复轮换执行 epoch，释放旧执行任务和缓存。
+- [x] H-03：更新 nonce 过期清理/容量限制，Gateway 增加 HTTP 超时。
+- [x] 更新 `CHANGELOG.md`、进度和交接，并完成 Node/Go/仓库检查。
+- [x] H-04：升级 `@sedge/publisher` Wrangler 并清除 npm audit 高危传递依赖。
+- [x] M-01：Node/Go 扩展 worker 增加 lease 到期校验和条件写回 fencing。
+- [x] M-02：停用更新来源不能继续检查或探测，保留显式候选预检。
+- [x] M-03：普通更新 anti-rollback、镜像 metadata 缺失/回退防护。
+- [x] M-04：apply 阶段强制刷新 catalog，避免复用撤销缓存。
+- [x] M-05：修正 updater worker 状态/安装锁释放竞态。
+- [x] M-06：Cloudflare/EdgeOne Node 与 Go 适配器严格绑定发布分支、项目和环境身份。
+- [x] M-07：为发布产物、远端响应和部署分页增加硬边界。
+- [x] M-08：停用/切换来源与待恢复状态阻断后台任务，retry-download 绑定来源修订。
+- [x] M-09：制品与 OCI 完整性 quarantine 按来源摘要和端点分类持久化。
+- [x] M-10：来源 apply 提交窗口持久化 from/to 摘要并按活动来源头恢复。
+- [ ] M 阶段：继续修复来源 apply 历史和其他持久任务问题。
+
 ## 最近更新后的文档核对（2026-09-08）
 
 基线 `2548fc2`，`main`，开始时工作区干净。本轮核对 Go 迁移、浏览器安装、AI 操作和在线更新之后的文档；仅修改文档，保留原始设计与历史证据。

@@ -63,32 +63,35 @@ type Options struct {
 	UploadPolicies                                           map[string][]string
 }
 type App struct {
-	themeUpdateMu sync.Mutex
-	Agents        *agentapi.Service
-	Candidates    *publishing.CandidateService
-	requestSlots  chan struct{}
-	metrics       requestMetrics
-	Capacity      *capacity.Service
-	ReleaseWorker *releaseworker.Service
-	Writing       *writing.Service
-	DB            *database.Store
-	Security      *security.Service
-	Content       *content.Service
-	Interactions  *interactions.Service
-	Analytics     *analytics.Service
-	Notifications *notifications.Service
-	Extensions    *extensions.Service
-	Storage       *storage.Service
-	Assets        *assets.Service
-	Themes        *themes.Service
-	Build         *build.Service
-	Publishing    *publishing.Service
-	Rendering     *rendering.Service
-	Operations    *operations.Service
-	Uploads       *uploads.Service
-	mux           *http.ServeMux
-	router        *chi.Mux
-	options       Options
+	themeUpdateMu      sync.Mutex
+	updateNonceMu      sync.Mutex
+	updateNonceCount   int
+	updateNonceCleaned time.Time
+	Agents             *agentapi.Service
+	Candidates         *publishing.CandidateService
+	requestSlots       chan struct{}
+	metrics            requestMetrics
+	Capacity           *capacity.Service
+	ReleaseWorker      *releaseworker.Service
+	Writing            *writing.Service
+	DB                 *database.Store
+	Security           *security.Service
+	Content            *content.Service
+	Interactions       *interactions.Service
+	Analytics          *analytics.Service
+	Notifications      *notifications.Service
+	Extensions         *extensions.Service
+	Storage            *storage.Service
+	Assets             *assets.Service
+	Themes             *themes.Service
+	Build              *build.Service
+	Publishing         *publishing.Service
+	Rendering          *rendering.Service
+	Operations         *operations.Service
+	Uploads            *uploads.Service
+	mux                *http.ServeMux
+	router             *chi.Mux
+	options            Options
 }
 type response struct {
 	Data   any

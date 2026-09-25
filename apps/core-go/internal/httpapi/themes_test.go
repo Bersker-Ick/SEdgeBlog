@@ -121,6 +121,41 @@ func TestThemeHTTPAuthenticationSchemaAndConfigCAS(t *testing.T) {
 		t.Fatal("revoked session still accepted", w.Code)
 	}
 }
+func TestRecoverySessionRequiresStepUpForSensitiveRoutes(t *testing.T) {
+	app, _, _ := themeHTTPFixture(t)
+	ctx := context.Background()
+	owner, e := app.Security.ResolveActor(ctx, "owner")
+	if e != nil {
+		t.Fatal(e)
+	}
+	token, csrf := "synthetic-recovery-session", "synthetic-recovery-csrf"
+	hash := cryptox.SHA256(token)
+	if _, e = app.DB.Exec(ctx, "INSERT INTO sessions VALUES(?,?,?,?)", hash, owner.Username, csrf, time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = app.DB.Exec(ctx, "INSERT INTO session_security VALUES(?,?,?,?,?,?,?,?)", hash, "recovery", database.Now(), nil, owner.SecurityVersion, owner.PermissionsVersion, "fixture", owner.AccountID); e != nil {
+		t.Fatal(e)
+	}
+	for _, route := range []struct {
+		method string
+		path   string
+	}{
+		{"PUT", "/api/admin/settings"},
+		{"PUT", "/api/admin/plugins/ai"},
+		{"POST", "/api/admin/themes/install"},
+		{"PUT", "/api/admin/analytics/settings"},
+		{"POST", "/api/admin/contents/missing/summarize"},
+	} {
+		w := themeCall(app, token, csrf, route.method, route.path, map[string]any{})
+		if w.Code != 403 || !strings.Contains(w.Body.String(), "STEP_UP_REQUIRED") {
+			t.Fatalf("%s %s: %d %s", route.method, route.path, w.Code, w.Body.String())
+		}
+	}
+	if w := themeCall(app, token, csrf, "GET", "/api/admin/plugins", nil); w.Code != 200 {
+		t.Fatalf("recovery read: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func TestThemePublishGrantRollsBackAndPreviewHostSeparatesAPI(t *testing.T) {
 	app, token, csrf := themeHTTPFixture(t)
 	ctx := context.Background()

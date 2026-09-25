@@ -82,7 +82,16 @@ func run() error {
 		if err != nil || host != "127.0.0.1" {
 			return errors.New("gateway requires loopback")
 		}
-		return http.ListenAndServe(cfg.GatewayListen, &updater.Gateway{Caller: caller, Origin: cfg.Registration.GatewayOrigin, Secure: strings.HasPrefix(cfg.Registration.GatewayOrigin, "https://")})
+		server := &http.Server{
+			Addr:              cfg.GatewayListen,
+			Handler:           &updater.Gateway{Caller: caller, Origin: cfg.Registration.GatewayOrigin, Secure: strings.HasPrefix(cfg.Registration.GatewayOrigin, "https://")},
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       30 * time.Second,
+			WriteTimeout:      30 * time.Second,
+			IdleTimeout:       60 * time.Second,
+			MaxHeaderBytes:    16 << 10,
+		}
+		return server.ListenAndServe()
 	}
 	cfg.Feed.Root, err = os.ReadFile(cfg.RootFile)
 	if err != nil {
@@ -138,13 +147,48 @@ func run() error {
 		return err
 	}
 	var profile updatefeed.SourceProfile
-	if store.Read("source-profile.json", &profile) == nil {
+	var profileState struct {
+		Revision int64  `json:"revision"`
+		Digest   string `json:"digest"`
+	}
+	profileErr := store.Read("source-profile.json", &profile)
+	stateErr := store.Read("source-profile-state.json", &profileState)
+	sourceStateNeedsRecovery := false
+	if profileErr == nil {
 		feed, err = feed.WithProfile(profile)
 		if err != nil {
 			return err
 		}
+		rawProfile, _ := json.Marshal(profile)
+		profileDigest := updatefeed.SHA256(rawProfile)
+		if os.IsNotExist(stateErr) {
+			if err = store.Put("source-profile-state.json", map[string]any{"revision": profile.Revision, "digest": profileDigest}); err != nil {
+				return err
+			}
+		} else if stateErr != nil {
+			if command != "serve" {
+				return errors.New("source profile state unavailable")
+			}
+			sourceStateNeedsRecovery = true
+		} else if profileState.Revision != profile.Revision || profileState.Digest != profileDigest {
+			if command != "serve" {
+				return errors.New("source profile state mismatch")
+			}
+			sourceStateNeedsRecovery = true
+		}
+	} else if !os.IsNotExist(profileErr) {
+		return errors.New("source profile unavailable")
+	} else if !os.IsNotExist(stateErr) {
+		return errors.New("source profile unavailable")
 	} else {
 		profile = cfg.Feed.Profile
+		rawProfile, _ := json.Marshal(profile)
+		if err = store.Put("source-profile.json", profile); err != nil {
+			return err
+		}
+		if err = store.Put("source-profile-state.json", map[string]any{"revision": profile.Revision, "digest": updatefeed.SHA256(rawProfile)}); err != nil {
+			return err
+		}
 	}
 	rt := &updater.DockerRuntime{Store: store, Registration: cfg.Registration}
 	engine := &updater.Engine{Store: store, Feed: feed, Runtime: rt, Profile: profile}
@@ -168,6 +212,16 @@ func run() error {
 				return saveErr
 			}
 		}
+		if sourceStateNeedsRecovery {
+			rawProfile, _ := json.Marshal(profile)
+			var recoveredState struct {
+				Revision int64  `json:"revision"`
+				Digest   string `json:"digest"`
+			}
+			if stateErr = store.Read("source-profile-state.json", &recoveredState); stateErr != nil || recoveredState.Revision != profile.Revision || recoveredState.Digest != updatefeed.SHA256(rawProfile) {
+				return errors.New("source profile state unavailable")
+			}
+		}
 		socket := filepath.Join(cfg.Registration.Root, "update-control", "control.sock")
 		control, err := listen(socket, 1000)
 		if err != nil {
@@ -179,11 +233,9 @@ func run() error {
 			return err
 		}
 		defer readonly.Close()
-		ro := *server
-		ro.ReadOnly = true
-		ro.CredentialFile = cfg.ReadOnlyCredentialFile
+		readonlyServer := &updater.Server{Engine: engine, InstanceID: cfg.Registration.InstanceID, Epoch: cfg.Registration.Epoch, CredentialFile: cfg.ReadOnlyCredentialFile, Progress: progress, ReadOnly: true}
 		one := &http.Server{Handler: server, ReadHeaderTimeout: 10 * time.Second}
-		two := &http.Server{Handler: &ro, ReadHeaderTimeout: 10 * time.Second}
+		two := &http.Server{Handler: readonlyServer, ReadHeaderTimeout: 10 * time.Second}
 		workerContext, stopWorkers := context.WithCancel(context.Background())
 		defer stopWorkers()
 		go engine.Scheduler(workerContext)

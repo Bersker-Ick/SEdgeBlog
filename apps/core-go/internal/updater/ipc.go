@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updateprotocol"
 	"github.com/google/uuid"
 	"io"
@@ -15,10 +16,14 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 )
 
-const SignatureHeader = "X-Sedge-Update-Signature"
+const (
+	SignatureHeader  = "X-Sedge-Update-Signature"
+	maxUpdaterNonces = 10000
+)
 
 type Client struct {
 	socket, credential, instance, epoch string
@@ -79,11 +84,36 @@ func (c *Client) Call(ctx context.Context, action string, actor updateprotocol.A
 	return out.Data, nil
 }
 
+func (s *Server) reserveNonce(nonce string, expires time.Time) error {
+	s.nonceMu.Lock()
+	defer s.nonceMu.Unlock()
+	now := time.Now()
+	if s.nonceCleaned.IsZero() || now.Sub(s.nonceCleaned) >= time.Minute {
+		count, err := s.Engine.Store.PruneExpired("nonces", now)
+		if err != nil {
+			return err
+		}
+		s.nonceCount = count
+		s.nonceCleaned = now
+	}
+	if s.nonceCount >= maxUpdaterNonces {
+		return errors.New("update nonce capacity exceeded")
+	}
+	if err := s.Engine.Store.Once("nonces/"+nonce+".json", []byte(expires.UTC().Format(time.RFC3339))); err != nil {
+		return err
+	}
+	s.nonceCount++
+	return nil
+}
+
 type Server struct {
 	Engine                            *Engine
 	InstanceID, Epoch, CredentialFile string
 	Progress                          *Progress
 	ReadOnly                          bool
+	nonceMu                           sync.Mutex
+	nonceCount                        int
+	nonceCleaned                      time.Time
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +156,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.respond(w, nil, fault("AUTH_STALE"))
 		return
 	}
-	if err = s.Engine.Store.Once("nonces/"+q.Nonce+".json", []byte(q.ExpiresAt)); err != nil {
+	if err = s.reserveNonce(q.Nonce, expires); err != nil {
 		s.respond(w, nil, fault("AUTH_STALE"))
 		return
 	}
@@ -189,23 +219,25 @@ func (s *Server) Dispatch(ctx context.Context, action string, a updateprotocol.A
 		if err := e.Store.Read("active.json", &current); err != nil {
 			return map[string]any{"managed": false, "enabled": false, "blockers": []string{"需要在服务器启用在线更新"}}, nil
 		}
-		var cat any = []any{}
-		e.Store.Read("catalog.json", &cat)
-		var checkedAt string
-		e.Store.Read("last-check.json", &checkedAt)
-		policy := e.Policy()
 		var op *Operation
 		e.mu.Lock()
 		active := e.active
 		profile := e.Profile
 		e.mu.Unlock()
+		var cat any = []any{}
+		var checkedAt string
+		if profile.Enabled {
+			e.Store.Read("catalog.json", &cat)
+			e.Store.Read("last-check.json", &checkedAt)
+		}
+		policy := e.Policy()
 		if active != "" {
 			v, err := e.Operation(active, a)
 			if err == nil {
 				op = &v
 			}
 		}
-		return map[string]any{"managed": true, "enabled": true, "current": current.Baseline, "policy": policy, "sourceProfile": profile, "releases": cat, "sourceProfileRevision": profile.Revision, "lastCheckedAt": checkedAt, "activeOperation": op, "blockers": func() []string {
+		return map[string]any{"managed": true, "enabled": profile.Enabled, "current": current.Baseline, "policy": policy, "sourceProfile": profile, "releases": cat, "sourceProfileRevision": profile.Revision, "lastCheckedAt": checkedAt, "activeOperation": op, "blockers": func() []string {
 			if e.pendingRecovery() {
 				return []string{"需要在服务器核对恢复记录"}
 			}

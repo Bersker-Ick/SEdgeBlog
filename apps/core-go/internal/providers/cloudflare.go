@@ -159,19 +159,12 @@ func (c *Client) cfDeploy(ctx context.Context, t Target, artifact *build.Artifac
 	if e != nil {
 		return Result{}, e
 	}
-	if text(project, "name") != t.ProjectName || object(project)["source"] != nil || (t.ProjectID != "" && text(project, "id") != t.ProjectID) {
+	if !cloudflareProjectMatches(t, project) {
 		return Result{}, failure("PROJECT_MISMATCH", "Cloudflare 项目必须是已配置的 Direct Upload 项目", false)
 	}
 	production := text(project, "production_branch")
 	branch := t.Branch
-	if branch == "" {
-		if t.Environment == "production" {
-			branch = production
-		} else {
-			branch = "sedge-preview"
-		}
-	}
-	if branch == "" || (t.Environment == "preview" && branch == production) || (t.Environment == "production" && branch != production) {
+	if production == "" || (t.Environment == "preview" && branch == production) || (t.Environment == "production" && branch != production) {
 		return Result{}, failure("ENVIRONMENT_MISMATCH", "发布分支与所选生产或预览环境不一致", false)
 	}
 	uploadToken, e := c.cf(ctx, t, "/upload-token", http.MethodGet, nil, "", false)
@@ -256,7 +249,7 @@ func (c *Client) cfDeploy(ctx context.Context, t Target, artifact *build.Artifac
 		}
 		return Result{}, e
 	}
-	if text(v, "id") == "" {
+	if text(v, "id") == "" || !cloudflareDeploymentMatches(t, branch, v) {
 		return unknown("", ""), nil
 	}
 	return result("verifying", text(v, "id"), publicURL(text(v, "url"))), nil

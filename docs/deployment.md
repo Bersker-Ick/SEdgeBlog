@@ -31,7 +31,7 @@
 ]
 ```
 
-每个 `id` 应唯一且稳定，发布计划和记录用它识别目标。Cloudflare `accountId` 必须是实际账户的 32 位小写十六进制 ID；项目名只使用小写字母、数字和连字符。预览 `branch` 必须区别于平台生产分支；生产目标使用 `environment: "production"`，并将 `branch` 设置为平台实际生产分支，或省略以读取该项目的生产分支。不要将 Git 仓库当前分支直接视为平台生产分支。
+每个 `id` 应唯一且稳定，发布计划和记录用它识别目标。Cloudflare `accountId` 必须是实际账户的 32 位小写十六进制 ID；项目名只使用小写字母、数字和连字符。Cloudflare 目标必须显式设置合法 `branch`：预览分支必须区别于平台生产分支，生产分支必须与平台实际生产分支一致。不要将 Git 仓库当前分支直接视为平台生产分支；配置变更后必须重新核对目标身份。
 
 EdgeOne `projectId` 用于额外核对同名项目身份，`region` 应与项目所属区域一致。可选 `projectUrl` 用于指定读者访问域名，须已在对应项目配置并提供 HTTPS；省略时使用平台项目域名。`tokenEnv` 只填写环境变量名；省略时默认分别读取 `CLOUDFLARE_API_TOKEN` 与 `EDGEONE_PAGES_API_TOKEN`。JSON 不保存密钥。
 
@@ -63,6 +63,6 @@ EdgeOne 1.6.33 官方 CLI 没有可核实的历史部署删除命令，当前适
 
 ## 平台接口依据
 
-- [Cloudflare Direct Upload CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)：锁定 Wrangler 4.129.0 的 `pages project upload` 上传既有静态目录，短期上传凭据同时通过 `CF_PAGES_UPLOAD_JWT` 与 `CLOUDFLARE_API_TOKEN` 子进程环境提供（Wrangler 的通用鉴权流程要求后者）；随后单次 POST 创建部署，避免完整 `pages deploy` 内部的创建重试。
+- [Cloudflare Direct Upload CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)：锁定 Wrangler 4.140.0 的 `pages project upload` 上传既有静态目录，短期上传凭据同时通过 `CF_PAGES_UPLOAD_JWT` 与 `CLOUDFLARE_API_TOKEN` 子进程环境提供（Wrangler 的通用鉴权流程要求后者）；随后单次 POST 创建部署，避免完整 `pages deploy` 内部的创建重试。
 - [Cloudflare deployments API](https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/)：查询、核对与删除指定项目部署。
 - [EdgeOne Makers CLI](https://pages.edgeone.ai/document/edgeone-cli)：Direct Upload、明确 production/preview 环境。2026-09-05 核对 npm `edgeone@1.6.33` 发布包，采用其 `DescribePagesProjects`、`DescribePagesCosTempToken`、`CreatePagesDeployment`、`DescribePagesDeployments` 协议与 COS SDK 上传流程。适配器对创建部署只发送一次，避免 CLI 通用网络重试造成未知部署重复提交。此协议跟随厂商 CLI，升级时需重新进行测试项目验证。

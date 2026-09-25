@@ -4,6 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updatefeed"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updateprotocol"
 	"github.com/google/uuid"
@@ -11,6 +15,22 @@ import (
 	"testing"
 	"time"
 )
+
+type sourceGateFeed struct {
+	*testFeed
+	checks    int
+	downloads int
+}
+
+func (f *sourceGateFeed) Check(ctx context.Context) (updatefeed.Catalog, error) {
+	f.checks++
+	return f.testFeed.Check(ctx)
+}
+
+func (f *sourceGateFeed) Download(ctx context.Context, release, dir string) (updatefeed.Bundle, error) {
+	f.downloads++
+	return f.testFeed.Download(ctx, release, dir)
+}
 
 func TestOldRecoveryCannotReplaceLaterGeneration(t *testing.T) {
 	e, r, a, p := fixture(t)
@@ -41,6 +61,41 @@ func TestOldRecoveryCannotReplaceLaterGeneration(t *testing.T) {
 		t.Fatal("execution guard accepted obsolete recovery")
 	}
 }
+func TestFreshCatalogDoesNotReuseRevokedRelease(t *testing.T) {
+	e, _, actor, _ := fixture(t)
+	feed := &budgetCatalogFeed{testFeed: e.Feed.(*testFeed)}
+	e.Feed = feed
+	e.Profile.Policy.MaxProbeBytes = 1 << 20
+	actor.GrantID = "catalog-grant"
+	actor.UpdateScope = &updateprotocol.UpdateScope{SourceIDs: []string{"direct"}, MaxProbeBytes: 4 << 20}
+	if _, err := e.checkedCatalog(context.Background(), actor); err != nil {
+		t.Fatal(err)
+	}
+	feed.release.Revoked = true
+	catalog, err := e.freshCatalog(context.Background(), actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(catalog.Releases) != 1 || !catalog.Releases[0].Revoked {
+		t.Fatalf("fresh catalog reused stale release: %#v", catalog.Releases)
+	}
+}
+
+func TestNormalPlanRejectsVersionRollback(t *testing.T) {
+	e, _, actor, _ := fixture(t)
+	e.Feed.(*testFeed).release.Version = "1.0.0"
+	plan, err := e.Plan(context.Background(), actor, "system-1.0.1", "original")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, blocker := range plan.Blockers {
+		if blocker == "普通更新目标版本必须高于当前版本" {
+			return
+		}
+	}
+	t.Fatalf("rollback was not blocked: %#v", plan.Blockers)
+}
+
 func TestActionReceiptSurvivesRevisionChange(t *testing.T) {
 	e, _, a, _ := fixture(t)
 	payload, _ := json.Marshal(map[string]any{"operationId": uuid.NewString()})
@@ -66,6 +121,231 @@ func TestActionReceiptSurvivesRevisionChange(t *testing.T) {
 		t.Fatal("original receipt lost")
 	}
 }
+func TestStorePrunesExpiredNonces(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := filepath.Join(root, "nonces")
+	if err := os.MkdirAll(directory, 0700); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	if err := os.WriteFile(filepath.Join(directory, "expired"), []byte(now.Add(-time.Minute).Format(time.RFC3339)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, "active"), []byte(now.Add(time.Minute).Format(time.RFC3339)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	count, err := store.PruneExpired("nonces", now)
+	if err != nil || count != 1 {
+		t.Fatalf("unexpected prune result: %d %v", count, err)
+	}
+	if _, err := os.Stat(filepath.Join(directory, "expired")); !os.IsNotExist(err) {
+		t.Fatalf("expired nonce retained: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(directory, "active")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDisabledSourceCannotCheckOrProbe(t *testing.T) {
+	e, _, actor, _ := fixture(t)
+	e.Profile.Enabled = false
+	if _, err := e.checkedCatalog(context.Background(), actor); err == nil || !strings.Contains(err.Error(), "SOURCE_DISABLED") {
+		t.Fatalf("disabled catalog check: %v", err)
+	}
+	raw := []byte(`{"operationId":"` + uuid.NewString() + `","profileId":"direct","maxProbeBytes":1024}`)
+	if _, err := e.ProbeSource(context.Background(), actor, raw); err == nil || !strings.Contains(err.Error(), "SOURCE_DISABLED") {
+		t.Fatalf("disabled source probe: %v", err)
+	}
+}
+
+func TestDisabledSourceStopsSchedulerAndSelfUpdate(t *testing.T) {
+	e, _, _, _ := fixture(t)
+	feed := &sourceGateFeed{testFeed: e.Feed.(*testFeed)}
+	e.Feed = feed
+	e.Profile.Enabled = false
+	if err := e.Store.Put("next-check.json", time.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	e.scheduledCheck(context.Background())
+	if feed.checks != 0 {
+		t.Fatalf("disabled scheduler performed %d checks", feed.checks)
+	}
+	_, err := e.StageSelfUpdate(context.Background(), "updater-release", "linux/amd64")
+	var protocolErr *updateprotocol.Error
+	if !errors.As(err, &protocolErr) || protocolErr.Code != "SOURCE_DISABLED" || feed.checks != 0 || feed.downloads != 0 {
+		t.Fatalf("disabled self-update was not fenced: %v checks=%d downloads=%d", err, feed.checks, feed.downloads)
+	}
+}
+
+func TestPendingRecoveryStopsScheduler(t *testing.T) {
+	e, _, _, _ := fixture(t)
+	feed := &sourceGateFeed{testFeed: e.Feed.(*testFeed)}
+	e.Feed = feed
+	if err := e.Store.Put("startup-recovery-required.json", map[string]any{"resolved": false}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Store.Put("next-check.json", time.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	e.scheduledCheck(context.Background())
+	if feed.checks != 0 {
+		t.Fatalf("pending recovery performed %d checks", feed.checks)
+	}
+}
+
+func TestRetryDownloadRejectsSourceRevisionChange(t *testing.T) {
+	e, _, actor, plan := fixture(t)
+	feed := &sourceGateFeed{testFeed: e.Feed.(*testFeed)}
+	e.Feed = feed
+	oldID := uuid.NewString()
+	old, _, err := e.begin(oldID, "download", plan, actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.Phase = "failed"
+	old.Error = &updateprotocol.Error{Code: "SOURCE_UNAVAILABLE", Message: "fixture"}
+	if err = e.save(&old); err != nil {
+		t.Fatal(err)
+	}
+	e.Profile.Revision++
+	diagnostic, err := e.Diagnose(oldID, actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(map[string]any{
+		"operationId":     uuid.NewString(),
+		"diagnosticId":    diagnostic.DiagnosticID,
+		"evidenceDigest":  diagnostic.EvidenceDigest,
+		"action":          "retry-download",
+		"hostOperationId": oldID,
+	})
+	repair, err := e.RepairPlan(context.Background(), actor, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = e.ExecuteAction(context.Background(), uuid.NewString(), repair.PlanID, repair.Digest, actor)
+	var protocolErr *updateprotocol.Error
+	if !errors.As(err, &protocolErr) || protocolErr.Code != "PLAN_STALE" || feed.downloads != 0 {
+		t.Fatalf("stale retry was not fenced: %v downloads=%d", err, feed.downloads)
+	}
+}
+
+func TestSourceCommitRecoveryUsesPersistedHead(t *testing.T) {
+	e, _, actor, plan := fixture(t)
+	oldProfile := e.Profile
+	newProfile := oldProfile
+	newProfile.Revision++
+	newProfile.Name = "replacement"
+	if err := e.Store.Put("source-profile.json", newProfile); err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.NewString()
+	o, _, err := e.begin(id, "source", plan, actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.Phase = "committing_source"
+	o.Result = map[string]any{
+		"fromProfileRevision": float64(oldProfile.Revision),
+		"fromProfileDigest":   sourceProfileDigest(oldProfile),
+		"toProfileRevision":   float64(newProfile.Revision),
+		"toProfileDigest":     sourceProfileDigest(newProfile),
+	}
+	if err = e.save(&o); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.RecoverPending(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.load(id)
+	if err != nil || got.Phase != "succeeded" {
+		t.Fatalf("committed source was not recovered: %+v %v", got, err)
+	}
+	var state map[string]any
+	if err = e.Store.Read("source-profile-state.json", &state); err != nil || state["revision"] != float64(newProfile.Revision) {
+		t.Fatalf("source head receipt missing: %#v %v", state, err)
+	}
+}
+
+func TestSourceCommitRecoveryRejectsUnknownHead(t *testing.T) {
+	e, _, actor, plan := fixture(t)
+	oldProfile := e.Profile
+	unknown := oldProfile
+	unknown.Revision += 2
+	if err := e.Store.Put("source-profile.json", unknown); err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.NewString()
+	o, _, err := e.begin(id, "source", plan, actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.Phase = "committing_source"
+	o.Result = map[string]any{
+		"fromProfileRevision": float64(oldProfile.Revision),
+		"fromProfileDigest":   sourceProfileDigest(oldProfile),
+		"toProfileRevision":   float64(oldProfile.Revision + 1),
+		"toProfileDigest":     sourceProfileDigest(unknown),
+	}
+	if err = e.save(&o); err != nil {
+		t.Fatal(err)
+	}
+	if err = e.RecoverPending(context.Background()); err == nil {
+		t.Fatal("unknown source head was accepted")
+	}
+}
+
+func TestFenceRestoredExecutionState(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "candidate.sqlite")
+	db, err := database.Open(path, database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	state, err := db.One(ctx, "SELECT epoch FROM go_execution_state WHERE id=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	epoch := state.String("epoch")
+	taskID := database.ID()
+	_, err = db.Exec(ctx, "INSERT INTO go_executor_tasks(id,kind,input_path,input_digest,executor_digest,resource_revision,instance_id,epoch,attempt,fence,execution_key,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", taskID, "build", "input", "input-digest", "executor-digest", "resource-revision", "instance", epoch, 1, 1, "execution-key", "unknown", database.Now(), database.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = fenceRestoredExecutionState(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := database.Open(path, database.Options{ExistingOnly: true, NoMigrate: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	state, err = restored.One(ctx, "SELECT epoch FROM go_execution_state WHERE id=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.String("epoch") == epoch {
+		t.Fatal("restored execution epoch was reused")
+	}
+	task, err := restored.One(ctx, "SELECT state,acknowledged,error_code FROM go_executor_tasks WHERE id=?", taskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if task.String("state") != "released" || !task.Bool("acknowledged") || task.String("error_code") != "RESTORE_EPOCH_CHANGED" {
+		t.Fatalf("restored task was not fenced: %#v", task)
+	}
+}
+
 func TestRestoredEpochInvalidatesPreviousProgress(t *testing.T) {
 	e, r, a, _ := fixture(t)
 	progress := &Progress{Engine: e, Epoch: r.base.Epoch}

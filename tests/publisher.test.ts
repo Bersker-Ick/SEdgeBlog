@@ -35,16 +35,219 @@ test('冻结产物全量摘要能发现新增和篡改文件', async () => {
 });
 test('拒绝公开产物内私密文件和符号链接', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sedge-private-'));
+  const linkedRoot = `${dir}-root`;
   try {
     await writeFile(join(dir, '.env'), 'test');
     await assert.rejects(() => inventory(dir), DeploymentError);
     await rm(join(dir, '.env'));
     await symlink('/etc/hosts', join(dir, 'leak'));
     await assert.rejects(() => inventory(dir), /符号链接/);
+    await symlink(dir, linkedRoot);
+    await assert.rejects(() => inventory(linkedRoot), /无效|符号链接/);
   } finally {
     await rm(dir, { recursive: true, force: true });
+    await rm(linkedRoot, { force: true });
   }
 });
+test('manifest、provider响应和部署资源读取均有硬上限', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'sedge-limits-'));
+  const original = globalThis.fetch;
+  process.env.CF_TEST_TOKEN = 'test-only';
+  try {
+    await writeFile(
+      `${dir}.manifest.json`,
+      Buffer.alloc(8 * 1024 * 1024 + 1),
+    );
+    await assert.rejects(
+      () => verifyArtifact(dir, 'release-a'),
+      (error: unknown) =>
+        error instanceof DeploymentError && error.code === 'ARTIFACT_LIMIT',
+    );
+    globalThis.fetch = async () =>
+      new Response(Buffer.alloc(16 * 1024 * 1024 + 1));
+    const target = {
+      id: 'cf-limits',
+      provider: 'cloudflare-pages' as const,
+      projectName: 'sedge-test',
+      environment: 'production' as const,
+      branch: 'main',
+      accountId: '0'.repeat(32),
+      tokenEnv: 'CF_TEST_TOKEN',
+    };
+    assert.equal(
+      (await reconcileDeployment(target, null, 'release-a')).state,
+      'unknown',
+    );
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'api.cloudflare.com')
+        return Response.json({
+          success: true,
+          result: {
+            name: 'sedge-test',
+            id: 'project-a',
+            subdomain: 'sedge-test.pages.dev',
+            source: null,
+            production_branch: 'main',
+          },
+        });
+      return new Response('12345');
+    };
+    const { readDeploymentResource } =
+      await import('../packages/publisher/src/index.ts');
+    await assert.rejects(
+      () =>
+        readDeploymentResource(target, '/release.json', undefined, {
+          maxBytes: 4,
+        }),
+      (error: unknown) =>
+        error instanceof DeploymentError && error.code === 'RESOURCE_LIMIT',
+    );
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.CF_TEST_TOKEN;
+    await rm(dir, { recursive: true, force: true });
+    await rm(`${dir}.manifest.json`, { force: true });
+  }
+});
+
+test('Cloudflare核对跨页寻找目标且只读取有界页数', async () => {
+  const original = globalThis.fetch;
+  process.env.CF_TEST_TOKEN = 'test-only';
+  const pages: string[] = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'api.cloudflare.com') {
+      if (url.pathname.endsWith('/deployments')) {
+        pages.push(url.searchParams.get('page') || '');
+        if (url.searchParams.get('page') === '1')
+          return Response.json({
+            success: true,
+            result: Array.from({ length: 100 }, (_, index) => ({
+              id: `old-${index}`,
+              environment: 'preview',
+            })),
+          });
+        return Response.json({
+          success: true,
+          result: [
+            {
+              id: 'deployment-a',
+              environment: 'production',
+              url: 'https://old.sedge-test.pages.dev',
+              latest_stage: { status: 'success' },
+              deployment_trigger: {
+                metadata: {
+                  commit_message: 'sedge:release-a',
+                  branch: 'main',
+                },
+              },
+            },
+          ],
+        });
+      }
+      return Response.json({
+        success: true,
+        result: { canonical_deployment: { id: 'deployment-a' } },
+      });
+    }
+    return Response.json({ releaseId: 'release-a' });
+  };
+  try {
+    const result = await reconcileDeployment(
+      {
+        id: 'cf-pages',
+        provider: 'cloudflare-pages',
+        projectName: 'sedge-test',
+        environment: 'production',
+        branch: 'main',
+        accountId: '0'.repeat(32),
+        tokenEnv: 'CF_TEST_TOKEN',
+      },
+      null,
+      'release-a',
+    );
+    assert.equal(result.state, 'succeeded', result.error || '');
+    assert.deepEqual(pages, ['1', '2']);
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.CF_TEST_TOKEN;
+  }
+});
+
+test('EdgeOne核对跨页寻找目标并校验环境', async () => {
+  const original = globalThis.fetch;
+  process.env.EO_TEST_TOKEN = 'test-only';
+  const offsets: number[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'pages-api.cloud.tencent.com') {
+      const action = JSON.parse(String(init?.body)).Action;
+      if (action === 'DescribePagesProjects')
+        return Response.json({
+          Code: 0,
+          Data: {
+            Response: {
+              Projects: [
+                {
+                  Name: 'sedge-test',
+                  Provider: 'Upload',
+                  ProjectId: 'project-a',
+                  PresetDomain: 'preview.edgeone.cool',
+                  IsTld: 1,
+                },
+              ],
+            },
+          },
+        });
+      const body = JSON.parse(String(init?.body));
+      offsets.push(Number(body.Offset));
+      return Response.json({
+        Code: 0,
+        Data: {
+          Response: {
+            Deployments:
+              body.Offset === 0
+                ? Array.from({ length: 50 }, (_, index) => ({
+                    DeploymentId: `old-${index}`,
+                    Status: 'Success',
+                  }))
+                : [
+                    {
+                      DeploymentId: 'deployment-a',
+                      Status: 'Success',
+                      Env: 'Preview',
+                      UsedInProd: false,
+                      PreviewUrl: 'https://preview.edgeone.cool',
+                    },
+                  ],
+          },
+        },
+      });
+    }
+    return Response.json({ releaseId: 'release-a' });
+  };
+  try {
+    const result = await reconcileDeployment(
+      {
+        id: 'eo-pages',
+        provider: 'edgeone',
+        projectName: 'sedge-test',
+        projectId: 'project-a',
+        environment: 'preview',
+        tokenEnv: 'EO_TEST_TOKEN',
+      },
+      null,
+      'release-a',
+    );
+    assert.equal(result.state, 'succeeded');
+    assert.deepEqual(offsets, [0, 50]);
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.EO_TEST_TOKEN;
+  }
+});
+
 test('构建子进程不继承应用云密钥', () => {
   process.env.SEDGE_TEST_SECRET = 'private';
   assert.equal(safeEnvironment().SEDGE_TEST_SECRET, undefined);
@@ -55,6 +258,7 @@ test('无凭据的结果核对保持unknown，EdgeOne清理能力缺失返回blo
     id: 'eo',
     provider: 'edgeone' as const,
     projectName: 'sedge-test',
+    projectId: 'project-a',
     environment: 'production' as const,
     tokenEnv: 'MISSING_TEST_TOKEN',
   };
@@ -81,6 +285,7 @@ test('Cloudflare未找到已发送发布不得标为失败或允许重试', asyn
         provider: 'cloudflare-pages',
         projectName: 'sedge-test',
         environment: 'production',
+        branch: 'main',
         accountId: '0'.repeat(32),
         tokenEnv: 'CF_TEST_TOKEN',
       },
@@ -93,6 +298,109 @@ test('Cloudflare未找到已发送发布不得标为失败或允许重试', asyn
     delete process.env.CF_TEST_TOKEN;
   }
 });
+test('Cloudflare目标必须显式绑定分支且核对响应身份', async () => {
+  const original = globalThis.fetch;
+  process.env.CF_TEST_TOKEN = 'test-only';
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return Response.json({
+      success: true,
+      result: [
+        {
+          id: 'deployment-a',
+          environment: 'preview',
+          url: 'https://old.sedge-test.pages.dev',
+          latest_stage: { status: 'success' },
+          deployment_trigger: {
+            metadata: {
+              commit_message: 'sedge:release-a',
+              branch: 'main',
+            },
+          },
+        },
+      ],
+    });
+  };
+  try {
+    const base = {
+      id: 'cf',
+      provider: 'cloudflare-pages' as const,
+      projectName: 'sedge-test',
+      environment: 'production' as const,
+      accountId: '0'.repeat(32),
+      tokenEnv: 'CF_TEST_TOKEN',
+    };
+    await assert.rejects(
+      () => reconcileDeployment(base, null, 'release-a'),
+      (error: unknown) =>
+        error instanceof DeploymentError && error.code === 'TARGET_INVALID',
+    );
+    assert.equal(calls, 0);
+    const result = await reconcileDeployment(
+      { ...base, branch: 'main' },
+      null,
+      'release-a',
+    );
+    assert.equal(result.state, 'unknown');
+    assert.match(result.error || '', /身份/);
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.CF_TEST_TOKEN;
+  }
+});
+test('EdgeOne预览拒绝生产环境或已用于生产的部署', async () => {
+  const original = globalThis.fetch;
+  process.env.EO_TEST_TOKEN = 'test-only';
+  globalThis.fetch = async (input, init) => {
+    assert.equal(String(input), 'https://pages-api.cloud.tencent.com/v1');
+    const action = JSON.parse(String(init?.body)).Action;
+    const data =
+      action === 'DescribePagesProjects'
+        ? {
+            Projects: [
+              {
+                Name: 'sedge-test',
+                Provider: 'Upload',
+                ProjectId: 'project-a',
+                PresetDomain: 'preview.edgeone.cool',
+                IsTld: 1,
+              },
+            ],
+          }
+        : {
+            Deployments: [
+              {
+                DeploymentId: 'deployment-a',
+                Status: 'Success',
+                Env: 'Production',
+                UsedInProd: true,
+                PreviewUrl: 'https://preview.edgeone.cool',
+              },
+            ],
+          };
+    return Response.json({ Code: 0, Data: { Response: data } });
+  };
+  try {
+    const result = await reconcileDeployment(
+      {
+        id: 'eo-preview',
+        provider: 'edgeone',
+        projectName: 'sedge-test',
+        projectId: 'project-a',
+        environment: 'preview',
+        tokenEnv: 'EO_TEST_TOKEN',
+      },
+      'deployment-a',
+      'release-a',
+    );
+    assert.equal(result.state, 'unknown');
+    assert.match(result.error || '', /身份/);
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.EO_TEST_TOKEN;
+  }
+});
 test('Cloudflare删除API成功后仍需核对历史正文，API已404时只重查访问', async () => {
   const original = globalThis.fetch;
   process.env.CF_TEST_TOKEN = 'test-only';
@@ -101,6 +409,7 @@ test('Cloudflare删除API成功后仍需核对历史正文，API已404时只重�
     provider: 'cloudflare-pages' as const,
     projectName: 'sedge-test',
     environment: 'production' as const,
+    branch: 'main',
     accountId: '0'.repeat(32),
     tokenEnv: 'CF_TEST_TOKEN',
   };
@@ -135,10 +444,16 @@ test('Cloudflare删除API成功后仍需核对历史正文，API已404时只重�
           : Response.json({
               success: true,
               result: {
-                url: proof.url,
-                deployment_trigger: {
-                  metadata: { commit_message: 'sedge:release-a' },
-                },
+                 url: proof.url,
+                 environment: 'production',
+                 is_skipped: false,
+                 deployment_trigger: {
+                   metadata: {
+                     commit_message: 'sedge:release-a',
+                     branch: 'main',
+                   },
+                 },
+
               },
             });
       return Response.json({
@@ -228,7 +543,16 @@ test('指定EdgeOne历史部署缺少PreviewUrl时禁止读取当前站', async 
               },
             ],
           }
-        : { Deployments: [{ DeploymentId: 'old', Status: 'Success' }] };
+        : {
+            Deployments: [
+              {
+                DeploymentId: 'old',
+                Status: 'Success',
+                Env: 'Production',
+                UsedInProd: true,
+              },
+            ],
+          };
     return Response.json({ Code: 0, Data: { Response: data } });
   };
   try {
@@ -316,10 +640,12 @@ test('EdgeOne在服务端Cookie中使用临时凭据，核对结果不含凭据'
             ? {
                 Deployments: [
                   {
-                    DeploymentId: 'deployment-a',
-                    Status: 'Success',
-                    UsedInProd: true,
-                    PreviewUrl: 'https://test.edgeone.cool',
+                     DeploymentId: 'deployment-a',
+                     Status: 'Success',
+                     Env: 'Production',
+                     UsedInProd: true,
+                     PreviewUrl: 'https://test.edgeone.cool',
+
                   },
                 ],
               }

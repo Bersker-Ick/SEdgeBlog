@@ -129,6 +129,12 @@ func (c *Client) ReadResource(ctx context.Context, t Target, path, deploymentID 
 		if e != nil {
 			return nil, e
 		}
+		if deploymentID != "" && !cloudflareDeploymentMatches(t, t.Branch, data) {
+			return nil, failure("RESOURCE_IDENTITY", "部署身份与目标不匹配", false)
+		}
+		if deploymentID == "" && !cloudflareProjectMatches(t, data) {
+			return nil, failure("PROJECT_MISMATCH", "Cloudflare 项目身份或类型不匹配", false)
+		}
 		origin := publicURL(text(data, "url"))
 		if deploymentID == "" {
 			raw := t.ProjectURL
@@ -152,13 +158,16 @@ func (c *Client) ReadResource(ctx context.Context, t Target, path, deploymentID 
 	}
 	origin := publicURL(raw)
 	if deploymentID != "" {
-		data, e := c.eo(ctx, t, "DescribePagesDeployments", map[string]any{"ProjectId": text(project, "ProjectId"), "Offset": 0, "Limit": 50, "OrderBy": "CreatedOn", "Order": "Desc"}, false)
+		rows, e := c.edgeOneDeploymentRows(ctx, t, text(project, "ProjectId"))
 		if e != nil {
 			return nil, e
 		}
 		found := false
-		for _, d := range list(data["Deployments"]) {
+		for _, d := range rows {
 			if text(d, "DeploymentId") == deploymentID {
+				if !edgeOneDeploymentMatches(t, d) {
+					return nil, failure("RESOURCE_IDENTITY", "部署身份与目标不匹配", false)
+				}
 				origin = publicURL(text(d, "PreviewUrl"))
 				found = true
 				break
@@ -193,19 +202,9 @@ func (c *Client) Reconcile(ctx context.Context, t Target, deploymentID, releaseI
 }
 func (c *Client) reconcile(ctx context.Context, t Target, deploymentID, releaseID string) (Result, error) {
 	if t.Provider == "cloudflare-pages" {
-		var rows []any
-		if deploymentID != "" {
-			d, e := c.cf(ctx, t, "/deployments/"+url.PathEscape(deploymentID), http.MethodGet, nil, "", false)
-			if e != nil {
-				return Result{}, e
-			}
-			rows = []any{d}
-		} else {
-			data, e := c.cf(ctx, t, "/deployments?per_page=100", http.MethodGet, nil, "", false)
-			if e != nil {
-				return Result{}, e
-			}
-			rows = list(data)
+		rows, e := c.cloudflareDeploymentRows(ctx, t, deploymentID)
+		if e != nil {
+			return Result{}, e
 		}
 		for _, d := range rows {
 			metadata := object(object(object(d)["deployment_trigger"])["metadata"])
@@ -213,8 +212,8 @@ func (c *Client) reconcile(ctx context.Context, t Target, deploymentID, releaseI
 				continue
 			}
 			id := text(d, "id")
-			if env := text(d, "environment"); env != "" && env != t.Environment {
-				return unknown(id, "部署环境与目标不匹配"), nil
+			if !cloudflareDeploymentMatches(t, t.Branch, d) {
+				return unknown(id, "部署身份与目标不匹配"), nil
 			}
 			status := text(object(d)["latest_stage"], "status")
 			if status == "failure" || status == "canceled" {
@@ -246,13 +245,19 @@ func (c *Client) reconcile(ctx context.Context, t Target, deploymentID, releaseI
 	if e != nil {
 		return Result{}, e
 	}
-	data, e := c.eo(ctx, t, "DescribePagesDeployments", map[string]any{"ProjectId": text(project, "ProjectId"), "Offset": 0, "Limit": 50, "OrderBy": "CreatedOn", "Order": "Desc"}, false)
+	rows, e := c.edgeOneDeploymentRows(ctx, t, text(project, "ProjectId"))
 	if e != nil {
 		return Result{}, e
 	}
-	for _, d := range list(data["Deployments"]) {
+	for _, d := range rows {
 		id := text(d, "DeploymentId")
 		if deploymentID != "" && id != deploymentID {
+			continue
+		}
+		if !edgeOneDeploymentMatches(t, d) {
+			if deploymentID != "" {
+				return unknown(id, "部署身份与目标不匹配"), nil
+			}
 			continue
 		}
 		status := text(d, "Status")

@@ -4,8 +4,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
-  readdir,
+  opendir,
   rename,
   rm,
   symlink,
@@ -61,6 +60,38 @@ export class DeploymentError extends Error {
 }
 export function sha256(value: string | Buffer) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+export async function readBoundedText(path: string, maxBytes: number) {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  const stream = createReadStream(path);
+  try {
+    for await (const chunk of stream) {
+      total += chunk.length;
+      if (total > maxBytes) {
+        stream.destroy();
+        throw new DeploymentError('ARTIFACT_LIMIT', '文件超过读取上限');
+      }
+      chunks.push(Buffer.from(chunk));
+    }
+  } finally {
+    stream.destroy();
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function readManifest(path: string) {
+  return JSON.parse(await readBoundedText(path, 8 * 1024 * 1024)) as ArtifactManifest;
+}
+
+function artifactSizeError(files: ArtifactManifest['files']) {
+  const error = new DeploymentError(
+    'ARTIFACT_SIZE',
+    '最终站点超过当前部署包处理预算，请减少随站素材或转存到对象存储',
+  );
+  error.capacityFiles = files;
+  return error;
 }
 export function safeEnvironment(
   extra: NodeJS.ProcessEnv = {},
@@ -139,16 +170,39 @@ export async function runProcess(
     });
   });
 }
-export async function inventory(directory: string) {
+export async function inventory(
+  directory: string,
+  options: { enforceLimits?: boolean } = {},
+) {
   const files: ArtifactManifest['files'] = [];
+  const root = resolve(directory);
+  const enforceLimits = options.enforceLimits ?? true;
+  const limits = enforceLimits
+    ? ARTIFACT_LIMITS
+    : {
+        archive: ARTIFACT_LIMITS.archive * 2,
+        expanded: ARTIFACT_LIMITS.expanded * 2,
+        file: ARTIFACT_LIMITS.file * 2,
+        count: ARTIFACT_LIMITS.count * 2,
+        ratio: ARTIFACT_LIMITS.ratio,
+      };
+  const maxEntries = limits.count * 2;
+  let entriesSeen = 0;
+  let totalBytes = 0;
+  const rootStat = await lstat(root);
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory())
+    throw new DeploymentError('UNSAFE_ARTIFACT', '产物目录无效');
   async function walk(path: string) {
-    for (const entry of await readdir(path, { withFileTypes: true })) {
+    const directoryHandle = await opendir(path);
+    for await (const entry of directoryHandle) {
+      entriesSeen++;
+      if (entriesSeen > maxEntries) throw artifactSizeError(files);
       const full = join(path, entry.name);
       if (entry.isSymbolicLink())
         throw new DeploymentError('UNSAFE_ARTIFACT', '产物不能包含符号链接');
       if (entry.isDirectory()) await walk(full);
       else if (entry.isFile()) {
-        const name = relative(directory, full).split('\\').join('/');
+        const name = relative(root, full).split('\\').join('/');
         if (
           /(^|\/)(?:\.git|node_modules)(?:\/|$)|(^|\/)(?:\.env(?:\..*)?|.*\.(?:sqlite|db|pem|key))$/i.test(
             name,
@@ -159,23 +213,34 @@ export async function inventory(directory: string) {
             '产物包含不允许发布的文件',
           );
         safePath(name, true);
+        if (files.length >= limits.count) throw artifactSizeError(files);
         const hash = createHash('sha256');
         let bytes = 0;
         for await (const chunk of createReadStream(full)) {
           bytes += chunk.length;
+          totalBytes += chunk.length;
+          if (bytes > limits.file || totalBytes > limits.expanded)
+            throw artifactSizeError(files);
           hash.update(chunk);
         }
         files.push({ path: name, bytes, sha256: hash.digest('hex') });
       } else throw new DeploymentError('UNSAFE_ARTIFACT', '产物包含特殊文件');
     }
   }
-  await walk(resolve(directory));
+  await walk(root);
+  if (enforceLimits) {
+    if (
+      files.length > ARTIFACT_LIMITS.count ||
+      files.some((file) => file.bytes > ARTIFACT_LIMITS.file) ||
+      files.reduce((total, file) => total + file.bytes, 0) >
+        ARTIFACT_LIMITS.expanded
+    )
+      throw artifactSizeError(files);
+  }
   return files.sort((a, b) => a.path.localeCompare(b.path, 'en'));
 }
 export async function verifyArtifact(directory: string, releaseId: string) {
-  const manifest = JSON.parse(
-    await readFile(`${directory}.manifest.json`, 'utf8'),
-  ) as ArtifactManifest;
+  const manifest = await readManifest(`${directory}.manifest.json`);
   if (manifest.releaseId !== releaseId)
     throw new DeploymentError('RELEASE_MISMATCH', '产物发布身份不匹配');
   const files = await inventory(directory);
@@ -208,7 +273,7 @@ export async function buildRelease(
   if (exists) {
     let stored: ArtifactManifest;
     try {
-      stored = JSON.parse(await readFile(`${directory}.manifest.json`, 'utf8'));
+      stored = await readManifest(`${directory}.manifest.json`);
     } catch (error) {
       if (!(
         error instanceof Error &&
@@ -216,7 +281,7 @@ export async function buildRelease(
         error.code === 'ENOENT'
       ))
         throw error;
-      stored = JSON.parse(await readFile(pending, 'utf8'));
+      stored = await readManifest(pending);
       if (
         stored.bundleSha256 !== sourceHash ||
         stored.releaseId !== bundle.releaseId
@@ -243,7 +308,7 @@ export async function buildRelease(
   // Recover only an owned manifest orphaned before the output directory rename.
   for (const sidecar of [`${directory}.manifest.json`, pending]) {
     try {
-      const stored = JSON.parse(await readFile(sidecar, 'utf8'));
+      const stored = await readManifest(sidecar);
       if (
         stored.bundleSha256 !== sourceHash ||
         stored.releaseId !== bundle.releaseId
@@ -297,19 +362,13 @@ export async function buildRelease(
         generation: bundle.generation,
       }),
     );
-    const files = await inventory(dist);
+    const files = await inventory(dist, { enforceLimits: false });
     if (
       files.length > ARTIFACT_LIMITS.count ||
       files.some((f) => f.bytes > ARTIFACT_LIMITS.file) ||
       files.reduce((n, f) => n + f.bytes, 0) > ARTIFACT_LIMITS.expanded
-    ) {
-      const error = new DeploymentError(
-        'ARTIFACT_SIZE',
-        '最终站点超过当前部署包处理预算，请减少随站素材或转存到对象存储',
-      );
-      error.capacityFiles = files;
-      throw error;
-    }
+    )
+      throw artifactSizeError(files);
     const manifest: ArtifactManifest = {
       schemaVersion: 1,
       releaseId: bundle.releaseId,

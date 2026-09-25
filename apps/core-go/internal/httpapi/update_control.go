@@ -11,10 +11,115 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updateprotocol"
 )
+
+const maxUpdateControlNonces = 10000
+
+func pruneUpdateNonces(directory string, now time.Time) (int, error) {
+	entries, err := os.ReadDir(directory)
+	if os.IsNotExist(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	removed := false
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		path := filepath.Join(directory, entry.Name())
+		info, err := entry.Info()
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return 0, err
+		}
+		if !info.Mode().IsRegular() {
+			continue
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return 0, err
+		}
+		expires, err := time.Parse(time.RFC3339, strings.TrimSpace(string(raw)))
+		if err == nil && expires.After(now) {
+			count++
+			continue
+		}
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return 0, err
+		}
+		removed = true
+	}
+	if removed {
+		dir, err := os.Open(directory)
+		if err != nil {
+			return 0, err
+		}
+		defer dir.Close()
+		if err := dir.Sync(); err != nil {
+			return 0, err
+		}
+	}
+	return count, nil
+}
+
+func (a *App) reserveUpdateNonce(directory, nonce string, expires time.Time) error {
+	a.updateNonceMu.Lock()
+	defer a.updateNonceMu.Unlock()
+	now := time.Now()
+	if a.updateNonceCleaned.IsZero() || now.Sub(a.updateNonceCleaned) >= time.Minute {
+		count, err := pruneUpdateNonces(directory, now)
+		if err != nil {
+			return err
+		}
+		a.updateNonceCount = count
+		a.updateNonceCleaned = now
+	}
+	if a.updateNonceCount >= maxUpdateControlNonces {
+		return errors.New("update control nonce capacity exceeded")
+	}
+	path := filepath.Join(directory, nonce+".json")
+	if err := os.MkdirAll(directory, 0700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write([]byte(expires.UTC().Format(time.RFC3339))); err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	dir, err := os.Open(directory)
+	if err != nil {
+		return err
+	}
+	if err = dir.Sync(); err != nil {
+		dir.Close()
+		return err
+	}
+	if err = dir.Close(); err != nil {
+		return err
+	}
+	a.updateNonceCount++
+	return nil
+}
 
 type updateGateState struct {
 	Maintenance bool   `json:"maintenance"`
@@ -65,30 +170,12 @@ func (a *App) updateControlAuth(r *http.Request) (updateprotocol.Request, error)
 	}
 	nonce := sha256.Sum256([]byte(req.Nonce))
 	dir := filepath.Join(a.options.DataDir, "update-control-nonces")
-	if e = os.MkdirAll(dir, 0700); e != nil {
-		return req, e
-	}
-	f, e := os.OpenFile(filepath.Join(dir, hex.EncodeToString(nonce[:])), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-	if e != nil {
+	if e = a.reserveUpdateNonce(dir, hex.EncodeToString(nonce[:]), expires); e != nil {
 		return req, errors.New("replayed request")
-	}
-	defer f.Close()
-	if _, e = f.Write([]byte(req.ExpiresAt)); e != nil {
-		return req, e
-	}
-	if e = f.Sync(); e != nil {
-		return req, e
-	}
-	d, e := os.Open(dir)
-	if e != nil {
-		return req, e
-	}
-	defer d.Close()
-	if e = d.Sync(); e != nil {
-		return req, e
 	}
 	return req, nil
 }
+
 func (a *App) updateIdentity(r *http.Request) (map[string]any, error) {
 	schema, e := a.DB.One(r.Context(), "SELECT max(version) version FROM go_schema_migrations")
 	if e != nil {

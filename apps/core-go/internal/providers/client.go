@@ -89,13 +89,28 @@ func (c *Client) httpClient() *http.Client {
 
 var projectPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 var accountPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
+var branchPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$`)
+
+func validBranch(value string) bool {
+	return branchPattern.MatchString(value) && !strings.Contains(value, "..") && !strings.Contains(value, "//") && !strings.HasSuffix(value, "/")
+}
 
 func (t Target) Validate() error {
 	if t.ID == "" || !projectPattern.MatchString(t.ProjectName) || (t.Environment != "production" && t.Environment != "preview") || (t.Provider != "cloudflare-pages" && t.Provider != "edgeone") {
 		return failure("TARGET_INVALID", "发布项目配置错误", false)
 	}
-	if t.Provider == "cloudflare-pages" && !accountPattern.MatchString(t.AccountID) {
-		return failure("ACCOUNT_INVALID", "Cloudflare 账户配置错误", false)
+	if t.Provider == "cloudflare-pages" {
+		if !accountPattern.MatchString(t.AccountID) {
+			return failure("ACCOUNT_INVALID", "Cloudflare 账户配置错误", false)
+		}
+		if !validBranch(t.Branch) {
+			return failure("TARGET_INVALID", "Cloudflare 发布分支配置错误", false)
+		}
+	} else if t.ProjectID == "" || len(t.ProjectID) > 256 || strings.ContainsAny(t.ProjectID, "\r\n") {
+		return failure("PROJECT_MISMATCH", "EdgeOne 项目身份配置错误", false)
+	}
+	if t.Branch != "" && !validBranch(t.Branch) {
+		return failure("TARGET_INVALID", "发布分支配置错误", false)
 	}
 	if t.Region != "" && t.Region != "china" && t.Region != "global" {
 		return failure("TARGET_INVALID", "发布区域配置错误", false)
@@ -212,6 +227,57 @@ func (c *Client) eoProject(ctx context.Context, t Target) (map[string]any, error
 	}
 	return nil, failure("PROJECT_MISMATCH", "EdgeOne 项目不存在或身份、类型不匹配", false)
 }
+
+const maxDeploymentPages = 10
+
+func (c *Client) cloudflareDeploymentRows(ctx context.Context, t Target, deploymentID string) ([]any, error) {
+	if deploymentID != "" {
+		row, e := c.cf(ctx, t, "/deployments/"+url.PathEscape(deploymentID), http.MethodGet, nil, "", false)
+		if e != nil {
+			return nil, e
+		}
+		return []any{row}, nil
+	}
+	rows := []any{}
+	for page := 1; page <= maxDeploymentPages; page++ {
+		data, e := c.cf(ctx, t, fmt.Sprintf("/deployments?per_page=100&page=%d", page), http.MethodGet, nil, "", false)
+		if e != nil {
+			return nil, e
+		}
+		values, ok := data.([]any)
+		if !ok || len(values) > 100 {
+			return nil, failure("PROVIDER_RESPONSE", "平台部署列表响应无效", false)
+		}
+		rows = append(rows, values...)
+		if len(values) < 100 {
+			break
+		}
+	}
+	return rows, nil
+}
+
+func (c *Client) edgeOneDeploymentRows(ctx context.Context, t Target, projectID string) ([]any, error) {
+	rows := []any{}
+	for page := 0; page < maxDeploymentPages; page++ {
+		data, e := c.eo(ctx, t, "DescribePagesDeployments", map[string]any{"ProjectId": projectID, "Offset": page * 50, "Limit": 50, "OrderBy": "CreatedOn", "Order": "Desc"}, false)
+		if e != nil {
+			return nil, e
+		}
+		value, exists := data["Deployments"]
+		if !exists || value == nil {
+			break
+		}
+		values, ok := value.([]any)
+		if !ok || len(values) > 50 {
+			return nil, failure("PROVIDER_RESPONSE", "平台部署列表响应无效", false)
+		}
+		rows = append(rows, values...)
+		if len(values) < 50 {
+			break
+		}
+	}
+	return rows, nil
+}
 func publicURL(v string) string {
 	if v == "" {
 		return ""
@@ -225,6 +291,49 @@ func publicURL(v string) string {
 	}
 	return "https://" + u.Host
 }
+
+func cloudflareProjectMatches(t Target, project any) bool {
+	p := object(project)
+	return text(p, "name") == t.ProjectName && p["source"] == nil && (t.ProjectID == "" || text(p, "id") == t.ProjectID)
+}
+
+func cloudflareDeploymentMatches(t Target, branch string, deployment any) bool {
+	d := object(deployment)
+	metadata := object(object(d["deployment_trigger"])["metadata"])
+	projectID := text(d, "project_id")
+	if projectID == "" {
+		projectID = text(d, "projectId")
+	}
+	return text(d, "environment") == t.Environment && text(metadata, "branch") == branch && d["is_skipped"] != true && (t.ProjectID == "" || projectID == t.ProjectID)
+}
+
+func edgeOneEnvironment(t Target) string {
+	if t.Environment == "production" {
+		return "Production"
+	}
+	return "Preview"
+}
+
+func edgeOneUsedInProd(value any) (bool, bool) {
+	switch value {
+	case true, float64(1):
+		return true, true
+	case false, float64(0):
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+func edgeOneDeploymentMatches(t Target, deployment any) bool {
+	d := object(deployment)
+	environment := text(d, "Env")
+	if environment == "" {
+		environment = text(d, "Environment")
+	}
+	used, ok := edgeOneUsedInProd(d["UsedInProd"])
+	return environment == edgeOneEnvironment(t) && ok && (t.Environment == "production" && used || t.Environment == "preview" && !used)
+}
 func (c *Client) Inspect(ctx context.Context, t Target) (map[string]any, error) {
 	if e := t.Validate(); e != nil {
 		return nil, e
@@ -234,7 +343,7 @@ func (c *Client) Inspect(ctx context.Context, t Target) (map[string]any, error) 
 		if e != nil {
 			return nil, e
 		}
-		if text(p, "name") != t.ProjectName || (t.ProjectID != "" && text(p, "id") != t.ProjectID) {
+		if !cloudflareProjectMatches(t, p) {
 			return nil, failure("PROJECT_MISMATCH", "Cloudflare 项目身份不匹配", false)
 		}
 		return map[string]any{"projectId": text(p, "id"), "projectName": text(p, "name"), "url": publicURL(text(p, "subdomain")), "productionBranch": text(p, "production_branch")}, nil

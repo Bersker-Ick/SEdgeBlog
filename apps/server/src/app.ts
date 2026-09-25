@@ -8,7 +8,7 @@ import { assetMediaManifest } from './assets.ts';
 import { registerTemplateRoutes } from './templates.ts';
 import { registerAnalyticsRoutes } from './analytics.ts';
 import { registerSecurityRoutes } from './security-routes.ts';
-import { requireStepUp } from './security.ts';
+import { isStepUpRoute, requireStepUp } from './security.ts';
 import type { Session } from './auth.ts';
 import {
   resolveActor,
@@ -234,6 +234,8 @@ export function createApp(db: Db) {
       fail(403, 'CSRF', '会话校验失败，请重新登录');
     const actor = resolveActor(db, session.username);
     authorizeRoute(db, actor, c.req.method, c.req.path);
+    if (isStepUpRoute(c.req.method, c.req.path))
+      requireStepUp(db, session);
     c.set('session', session);
     // Re-check after asynchronous body consumption, before a route can mutate data.
     for (const method of [

@@ -17,6 +17,17 @@ type catalogDisk struct {
 
 // The caller holds Engine.mu so a source revision cannot change mid-refresh.
 func (e *Engine) checkedCatalog(ctx context.Context, a updateprotocol.Actor) (updatefeed.Catalog, error) {
+	return e.catalog(ctx, a, true)
+}
+
+func (e *Engine) freshCatalog(ctx context.Context, a updateprotocol.Actor) (updatefeed.Catalog, error) {
+	return e.catalog(ctx, a, false)
+}
+
+func (e *Engine) catalog(ctx context.Context, a updateprotocol.Actor, useCache bool) (updatefeed.Catalog, error) {
+	if !e.Profile.Enabled {
+		return updatefeed.Catalog{}, fault("SOURCE_DISABLED")
+	}
 	if a.GrantID == "" {
 		return e.Feed.Check(ctx)
 	}
@@ -24,7 +35,7 @@ func (e *Engine) checkedCatalog(ctx context.Context, a updateprotocol.Actor) (up
 		return updatefeed.Catalog{}, fault("AUTH_STALE")
 	}
 	var cached catalogDisk
-	if e.Store.Read("trusted-catalog.json", &cached) == nil && cached.Revision == e.Profile.Revision && time.Since(cached.Catalog.ObservedAt) >= 0 && time.Since(cached.Catalog.ObservedAt) < time.Minute {
+	if useCache && e.Store.Read("trusted-catalog.json", &cached) == nil && cached.Revision == e.Profile.Revision && time.Since(cached.Catalog.ObservedAt) >= 0 && time.Since(cached.Catalog.ObservedAt) < time.Minute {
 		for i := range cached.Catalog.Releases {
 			r := &cached.Catalog.Releases[i]
 			r.ManifestDigest = cached.Digests[r.ID]
@@ -34,7 +45,7 @@ func (e *Engine) checkedCatalog(ctx context.Context, a updateprotocol.Actor) (up
 	}
 	var last time.Time
 	key := "catalog-check-times/" + digest([]byte(a.GrantID)) + ".json"
-	if e.Store.Read(key, &last) == nil && time.Since(last) < time.Minute {
+	if useCache && e.Store.Read(key, &last) == nil && time.Since(last) < time.Minute {
 		return updatefeed.Catalog{}, fault("UPDATE_BUSY")
 	}
 	limit := e.Profile.Policy.MaxProbeBytes

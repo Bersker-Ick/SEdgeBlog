@@ -19,6 +19,7 @@ const target: DeploymentTarget = {
   provider: 'cloudflare-pages',
   projectName: 'original',
   environment: 'production',
+  branch: 'main',
   accountId: '0'.repeat(32),
   tokenEnv: 'REVIEW_CF_TOKEN',
 };

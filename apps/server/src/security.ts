@@ -147,6 +147,28 @@ export function hasStrongFactor(db: Db, id: string) {
     !!db.prepare('SELECT 1 FROM account_passkeys WHERE account_id=?').get(id)
   );
 }
+export function isStepUpRoute(method: string, path: string) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return false;
+  const normalized = path.replace(/\/+$/, '') || '/';
+  const prefixes = [
+    '/api/admin/settings',
+    '/api/admin/plugins',
+    '/api/admin/feeds',
+    '/api/admin/extension-jobs',
+    '/api/admin/themes',
+    '/api/admin/theme-previews',
+    '/api/admin/analytics/settings',
+    '/api/admin/moderation',
+  ];
+  if (
+    prefixes.some(
+      (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
+    )
+  )
+    return true;
+  return /^\/api\/admin\/contents\/[^/]+\/summarize$/.test(normalized);
+}
+
 export function requireStepUp(db: Db, session: Session) {
   const actor = resolveActor(db, session.username);
   const fresh = db

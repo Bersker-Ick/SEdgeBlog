@@ -106,6 +106,38 @@ func TestFeedWorkerRechecksSourceAndIdentity(t *testing.T) {
 		t.Fatal(frozen, e)
 	}
 }
+func TestExpiredExtensionLeaseBlocksStaleResult(t *testing.T) {
+	ctx := context.Background()
+	s, actor := fixture(t)
+	enable(t, s, "feeds", nil)
+	feed, err := s.SaveFeed(ctx, map[string]any{"title": "Friend", "url": "https://example.org/feed", "enabled": true}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, err := s.QueueFeed(ctx, feed.String("id"), Identity{Actor: actor})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Options.Request = func(ctx context.Context, input string, _ RequestOptions) (*Response, error) {
+		if _, err := s.DB.Exec(ctx, "UPDATE extension_jobs SET lease_until=0 WHERE id=?", job["jobId"]); err != nil {
+			return nil, err
+		}
+		return &Response{Status: 200, URL: input, Body: `<rss><channel><item><title>Hello</title><link>/post</link></item></channel></rss>`}, nil
+	}
+	ran, err := s.RunOne(ctx, "worker", nil)
+	if err != nil || !ran {
+		t.Fatal(ran, err)
+	}
+	detail, err := s.JobDetail(ctx, job["jobId"])
+	if err != nil || detail.String("state") != "running" {
+		t.Fatal(detail, err)
+	}
+	rows, err := s.DB.Query(ctx, "SELECT * FROM feed_entries")
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}
+
 func TestSummaryConflictRetainsResultAndAvoidsDuplicateProviderCall(t *testing.T) {
 	ctx := context.Background()
 	s, actor := fixture(t)

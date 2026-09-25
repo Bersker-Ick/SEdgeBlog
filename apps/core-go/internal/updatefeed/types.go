@@ -156,12 +156,26 @@ type SigningKey struct {
 	PEM   string   `json:"pem"`
 	Kinds []string `json:"kinds"`
 }
+type quarantineRecord struct {
+	ProfileDigest string    `json:"profileDigest"`
+	Category      string    `json:"category"`
+	EndpointID    string    `json:"endpointId"`
+	Reason        string    `json:"reason"`
+	ObservedAt    time.Time `json:"observedAt"`
+}
+
+type quarantineDisk struct {
+	Records []quarantineRecord `json:"records"`
+}
+
 type Service struct {
-	mu          sync.Mutex
-	cfg         Config
-	catalog     Catalog
-	keys        KeyPolicy
-	quarantined map[string]bool
+	mu                sync.Mutex
+	cfg               Config
+	catalog           Catalog
+	keys              KeyPolicy
+	quarantined       map[string]bool
+	quarantineRecords map[string]quarantineRecord
+	quarantineErr     error
 }
 
 type RepositoryMapping struct {

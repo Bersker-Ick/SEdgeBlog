@@ -2,6 +2,10 @@
 
 文档维护：2026-09-08。最近实现状态见下文；根计划与进度已精简，旧过程保留在 `docs/archive/`。本次核对修正 Go/Node 入口、设计状态、受管配置路径及 AI/更新开发说明，检查结果见[进度](../progress.md)。本机进程和端口为各轮记录，继续操作前必须重新核对。
 
+## 逐级安全修复（2026-09-25）
+
+基于 `f2fba56/main` 开始处理审查报告中的高优先级问题，当前工作区包含未提交修改：H-01 恢复码会话敏感路由 step-up、H-02 Go 恢复执行 epoch fencing、H-03 更新 nonce 清理/容量与 Gateway 超时、H-04 Wrangler 依赖升级、M-01 扩展 worker lease fencing、M-02 停用更新来源隔离、M-03/M-04 anti-rollback 与 catalog 撤销刷新、M-05 updater worker 状态/锁释放竞态、M-06 Cloudflare/EdgeOne 发布身份绑定、M-07 产物/响应/分页边界、M-08 来源停用/恢复与 retry fencing、M-09 持久化分类 quarantine、M-10 来源 apply 提交窗口恢复。Node/Go 定向回归、完整 `verify`、`verify:go`、npm audit、仓库/私有检查均已通过。详细变更见[CHANGELOG](../CHANGELOG.md)，未创建提交、发布标签、镜像或生产变更。
+
 ## 最新实施：系统与主题在线更新（2026-09-08）
 
 实现 `4147f05` 已推送私有 main，[Validate 34235905966](https://github.com/Sorkai/SEdgeBlog/actions/runs/34235905966) 三个任务通过。基础 CI 429 通过/1 项媒体工具环境跳过，本机 430 项无跳过。基线 `22e3076`，本轮实现可信源与签名验证、固定五类 OCI 镜像、独立宿主更新器/只读进度网关、安装接管、候选检查点迁移与恢复、后台系统/来源/主题更新、受限 AI 操作及 `sedge-update`。当前共 78 项共享能力、10 个技能。操作入口为[在线更新指南](online-update-guide.md)，接口与归属见[实施契约](online-update-implementation-contract.md)，真实业务结果见[集成验收](evidence/online-update-2026-09-08.md)、[宿主恢复证据](evidence/online-update-host-2026-09-08.md)及[来源证据](evidence/online-update-feed-2026-09-08.md)。

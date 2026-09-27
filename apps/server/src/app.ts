@@ -11,7 +11,7 @@ import { registerAssetRoutes } from './asset-routes.ts';
 import { assetMediaManifest } from './assets.ts';
 import { registerTemplateRoutes } from './templates.ts';
 import { registerAnalyticsRoutes } from './analytics.ts';
-import { registerSecurityRoutes } from './security-routes.ts';
+import { registerSecurityRoutes, requestNetwork } from './security-routes.ts';
 import { isStepUpRoute, requireStepUp } from './security.ts';
 import type { Session } from './auth.ts';
 import {
@@ -19,11 +19,9 @@ import {
   requestActor,
   authorizeRoute,
   authorize,
-  can,
   ownContent,
 } from './authorization.ts';
 import {
-  queueAuthorizedRelease,
   queueAuthorizedPublication,
   publicationOperation,
   createPublicationGrant,
@@ -35,20 +33,18 @@ import { registerModerationRoutes } from './moderation.ts';
 import { registerWritingRoutes } from './writing-routes.ts';
 import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
-import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
+import { getCookie, deleteCookie } from 'hono/cookie';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { readFile, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { resolve } from 'node:path';
-import { z, ZodError } from 'zod';
-import { ContentInputSchema, SiteSettingsSchema, PreviewInputSchema } from '@sedge/contracts';
-import { type Db, now, uid, audit } from './db.ts';
+import { ZodError } from 'zod';
+import { SiteSettingsSchema, PreviewInputSchema } from '@sedge/contracts';
+import { type Db, now, audit } from './db.ts';
 import { AppError, fail } from './errors.ts';
 import {
   hash,
-  verifyPassword,
-  newSession,
   getSession,
   rateLimit,
   newVisitor,
@@ -59,18 +55,24 @@ import {
   saveContent,
   settings,
   rowOf,
-  revisionOf,
-  queueRelease,
   rollback,
   withdrawContent,
   publicSubject,
   snapshot,
+  listContents,
 } from './content.ts';
-import { addComment, like, moderate, replyToComment } from './interactions.ts';
+import {
+  addComment,
+  like,
+  moderate,
+  replyToComment,
+  adminComments,
+  adminCommentPage,
+} from './interactions.ts';
 import { registerMediaRoutes } from './media-routes.ts';
 import { registerOperationsRoutes } from './operations-routes.ts';
 import { createFullBackup } from './archive.ts';
-import { createBackup, exportData } from './backup.ts';
+import { exportData } from './backup.ts';
 import { deploymentTargets } from './config.ts';
 import { registerThemeRoutes } from './theme-routes.ts';
 import { isThemePreviewOrigin } from './themes.ts';
@@ -82,12 +84,9 @@ const cookieName = 'sedge_session';
 export function createApp(db: Db) {
   ensureExtensions(db);
   const app = new Hono<any>();
-  const ip = (c: any) =>
-    process.env.TRUST_PROXY === '1'
-      ? String(c.req.header('x-forwarded-for') || 'unknown')
-          .split(',')[0]
-          .trim()
-      : 'direct';
+  // Rate-limit buckets must be per network, not one global bucket: a shared
+  // 'direct' key lets one attacker lock every operator out of login.
+  const ip = (c: any) => requestNetwork(c);
   const origins = () =>
     new Set(
       [
@@ -161,9 +160,19 @@ export function createApp(db: Db) {
   app.use('/api/*', async (c, next) => {
     if (c.req.method !== 'GET' && c.req.method !== 'OPTIONS') {
       const origin = c.req.header('origin');
+      const preview = !!origin && isThemePreviewOrigin(origin);
+      // Sec-Fetch-Site is set by the browser and cannot be forged from script,
+      // so a stripped Origin header still cannot smuggle a cross-site write.
+      if (
+        !preview &&
+        String(c.req.header('sec-fetch-site') || '')
+          .trim()
+          .toLowerCase() === 'cross-site'
+      )
+        fail(403, 'CSRF', '跨站写请求不被允许，请从本站页面操作');
       if (
         origin &&
-        (isThemePreviewOrigin(origin) ||
+        (preview ||
           (!origins().has(origin) &&
             !(
               c.req.path.startsWith('/api/public/subscriptions/') &&
@@ -293,26 +302,26 @@ export function createApp(db: Db) {
   registerCapacityRoutes(app, db);
   registerOperationsRoutes(app, db);
   registerExtensionRoutes(app, db, ip);
-  app.get('/api/admin/contents', (c) =>
-    c.json({
-      data: (
-        db
-          .prepare('SELECT id FROM contents ORDER BY updated_at DESC')
-          .all() as { id: string }[]
-      )
-        .filter((r) =>
-          can(db, requestActor(db, c.get('session')), 'content.read', {
-            contentId: r.id,
-          }),
-        )
-        .map((r) => getContent(db, r.id))
-        .filter(
-          (content) =>
-            !c.req.query('kind') ||
-            content.content.kind === c.req.query('kind'),
-        ),
-    }),
-  );
+  app.get('/api/admin/contents', (c) => {
+    const actor = requestActor(db, c.get('session'));
+    authorize(db, actor, 'content.read');
+    const query = {
+      kind: c.req.query('kind'),
+      q: c.req.query('q'),
+      status: c.req.query('status'),
+      group: c.req.query('group'),
+      page: c.req.query('page'),
+      pageSize: c.req.query('pageSize'),
+    };
+    // Unpaged callers keep the flat list; the admin table asks for a page so
+    // neither side has to load or filter the whole library at once.
+    if (!c.req.query('page') && !c.req.query('pageSize'))
+      return c.json({
+        data: listContents(db, actor, { kind: query.kind, unpaged: true })
+          .items,
+      });
+    return c.json({ data: listContents(db, actor, query) });
+  });
   app.get('/api/admin/contents/:id', (c) =>
     c.json({ data: getContent(db, c.req.param('id')) }),
   );
@@ -655,44 +664,17 @@ FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`
   });
   app.get('/api/admin/comments', (c) => {
     const status = c.req.query('status');
-    if (status && !['pending', 'approved', 'hidden'].includes(status))
-      fail(400, 'INVALID_STATUS', '审核状态无效');
-    const rows = status
-      ? db
-          .prepare(
-            'SELECT * FROM comments WHERE status=? ORDER BY created_at DESC LIMIT 500',
-          )
-          .all(status)
-      : db
-          .prepare('SELECT * FROM comments ORDER BY created_at DESC LIMIT 500')
-          .all();
-    return c.json({
-      data: (rows as any[]).map((r) => ({
-        id: r.id,
-        subjectId: r.subject_id,
-        parentId: r.parent_id,
-        name: r.name,
-        email: r.email,
-        website: r.website,
-        body: r.body,
-        status: r.status,
-        isAdmin: !!r.is_admin,
-        createdAt: r.created_at,
-        moderationReason:
-          (
-            db
-              .prepare(
-                'SELECT reason FROM comment_preferences WHERE comment_id=?',
-              )
-              .get(r.id) as any
-          )?.reason || '',
-        subjectTitle: revisionOf(
-          db,
-          r.subject_id,
-          rowOf(db, r.subject_id).revision,
-        ).title,
-      })),
-    });
+    // A moderation backlog is read one page at a time; callers that want the
+    // flat list keep asking for it without a cursor.
+    if (c.req.query('limit') || c.req.query('cursor'))
+      return c.json({
+        data: adminCommentPage(db, {
+          status,
+          limit: c.req.query('limit'),
+          cursor: c.req.query('cursor'),
+        }),
+      });
+    return c.json({ data: adminComments(db, status) });
   });
   app.patch('/api/admin/comments/:id', async (c) => {
     const { status } = CommentModerationInputSchema
@@ -745,9 +727,14 @@ FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`
     }),
   );
   app.get('/api/admin/backups/:id', async (c) => {
+    // Authorize before touching the row: the response must not tell an
+    // unprivileged caller which backup ids exist.
+    authorize(db, requestActor(db, c.get('session')), 'backup.manage');
+    const id = c.req.param('id');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) fail(404, 'NOT_FOUND', '备份不存在');
     const row = db
       .prepare('SELECT path FROM backups WHERE id=?')
-      .get(c.req.param('id')) as { path: string } | undefined;
+      .get(id) as { path: string } | undefined;
     if (!row) fail(404, 'NOT_FOUND', '备份不存在');
     let size: number;
     try {
@@ -755,11 +742,12 @@ FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`
     } catch {
       fail(404, 'BACKUP_MISSING', '备份文件已不可用，请重新创建备份');
     }
+    // The session is revalidated after the asynchronous filesystem boundary.
     authorize(db, requestActor(db, c.get('session')), 'backup.manage');
     requireStepUp(db, c.get('session'));
     c.header(
       'Content-Disposition',
-      `attachment; filename="${c.req.param('id')}.${row.path.endsWith('.tar.gz') ? 'tar.gz' : 'sqlite'}"`,
+      `attachment; filename="${id}.${row.path.endsWith('.tar.gz') ? 'tar.gz' : 'sqlite'}"`,
     );
     c.header(
       'Content-Type',
@@ -872,6 +860,9 @@ FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'no-referrer');
     c.header('Cache-Control', 'no-store');
+    // Browsers ignore HSTS delivered over plain HTTP, so the pin is sent
+    // unconditionally and only takes effect once the reverse proxy serves TLS.
+    c.header('Strict-Transport-Security', 'max-age=31536000');
     c.header(
       'Content-Security-Policy',
       "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'",

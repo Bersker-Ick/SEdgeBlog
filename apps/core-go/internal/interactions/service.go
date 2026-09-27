@@ -192,7 +192,11 @@ func (s *Service) AddComment(ctx context.Context, subjectID, actor string, raw a
 				return apierr.New(400, "INVALID_PARENT", "回复的评论不可用，请重新选择")
 			}
 		}
-		id, stamp := database.ID(), database.Now()
+		id, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		stamp := database.Now()
 		reason, e := s.spamReason(ctx, input, subjectID)
 		if e != nil {
 			return e

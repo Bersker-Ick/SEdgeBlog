@@ -1,8 +1,8 @@
 import type {
   ReleaseSummary,
   DeploymentState,
-} from '../../../packages/contracts/src/index';
-import type { ThemeSnapshot } from '../../../packages/contracts/src/themes';
+  ThemeSnapshot,
+} from '@sedge/contracts';
 
 export type ReleaseItem = ReleaseSummary & { theme?: ThemeSnapshot | null };
 

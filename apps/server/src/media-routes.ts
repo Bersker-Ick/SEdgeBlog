@@ -17,15 +17,23 @@ export function registerMediaRoutes(app: Hono<any>, db: Db) {
   const actor = (c: any) => requestActor(db, c.get('session'));
   app.get('/api/admin/media', (c) => {
     const who = actor(c),
-      items = [];
-    let page = 1;
-    while (true) {
-      const result = queryMedia(db, { page, pageSize: 100 }, who);
-      items.push(...result.items);
-      if (page >= result.totalPages) break;
-      page++;
+      query = c.req.query();
+    // Transitional shape: callers that pass no paging keep receiving the full
+    // array they always received, while an explicit page/pageSize gets a real
+    // page so a large library is never assembled in memory.
+    if (query.page === undefined && query.pageSize === undefined) {
+      const items = [];
+      let page = 1;
+      while (true) {
+        const result = queryMedia(db, { page, pageSize: 100 }, who);
+        items.push(...result.items);
+        if (page >= result.totalPages) break;
+        page++;
+      }
+      return c.json({ data: items });
     }
-    return c.json({ data: items });
+    const result = queryMedia(db, query, who);
+    return c.json({ data: result });
   });
   app.post('/api/admin/media', async (c) => {
     const who = actor(c);

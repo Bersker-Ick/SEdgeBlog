@@ -50,7 +50,11 @@ func (s *Service) alert(ctx context.Context, source string, active bool, kind, t
 		return e
 	}
 	if prior == nil {
-		_, e = s.DB.Exec(ctx, "INSERT INTO ops_alerts VALUES(?,?,?,'warning','open',?,?,?,?,NULL,NULL,1)", database.ID(), source, kind, title, message, stamp, stamp)
+		alertID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, "INSERT INTO ops_alerts VALUES(?,?,?,'warning','open',?,?,?,?,NULL,NULL,1)", alertID, source, kind, title, message, stamp, stamp)
 	} else {
 		_, e = s.DB.Exec(ctx, "UPDATE ops_alerts SET state=CASE WHEN state='resolved' THEN 'open' ELSE state END,acknowledged_at=CASE WHEN state='resolved' THEN NULL ELSE acknowledged_at END,resolved_at=NULL,occurrences=occurrences+CASE WHEN state='resolved' THEN 1 ELSE 0 END,last_seen_at=?,title=?,message=? WHERE source=?", stamp, title, message, source)
 	}

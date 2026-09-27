@@ -292,7 +292,11 @@ func validateType(path, name, mime string, size int64) error {
 	return nil
 }
 func (s *Service) audit(ctx context.Context, action, id string) error {
-	_, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), action, id, s.now())
+	auditID, e := database.NewID()
+	if e != nil {
+		return e
+	}
+	_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, action, id, s.now())
 	return e
 }
 func (s *Service) available(kind string) bool {

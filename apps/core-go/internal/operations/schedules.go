@@ -99,7 +99,10 @@ func (s *Service) SchedulePublish(ctx context.Context, actor *security.Principal
 			}
 			seen[target] = true
 		}
-		id := database.ID()
+		id, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
 		if _, e = s.DB.Exec(ctx, "INSERT INTO ops_schedules VALUES(?,1,?,?,?,?,?,'scheduled',?,NULL,NULL)", id, str(input, "contentId"), num(input, "revision"), str(content, "title"), at, encode(targets), database.Now()); e != nil {
 			return nil, e
 		}

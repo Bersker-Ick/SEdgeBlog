@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { NavigationItem } from '../../../../packages/contracts/src/extensions';
+import type { NavigationItem } from '@sedge/contracts';
 const items = defineModel<NavigationItem[]>({ required: true });
-const props = withDefaults(
-  defineProps<{ depth?: number; disabled?: boolean }>(),
-  { depth: 1 },
-);
+withDefaults(defineProps<{ depth?: number; disabled?: boolean }>(), {
+  depth: 1,
+});
 function move(index: number, offset: number) {
   const target = index + offset;
   if (target < 0 || target >= items.value.length) return;

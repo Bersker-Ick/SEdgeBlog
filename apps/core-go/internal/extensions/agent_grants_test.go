@@ -14,7 +14,7 @@ func TestRevokedAgentFeedNeverRequestsNetwork(t *testing.T) {
 	s, p := fixture(t)
 	enable(t, s, "feeds", nil)
 	s.Security.SetAgentOperations([]security.AgentOperationPermission{{Name: "feeds.refresh", Capability: "settings.manage"}})
-	p.AgentGrantID = database.ID()
+	p.AgentGrantID = database.MustID()
 	p.AgentOperation = "feeds.refresh"
 	g := security.AgentGrant{ID: p.AgentGrantID, Name: "synthetic", Operations: []string{"feeds.refresh"}, ContentScope: "all", MaxBatchItems: 5, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}
 	payload, _ := json.Marshal(g)

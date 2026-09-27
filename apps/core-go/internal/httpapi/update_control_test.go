@@ -36,7 +36,7 @@ func TestUpdateControlRequiresDurableGateFreshOwnerAndSingleNonce(t *testing.T) 
 	a.mux = http.NewServeMux()
 	a.registerUpdateControl()
 	send := func(action, nonce string, actor updateprotocol.Actor) updateprotocol.Response {
-		req := updateprotocol.Request{InstanceID: "instance", InstallationEpoch: "epoch", Action: action, Actor: actor, RequestID: database.ID(), Nonce: nonce, IssuedAt: time.Now().UTC().Format(time.RFC3339), ExpiresAt: time.Now().Add(time.Minute).UTC().Format(time.RFC3339)}
+		req := updateprotocol.Request{InstanceID: "instance", InstallationEpoch: "epoch", Action: action, Actor: actor, RequestID: database.MustID(), Nonce: nonce, IssuedAt: time.Now().UTC().Format(time.RFC3339), ExpiresAt: time.Now().Add(time.Minute).UTC().Format(time.RFC3339)}
 		raw, _ := json.Marshal(req)
 		mac := hmac.New(sha256.New, secret)
 		mac.Write(raw)
@@ -51,16 +51,16 @@ func TestUpdateControlRequiresDurableGateFreshOwnerAndSingleNonce(t *testing.T) 
 		return out
 	}
 	actor := a.updateActor(owner)
-	if v := send("drain", database.ID(), actor); v.Error == nil {
+	if v := send("drain", database.MustID(), actor); v.Error == nil {
 		t.Fatal("drain without persistent intent")
 	}
 	gate(true, false, "g1")
 	stale := actor
 	stale.SecurityVersion++
-	if v := send("drain", database.ID(), stale); v.Error == nil {
+	if v := send("drain", database.MustID(), stale); v.Error == nil {
 		t.Fatal("stale owner accepted")
 	}
-	nonce := database.ID()
+	nonce := database.MustID()
 	if v := send("drain", nonce, actor); v.Error != nil {
 		t.Fatalf("drain: %+v", v.Error)
 	}
@@ -73,15 +73,15 @@ func TestUpdateControlRequiresDurableGateFreshOwnerAndSingleNonce(t *testing.T) 
 	if _, e := a.DB.Exec(t.Context(), "INSERT INTO audit VALUES('late','test',NULL,?)", database.Now()); e == nil {
 		t.Fatal("background write after drained")
 	}
-	if v := send("commit", database.ID(), actor); v.Error == nil {
+	if v := send("commit", database.MustID(), actor); v.Error == nil {
 		t.Fatal("opened before durable commit")
 	}
 	gate(false, true, "another")
-	if v := send("commit", database.ID(), actor); v.Error == nil {
+	if v := send("commit", database.MustID(), actor); v.Error == nil {
 		t.Fatal("wrong generation opened")
 	}
 	gate(false, true, "g1")
-	if v := send("commit", database.ID(), actor); v.Error != nil {
+	if v := send("commit", database.MustID(), actor); v.Error != nil {
 		t.Fatalf("commit: %+v", v.Error)
 	}
 	if a.DB.Maintenance.Closed() {

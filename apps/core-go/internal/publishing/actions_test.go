@@ -17,7 +17,7 @@ func TestRetryReleaseRetainsUnknownAndRollsBackRejectedReset(t *testing.T) {
 	}
 	id := str(result, "releaseId")
 	original, _ := s.DB.One(ctx, "SELECT grant_id FROM release_review_links WHERE release_id=?", id)
-	d := database.ID()
+	d := database.MustID()
 	if _, e = s.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,?,1,'unknown')", d, id, "target"); e != nil {
 		t.Fatal(e)
 	}

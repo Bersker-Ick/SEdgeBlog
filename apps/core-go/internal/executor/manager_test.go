@@ -122,3 +122,56 @@ func TestUploadResumeKeepsIdentityAndSeparatesSecrets(t *testing.T) {
 		t.Fatal("link failure left task")
 	}
 }
+
+func TestControlCallsAreBoundedAndStreamingKeepsCallerContext(t *testing.T) {
+	release := make(chan struct{})
+	defer close(release)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/blobs/") {
+			w.WriteHeader(201)
+			return
+		}
+		// A control call that never answers must fail on its own deadline.
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+		}
+	}))
+	defer server.Close()
+	client, e := New(Options{URL: server.URL, InstanceID: "synthetic", Token: strings.Repeat("k", 32), ControlTimeout: 50 * time.Millisecond})
+	if e != nil {
+		t.Fatal(e)
+	}
+	ctx := context.Background()
+	started := time.Now()
+	if _, e = client.Get(ctx, "synthetic-key"); e == nil || !strings.Contains(e.Error(), "timed out") {
+		t.Fatal("missing control timeout", e)
+	}
+	if time.Since(started) > 3*time.Second {
+		t.Fatal("control call ignored its deadline")
+	}
+	// Streaming uploads keep the caller's context instead of the control budget.
+	input := filepath.Join(t.TempDir(), "input")
+	if e = os.WriteFile(input, []byte("payload"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = client.PutFile(ctx, input); e != nil {
+		t.Fatal("streaming upload was aborted by the control timeout", e)
+	}
+}
+
+func TestAttemptContextKeepsCallerDeadlineAndBoundsBackgroundWork(t *testing.T) {
+	bounded, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	attempt, release := AttemptContext(bounded)
+	defer release()
+	if attempt != bounded {
+		t.Fatal("caller deadline was replaced")
+	}
+	bare, release := AttemptContext(context.Background())
+	defer release()
+	if _, ok := bare.Deadline(); !ok {
+		t.Fatal("unbounded background work stayed unbounded")
+	}
+}

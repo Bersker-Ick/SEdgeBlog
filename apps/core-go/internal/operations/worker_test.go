@@ -68,7 +68,7 @@ func TestBackupUnknownRequiresReadOnlyReconciliation(t *testing.T) {
 	if _, e := s.DB.Exec(ctx, "UPDATE ops_settings SET value=json_set(value,'$.remoteEnabled',json('true')) WHERE id=1"); e != nil {
 		t.Fatal(e)
 	}
-	op := database.ID()
+	op := database.MustID()
 	v, e := s.EnqueueBackup(ctx, p, op)
 	if e != nil {
 		t.Fatal(e)
@@ -103,7 +103,7 @@ func TestBackupUnknownRequiresReadOnlyReconciliation(t *testing.T) {
 func TestBackupRevokedActorAndLeaseExclusion(t *testing.T) {
 	s, p := fixture(t)
 	ctx := context.Background()
-	v, e := s.EnqueueBackup(ctx, p, database.ID())
+	v, e := s.EnqueueBackup(ctx, p, database.MustID())
 	if e != nil {
 		t.Fatal(e)
 	}

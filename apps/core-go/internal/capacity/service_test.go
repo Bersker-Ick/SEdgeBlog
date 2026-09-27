@@ -39,7 +39,7 @@ func fixture(t *testing.T) (*Service, *security.Principal, string, string, []pro
 	if e != nil {
 		t.Fatal(e)
 	}
-	id := database.ID()
+	id := database.MustID()
 	dir := filepath.Join(t.TempDir(), "artifact")
 	if e = os.MkdirAll(filepath.Join(dir, "_media", "v"), 0700); e != nil {
 		t.Fatal(e)
@@ -68,7 +68,7 @@ func fixture(t *testing.T) (*Service, *security.Principal, string, string, []pro
 		t.Fatal(e)
 	}
 	for _, target := range targets {
-		if _, e = db.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation) VALUES(?,?,?,1)", database.ID(), id, target.ID); e != nil {
+		if _, e = db.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation) VALUES(?,?,?,1)", database.MustID(), id, target.ID); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -112,7 +112,7 @@ func TestAllTargetWarningsMustBeAcknowledgedAndRevocationInvalidates(t *testing.
 			t.Fatal("expected both target warnings")
 		}
 	}
-	op := database.ID()
+	op := database.MustID()
 	_, e = s.Acknowledge(ctx, p, id, acknowledgeInput(op, page.Reports[0].Fingerprint))
 	code(t, e, "CAPACITY_CHANGED")
 	row, _ := s.DB.One(ctx, "SELECT count(*) n FROM release_capacity_acknowledgements")
@@ -197,7 +197,7 @@ func TestAcknowledgementRehashesAndCapacityDoesNotUnblockAuthorization(t *testin
 	if e = os.WriteFile(filepath.Join(dir, "index.html"), []byte("tampered"), 0600); e != nil {
 		t.Fatal(e)
 	}
-	_, e = s.Acknowledge(ctx, p, id, acknowledgeInput(database.ID(), page.Reports[0].Fingerprint, page.Reports[1].Fingerprint))
+	_, e = s.Acknowledge(ctx, p, id, acknowledgeInput(database.MustID(), page.Reports[0].Fingerprint, page.Reports[1].Fingerprint))
 	if e == nil {
 		t.Fatal("tampered artifact acknowledged")
 	}

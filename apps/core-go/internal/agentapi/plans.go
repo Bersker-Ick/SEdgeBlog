@@ -34,7 +34,10 @@ func (s *Service) CreatePlan(ctx context.Context, p *security.Principal, op cont
 		title, changes = b.Summary(m)
 	}
 	now, end := database.Now(), expires()
-	id := database.ID()
+	id, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
 	digest := Hash(map[string]any{"id": id, "operation": op.Name, "input": m, "fingerprint": fp, "expiresAt": end})
 	plan := map[string]any{"id": id, "operation": op.Name, "title": op.Title, "state": "pending", "digest": digest, "createdAt": now, "expiresAt": end, "summary": title, "changes": changes, "requiresStepUp": op.Approval == "step_up"}
 	if review := String(m, "_reviewUrl"); review != "" {
@@ -142,7 +145,11 @@ func (s *Service) Decide(ctx context.Context, p *security.Principal, id, digest 
 		if e != nil {
 			return e
 		}
-		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "agent.plan."+state, id, database.Now())
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "agent.plan."+state, id, database.Now())
 		if e != nil {
 			return e
 		}

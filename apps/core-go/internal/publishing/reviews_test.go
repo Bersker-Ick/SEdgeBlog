@@ -31,7 +31,7 @@ func reviewFixture(t *testing.T) (*Service, *security.Principal, *security.Princ
 	}
 	actors := []*security.Principal{}
 	for _, role := range []string{"editor", "author"} {
-		id := database.ID()
+		id := database.MustID()
 		if _, e = s.DB.Exec(ctx, "INSERT INTO admins VALUES(?,'disabled-synthetic-password')", role); e != nil {
 			t.Fatal(e)
 		}
@@ -63,7 +63,7 @@ func TestReviewReplayVersionAndReviewerRevocation(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	input := map[string]any{"operationId": database.ID(), "revision": c.Revision}
+	input := map[string]any{"operationId": database.MustID(), "revision": c.Revision}
 	review, e := s.SubmitReview(ctx, author, c.ID, input)
 	if e != nil {
 		t.Fatal(e)
@@ -78,15 +78,15 @@ func TestReviewReplayVersionAndReviewerRevocation(t *testing.T) {
 	} else {
 		reviewCode(t, e, "OPERATION_CONFLICT")
 	}
-	_, e = s.DecideReview(ctx, author, str(review, "id"), map[string]any{"operationId": database.ID(), "baseVersion": 1, "decision": "approved", "note": ""})
+	_, e = s.DecideReview(ctx, author, str(review, "id"), map[string]any{"operationId": database.MustID(), "baseVersion": 1, "decision": "approved", "note": ""})
 	reviewCode(t, e, "FORBIDDEN")
-	comment, e := s.CommentReview(ctx, editor, str(review, "id"), map[string]any{"operationId": database.ID(), "baseVersion": 1, "body": " 请补充说明 "})
+	comment, e := s.CommentReview(ctx, editor, str(review, "id"), map[string]any{"operationId": database.MustID(), "baseVersion": 1, "body": " 请补充说明 "})
 	if e != nil || str(comment, "id") == "" {
 		t.Fatal(comment, e)
 	}
-	_, e = s.DecideReview(ctx, editor, str(review, "id"), map[string]any{"operationId": database.ID(), "baseVersion": 1, "decision": "approved", "note": ""})
+	_, e = s.DecideReview(ctx, editor, str(review, "id"), map[string]any{"operationId": database.MustID(), "baseVersion": 1, "decision": "approved", "note": ""})
 	reviewCode(t, e, "REVIEW_CHANGED")
-	review, e = s.DecideReview(ctx, editor, str(review, "id"), map[string]any{"operationId": database.ID(), "baseVersion": 2, "decision": "approved", "note": " 通过 "})
+	review, e = s.DecideReview(ctx, editor, str(review, "id"), map[string]any{"operationId": database.MustID(), "baseVersion": 2, "decision": "approved", "note": " 通过 "})
 	if e != nil || str(review, "state") != "approved" || str(review, "decisionNote") != "通过" {
 		t.Fatal(review, e)
 	}
@@ -122,7 +122,7 @@ func TestSelfReviewAndConcurrentIdempotency(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	input := map[string]any{"operationId": database.ID(), "revision": c.Revision}
+	input := map[string]any{"operationId": database.MustID(), "revision": c.Revision}
 	var wg sync.WaitGroup
 	results := make(chan string, 8)
 	errs := make(chan error, 8)
@@ -149,7 +149,7 @@ func TestSelfReviewAndConcurrentIdempotency(t *testing.T) {
 		}
 		id = next
 	}
-	_, e = s.DecideReview(ctx, owner, id, map[string]any{"operationId": database.ID(), "baseVersion": 1, "decision": "approved", "note": ""})
+	_, e = s.DecideReview(ctx, owner, id, map[string]any{"operationId": database.MustID(), "baseVersion": 1, "decision": "approved", "note": ""})
 	reviewCode(t, e, "SELF_REVIEW")
 	row, e := s.DB.One(ctx, "SELECT count(*) n FROM review_requests")
 	if e != nil || row.Int("n") != 1 {
@@ -197,7 +197,7 @@ func TestInheritedTargetsAndServiceRefreshDoNotPublishDrafts(t *testing.T) {
 	}
 	releaseID := str(release, "releaseId")
 	for _, target := range []string{"one", "two"} {
-		if _, e = s.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,?,1,'succeeded')", database.ID(), releaseID, target); e != nil {
+		if _, e = s.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,?,1,'succeeded')", database.MustID(), releaseID, target); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -250,11 +250,11 @@ func TestRestoreRevokesReviewsAndQueuedWork(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	review, e := s.SubmitReview(ctx, author, c.ID, map[string]any{"operationId": database.ID(), "revision": c.Revision})
+	review, e := s.SubmitReview(ctx, author, c.ID, map[string]any{"operationId": database.MustID(), "revision": c.Revision})
 	if e != nil {
 		t.Fatal(e)
 	}
-	review, e = s.DecideReview(ctx, owner, str(review, "id"), map[string]any{"operationId": database.ID(), "baseVersion": 1, "decision": "approved", "note": ""})
+	review, e = s.DecideReview(ctx, owner, str(review, "id"), map[string]any{"operationId": database.MustID(), "baseVersion": 1, "decision": "approved", "note": ""})
 	if e != nil {
 		t.Fatal(e)
 	}

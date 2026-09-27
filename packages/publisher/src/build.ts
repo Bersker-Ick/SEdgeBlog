@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import {
-  cp,
   mkdir,
   mkdtemp,
   opendir,
   rename,
   rm,
-  symlink,
   writeFile,
   lstat,
 } from 'node:fs/promises';

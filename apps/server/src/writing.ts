@@ -8,7 +8,7 @@ import {
 import { type Db, now } from './db.ts';
 import { hash } from './auth.ts';
 import { fail } from './errors.ts';
-import { getContent, saveContent, queueRelease } from './content.ts';
+import { getContent, saveContent } from './content.ts';
 import { deploymentTargets } from './config.ts';
 export function initWriting(db: Db) {
   db.exec(`CREATE TABLE IF NOT EXISTS writing_operations (
@@ -21,7 +21,8 @@ export function writingReceipt(db: Db, username: string, operationId: string) {
       'SELECT result FROM writing_operations WHERE username=? AND operation_id=?',
     )
     .get(username, operationId) as { result: string } | undefined;
-  const actor = resolveActor(db, username);
+  // 账号必须先能解析成 actor 才返回回执；具体授权在 authorizeResult 里做。
+  resolveActor(db, username);
   if (!row) return null;
   const result = JSON.parse(row.result);
   authorizeResult(db, username, result);

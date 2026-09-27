@@ -67,17 +67,36 @@ docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml config 
 docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml up -d
 ```
 
-核心端口只绑定宿主机回环地址，管理站通过 HTTPS 反向代理访问。核心与控制器共享 Unix socket，Docker socket 只挂载到控制器。控制器启动较慢时核心可能首次连接失败，重启策略会重试。
+核心端口只绑定宿主机回环地址，管理站通过 HTTPS 反向代理访问。核心与控制器共享 Unix socket，Docker socket 只挂载到控制器。控制器没有 HTTP 端口，它只在 `/runner-socket` 里提供 Unix socket；该 socket 在控制器取得排他状态锁并读完全部配置后才创建，因此 Compose 用 `test -S` 作为控制器的健康检查，并让核心以 `condition: service_healthy` 等待它。核心镜像自带 `HEALTHCHECK`，用一次 bash `/dev/tcp` 请求探测自身的 `/health`。控制器重启后如果核心已经启动，核心会在重连后继续工作；控制器健康检查不通过本身不会触发重启。
 
 使用 `docker compose ... stop` 正常停止。异常断电后若控制器报告 socket 已存在，先确认整个控制器服务已停止且没有其他进程持有该卷，再删除该服务遗留的 `controller.sock` 后启动；不要直接删除整个状态目录。任务记录和资源租约保存在控制器状态卷中。
 
-默认配置不提供扫描能力，也不装载病毒库。启用扫描时另建 `Dockerfile.media` 的 `scan` target、提供固定数据库构建上下文、登记摘要，并在控制器增加 `--scan-capability`；后台扫描策略和执行器能力分别配置。旧版本已冻结的强制扫描要求仍会保留。
+默认配置不提供扫描能力，也不装载病毒库。启用扫描时另建 `Dockerfile.media` 的 `scan` target、提供固定数据库构建上下文、登记摘要，并在控制器增加 `--scan-capability`；后台扫描策略和执行器能力分别配置。旧版本已冻结的强制扫描要求仍会保留。完整的构建命令、签名库更新周期以及库过期时附件的实际处理见[附件扫描与病毒库](media-management.md#附件扫描与病毒库)。
 
 ## 回退到 Node 核心
 
 回退使用本次 Go 迁移配套、包含附件拒绝隔离检查的 Node 兼容修订重新构建的镜像，并记录该提交和镜像摘要。先停止 Go 核心及控制器、保存数据库与素材备份，再按回退流程独占使用数据库；两个核心不能同时处理任务。
 
 历史 Node 镜像不认识 Go 补扫策略，可能仅按版本 `ready` 状态继续发布已被补扫拒绝的附件，因此不能直接作为安全回退镜像。若手头只有历史镜像，应保持外发与素材下载关闭，直到替换为上述兼容镜像。兼容 Node 会保留 `rejected` 隔离，阻止新冻结、发布与素材下载；不会撤回已在站点或 CDN 上交付的字节。Go 独立补扫和所有者关闭扫描后的显式重试操作，仍需使用 Go 核心处理。
+
+## 信任边界：控制器与 Docker socket
+
+`compose.go.yml` 只把 `/var/run/docker.sock` 挂给控制器，核心不挂载它，核心镜像内也不存在该文件。能访问 Docker socket 等同于拥有宿主 root 权限，这是本部署的既定权衡，不是可以靠配置消除的缺陷：控制器必须用 Docker API 启动一次性执行器容器，除此之外没有替代通道。把它当作权衡记录，而不是当作已经解决的问题。
+
+已采取的限制：
+
+- 只有控制器挂载 socket，并额外 `group_add` Docker socket 的宿主 GID（`SEDGE_DOCKER_GID`），以便非 root 进程访问；控制器本身仍以 `1000:1000` 运行。
+- 控制器与核心都是 `cap_drop: [ALL]`、`security_opt: [no-new-privileges:true]`、`read_only: true`、非 root、带内存/CPU/PID 硬上限。
+- 控制器不读取核心安全密钥环、存储凭据或部署目标；这些只挂给核心。控制器只读自己的令牌、模板、资源、工作盘与上传策略文件。
+- 控制器镜像只有 `sedge-runner`、静态 Docker CLI 和 CA 证书，没有 shell 工具链、Node 或编译器。
+- 核心只能通过 `runner_socket` 卷里的 Unix socket 调用控制器，不能直接访问 Docker API；核心与控制器共用 `1000:1000`，因此 socket 权限是 `0600` 而非组可写。
+- 执行器容器按 `templates.json` 中冻结的镜像摘要启动，不带宿主目录挂载、秘密或 Docker socket。
+
+剩余风险与可选项：
+
+- 控制器或其镜像被攻破时，攻击者可以用该 socket 启动特权容器并接管宿主。要进一步收窄，可以在控制器前面放一个只放行必要 API 路径与动作的 socket 代理；这会引入新的组件和新的失败模式，本方案目前不包含它。
+- 宿主上任何能读写该 socket 的账号同样拥有该权限；请按常规管理 Docker 宿主成员。
+- 冻结的执行器镜像是已交付字节的信任根。更换模板摘要会作废数据库中未完成任务的既有绑定，需按上文“构建”一节安排重建窗口。
 
 ## 本地验证
 
@@ -97,7 +116,7 @@ python3 tests/go-production-stack.py --i-understand-this-is-synthetic \
 
 `tests/go-containers-smoke.py` 用 `docker run` 单独验证容器内容，不经过 `compose.go.yml`。上面的命令补上这一层：它按 Compose 期望的标签真实构建 `Dockerfile.core`、`Dockerfile.runner`、`Dockerfile.media` 和 `Dockerfile.executor`，生成一份合成的私有配置目录，把 `compose.go.yml` 整套拉起，走完一个任务，再验证中断恢复。它只使用合成数据，`targets.json` 固定为 `[]`、`upload-policies.json` 固定为空，因此不会联系任何真实 Bucket、域名或邮箱；不传 `--i-understand-this-is-synthetic` 会直接拒绝运行。脚本不读取 `.env`、`.local/cloud.env` 和 `资料/`，结束时始终执行 `compose down -v --remove-orphans` 并删除临时目录，可重复执行。
 
-必须在 Docker daemon 所在的 Linux 主机（或能绑定挂载该目录的 daemon）上运行；bind 挂载不可用时脚本会明确失败而不是跳过。CI 的 `go-production-stack` 作业在 `ubuntu-24.04` 上执行同一条命令，45 分钟超时，并把 JSON 报告作为制品上传。
+必须在 Docker daemon 所在的 Linux 主机（或能绑定挂载该目录的 daemon）上运行；bind 挂载不可用时脚本会明确失败而不是跳过。CI 的 `go-production-stack` 作业在 `ubuntu-24.04` 上执行同一条命令，作业超时 90 分钟（脚本对每个镜像构建和构建任务各有自己的超时上限，作业预算必须大于其最坏情况之和），并把 JSON 报告作为制品上传。
 
 各步骤证明的内容：
 

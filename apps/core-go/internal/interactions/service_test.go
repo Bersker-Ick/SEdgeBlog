@@ -81,7 +81,7 @@ func TestConcurrentLikeSequencesNeverRegress(t *testing.T) {
 	errs := make(chan error, 20)
 	for i := 1; i <= 20; i++ {
 		wg.Go(func() {
-			_, e := s.Like(ctx, id, actor, map[string]any{"operationId": database.ID(), "liked": i%2 == 0, "sequence": float64(i)})
+			_, e := s.Like(ctx, id, actor, map[string]any{"operationId": database.MustID(), "liked": i%2 == 0, "sequence": float64(i)})
 			errs <- e
 		})
 	}
@@ -96,7 +96,7 @@ func TestConcurrentLikeSequencesNeverRegress(t *testing.T) {
 	if e != nil || row.Int("sequence") != 20 || !row.Bool("liked") {
 		t.Fatalf("%v %v", row, e)
 	}
-	_, e = s.Like(ctx, id, actor, map[string]any{"operationId": database.ID(), "liked": false, "sequence": float64(20)})
+	_, e = s.Like(ctx, id, actor, map[string]any{"operationId": database.MustID(), "liked": false, "sequence": float64(20)})
 	var ae *apierr.Error
 	if !errors.As(e, &ae) || ae.Code != "SEQUENCE_CONFLICT" {
 		t.Fatalf("%v", e)
@@ -116,7 +116,7 @@ func TestSpamIsHiddenButSubmissionReceiptDoesNotExposeRule(t *testing.T) {
 	if _, e = s.DB.Exec(ctx, "UPDATE moderation_settings SET value=? WHERE id=1", string(bytes)); e != nil {
 		t.Fatal(e)
 	}
-	result, _, e := s.AddComment(ctx, id, actor, map[string]any{"operationId": database.ID(), "name": "Reader", "email": "reader@example.com", "body": "blocked"})
+	result, _, e := s.AddComment(ctx, id, actor, map[string]any{"operationId": database.MustID(), "name": "Reader", "email": "reader@example.com", "body": "blocked"})
 	if e != nil {
 		t.Fatal(e)
 	}

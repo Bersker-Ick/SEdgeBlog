@@ -1,5 +1,15 @@
 # SEdgeBlog 执行进度
 
+## 全方面排查整改（2026-09-27）
+
+基线 `fad5aaf/main`。按 2026-09-27 的全方面排查报告处理 68 条 P1–P4 并关闭作者已知项遗留：51 条已修复、5 条部分修复、4 条经核实不成立、8 条本轮不处理。主要改动是内容与留言列表的服务端分页（Node/Go 同步，旧调用形状保留）、素材与媒体查询下推、Go 核心 panic recovery 与等时登录、限流与 CSRF 加固、Git 历史凭据扫描、ESLint 接入验证链，以及 Go 核心与 compose 的健康检查。逐条状态见 [报告副本与整改汇总](docs/evidence/audit-2026-09-27-report.md)，变更清单见 [changelog](changelog/2026-09-27-full-audit-remediation.md)。
+
+判定不成立的 4 条：P2-08（六个作业 checkout SHA 完全一致）、P2-13（运行时只需已复制的 5 个 tools 文件）、P2-16（PWA 产物由构建生成且缺文件即阻止发布）、P2-06（空闲 keep-alive 不再阻塞关闭，真实卡死路径是有在途请求）。
+
+本轮 `npm run verify`（497 项，含新增 ESLint、历史扫描、主题 XSS lint、site 构建）、`npm run verify:go`（Go vet/race、36 项 HTTP 差分、接管演练）、`npm run test:go:native`、`npm run test:go:stack`（34 项，含新的 controller 健康检查）、`npm run test:e2e`（Playwright 三引擎 8 条旅程）均通过。
+
+仍未关闭：验收账本 B 组全部门槛（需生产环境授权）、新增 CI 作业在 GitHub 上的首次实跑、撤回事务与按路由交互延迟的真实基线、Node 迁移版本化、`Editor.vue` 拆分、全仓 Prettier 格式化。本轮未修改生产数据、云资源、发布标签或镜像。
+
 ## 全方面排查整改（2026-09-26）
 
 基线 `1bf910aa/main`（审计固定提交）。已按报告逐条处理 F01–F14：普通单篇发布的幂等操作回执、克隆标签页的草稿恢复隔离、下载二次验证错误传播、评论游标分页、发布终态聚合、发布历史分页与轮询竞争、撤回关联索引、PWA 预缓存预算、保密门禁内容级扫描、Go 多容器全栈验收门禁、真实浏览器关键旅程、流式下载、后台分包预算与上线验收账本。逐条结论见 [审计报告副本](docs/evidence/audit-2026-09-26-report.md)，变更清单见 [changelog](changelog/2026-09-26-audit-remediation.md)，门槛与证据状态见 [上线验收账本](docs/release-acceptance-ledger.md)。

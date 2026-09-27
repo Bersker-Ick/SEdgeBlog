@@ -222,6 +222,10 @@ export async function probeStoragePolicy(
         db.prepare(
           'UPDATE storage_policy_probes SET lease_until=0 WHERE actor_id=? AND operation_id=?',
         ).run(actor.accountId, input.operationId);
+        // 释放租约后必须立刻把“清理未完成”回给调用方，其余收尾逻辑不再执行；
+        // 此处 try 的异常已被上层 catch 转成 result，不会被这个 return 吞掉。
+        // 改写成 result 赋值会让下面的“续接 cleanup”分支覆盖这条回执，属行为变更。
+        // eslint-disable-next-line no-unsafe-finally
         return {
           ok: false,
           message: '探针清理尚未完成，请使用相同操作重试核对',

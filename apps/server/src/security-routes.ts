@@ -67,7 +67,28 @@ function config() {
     fail(503, 'AUTH_CONFIG_REQUIRED', '请站点所有者配置工作台登录域名');
   return { origins, rpID };
 }
+// Sec-Fetch-Site 由浏览器强制附加，脚本无法伪造；即使代理剥掉 Origin 也能拒绝跨站写请求。
+export function assertSameOriginWrite(
+  c: any,
+  allowed?: ReadonlySet<string> | readonly string[],
+) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return;
+  if (
+    String(c.req.header('sec-fetch-site') || '')
+      .trim()
+      .toLowerCase() === 'cross-site'
+  )
+    fail(403, 'CSRF', '跨站写请求不被允许，请从本站页面操作');
+  const sent = c.req.header('origin');
+  // Origin 缺失的请求不是浏览器发起的写操作，保持既有非浏览器客户端可用。
+  if (!sent || !allowed) return;
+  const permitted = Array.isArray(allowed)
+    ? (allowed as readonly string[]).includes(sent)
+    : (allowed as ReadonlySet<string>).has(sent);
+  if (!permitted) fail(403, 'ORIGIN_DENIED', '当前来源不允许此操作');
+}
 function origin(c: any) {
+  assertSameOriginWrite(c);
   const cfg = config();
   if (!cfg.origins.includes(c.req.header('origin') || ''))
     fail(403, 'ORIGIN', '登录请求来源不受允许');
@@ -85,14 +106,40 @@ function browser(c: any) {
           ? 'Safari'
           : 'unknown';
 }
-function network(c: any) {
-  const ip =
+// node-server 适配器把真实对端放在 c.env.incoming，其它运行时退回 c.req.raw。
+function requestSocket(c: any) {
+  return c.env?.incoming?.socket || c.req?.raw?.socket;
+}
+// 对端 TCP 地址只有在不使用 X-Forwarded-For 时才可信，可复用于任何按网络限流或记账的调用方。
+export function peerAddress(c: any) {
+  const remote = requestSocket(c)?.remoteAddress;
+  return typeof remote === 'string' ? remote : '';
+}
+export function requestNetwork(c: any) {
+  const forwarded =
     process.env.TRUST_PROXY === '1'
-      ? String(c.req.header('x-forwarded-for') || 'unknown')
+      ? String(c.req.header('x-forwarded-for') || '')
           .split(',')[0]
           .trim()
-      : 'direct';
-  return ip === 'direct' ? 'direct' : hash(ip).slice(0, 16);
+      : '';
+  const ip = forwarded || peerAddress(c);
+  return ip ? hash(ip).slice(0, 16) : 'direct';
+}
+function secureRequest(c: any) {
+  if (requestSocket(c)?.encrypted || c.req?.raw?.protocol === 'https')
+    return true;
+  // 未经显式信任的 X-Forwarded-Proto 可被客户端伪造，纯 HTTP 下不得据此设 Secure。
+  if (process.env.TRUST_PROXY !== '1') return false;
+  return (
+    String(c.req.header('x-forwarded-proto') || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase() === 'https'
+  );
+}
+function secureCookie(c: any) {
+  // 声明 production 的部署维持原语义；HTTPS 直连或受信反代终结 TLS 时同样启用。
+  return process.env.NODE_ENV === 'production' || secureRequest(c);
 }
 function binding(c: any, create = false) {
   let value = getCookie(c, 'sedge_auth_binding');
@@ -100,7 +147,7 @@ function binding(c: any, create = false) {
     value ||= randomBytes(32).toString('base64url');
     setCookie(c, 'sedge_auth_binding', value, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: secureCookie(c),
       sameSite: 'Strict',
       path: '/api',
       maxAge: 600,
@@ -115,7 +162,7 @@ function current(db: Db, c: any): Session {
   return s!;
 }
 function limit(db: Db, c: any, id = 'anonymous') {
-  rateLimit(db, `security:network:${network(c)}`, 60, 300);
+  rateLimit(db, `security:network:${requestNetwork(c)}`, 60, 300);
   rateLimit(db, `security:account:${id}`, 20, 300);
 }
 function accountUsername(db: Db, id: string) {
@@ -129,7 +176,7 @@ function finish(db: Db, c: any, username: string, method: string) {
   const s = newSession(db, username, method, browser(c));
   setCookie(c, 'sedge_session', s.token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureCookie(c),
     sameSite: 'Strict',
     path: '/',
     maxAge: 86400,
@@ -138,14 +185,14 @@ function finish(db: Db, c: any, username: string, method: string) {
     .prepare(
       "SELECT 1 FROM security_events WHERE account_id=? AND event='login_success' AND coarse_network=? AND browser_family=? LIMIT 1",
     )
-    .get(s.accountId, network(c), browser(c));
+    .get(s.accountId, requestNetwork(c), browser(c));
   if (!seen)
     securityEvent(
       db,
       s.accountId,
       'new_device_login',
       'success',
-      network(c),
+      requestNetwork(c),
       browser(c),
     );
   securityEvent(
@@ -153,7 +200,7 @@ function finish(db: Db, c: any, username: string, method: string) {
     s.accountId,
     'login_success',
     'success',
-    network(c),
+    requestNetwork(c),
     browser(c),
   );
   return {
@@ -165,7 +212,14 @@ function finish(db: Db, c: any, username: string, method: string) {
   };
 }
 function failed(db: Db, c: any, id: string) {
-  securityEvent(db, id, 'login_failed', 'failed', network(c), browser(c));
+  securityEvent(
+    db,
+    id,
+    'login_failed',
+    'failed',
+    requestNetwork(c),
+    browser(c),
+  );
   const since = new Date(Date.now() - 300_000).toISOString();
   const count = (
     db
@@ -180,7 +234,7 @@ function failed(db: Db, c: any, id: string) {
       id,
       'failed_login_surge',
       'warning',
-      network(c),
+      requestNetwork(c),
       browser(c),
     );
 }

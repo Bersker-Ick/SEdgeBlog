@@ -9,7 +9,7 @@ import {
   waitForSourceEditor,
 } from '../harness/admin-ui.ts';
 import { adminOrigin } from '../harness/paths.ts';
-import type { Page, Route } from '../harness/playwright-api.ts';
+import type { Route } from '../harness/playwright-api.ts';
 
 const { test, expect } = loadPlaywright();
 installEvidence(test);

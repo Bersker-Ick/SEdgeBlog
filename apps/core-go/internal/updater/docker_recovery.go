@@ -25,8 +25,12 @@ func fenceRestoredExecutionState(ctx context.Context, path string) error {
 		if _, err := db.Exec(ctx, "DELETE FROM go_executor_disposals; DELETE FROM go_render_cache; DELETE FROM go_upload_tasks; DELETE FROM go_artifact_builds; UPDATE go_executor_tasks SET state='released',acknowledged=1,error_code='RESTORE_EPOCH_CHANGED',updated_at=?;", database.Now()); err != nil {
 			return err
 		}
-		_, err := db.Exec(ctx, "UPDATE go_execution_state SET epoch=? WHERE id=1;", database.ID())
-		return err
+		epoch, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = db.Exec(ctx, "UPDATE go_execution_state SET epoch=? WHERE id=1;", epoch)
+		return e
 	})
 }
 

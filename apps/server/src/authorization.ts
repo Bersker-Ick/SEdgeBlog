@@ -140,13 +140,15 @@ export function initAuthorization(db: Db) {
   })();
 }
 export function resolveActor(db: Db, username: string): AccountActor {
-  // Setup can create the first account after openDb.
   if (
     !db
       .prepare(
         'SELECT 1 FROM account_ids a JOIN account_profiles p ON p.account_id=a.id WHERE a.username=?',
       )
-      .get(username)
+      .get(username) &&
+    // 账号可由 setup 在 openDb 之后创建，此时才补一次初始化；初始化内容完全由
+    // admins 表决定，admins 中不存在的用户名不可能从中得到账号，无需写事务。
+    db.prepare('SELECT 1 FROM admins WHERE username=?').get(username)
   )
     initAuthorization(db);
   if (

@@ -92,7 +92,11 @@ func (s *Service) Subscribe(ctx context.Context, raw any) (map[string]string, er
 		}
 		id := subscriber.String("id")
 		if subscriber == nil {
-			id = database.ID()
+			var e error
+			id, e = database.NewID()
+			if e != nil {
+				return e
+			}
 			if _, e = s.DB.Exec(ctx, "INSERT INTO subscribers VALUES(?,?,'pending',?,NULL)", id, email, database.Now()); e != nil {
 				return e
 			}

@@ -26,7 +26,7 @@ func TestRetryOnlyTerminalFailurePreservesReceipt(t *testing.T) {
 		t.Run(state, func(t *testing.T) {
 			s := renderFixture(t)
 			ctx := context.Background()
-			id := database.ID()
+			id := database.MustID()
 			key := s.key("markdown", "body")
 			directory := filepath.Join(s.Executors.Root, id)
 			if e := os.Mkdir(directory, 0700); e != nil {

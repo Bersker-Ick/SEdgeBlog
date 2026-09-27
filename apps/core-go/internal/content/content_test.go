@@ -15,7 +15,7 @@ func fixture(t *testing.T) *Service {
 	t.Helper()
 	db, e := database.Open(filepath.Join(t.TempDir(), "blog.sqlite"), database.Options{})
 	if e != nil {
-		t.Fatalf("%#v",e)
+		t.Fatalf("%#v", e)
 	}
 	t.Cleanup(func() { db.Close() })
 	return &Service{db, contracts.ParseObject}
@@ -35,7 +35,7 @@ func TestRevisionConflictAndPublicPathFreeze(t *testing.T) {
 	ctx := context.Background()
 	first, e := s.Save(ctx, input("/first/"), "", "")
 	if e != nil {
-		t.Fatalf("%#v",e)
+		t.Fatalf("%#v", e)
 	}
 	if string(first.Content) != `{"title":"测试","path":"/first","kind":"post","format":"markdown","body":"Markdown","excerpt":"","tags":[],"categories":[],"cover":"","publishedAt":null,"commentEnabled":true,"license":"CC BY-NC-SA 4.0"}` {
 		t.Fatalf("Node normalization differs: %s", first.Content)
@@ -49,7 +49,7 @@ func TestRevisionConflictAndPublicPathFreeze(t *testing.T) {
 	_, e = s.Save(ctx, next, first.ID, "")
 	errorCode(t, e, "REVISION_CONFLICT")
 	if _, e = s.DB.Exec(ctx, "UPDATE contents SET selected_revision=1 WHERE id=?", first.ID); e != nil {
-		t.Fatalf("%#v",e)
+		t.Fatalf("%#v", e)
 	}
 	next["baseRevision"] = float64(2)
 	next["path"] = "/moved"
@@ -67,7 +67,7 @@ func TestPathAndDisabledPluginFailuresAreAtomic(t *testing.T) {
 	errorCode(t, e, "RESERVED_PATH")
 	one, e := s.Save(ctx, input("/unique"), "", "")
 	if e != nil {
-		t.Fatalf("%#v",e)
+		t.Fatalf("%#v", e)
 	}
 	_, e = s.Save(ctx, input("/unique"), "", "")
 	errorCode(t, e, "PATH_CONFLICT")
@@ -94,7 +94,7 @@ func TestCallerTransactionRollsBackRevisionAndAudit(t *testing.T) {
 		return sentinel
 	})
 	if !errors.Is(e, sentinel) {
-		t.Fatalf("%#v",e)
+		t.Fatalf("%#v", e)
 	}
 	for _, table := range []string{"contents", "revisions", "audit"} {
 		r, e := s.DB.One(ctx, "SELECT count(*) n FROM "+table)

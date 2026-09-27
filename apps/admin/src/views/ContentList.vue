@@ -6,7 +6,7 @@ import type {
   AdminContent,
   ContentInput,
   PluginState,
-} from '../../../../packages/contracts/src/index';
+} from '@sedge/contracts';
 import { api, send, dateText, ApiFailure, session } from '../api';
 import { WritingBatchSchema } from '../../../../packages/contracts/src/writing';
 import ErrorMessage from '../components/ErrorMessage.vue';
@@ -21,30 +21,32 @@ const props = defineProps<{ kind: ContentInput['kind'] }>();
 const router = useRouter(),
   items = ref<AdminContent[]>([]),
   query = ref(''),
+  appliedQuery = ref(''),
   filter = ref('all'),
+  page = ref(1),
+  pageSize = 20,
+  total = ref(0),
   selected = ref<string[]>([]);
 const loading = ref(false),
   busy = ref(false),
   error = ref<unknown>(null);
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(total.value / pageSize)),
+);
 const meta = computed(() => contentMeta[props.kind]);
 const section = computed(() => meta.value.section);
 const title = computed(() => meta.value.title);
 const destinationGroup = ref(''),
-  message = ref('');
-const group = ref(''),
+  message = ref(''),
+  group = ref(''),
+  groupOptions = ref<string[]>([]),
   plugins = ref<PluginState[]>([]);
 const disabled = computed(
   () =>
     !!meta.value.plugin &&
     !plugins.value.find((x) => x.id === meta.value.plugin)?.enabled,
 );
-const groups = computed(() => [
-  ...new Set(
-    items.value
-      .filter((x) => x.content.kind === 'link')
-      .map((x) => x.content.features?.link?.group || '朋友'),
-  ),
-]);
+const groups = computed(() => groupOptions.value);
 function status(item: AdminContent) {
   return item.withdrawn
     ? '已撤回'
@@ -54,57 +56,51 @@ function status(item: AdminContent) {
         ? '有未发布修改'
         : '已选定发布';
 }
-const filtered = computed(() =>
-  items.value.filter(
-    (x) =>
-      x.content.kind === props.kind &&
-      (!group.value || x.content.features?.link?.group === group.value) &&
-      (!query.value ||
-        `${x.content.title} ${x.content.path} ${x.content.tags.join(' ')}`
-          .toLowerCase()
-          .includes(query.value.toLowerCase())) &&
-      (filter.value === 'all' ||
-        (filter.value === 'draft' &&
-          x.publishedRevision === null &&
-          !x.withdrawn) ||
-        (filter.value === 'changed' &&
-          x.publishedRevision !== null &&
-          x.publishedRevision !== x.revision &&
-          !x.withdrawn) ||
-        (filter.value === 'published' &&
-          x.publishedRevision !== null &&
-          !x.withdrawn) ||
-        (filter.value === 'withdrawn' && x.withdrawn)),
-  ),
+const selectable = computed(() =>
+  items.value.filter((x) => !x.withdrawn).slice(0, 100),
+);
+const selectedHere = computed(() =>
+  selectable.value.filter((x) => selected.value.includes(x.id)),
 );
 const allSelected = computed(
   () =>
-    filtered.value.some((x) => !x.withdrawn) &&
-    filtered.value
-      .filter((x) => !x.withdrawn)
-      .slice(0, 100)
-      .every((x) => selected.value.includes(x.id)),
+    !!selectable.value.length &&
+    selectedHere.value.length === selectable.value.length,
 );
 function selectAll() {
   selected.value = allSelected.value
-    ? []
-    : filtered.value
-        .filter((x) => !x.withdrawn)
-        .slice(0, 100)
-        .map((x) => x.id);
+    ? selected.value.filter((id) => !selectable.value.some((x) => x.id === id))
+    : [...new Set([...selected.value, ...selectable.value.map((x) => x.id)])];
 }
 let loadId = 0;
 const currentOwner = () =>
   session.value?.accountId || session.value?.username || '';
 const batchKey = (owner: string) =>
   `sedge-writing-batch:${encodeURIComponent(owner)}`;
+function listQuery() {
+  const params = new URLSearchParams({
+    kind: props.kind,
+    status: filter.value,
+    page: String(page.value),
+    pageSize: String(pageSize),
+  });
+  if (appliedQuery.value) params.set('q', appliedQuery.value);
+  if (group.value) params.set('group', group.value);
+  return `/admin/contents?${params}`;
+}
 async function load() {
   const version = ++loadId;
   loading.value = true;
   error.value = null;
   try {
-    const result = await Promise.all([
-      api<AdminContent[]>('/admin/contents'),
+    const [result, list] = await Promise.all([
+      api<{
+        items: AdminContent[];
+        total: number;
+        page: number;
+        pageSize: number;
+        totalPages: number;
+      }>(listQuery()),
       api<PluginState[]>('/admin/writing/plugins'),
     ]);
     if (version !== loadId) return;
@@ -118,14 +114,31 @@ async function load() {
     } catch {
       batchPending.value = null;
     }
-    items.value = result[0];
-    plugins.value = result[1];
-    selected.value = [];
+    items.value = result.items;
+    total.value = result.total;
+    plugins.value = list;
+    selected.value = selected.value.filter((id) =>
+      result.items.some((x) => x.id === id),
+    );
   } catch (e) {
     error.value = e;
   } finally {
     loading.value = false;
   }
+  // 分组名称来自未筛选的列表，这样选择框不会只列出当前页的分组。
+  try {
+    const all = await api<AdminContent[]>(
+      `/admin/contents?kind=${encodeURIComponent(props.kind)}`,
+    );
+    if (version !== loadId) return;
+    groupOptions.value = [
+      ...new Set(
+        all
+          .map((x) => x.content.features?.link?.group)
+          .filter((name): name is string => !!name),
+      ),
+    ];
+  } catch {}
 }
 const batchField = ref('tags'),
   batchText = ref(''),
@@ -238,17 +251,33 @@ async function publish() {
   });
 }
 
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
   () => props.kind,
   () => {
     query.value = '';
+    appliedQuery.value = '';
     group.value = '';
     filter.value = 'all';
+    page.value = 1;
     selected.value = [];
+    void load();
   },
 );
-watch([query, filter, group], () => {
+// 搜索词去抖后交给服务端筛选，避免把整份内容拉回浏览器再过滤。
+watch(query, (value) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    appliedQuery.value = value.trim();
+    page.value = 1;
+    selected.value = [];
+    void load();
+  }, 250);
+});
+watch([filter, group], () => {
+  page.value = 1;
   selected.value = [];
+  void load();
 });
 watch(currentOwner, () => {
   batchPending.value = null;
@@ -377,7 +406,7 @@ onMounted(load);
     </button>
   </div>
   <p v-if="loading" role="status" class="empty">正在读取{{ title }}…</p>
-  <div v-else-if="!filtered.length && !error" class="empty">
+  <div v-else-if="!items.length && !error" class="empty">
     <h2>
       {{
         query || group || filter !== 'all'
@@ -422,7 +451,7 @@ onMounted(load);
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in filtered" :key="item.id">
+        <tr v-for="item in items" :key="item.id">
           <td class="check-cell">
             <input
               type="checkbox"
@@ -461,5 +490,20 @@ onMounted(load);
         </tr>
       </tbody>
     </table>
+    <nav v-if="totalPages > 1" class="toolbar" aria-label="分页">
+      <button
+        :disabled="busy || loading || page <= 1"
+        @click="((page -= 1), load())"
+      >
+        上一页
+      </button>
+      <span aria-live="polite">第 {{ page }} / {{ totalPages }} 页，共 {{ total }} 项</span>
+      <button
+        :disabled="busy || loading || page >= totalPages"
+        @click="((page += 1), load())"
+      >
+        下一页
+      </button>
+    </nav>
   </div>
 </template>

@@ -52,7 +52,7 @@ func managementFixture(t *testing.T) (*App, *security.Principal, *security.Princ
 	for _, op := range contracts.AgentOperations() {
 		names = append(names, op.Name)
 	}
-	g := security.AgentGrant{ID: database.ID(), Name: "synthetic", Operations: names, ContentScope: "all", ContentIDs: []string{}, TargetIDs: []string{"target-a", "target-b"}, StoragePolicyIDs: []string{"local"}, MaxBatchItems: 100, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}
+	g := security.AgentGrant{ID: database.MustID(), Name: "synthetic", Operations: names, ContentScope: "all", ContentIDs: []string{}, TargetIDs: []string{"target-a", "target-b"}, StoragePolicyIDs: []string{"local"}, MaxBatchItems: 100, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}
 	instance, e := db.One(ctx, "SELECT instance_id FROM ops_settings WHERE id=1")
 	if e != nil {
 		t.Fatal(e)
@@ -74,7 +74,7 @@ func TestAgentStorageProbeApprovalReceiptAndCleanupScope(t *testing.T) {
 	managementExec(t, a, `INSERT INTO storage_policies VALUES('local','本地','local-bundle',1,1,'["owner"]','["image"]')`)
 	managementExec(t, a, `INSERT INTO storage_policy_revisions VALUES('local',1,'{"publicBaseUrl":"/_media"}','local-identity',?)`, database.Now())
 	ctx := context.Background()
-	operationID := database.ID()
+	operationID := database.MustID()
 	result, e := managementInvoke(t, a, p, "storage.probe.plan", map[string]any{"operationId": operationID, "id": "local", "mode": "write"})
 	if e != nil {
 		t.Fatal(e)
@@ -107,14 +107,14 @@ func TestAgentStorageProbeApprovalReceiptAndCleanupScope(t *testing.T) {
 		t.Fatalf("cleanup falsely successful or leaked %s", encoded)
 	}
 	managementExec(t, a, "UPDATE storage_policy_probes SET state='reserved' WHERE operation_id=?", operationID)
-	if _, e = managementInvoke(t, a, p, "storage.probe.resume", map[string]any{"operationId": database.ID(), "probeOperationId": operationID}); e == nil {
+	if _, e = managementInvoke(t, a, p, "storage.probe.resume", map[string]any{"operationId": database.MustID(), "probeOperationId": operationID}); e == nil {
 		t.Fatal("resume started pending upload")
 	}
 	managementExec(t, a, "UPDATE agent_plans SET grant_id='another-grant' WHERE id=?", plan["id"])
 	if _, e = managementInvoke(t, a, p, "storage.probe.get", map[string]any{"id": operationID}); e == nil {
 		t.Fatal("other grant probe readable")
 	}
-	if _, e = managementInvoke(t, a, p, "storage.probe.resume", map[string]any{"operationId": database.ID(), "probeOperationId": operationID}); e == nil {
+	if _, e = managementInvoke(t, a, p, "storage.probe.resume", map[string]any{"operationId": database.MustID(), "probeOperationId": operationID}); e == nil {
 		t.Fatal("other grant probe resumable")
 	}
 }
@@ -130,13 +130,13 @@ func managementInvoke(t *testing.T, a *App, p *security.Principal, name string, 
 	return a.Agents.Invoke(context.Background(), p, name, b)
 }
 func managementContent(t *testing.T, a *App, p *security.Principal) string {
-	id := database.ID()
+	id := database.MustID()
 	managementExec(t, a, "INSERT INTO contents(id,path,revision,updated_at) VALUES(?,?,1,?)", id, id, database.Now())
 	managementExec(t, a, "INSERT INTO content_ownership VALUES(?,?)", id, p.AccountID)
 	return id
 }
 func managementComment(t *testing.T, a *App, subject, status, body string) string {
-	id := database.ID()
+	id := database.MustID()
 	managementExec(t, a, "INSERT INTO comments VALUES(?,?,NULL,'private-actor','private-name','private@example.invalid','https://private.invalid',?,?,0,?)", id, subject, body, status, database.Now())
 	return id
 }
@@ -175,7 +175,7 @@ func TestAgentModerationApprovalUsesActualBeforeAndRejectsChangedComment(t *test
 	a, p, browser := managementFixture(t)
 	subject := managementContent(t, a, p)
 	id := managementComment(t, a, subject, "pending", "original content")
-	result, e := managementInvoke(t, a, p, "comments.moderate.plan", map[string]any{"operationId": database.ID(), "ids": []string{id}, "status": "approved"})
+	result, e := managementInvoke(t, a, p, "comments.moderate.plan", map[string]any{"operationId": database.MustID(), "ids": []string{id}, "status": "approved"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -197,7 +197,7 @@ func TestAgentApprovedModerationExecutesAndUnapprovedCannot(t *testing.T) {
 	a, p, browser := managementFixture(t)
 	subject := managementContent(t, a, p)
 	id := managementComment(t, a, subject, "pending", "original")
-	result, e := managementInvoke(t, a, p, "comments.moderate.plan", map[string]any{"operationId": database.ID(), "ids": []string{id}, "status": "approved"})
+	result, e := managementInvoke(t, a, p, "comments.moderate.plan", map[string]any{"operationId": database.MustID(), "ids": []string{id}, "status": "approved"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -222,10 +222,10 @@ func TestAgentPublicHideRequiresAllExistingTargetsAndFreezesBindings(t *testing.
 	subject := managementContent(t, a, p)
 	id := managementComment(t, a, subject, "approved", "published")
 	a.options.ProviderTargets = []providers.Target{{ID: "target-a"}, {ID: "target-b"}}
-	release := database.ID()
+	release := database.MustID()
 	managementExec(t, a, "INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,1,'{}',?,'[]')", release, database.Now())
 	for _, target := range []string{"target-a", "target-b"} {
-		managementExec(t, a, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,?,1,'succeeded')", database.ID(), release, target)
+		managementExec(t, a, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,?,1,'succeeded')", database.MustID(), release, target)
 	}
 	p.AgentOperation = "comments.moderate.plan"
 	m := map[string]any{"ids": []string{id}, "status": "hidden", "targets": []string{"target-a"}}
@@ -270,7 +270,7 @@ func TestAgentManagementReadQueriesAndScopedAnalytics(t *testing.T) {
 }
 func TestAgentRoleChangeRejectsOwnerAndRevokesChangedMember(t *testing.T) {
 	a, p, browser := managementFixture(t)
-	_, e := managementInvoke(t, a, p, "team.role.plan", map[string]any{"operationId": database.ID(), "id": p.AccountID, "role": "author", "basePermissionsVersion": p.PermissionsVersion})
+	_, e := managementInvoke(t, a, p, "team.role.plan", map[string]any{"operationId": database.MustID(), "id": p.AccountID, "role": "author", "basePermissionsVersion": p.PermissionsVersion})
 	if e == nil {
 		t.Fatal("owner role mutation allowed")
 	}
@@ -279,7 +279,7 @@ func TestAgentRoleChangeRejectsOwnerAndRevokesChangedMember(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	value, e := managementInvoke(t, a, p, "team.role.plan", map[string]any{"operationId": database.ID(), "id": member.AccountID, "role": "author", "basePermissionsVersion": member.PermissionsVersion})
+	value, e := managementInvoke(t, a, p, "team.role.plan", map[string]any{"operationId": database.MustID(), "id": member.AccountID, "role": "author", "basePermissionsVersion": member.PermissionsVersion})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -319,7 +319,7 @@ func TestAgentPluginUpdateDoesNotClearHiddenConfiguration(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	value, e := managementInvoke(t, a, p, "extensions.configure.plan", map[string]any{"operationId": database.ID(), "id": "mail", "update": map[string]any{"baseRevision": plugin.Revision, "enabled": false, "settings": map[string]any{"title": "updated"}}})
+	value, e := managementInvoke(t, a, p, "extensions.configure.plan", map[string]any{"operationId": database.MustID(), "id": "mail", "update": map[string]any{"baseRevision": plugin.Revision, "enabled": false, "settings": map[string]any{"title": "updated"}}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -343,7 +343,7 @@ func TestAgentPluginUpdateDoesNotClearHiddenConfiguration(t *testing.T) {
 func TestAgentPreviewAndExtensionJobsRequireOwnGrant(t *testing.T) {
 	a, p, _ := managementFixture(t)
 	ctx := context.Background()
-	id := database.ID()
+	id := database.MustID()
 	for _, op := range []string{"themes.preview.get", "extensions.job.get"} {
 		if _, e := managementInvoke(t, a, p, op, map[string]any{"id": id}); e == nil {
 			t.Fatalf("unowned %s readable", op)

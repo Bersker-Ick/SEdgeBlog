@@ -170,7 +170,11 @@ func (s *Service) build(ctx context.Context, owner string, owns func() bool, job
 			return e
 		}
 		for _, target := range selected {
-			if _, e = s.DB.Exec(ctx, "INSERT OR IGNORE INTO deployments(id,release_id,target,generation) VALUES(?,?,?,?)", database.ID(), job.String("release_id"), target, release.Int("generation")); e != nil {
+			deployment, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			if _, e = s.DB.Exec(ctx, "INSERT OR IGNORE INTO deployments(id,release_id,target,generation) VALUES(?,?,?,?)", deployment, job.String("release_id"), target, release.Int("generation")); e != nil {
 				return e
 			}
 		}

@@ -22,7 +22,7 @@ func candidatePreviewFixture(t *testing.T) (*Service, context.Context, string, *
 	t.Helper()
 	s := themeFixture(t)
 	ctx := context.Background()
-	id := database.ID()
+	id := database.MustID()
 	theme, e := s.Publishing(ctx)
 	if e != nil {
 		t.Fatal(e)

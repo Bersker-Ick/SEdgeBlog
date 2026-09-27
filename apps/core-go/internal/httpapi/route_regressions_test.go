@@ -24,7 +24,7 @@ func TestAdminHEADRetainsGETAuthorizationAndDownloadMetadata(t *testing.T) {
 	if e := os.WriteFile(path, backup, 0600); e != nil {
 		t.Fatal(e)
 	}
-	id := database.ID()
+	id := database.MustID()
 	if _, e := app.DB.Exec(context.Background(), "INSERT INTO backups VALUES(?,?,?,?)", id, path, database.Now(), len(backup)); e != nil {
 		t.Fatal(e)
 	}
@@ -127,7 +127,7 @@ func TestSubscriptionFormsAcceptOnlyMatchingOriginAndConsumeTokens(t *testing.T)
 	}
 	for _, purpose := range []string{"confirm", "unsubscribe"} {
 		t.Run(purpose, func(t *testing.T) {
-			id, token := database.ID(), strings.Repeat("a", 43)
+			id, token := database.MustID(), strings.Repeat("a", 43)
 			if purpose == "unsubscribe" {
 				token = strings.Repeat("b", 43)
 			}

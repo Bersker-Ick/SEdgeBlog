@@ -14,7 +14,10 @@ import { generateSync, generateSecret } from 'otplib';
 import { Hono } from 'hono';
 import { createApp } from '../apps/server/src/app.ts';
 import { openDb, now } from '../apps/server/src/db.ts';
-import { initAuthorization } from '../apps/server/src/authorization.ts';
+import {
+  initAuthorization,
+  resolveActor,
+} from '../apps/server/src/authorization.ts';
 import {
   passwordHash,
   newSession,
@@ -1173,6 +1176,398 @@ test('email verification queues truthful delivery state and binds a one-use code
   } finally {
     delete process.env.SEDGE_SMTP_HOST;
     delete process.env.SEDGE_SMTP_FROM;
+    db.close();
+  }
+});
+function setCookieValue(response: Response, name: string) {
+  return (
+    response.headers.getSetCookie().find((x) => x.startsWith(name + '=')) || ''
+  );
+}
+// node-server 适配器把真实对端放在 c.env.incoming，测试按同一形状注入。
+function fromPeer(
+  app: Hono,
+  path: string,
+  socket: Record<string, unknown>,
+  headers: Record<string, string> = {},
+  body: unknown = {},
+) {
+  return app.fetch(
+    new Request(`http://localhost:3000${path}`, {
+      method: 'POST',
+      headers: {
+        origin: 'http://localhost:3000',
+        'content-type': 'application/json',
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    }),
+    { incoming: { socket } },
+  );
+}
+test('network limit dimension is the peer address, and a forged X-Forwarded-For is ignored without TRUST_PROXY', async () => {
+  const { db, app } = await fixture();
+  const proxy = process.env.TRUST_PROXY;
+  delete process.env.TRUST_PROXY;
+  const login = { username: 'owner', password: 'long-test-password' };
+  try {
+    await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.10' },
+      {},
+      login,
+    );
+    await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.10' },
+      {},
+      login,
+    );
+    await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.11' },
+      { 'x-forwarded-for': '203.0.113.10' },
+      login,
+    );
+    const networks = (
+      db
+        .prepare(
+          "SELECT key FROM rate_limits WHERE key LIKE 'security:network:%' ORDER BY key",
+        )
+        .all() as { key: string }[]
+    ).map((r) => r.key.slice('security:network:'.length));
+    assert.equal(
+      networks.length,
+      2,
+      'distinct peers must not share one bucket',
+    );
+    assert.ok(!networks.includes('direct'), networks.join(','));
+    assert.notEqual(networks[0], networks[1]);
+    const recorded = (
+      db
+        .prepare('SELECT DISTINCT coarse_network n FROM security_events')
+        .all() as { n: string }[]
+    ).map((r) => r.n);
+    assert.ok(recorded.length > 0 && recorded.length <= 2);
+    assert.ok(
+      recorded.every((n) => networks.includes(n)),
+      recorded.join(','),
+    );
+    assert.ok(
+      !JSON.stringify(networks).includes('203.0.113'),
+      'raw addresses must not be stored',
+    );
+    process.env.TRUST_PROXY = '1';
+    await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '198.51.100.7' },
+      { 'x-forwarded-for': '198.51.100.9, 10.0.0.1' },
+      login,
+    );
+    const trusted = (
+      db
+        .prepare(
+          "SELECT key FROM rate_limits WHERE key LIKE 'security:network:%' AND key NOT IN (?,?)",
+        )
+        .all(...networks.map((n) => `security:network:${n}`)) as any[]
+    ).map((r) => r.key);
+    assert.equal(trusted.length, 1);
+    assert.notEqual(trusted[0].slice('security:network:'.length), 'direct');
+  } finally {
+    if (proxy === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = proxy;
+    db.close();
+  }
+});
+test('session and binding cookies are Secure exactly when the request is HTTPS', async () => {
+  const { db, app } = await fixture();
+  const env = process.env.NODE_ENV,
+    proxy = process.env.TRUST_PROXY;
+  delete process.env.NODE_ENV;
+  delete process.env.TRUST_PROXY;
+  const login = { username: 'owner', password: 'long-test-password' };
+  try {
+    const plain = await fromPeer(app, '/api/auth/passkeys/options', {
+      remoteAddress: '203.0.113.12',
+    });
+    const plainLogin = await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.12' },
+      {},
+      login,
+    );
+    assert.ok(!setCookieValue(plain, 'sedge_auth_binding').includes('Secure'));
+    assert.ok(setCookieValue(plain, 'sedge_auth_binding').includes('HttpOnly'));
+    assert.ok(
+      setCookieValue(plain, 'sedge_auth_binding').includes('Path=/api'),
+    );
+    assert.ok(!setCookieValue(plainLogin, 'sedge_session').includes('Secure'));
+    assert.ok(setCookieValue(plainLogin, 'sedge_session').includes('HttpOnly'));
+    const tls = await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.12', encrypted: true },
+      {},
+      login,
+    );
+    assert.ok(setCookieValue(tls, 'sedge_session').includes('Secure'));
+    const tlsBinding = await fromPeer(app, '/api/auth/passkeys/options', {
+      remoteAddress: '203.0.113.12',
+      encrypted: true,
+    });
+    assert.ok(
+      setCookieValue(tlsBinding, 'sedge_auth_binding').includes('Secure'),
+    );
+    const forged = await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.12' },
+      { 'x-forwarded-proto': 'https' },
+      login,
+    );
+    assert.ok(!setCookieValue(forged, 'sedge_session').includes('Secure'));
+    process.env.TRUST_PROXY = '1';
+    const terminated = await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.12' },
+      { 'x-forwarded-proto': 'https, http' },
+      login,
+    );
+    assert.ok(setCookieValue(terminated, 'sedge_session').includes('Secure'));
+    const stillPlain = await fromPeer(
+      app,
+      '/api/auth/login',
+      { remoteAddress: '203.0.113.12' },
+      { 'x-forwarded-proto': 'http' },
+      login,
+    );
+    assert.ok(!setCookieValue(stillPlain, 'sedge_session').includes('Secure'));
+    assert.ok(
+      setCookieValue(stillPlain, 'sedge_session').includes('SameSite=Strict'),
+    );
+  } finally {
+    if (env === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = env;
+    if (proxy === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = proxy;
+    db.close();
+  }
+});
+test('browser cross-site writes are refused even when the origin header is allowed or absent', async () => {
+  const { db, app } = await fixture();
+  try {
+    const crossSite = await app.request('/api/auth/login', {
+      method: 'POST',
+      headers: {
+        origin: 'http://localhost:3000',
+        'content-type': 'application/json',
+        'sec-fetch-site': 'cross-site',
+      },
+      body: JSON.stringify({
+        username: 'owner',
+        password: 'long-test-password',
+      }),
+    });
+    assert.equal(crossSite.status, 403);
+    assert.equal(((await crossSite.json()) as any).error.code, 'CSRF');
+    assert.equal(
+      (db.prepare('SELECT count(*) n FROM sessions').get() as any).n,
+      0,
+    );
+    const headerless = await app.request('/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        username: 'owner',
+        password: 'long-test-password',
+      }),
+    });
+    assert.equal(
+      headerless.status,
+      403,
+      'login still requires an allowed origin',
+    );
+    assert.equal(
+      (
+        await app.request('/api/auth/passkeys/options', {
+          method: 'POST',
+          headers: {
+            origin: 'http://localhost:3000',
+            'content-type': 'application/json',
+            'sec-fetch-site': 'same-origin',
+          },
+          body: '{}',
+        })
+      ).status,
+      200,
+    );
+  } finally {
+    db.close();
+  }
+});
+test('the keyring is cached per file revision, keeps the last valid ring and reports failures', async () => {
+  const { db, id } = await fixture();
+  const env = process.env.SEDGE_SECURITY_KEYRING_FILE;
+  const errors: string[] = [];
+  const original = console.error;
+  console.error = (value: any) => errors.push(String(value));
+  try {
+    ring('one');
+    assert.equal(sealSecret(id, 'totp', 'cache-check').keyId, 'one');
+    ring('two');
+    assert.equal(
+      sealSecret(id, 'totp', 'cache-check').keyId,
+      'two',
+      'a replaced keyring file must take effect without a restart',
+    );
+    writeFileSync(ringPath, '{"active":"broken"', { mode: 0o600 });
+    assert.equal(
+      sealSecret(id, 'totp', 'cache-check').keyId,
+      'two',
+      'an unreadable replacement keeps the last valid ring',
+    );
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0].includes('security_keyring_unavailable'));
+    assert.ok(!errors[0].includes(key1) && !errors[0].includes(key2));
+    rmSync(ringPath, { force: true });
+    assert.equal(sealSecret(id, 'totp', 'cache-check').keyId, 'two');
+    const fresh = join(dir, 'unusable.json');
+    process.env.SEDGE_SECURITY_KEYRING_FILE = fresh;
+    assert.throws(() => sealSecret(id, 'totp', 'cache-check'), {
+      code: 'SECURITY_KEY_UNAVAILABLE',
+    });
+    writeFileSync(
+      fresh,
+      JSON.stringify({ active: 'one', keys: { one: 'short' } }),
+      {
+        mode: 0o600,
+      },
+    );
+    assert.throws(() => sealSecret(id, 'totp', 'cache-check'), {
+      code: 'SECURITY_KEY_UNAVAILABLE',
+    });
+    assert.equal(
+      errors.length,
+      2,
+      'only the usable-file failures are reported',
+    );
+  } finally {
+    console.error = original;
+    ring();
+    process.env.SEDGE_SECURITY_KEYRING_FILE = env;
+    db.close();
+  }
+});
+test('mail without a configured service never persists the body in cleartext', async () => {
+  const { db, id } = await fixture();
+  try {
+    assert.equal(
+      enqueueSecurityMail(
+        db,
+        'event-unavailable',
+        id,
+        'owner@example.com',
+        'subject',
+        'one-time-code-body',
+      ),
+      'unavailable',
+    );
+    const job = db
+      .prepare(
+        "SELECT state,body FROM security_mail_jobs WHERE event_id='event-unavailable'",
+      )
+      .get() as any;
+    assert.equal(job.state, 'unavailable');
+    assert.equal(job.body, '');
+    process.env.SEDGE_SMTP_HOST = 'smtp.example.test';
+    process.env.SEDGE_SMTP_FROM = 'security@example.test';
+    try {
+      enqueueSecurityMail(
+        db,
+        'event-queued',
+        id,
+        'owner@example.com',
+        'subject',
+        'one-time-code-body',
+      );
+      const queued = db
+        .prepare(
+          "SELECT state,body FROM security_mail_jobs WHERE event_id='event-queued'",
+        )
+        .get() as any;
+      assert.equal(queued.state, 'queued');
+      assert.equal(queued.body, 'one-time-code-body');
+      let delivered = '';
+      await runSecurityJobs(db, async (mail) => {
+        delivered = mail.text;
+      });
+      assert.equal(delivered, 'one-time-code-body');
+      assert.equal(
+        (
+          db
+            .prepare(
+              "SELECT body FROM security_mail_jobs WHERE event_id='event-queued'",
+            )
+            .get() as any
+        ).body,
+        '',
+        'a delivered body must not stay in the database',
+      );
+    } finally {
+      delete process.env.SEDGE_SMTP_HOST;
+      delete process.env.SEDGE_SMTP_FROM;
+    }
+  } finally {
+    db.close();
+  }
+});
+test('actor resolution initializes an account created after startup but never probes unknown usernames', async () => {
+  const db = openDb(':memory:');
+  try {
+    const encoded = await passwordHash('long-test-password');
+    db.prepare('INSERT INTO admins VALUES(?,?)').run('owner', encoded);
+    initAuthorization(db);
+    db.prepare(
+      'INSERT INTO contents(id,path,revision,updated_at) VALUES(?,?,1,?)',
+    ).run('post-1', '/post', now());
+    resolveActor(db, 'owner');
+    db.prepare('DELETE FROM content_ownership').run();
+    assert.throws(() => resolveActor(db, 'absent-guest'), {
+      code: 'ACCOUNT_UNAVAILABLE',
+    });
+    assert.equal(
+      (db.prepare('SELECT count(*) n FROM content_ownership').get() as any).n,
+      0,
+      'an unknown username must not run the initialization transaction',
+    );
+    db.prepare('INSERT INTO admins VALUES(?,?)').run('setup-late', encoded);
+    const actor = resolveActor(db, 'setup-late');
+    assert.equal(actor.username, 'setup-late');
+    assert.equal(
+      (
+        db
+          .prepare('SELECT role FROM account_profiles WHERE account_id=?')
+          .get(actor.accountId) as any
+      ).role,
+      'admin',
+    );
+    assert.equal(
+      (db.prepare('SELECT count(*) n FROM account_profiles').get() as any).n,
+      2,
+      'initialization covers every account, not only the requested one',
+    );
+    assert.equal(
+      (db.prepare('SELECT count(*) n FROM content_ownership').get() as any).n,
+      1,
+      'an account created after startup still initializes on first use',
+    );
+  } finally {
     db.close();
   }
 });

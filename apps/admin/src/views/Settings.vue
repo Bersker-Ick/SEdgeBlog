@@ -2,10 +2,7 @@
 import { confirmAction } from '../confirmation';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
-import {
-  SiteSettingsSchema,
-  type SiteSettings,
-} from '../../../../packages/contracts/src/index';
+import { SiteSettingsSchema, type SiteSettings } from '@sedge/contracts';
 import { api, send, session, ApiFailure } from '../api';
 import { bindPublicationQueue } from '../publication-bindings';
 import ErrorMessage from '../components/ErrorMessage.vue';

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { startAuthentication } from '@simplewebauthn/browser';
 import type { PasswordLoginResult, SecuritySession } from '@sedge/contracts';
+import type { PasskeyAuthenticationOptions } from '../passkeys';
 import { send } from '../api';
 import ErrorMessage from './ErrorMessage.vue';
 defineProps<{ entered?: boolean }>();
@@ -54,7 +55,10 @@ async function passkey() {
   busy.value = true;
   error.value = null;
   try {
-    const data = await send<any>('/auth/passkeys/options', 'POST');
+    const data = await send<PasskeyAuthenticationOptions>(
+      '/auth/passkeys/options',
+      'POST',
+    );
     const response = await startAuthentication({ optionsJSON: data.options });
     emit(
       'authenticated',

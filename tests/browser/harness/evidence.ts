@@ -126,7 +126,7 @@ async function captureFailureEvidence(
   };
   const localStorage = await read('localStorage');
   const sessionStorage = await read('sessionStorage');
-  let cookies: unknown[] = [];
+  let cookies: unknown[];
   try {
     cookies = (await page.context().cookies()).map(redactCookie);
   } catch {

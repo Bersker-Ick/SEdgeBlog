@@ -91,7 +91,10 @@ func (s *Service) replayLegacyImage(ctx context.Context, p *security.Principal, 
 		return nil, e
 	}
 	defer os.Remove(path)
-	owner := database.ID()
+	owner, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
 	e = s.DB.Tx(ctx, func(ctx context.Context) error {
 		if e := s.authorize(ctx, p, "media.write"); e != nil {
 			return e

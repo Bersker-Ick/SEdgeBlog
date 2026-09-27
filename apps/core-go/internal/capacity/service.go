@@ -448,7 +448,11 @@ func (s *Service) Acknowledge(ctx context.Context, actor *security.Principal, id
 			if _, e = s.DB.Exec(ctx, "INSERT INTO release_capacity_operations VALUES(?,?,?,?,?)", actor.AccountID, text(input, "operationId"), hash, id, database.Now()); e != nil {
 				return e
 			}
-			if _, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,'release.capacity.acknowledge',?,?)", database.ID(), id, database.Now()); e != nil {
+			auditID, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			if _, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,'release.capacity.acknowledge',?,?)", auditID, id, database.Now()); e != nil {
 				return e
 			}
 		}

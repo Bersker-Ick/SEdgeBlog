@@ -29,12 +29,15 @@
 ## 开发与协作
 
 - [系统与主题在线更新设计](online-update-design.md)、[实施规格与验收](online-update-spec.md)、[更新源与 AI 协作](online-update-sources-ai.md)、[选型依据](online-update-research.md)：设计与技术约定；当前操作入口见[系统与主题更新](online-update-guide.md)，发行工具见[制品与镜像工具说明](../tools/update-release/README.md)，来源与双架构更新器验证见[技术证据](evidence/online-update-feed-2026-09-08.md)。
+- [全方面排查报告（2026-09-27）原文副本与逐条整改状态](evidence/audit-2026-09-27-report.md)、[整改记录](../changelog/2026-09-27-full-audit-remediation.md)：本轮修复依据、已修复/部分修复/不成立/不处理的判定。
 - [在线更新集成验收](evidence/online-update-2026-09-08.md)：实际系统回滚/升级、主题配置预览、来源和 AI 流程。
 - [宿主更新器验证](evidence/online-update-host-2026-09-08.md)：缓存、恢复状态机和故障测试的证据分层。
 - [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：原始设计与调研；当前操作方式见 [AI 操作指南](ai-operations-guide.md)，接口约定见[实施契约](ai-operations-implementation-contract.md)。
 - [上线验收账本](release-acceptance-ledger.md)：每条上线门槛绑定候选版本、环境与可打开的证据；历史记录只当线索。
 - [真实浏览器关键旅程](browser-e2e.md)：多页面草稿隔离、二次验证返回、发布状态、PWA 离线、中文输入法与懒加载失败的引擎验收与边界。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
+- 静态分析：`npm run lint` 使用根目录 `eslint.config.js`（flat config），规则集是 `typescript-eslint` 与 `eslint-plugin-vue` 的 recommended，不启用 type-aware 规则，类型错误仍由 `npm run check` 负责；已并入 `npm run verify`。`.astro` 不经过 ESLint，主题模板由 `npm run check:themes`（访客留言不得进入 `set:html`）与 `npm run theme -- check themes/<name>` 覆盖，同样在 `verify` 内。门禁是 0 error，warning 不阻断；关闭规则需在配置里写明与哪条仓库约定冲突，详见[贡献与协作指南](../CONTRIBUTING.md#静态分析)。
+- 代码格式：CI 的 `validate` 作业执行 `npm run check:format`，目前只覆盖部署编排与 CI 配置文件（`compose*.y*ml`、`.github/workflows/*.yml`），并已并入 `npm run verify` 以便本地同批执行。`npm run format:audit` 是全仓库的 Prettier 检查，当前仍有约 126 个文件未格式化，因此不作为阻断门禁；扩大范围需要一次专门的格式化提交，涉及 `apps/`、`packages/`、`tests/`、`tools/`，须由集成者统一安排。`npm run audit:dependencies` 是锁定依赖树的 `npm audit --audit-level=high`，同样在 `validate` 作业中执行。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。
 - [安装维护流程](installation-console-design.md)：浏览器流程、父子进程、身份验证和配置恢复协议。
 - [Go 核心迁移方案](go-core-migration-design.md)、[迁移实施与验收](go-core-migration-validation.md)：架构、Node 兼容、资源和恢复验收要求；本地证据与实例接管分开记录。

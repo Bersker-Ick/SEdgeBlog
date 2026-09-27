@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { confirmAction } from '../confirmation';
 import { ref, computed, onMounted, watch } from 'vue';
-import type {
-  PublicComment,
-  AdminContent,
-} from '../../../../packages/contracts/src/index';
+import type { PublicComment, AdminContent } from '@sedge/contracts';
 import { api, send, dateText } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import ModerationSettingsPanel from '../components/ModerationSettings.vue';
@@ -21,7 +18,9 @@ const comments = ref<AdminComment[]>([]),
   loading = ref(false),
   replyTo = ref<string | null>(null),
   reply = ref(''),
-  message = ref('');
+  message = ref(''),
+  cursor = ref<string | null>(null),
+  hasMore = ref(false);
 const replyOperations = new Map<
   string,
   { body: string; operationId: string }
@@ -29,11 +28,32 @@ const replyOperations = new Map<
 const titles = computed(
   () => new Map(contents.value.map((c) => [c.id, c.content.title])),
 );
-async function load() {
+const pageSize = 50;
+let loadId = 0;
+// 审核积压按游标分页读取：一次只取一页，失效游标不会被当成回到第一页。
+async function load(reset = true) {
+  const version = ++loadId;
+  if (reset) {
+    cursor.value = null;
+    hasMore.value = false;
+  }
   loading.value = true;
   error.value = null;
   try {
-    comments.value = await api(`/admin/comments?status=${filter.value}`);
+    const params = new URLSearchParams({
+      status: filter.value,
+      limit: String(pageSize),
+    });
+    if (cursor.value) params.set('cursor', cursor.value);
+    const page = await api<{
+      items: AdminComment[];
+      nextCursor: string | null;
+      hasMore: boolean;
+    }>(`/admin/comments?${params}`);
+    if (version !== loadId) return;
+    comments.value = reset ? page.items : [...comments.value, ...page.items];
+    cursor.value = page.nextCursor;
+    hasMore.value = page.hasMore;
   } catch (e) {
     error.value = e;
   } finally {
@@ -82,7 +102,7 @@ async function submitReply(comment: AdminComment) {
     busy.value = false;
   }
 }
-watch(filter, load);
+watch(filter, () => load());
 onMounted(async () => {
   await load();
   try {
@@ -95,7 +115,7 @@ onMounted(async () => {
 <template>
   <header class="page-header">
     <h1>留言审核</h1>
-    <button @click="load" :disabled="loading">刷新</button>
+    <button @click="load()" :disabled="loading">刷新</button>
   </header>
   <ModerationSettingsPanel />
   <div class="tabs" aria-label="审核状态">
@@ -188,4 +208,10 @@ onMounted(async () => {
       </form>
     </li>
   </ol>
+  <p v-if="hasMore" class="toolbar">
+    <button :disabled="loading || busy" @click="load(false)">
+      {{ loading ? '正在读取…' : '加载更多留言' }}
+    </button>
+    <span class="muted">已加载 {{ comments.length }} 条，还有更多待处理。</span>
+  </p>
 </template>

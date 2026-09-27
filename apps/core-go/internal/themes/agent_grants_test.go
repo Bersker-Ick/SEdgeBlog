@@ -22,7 +22,7 @@ func TestRevokedAgentPreviewDoesNotBuild(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	id := database.ID()
+	id := database.MustID()
 	end := time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)
 	_, e = s.DB.Exec(ctx, "INSERT INTO theme_previews(id,bundle,base_fingerprint,selection_revision,package_digest,config_revision,created_at,expires_at) VALUES(?,'{}','synthetic',1,?,1,?,?)", id, theme.String("selected_digest"), database.Now(), end)
 	if e != nil {

@@ -24,7 +24,10 @@ func (s *Service) RunOne(ctx context.Context, owner string, external func() bool
 		return false, e
 	}
 	if owner == "" {
-		owner = database.ID()
+		owner, e = database.NewID()
+		if e != nil {
+			return false, e
+		}
 	}
 	acquired, e := s.DB.Exec(ctx, "INSERT INTO ops_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at WHERE ops_lock.expires_at<?", owner, time.Now().UnixMilli()+900000, time.Now().UnixMilli())
 	if e != nil {

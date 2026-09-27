@@ -5,7 +5,6 @@ import { type Db, audit, now, uid } from './db.ts';
 import { passwordHash, verifyPassword, rateLimit, hash } from './auth.ts';
 import {
   authorize,
-  resolveActor,
   requestActor,
   type AccountActor,
   type AccountRole,

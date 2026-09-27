@@ -16,7 +16,7 @@ import {
   writingReceipt,
 } from '../../../apps/server/src/writing.ts';
 import { listPlugins } from '../../../apps/server/src/extensions.ts';
-import { ContentInputSchema } from '../../../packages/contracts/src/index.ts';
+import { ContentInputSchema } from '@sedge/contracts';
 import * as drafts from '../src/writing-draft.ts';
 import { bindPublicationQueue } from '../src/publication-bindings.ts';
 const require = createRequire(
@@ -27,7 +27,7 @@ const source = (
 ).match(/<script setup lang="ts">([\s\S]*?)<\/script>/)![1];
 const code = ts.transpileModule(
   source +
-    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision,uploadStoragePolicyId,toggleMedia,insert,message,CodeEditor,VisualEditor,editorMode,editorSwitching,editorLoadError,switchEditor});`,
+    `\nObject.assign(exports,{content,record,ready,saving,dirty,owner,recovery,pendingSave,saveConflict,autoPaused,autosaveBlocked,load,save,restoreRecovery,scheduleAutosave,uploads,uploadFiles,runUpload,selectedFiles,editor,publish,publishReason,chosenRevision,uploadStoragePolicyId,toggleMedia,insert,message,CodeEditor,VisualEditor,editorMode,editorSwitching,editorLoadError,switchEditor});`,
   {
     compilerOptions: {
       target: ts.ScriptTarget.ES2023,
@@ -757,6 +757,51 @@ test('源码代码包失效时保留模型并释放保存锁，不要求加载�
     assert.equal(
       getContent(f.db, c.id).content.body,
       '源码加载失败前的恢复副本',
+    );
+  } finally {
+    h.close();
+    await f.close();
+  }
+});
+
+test('必填项未完成时自动保存停下并持续提示未完成的字段，补全后自动恢复', async () => {
+  const f = await fixture();
+  const c = saveContent(f.db, post());
+  const h = await harness(f.db, c.id);
+  try {
+    h.state.content.value.title = '';
+    h.state.content.value.path = '';
+    await h.settle();
+    assert.equal(h.state.autosaveBlocked.value.join('、'), '标题、公开路径');
+    await h.fire();
+    assert.equal(h.sends(), 0);
+    assert.equal(h.state.saving.value, false);
+    // The paused state stays visible while the author keeps typing.
+    h.state.content.value.body = '还没写完的正文';
+    await h.settle();
+    assert.equal(h.state.autosaveBlocked.value.join('、'), '标题、公开路径');
+    assert.equal(h.state.message.value.includes('已保存'), false);
+    h.state.content.value.title = '补全后的标题';
+    await h.settle();
+    assert.equal(h.state.autosaveBlocked.value.join('、'), '公开路径');
+    h.state.content.value.path = '/completed';
+    await h.settle();
+    assert.equal(h.state.autosaveBlocked.value.length, 0);
+    await h.fire();
+    assert.equal(h.sends(), 1);
+    assert.match(h.state.message.value, /已保存/);
+    assert.equal(
+      getContent(f.db, c.id).content.body,
+      '还没写完的正文',
+    );
+    const view = await readFile(
+      new URL('../src/views/Editor.vue', import.meta.url),
+      'utf8',
+    );
+    assert.match(
+      view,
+      /v-if="autosaveBlocked\.length"[\s\S]{0,200}自动保存已暂停/,
+      '暂停状态要在页面上持续可见',
     );
   } finally {
     h.close();

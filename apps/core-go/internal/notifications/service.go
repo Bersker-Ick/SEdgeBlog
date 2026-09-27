@@ -228,7 +228,11 @@ func (s *Service) RegisterRoutes(register func(string, bool, func(*http.Request)
 			if _, e := s.DB.Exec(ctx, "UPDATE moderation_settings SET value=? WHERE id=1", string(data)); e != nil {
 				return e
 			}
-			_, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?, 'moderation.settings',NULL,?)", database.ID(), database.Now())
+			auditID, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?, 'moderation.settings',NULL,?)", auditID, database.Now())
 			return e
 		})
 		return v, 200, e

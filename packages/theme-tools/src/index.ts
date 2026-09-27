@@ -8,7 +8,6 @@ import {
   renameSync,
   rmSync,
   existsSync,
-  chmodSync,
 } from 'node:fs';
 import { resolve, dirname, join, relative, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';

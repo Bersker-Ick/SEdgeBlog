@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto';
 import {
   DeploymentError,
   verifyArtifact,
-  repositoryRoot,
   runProcess,
   safeEnvironment,
   readBoundedText,
@@ -96,7 +95,10 @@ function validate(target: DeploymentTarget) {
     throw new DeploymentError('TARGET_INVALID', '发布项目配置错误');
   if (target.provider === 'cloudflare-pages') {
     if (!validBranch(target.branch))
-      throw new DeploymentError('TARGET_INVALID', 'Cloudflare 发布分支配置错误');
+      throw new DeploymentError(
+        'TARGET_INVALID',
+        'Cloudflare 发布分支配置错误',
+      );
     if (!/^[a-f0-9]{32}$/.test(target.accountId ?? ''))
       throw new DeploymentError('ACCOUNT_INVALID', 'Cloudflare 账户配置错误');
   } else if (
@@ -271,17 +273,11 @@ async function cloudflareDeploymentRows(
 ) {
   if (deploymentId)
     return [
-      await cf(
-        target,
-        `/deployments/${encodeURIComponent(deploymentId)}`,
-      ),
+      await cf(target, `/deployments/${encodeURIComponent(deploymentId)}`),
     ];
   const rows: any[] = [];
   for (let page = 1; page <= maxDeploymentPages; page++) {
-    const result = await cf(
-      target,
-      `/deployments?per_page=100&page=${page}`,
-    );
+    const result = await cf(target, `/deployments?per_page=100&page=${page}`);
     if (!Array.isArray(result) || result.length > 100)
       throw new DeploymentError('PROVIDER_RESPONSE', '平台部署列表响应无效');
     rows.push(...result);
@@ -358,6 +354,24 @@ const accessCookies = new Map<
   string,
   { until: number; value: Promise<string> }
 >();
+// A process serves a fixed set of targets and origins, so the credential cache
+// stays bounded and expired entries are swept on refresh.
+const accessCookieCapacity = 64;
+const accessCookieTtl = 60_000;
+function storeAccessCookie(key: string, value: Promise<string>) {
+  const now = Date.now();
+  for (const [existing, entry] of accessCookies)
+    if (entry.until < now) accessCookies.delete(existing);
+  const entry = { until: now + accessCookieTtl, value };
+  accessCookies.set(key, entry);
+  while (accessCookies.size > accessCookieCapacity) {
+    const oldest = accessCookies.keys().next().value;
+    if (oldest === undefined) break;
+    accessCookies.delete(oldest);
+  }
+  value.catch(() => accessCookies.delete(key));
+  return entry;
+}
 export interface DeploymentResourceOptions {
   method?: 'GET' | 'HEAD';
   range?: string;
@@ -411,9 +425,7 @@ async function remoteResource(
           throw new DeploymentError('ACCESS_TOKEN', '无法获取测试域访问凭据');
         return `eo_token=${encodeURIComponent(data.Token)}; eo_time=${Number(data.Timestamp)}`;
       });
-      cached = { until: Date.now() + 60_000, value };
-      accessCookies.set(key, cached);
-      value.catch(() => accessCookies.delete(key));
+      cached = storeAccessCookie(key, value);
     }
     headers.Cookie = await cached.value;
   }
@@ -533,13 +545,9 @@ async function matchesRelease(
   releaseId: string,
 ) {
   try {
-    const resource = await remoteResource(
-      target,
-      url,
-      '/release.json',
-      false,
-      { maxBytes: 64 * 1024 },
-    );
+    const resource = await remoteResource(target, url, '/release.json', false, {
+      maxBytes: 64 * 1024,
+    });
     if (resource.status !== 200) return false;
     const data = JSON.parse(Buffer.from(resource.body).toString('utf8'));
     return data.releaseId === releaseId;
@@ -676,6 +684,58 @@ async function cfDeploy(
   }
 }
 
+const tempDeleteBatch = 1000;
+function cosCall<T>(
+  invoke: (done: (error: unknown, data: T) => void) => void,
+  timeoutMs = 30_000,
+): Promise<T> {
+  return new Promise((done, fail) => {
+    const timer = setTimeout(
+      () => fail(new Error('TEMP_CLEANUP_TIMEOUT')),
+      timeoutMs,
+    );
+    invoke((error, data) => {
+      clearTimeout(timer);
+      error
+        ? fail(error instanceof Error ? error : new Error('TEMP_CLEANUP'))
+        : done(data);
+    });
+  });
+}
+/** Best effort removal of this request's own temporary objects. Never throws and never leaves the caller's error. */
+async function discardTempObjects(
+  cos: any,
+  bucket: string,
+  region: string,
+  keys: string[],
+) {
+  try {
+    for (let offset = 0; offset < keys.length; offset += tempDeleteBatch) {
+      await cosCall((done) =>
+        cos.deleteMultipleObject(
+          {
+            Bucket: bucket,
+            Region: region,
+            Objects: keys
+              .slice(offset, offset + tempDeleteBatch)
+              .map((Key) => ({ Key })),
+            Quiet: true,
+          },
+          done,
+        ),
+      );
+    }
+  } catch (error) {
+    // No keys, signed URLs or SDK payloads reach the log.
+    console.error(
+      JSON.stringify({
+        event: 'edgeone_temp_cleanup_failed',
+        kind: error instanceof Error ? error.name : 'unknown',
+      }),
+    );
+  }
+}
+
 async function eoDeploy(
   t: DeploymentTarget,
   directory: string,
@@ -703,79 +763,91 @@ async function eoDeploy(
   });
   const prefix = `${temp.TargetPath}/sedge-${releaseId}-${randomUUID()}`;
   const manifest = await verifyArtifact(directory, releaseId);
-  // Only temporary objects scoped by this request; failed uploads cannot change the live deployment.
-  for (let offset = 0; offset < manifest.files.length; offset += 4) {
-    await Promise.all(
-      manifest.files.slice(offset, offset + 4).map(async (file) => {
-        const body = createReadStream(join(directory, file.path));
-        await new Promise<void>((accept, reject) => {
-          const timer = setTimeout(() => {
-            body.destroy();
-            reject(
-              new DeploymentError(
-                'UPLOAD_TIMEOUT',
-                '临时文件上传超时，未提交部署',
-              ),
-            );
-          }, 45_000);
-          body.on('error', () => {
-            clearTimeout(timer);
-            reject(
-              new DeploymentError(
-                'UPLOAD_FAILED',
-                '临时文件读取失败，未提交部署',
-              ),
+  const keys = manifest.files.map((file) => `${prefix}/${file.path}`);
+  try {
+    // Only temporary objects scoped by this request; failed uploads cannot change the live deployment.
+    for (let offset = 0; offset < manifest.files.length; offset += 4) {
+      await Promise.all(
+        manifest.files.slice(offset, offset + 4).map(async (file) => {
+          const body = createReadStream(join(directory, file.path));
+          await new Promise<void>((accept, reject) => {
+            const timer = setTimeout(() => {
+              body.destroy();
+              reject(
+                new DeploymentError(
+                  'UPLOAD_TIMEOUT',
+                  '临时文件上传超时，未提交部署',
+                ),
+              );
+            }, 45_000);
+            body.on('error', () => {
+              clearTimeout(timer);
+              reject(
+                new DeploymentError(
+                  'UPLOAD_FAILED',
+                  '临时文件读取失败，未提交部署',
+                ),
+              );
+            });
+            cos.putObject(
+              {
+                Bucket: temp.Bucket,
+                Region: temp.Region,
+                Key: `${prefix}/${file.path}`,
+                Body: body,
+                ContentLength: file.bytes,
+              },
+              (error: unknown) => {
+                clearTimeout(timer);
+                body.destroy();
+                error
+                  ? reject(
+                      new DeploymentError(
+                        'UPLOAD_FAILED',
+                        '临时文件上传失败，未提交部署',
+                      ),
+                    )
+                  : accept();
+              },
             );
           });
-          cos.putObject(
-            {
-              Bucket: temp.Bucket,
-              Region: temp.Region,
-              Key: `${prefix}/${file.path}`,
-              Body: body,
-              ContentLength: file.bytes,
-            },
-            (error: unknown) => {
-              clearTimeout(timer);
-              body.destroy();
-              error
-                ? reject(
-                    new DeploymentError(
-                      'UPLOAD_FAILED',
-                      '临时文件上传失败，未提交部署',
-                    ),
-                  )
-                : accept();
-            },
-          );
-        });
-      }),
-    );
-  }
-  let response;
-  try {
-    response = await eo(
-      t,
-      'CreatePagesDeployment',
-      {
-        ProjectId: project.ProjectId,
-        ViaMeta: 'Upload',
-        Provider: 'Upload',
-        Env: t.environment === 'production' ? 'Production' : 'Preview',
-        DistType: 'Folder',
-        TempBucketPath: prefix,
-        BuildFrom: 'CLI',
-      },
-      true,
-    );
-  } catch (error) {
-    if (error instanceof DeploymentError && error.uncertain)
+        }),
+      );
+    }
+    let response;
+    try {
+      response = await eo(
+        t,
+        'CreatePagesDeployment',
+        {
+          ProjectId: project.ProjectId,
+          ViaMeta: 'Upload',
+          Provider: 'Upload',
+          Env: t.environment === 'production' ? 'Production' : 'Preview',
+          DistType: 'Folder',
+          TempBucketPath: prefix,
+          BuildFrom: 'CLI',
+        },
+        true,
+      );
+    } catch (error) {
+      if (error instanceof DeploymentError && error.uncertain)
+        return { state: 'unknown', deploymentId: null, url: null };
+      throw error;
+    }
+    if (typeof response.DeploymentId !== 'string')
       return { state: 'unknown', deploymentId: null, url: null };
+    return {
+      state: 'verifying',
+      deploymentId: response.DeploymentId,
+      url: null,
+    };
+  } catch (error) {
+    // An uncertain outcome may already be live, so its objects stay for manual reconciliation.
+    if (!(error instanceof DeploymentError && error.uncertain))
+      await discardTempObjects(cos, temp.Bucket, temp.Region, keys);
     throw error;
   }
-  if (typeof response.DeploymentId !== 'string')
-    return { state: 'unknown', deploymentId: null, url: null };
-  return { state: 'verifying', deploymentId: response.DeploymentId, url: null };
 }
 
 export async function deployArtifact(
@@ -850,7 +922,11 @@ export async function reconcileDeployment(
     for (const d of rows) {
       if (!edgeOneDeploymentMatches(target, d)) {
         if (deploymentId)
-          return { state: 'unknown', deploymentId, error: '部署身份与目标不匹配' };
+          return {
+            state: 'unknown',
+            deploymentId,
+            error: '部署身份与目标不匹配',
+          };
         continue;
       }
       if (

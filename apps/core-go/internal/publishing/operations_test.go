@@ -21,7 +21,7 @@ func TestPublicationOperationRetryQueuesOneRelease(t *testing.T) {
 		prepared++
 		return ctx, nil
 	}
-	operation := database.ID()
+	operation := database.MustID()
 	first, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(operation, c.ID, 1, ""))
 	if e != nil {
 		t.Fatal(e)
@@ -59,7 +59,7 @@ func TestPublicationOperationRejectsChangedRequest(t *testing.T) {
 	ctx := context.Background()
 	c := saved(t, s, "/changed-request")
 	other := saved(t, s, "/changed-request-2")
-	operation := database.ID()
+	operation := database.MustID()
 	if _, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(operation, c.ID, 1, "")); e != nil {
 		t.Fatal(e)
 	}
@@ -81,7 +81,7 @@ func TestPublicationReceiptIsOwnerScopedAndReauthorized(t *testing.T) {
 	s, owner, _, author := reviewFixture(t)
 	ctx := context.Background()
 	c := saved(t, s, "/owner-scoped")
-	operation := database.ID()
+	operation := database.MustID()
 	queued, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(operation, c.ID, 1, ""))
 	if e != nil {
 		t.Fatal(e)
@@ -115,7 +115,7 @@ func TestPublicationReceiptRollsBackWithTheRelease(t *testing.T) {
 	ctx := context.Background()
 	c := saved(t, s, "/receipt-rollback")
 	s.DB.Exec(ctx, "DROP TABLE release_operations")
-	if _, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(database.ID(), c.ID, 1, "")); e == nil {
+	if _, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(database.MustID(), c.ID, 1, "")); e == nil {
 		t.Fatal("publish succeeded without a receipt table")
 	}
 	row, e := s.DB.One(ctx, "SELECT count(*) n FROM releases")
@@ -130,7 +130,7 @@ func TestReleasePageBatchesReadsAndFindsUnfinishedWork(t *testing.T) {
 	c := saved(t, s, "/paged")
 	ids := []string{}
 	for i := 0; i < 30; i++ {
-		queued, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(database.ID(), c.ID, 1, ""))
+		queued, e := s.QueueAuthorizedPublication(ctx, owner, []string{"target"}, publicationInput(database.MustID(), c.ID, 1, ""))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -144,7 +144,7 @@ func TestReleasePageBatchesReadsAndFindsUnfinishedWork(t *testing.T) {
 	// The oldest release is the one an unfinished result would hide behind a long
 	// history, so it is the one that must stay reachable.
 	stale := ids[0]
-	if _, e := s.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,'target',1,'unknown')", database.ID(), stale); e != nil {
+	if _, e := s.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,'target',1,'unknown')", database.MustID(), stale); e != nil {
 		t.Fatal(e)
 	}
 	page, e := s.ReleasePageResult(ctx, owner, "25", "", false)
@@ -186,7 +186,7 @@ func TestReleasePageBatchesReadsAndFindsUnfinishedWork(t *testing.T) {
 	if detail.(map[string]any)["id"] != stale {
 		t.Fatal(detail)
 	}
-	if _, e = s.ReleaseDetail(ctx, owner, database.ID()); e == nil {
+	if _, e = s.ReleaseDetail(ctx, owner, database.MustID()); e == nil {
 		t.Fatal("missing release detail was accepted")
 	}
 	// An unusable cursor is rejected rather than silently restarting.

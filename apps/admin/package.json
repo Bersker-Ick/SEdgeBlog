@@ -7,7 +7,8 @@
     "dev": "vite --host localhost",
     "build": "vue-tsc --noEmit && vite build",
     "check": "vue-tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:coverage": "mkdir -p coverage && tsx --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/admin.lcov tests/*.test.ts"
   },
   "dependencies": {
     "@codemirror/lang-html": "^6.4.12",

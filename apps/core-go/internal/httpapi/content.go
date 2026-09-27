@@ -13,34 +13,29 @@ import (
 
 func (a *App) registerContent() {
 	a.route("GET /api/admin/contents", true, func(r *http.Request) (response, error) {
-		rows, e := a.DB.Query(r.Context(), "SELECT id FROM contents ORDER BY updated_at DESC")
+		p := security.FromContext(r.Context())
+		fresh, e := a.Security.Authorize(r.Context(), p, "content.read", security.Resource{})
 		if e != nil {
 			return response{}, e
 		}
-		out := make([]*content.AdminContent, 0, len(rows))
-		p := security.FromContext(r.Context())
-		for _, row := range rows {
-			if _, e = a.Security.Authorize(r.Context(), p, "content.read", security.Resource{ContentID: row.String("id")}); e != nil {
-				if pe, ok := e.(publicError); ok && pe.HTTPStatus() == 403 {
-					continue
-				}
-				return response{}, e
-			}
-			item, e := a.Content.Get(r.Context(), row.String("id"))
+		q := r.URL.Query()
+		query := content.ListQueryFromValues(q.Get("kind"), q.Get("q"), q.Get("status"), q.Get("group"), q.Get("page"), q.Get("pageSize"))
+		// Unpaged callers keep the flat list; the admin table asks for a page
+		// so neither side loads or filters the whole library at once.
+		if q.Get("page") == "" && q.Get("pageSize") == "" {
+			query.Unpaged = true
+			query.PageSize = 1
+			page, e := a.Content.List(r.Context(), fresh, query)
 			if e != nil {
 				return response{}, e
 			}
-			kind := r.URL.Query().Get("kind")
-			if kind != "" {
-				var raw map[string]any
-				json.Unmarshal(item.Content, &raw)
-				if raw["kind"] != kind {
-					continue
-				}
-			}
-			out = append(out, item)
+			return response{Data: page.Items}, nil
 		}
-		return response{Data: out}, nil
+		page, e := a.Content.List(r.Context(), fresh, query)
+		if e != nil {
+			return response{}, e
+		}
+		return response{Data: page}, nil
 	})
 	a.route("GET /api/admin/contents/{id}", true, func(r *http.Request) (response, error) {
 		v, e := a.Content.Get(r.Context(), r.PathValue("id"))
@@ -114,7 +109,12 @@ func (a *App) registerContent() {
 			if _, e := a.DB.Exec(ctx, "UPDATE settings SET value=? WHERE id=1", string(b)); e != nil {
 				return e
 			}
-			_, e := a.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,NULL,?)", database.ID(), "settings.save", database.Now())
+			a.invalidateAllowedOrigins()
+			auditID, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			_, e = a.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,NULL,?)", auditID, "settings.save", database.Now())
 			return e
 		})
 		return response{Data: b}, e

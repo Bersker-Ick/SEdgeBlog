@@ -201,15 +201,23 @@ func (s *Service) Save(ctx context.Context, raw any, id, accountID string) (save
 				return e
 			}
 		} else {
-			id = database.ID()
-			if _, e := s.DB.Exec(ctx, "INSERT INTO contents(id,path,revision,updated_at) VALUES(?,?,1,?)", id, Text(input, "path"), stamp); e != nil {
+			var e error
+			id, e = database.NewID()
+			if e != nil {
+				return e
+			}
+			if _, e = s.DB.Exec(ctx, "INSERT INTO contents(id,path,revision,updated_at) VALUES(?,?,1,?)", id, Text(input, "path"), stamp); e != nil {
 				return e
 			}
 		}
 		if _, e := s.DB.Exec(ctx, "INSERT INTO revisions VALUES(?,?,?,?)", id, revision, string(encoded), stamp); e != nil {
 			return e
 		}
-		if _, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "content.save", id, stamp); e != nil {
+		auditID, auditErr := database.NewID()
+		if auditErr != nil {
+			return auditErr
+		}
+		if _, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "content.save", id, stamp); e != nil {
 			return e
 		}
 		if accountID != "" {

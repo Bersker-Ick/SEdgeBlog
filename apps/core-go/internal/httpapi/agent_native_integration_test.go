@@ -44,7 +44,7 @@ func (x *nativeAgentExecutor) EnqueueLinked(ctx context.Context, kind, input str
 	if kind != "media" {
 		return "", fmt.Errorf("unexpected native test executor kind %s", kind)
 	}
-	id := database.ID()
+	id := database.MustID()
 	raw, e := os.ReadFile(input)
 	if e != nil {
 		return "", e
@@ -175,10 +175,10 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 	}
 	engine := &nativeAgentExecutor{db: f.app.DB, root: assetRoot}
 	f.app.Assets = assets.New(f.app.DB, f.app.Security, f.app.Storage, assets.Options{Root: assetRoot, Executors: engine, ImageProcessorVersion: imageprocess.ProcessorVersion(), Available: func(kind string) bool { return kind == "media" }})
-	policy1 := f.mustRequest(f.browser, "POST", "/api/admin/storage-policies", map[string]any{"operationId": database.ID(), "name": "Original local location", "driver": "local-bundle"}, "", nil, 201).data
-	policy2 := f.mustRequest(f.browser, "POST", "/api/admin/storage-policies", map[string]any{"operationId": database.ID(), "name": "New local location", "driver": "local-bundle"}, "", nil, 201).data
+	policy1 := f.mustRequest(f.browser, "POST", "/api/admin/storage-policies", map[string]any{"operationId": database.MustID(), "name": "Original local location", "driver": "local-bundle"}, "", nil, 201).data
+	policy2 := f.mustRequest(f.browser, "POST", "/api/admin/storage-policies", map[string]any{"operationId": database.MustID(), "name": "New local location", "driver": "local-bundle"}, "", nil, 201).data
 	p1, p2 := policy1["id"].(string), policy2["id"].(string)
-	f.mustRequest(f.browser, "POST", "/api/admin/storage-policies/"+p1+"/default", map[string]any{"operationId": database.ID(), "baseRevision": policy1["revision"]}, "", nil, 200)
+	f.mustRequest(f.browser, "POST", "/api/admin/storage-policies/"+p1+"/default", map[string]any{"operationId": database.MustID(), "baseRevision": policy1["revision"]}, "", nil, 200)
 	ops := []string{"context.get", "capabilities.list", "uploads.begin", "uploads.get", "asset-jobs.get", "assets.get", "assets.search", "content.save", "content.get", "reviews.submit"}
 	grant := f.mustRequest(f.browser, "POST", "/api/admin/agent-grants", map[string]any{"name": "Native authoring", "operations": ops, "contentScope": "own", "contentIds": []string{}, "targetIds": []string{}, "storagePolicyIds": []string{p1, p2}, "maxUploadBytes": 15 << 20, "maxBatchItems": 10, "expiresAt": time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}, "", nil, 201)
 	f.token = grant.data["token"].(string)
@@ -220,10 +220,10 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 			t.Fatal("delivered bytes are not a decoded image", e)
 		}
 	}
-	aOp := database.ID()
+	aOp := database.MustID()
 	aReceipt := nativeAgentCLIUpload(t, f, profile, files[0], aOp, p1, "")
 	finish(aReceipt, 0)
-	partial := f.saveInput(database.ID(), "/native-three-images")
+	partial := f.saveInput(database.MustID(), "/native-three-images")
 	partial["content"].(map[string]any)["body"] = fmt.Sprintf("图文顺序验收\n\n![A](%s)\n\n", urls[0])
 	draft := f.invoke("content.save", partial, 200)
 	bBytes, e := os.ReadFile(files[1])
@@ -233,7 +233,7 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 	if len(bBytes) <= 5<<20 {
 		t.Fatal("resume fixture must span two parts")
 	}
-	bOp := database.ID()
+	bOp := database.MustID()
 	sum := sha256.Sum256(bBytes)
 	b := f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/uploads", map[string]any{"operationId": bOp, "storagePolicyId": p1, "name": "B.png", "mime": "image/png", "size": len(bBytes), "sha256": hex.EncodeToString(sum[:])}, f.token, nil, 200)
 	bID := b.data["id"].(string)
@@ -261,7 +261,7 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 	}
 	_, other := f.newGrant([]string{"uploads.get", "uploads.begin", "asset-jobs.get"}, "own", nil)
 	f.mustRequest(f.server.Client(), "GET", "/api/agent/v1/uploads/"+bID, nil, other, nil, 404)
-	f.mustRequest(f.browser, "POST", "/api/admin/storage-policies/"+p2+"/default", map[string]any{"operationId": database.ID(), "baseRevision": policy2["revision"]}, "", nil, 200)
+	f.mustRequest(f.browser, "POST", "/api/admin/storage-policies/"+p2+"/default", map[string]any{"operationId": database.MustID(), "baseRevision": policy2["revision"]}, "", nil, 200)
 	bReceipt := nativeAgentCLIUpload(t, f, profile, files[1], bOp, p2, bID)
 	finish(bReceipt, 1)
 	binding, e := f.app.DB.One(ctx, "SELECT binding FROM asset_storage_bindings WHERE entity_type='upload' AND entity_id=?", bID)
@@ -272,7 +272,7 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 	if e = json.Unmarshal([]byte(binding.String("binding")), &frozen); e != nil || frozen["policyId"] != p1 {
 		t.Fatal("resume moved original storage binding", e)
 	}
-	cReceipt := nativeAgentCLIUpload(t, f, profile, files[2], database.ID(), p2, "")
+	cReceipt := nativeAgentCLIUpload(t, f, profile, files[2], database.MustID(), p2, "")
 	finish(cReceipt, 2)
 	if engine.calls != 3 {
 		t.Fatal("resumed upload redundantly processed native images", engine.calls)
@@ -281,7 +281,7 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 	for i, u := range urls {
 		body += fmt.Sprintf("![%c](%s)\n\n", 'A'+i, u)
 	}
-	input := f.saveInput(database.ID(), "/native-three-images")
+	input := f.saveInput(database.MustID(), "/native-three-images")
 	input["contentId"] = draft.data["id"]
 	input["content"].(map[string]any)["baseRevision"] = draft.data["revision"]
 	input["content"].(map[string]any)["body"] = body
@@ -290,7 +290,7 @@ func TestAgentNativeOrderedImagesResumeFrozenStorageSaveAndSubmit(t *testing.T) 
 	if got.data["content"].(map[string]any)["body"] != body {
 		t.Fatal("ordered image references changed in saved draft")
 	}
-	submitted := f.invoke("reviews.submit", map[string]any{"operationId": database.ID(), "id": saved.data["id"], "revision": saved.data["revision"]}, 200)
+	submitted := f.invoke("reviews.submit", map[string]any{"operationId": database.MustID(), "id": saved.data["id"], "revision": saved.data["revision"]}, 200)
 	if submitted.data["state"] != "submitted" {
 		t.Fatal("image draft submission incomplete")
 	}

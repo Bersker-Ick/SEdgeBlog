@@ -53,22 +53,17 @@ import {
   DecorationSet,
   type EditorView,
 } from '@milkdown/kit/prose/view';
-import {
-  Fragment,
-  Slice,
-  type Node as ProseNode,
-} from '@milkdown/kit/prose/model';
+import { Fragment, Slice } from '@milkdown/kit/prose/model';
 import remarkMath from 'remark-math';
 import katex from 'katex';
 import {
   protectTree,
   analyzeSource,
   sameMarkdownStructure,
-  type MarkdownNode,
 } from './source';
 import { LosslessMarkdown } from './preservation';
 import type { EditorAdapter, InsertionAnchor } from './adapter';
-import type { EditorDocument } from '../../../../packages/contracts/src/editor.ts';
+import type { EditorDocument } from '@sedge/contracts';
 export interface VisualOptions {
   body: string;
   disabled?: boolean;

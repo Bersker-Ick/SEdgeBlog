@@ -3,8 +3,13 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
+	"os"
 	"runtime"
+	"runtime/debug"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -16,6 +21,23 @@ type requestMetrics struct {
 	active   atomic.Int64
 	rejected atomic.Int64
 	timedOut atomic.Int64
+}
+
+// recoverPanics is the outermost middleware: a handler panic becomes the same
+// structured 500 as any other internal failure. The stack and the request id
+// stay in the log; the client only receives the request id.
+func (a *App) recoverPanics(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := strconv.Itoa(os.Getpid()) + "-" + strconv.FormatUint(a.requestIDs.Add(1), 36)
+		w.Header().Set("X-Request-Id", id)
+		defer func() {
+			if p := recover(); p != nil {
+				slog.Error("http handler panic", "requestId", id, "method", r.Method, "path", r.URL.Path, "panic", fmt.Sprint(p), "stack", string(debug.Stack()))
+				writeError(w, apierr.New(500, "INTERNAL", "服务暂时不可用，请稍后重试"))
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Bound admission without buffering responses or spawning uncancellable handlers.

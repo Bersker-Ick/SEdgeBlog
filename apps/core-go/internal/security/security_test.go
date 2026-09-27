@@ -394,7 +394,7 @@ func TestAccountRolesIdempotencyAndIdentityRecreation(t *testing.T) {
 	authorLogin := f.login(author, "author", "synthetic-author-password")
 	requireStatus(t, authorLogin, 200)
 	requireCode(t, f.request(author, "GET", "/api/admin/accounts", nil, ""), 403, "FORBIDDEN")
-	op := database.ID()
+	op := database.MustID()
 	input := map[string]any{"operationId": op, "baseVersion": 1, "value": "editor"}
 	path := "/api/admin/accounts/" + mapString(authorCreated.data, "id") + "/role"
 	requireStatus(t, f.request(owner, "PATCH", path, input, csrf), 200)
@@ -405,7 +405,7 @@ func TestAccountRolesIdempotencyAndIdentityRecreation(t *testing.T) {
 	if f.one("SELECT permissions_version FROM account_profiles WHERE account_id=?", authorCreated.data["id"]).Int("permissions_version") != 2 {
 		t.Fatal("idempotent retry repeated side effects")
 	}
-	lastOwner := f.request(owner, "PATCH", "/api/admin/accounts/"+mapString(login.data, "accountId")+"/status", map[string]any{"operationId": database.ID(), "baseVersion": 1, "value": "disabled"}, csrf)
+	lastOwner := f.request(owner, "PATCH", "/api/admin/accounts/"+mapString(login.data, "accountId")+"/status", map[string]any{"operationId": database.MustID(), "baseVersion": 1, "value": "disabled"}, csrf)
 	requireCode(t, lastOwner, 409, "LAST_OWNER")
 	requireStatus(t, f.request(owner, "DELETE", "/api/admin/accounts/author", map[string]any{"currentPassword": testPassword}, csrf), 200)
 	recreated := create("author", "author")
@@ -662,10 +662,10 @@ func TestDeleteAccountTransfersSourcesAndPreservesUnknownUploads(t *testing.T) {
 	created := f.request(owner, "POST", "/api/admin/accounts", map[string]any{"username": "writer", "password": "synthetic-writer-password", "currentPassword": testPassword}, csrf)
 	requireStatus(t, created, 201)
 	id := mapString(created.data, "id")
-	source, version, job, upload := database.ID(), database.ID(), database.ID(), database.ID()
+	source, version, job, upload := database.MustID(), database.MustID(), database.MustID(), database.MustID()
 	stamp := f.s.now()
 	f.exec("INSERT INTO asset_sources(id,account_id,name,mime,kind,size,sha256,path,alt,group_name,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)", source, id, "test.pdf", "application/pdf", "document", 12, "synthetic-digest", "synthetic/path", "", "", stamp)
-	f.exec("INSERT INTO asset_versions(id,source_id,recipe,processor_version,identity,state,created_at) VALUES(?,?,?,?,?,?,?)", version, source, "{}", "test-processor", database.ID(), "uploading", stamp)
+	f.exec("INSERT INTO asset_versions(id,source_id,recipe,processor_version,identity,state,created_at) VALUES(?,?,?,?,?,?,?)", version, source, "{}", "test-processor", database.MustID(), "uploading", stamp)
 	f.exec("INSERT INTO asset_jobs(id,version_id,actor_id,username,security_version,permissions_version,state,created_at,updated_at,lease_owner,lease_until) VALUES(?,?,?,?,?,?,?,?,?,?,?)", job, version, id, "writer", 1, 1, "uploading", stamp, stamp, "old-worker", f.clock.Load()*1000+10000)
 	f.exec("INSERT INTO asset_uploads(id,account_id,request_hash,name,mime,size,sha256,alt,group_name,state,source_id,job_id,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", upload, id, "request-hash", "test.pdf", "application/pdf", 12, "synthetic-digest", "", "", "uploading", source, job, stamp, stamp)
 	requireCode(t, f.request(owner, "DELETE", "/api/admin/accounts/writer", map[string]any{"currentPassword": testPassword}, csrf), 409, "TRANSFER_REQUIRED")
@@ -689,4 +689,82 @@ func TestDeleteAccountTransfersSourcesAndPreservesUnknownUploads(t *testing.T) {
 	if row := f.one("SELECT account_id,revision FROM asset_sources WHERE id=?", source); row.String("account_id") != ownerID || row.Int("revision") != 2 {
 		t.Fatal("source ownership not transferred")
 	}
+}
+
+func TestUnknownAccountSpendsTheSamePasswordWork(t *testing.T) {
+	f := newFixture(t, nil, nil)
+	client := f.client()
+	// An absent account and a wrong password are indistinguishable to the client.
+	absent := f.login(client, "absent", "synthetic-absent-password")
+	requireCode(t, absent, 401, "AUTH_INVALID")
+	wrong := f.login(f.client(), "owner", "synthetic-absent-password")
+	requireCode(t, wrong, 401, "AUTH_INVALID")
+	if f.one("SELECT count(*) n FROM security_events WHERE event='login_failed' AND account_id NOT IN (SELECT id FROM account_ids)").Int("n") != 0 {
+		t.Fatal("absent account recorded a failure event")
+	}
+	// The fixed probe hash only ever costs time; it cannot authenticate.
+	valid, err := cryptox.VerifyPassword(dummyPassword, dummyPasswordHash)
+	if err != nil || !valid {
+		t.Fatal("dummy password hash does not match its probe password", err)
+	}
+	valid, err = cryptox.VerifyPassword(testPassword, dummyPasswordHash)
+	if err != nil || valid {
+		t.Fatal("dummy password hash accepted a stored credential", err)
+	}
+	probe := f.login(f.client(), "absent", dummyPassword)
+	requireCode(t, probe, 401, "AUTH_INVALID")
+}
+
+func TestFinishRecheckRunsWithoutBodyEOF(t *testing.T) {
+	var f *securityFixture
+	f = newFixture(t, nil, func(mux *http.ServeMux, s *Service) {
+		mux.Handle("PUT /api/admin/settings", s.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// A stream that stays open never reports EOF, so the deferred
+			// recheck is only reachable through the explicit call.
+			if _, e := io.Copy(io.Discard, io.LimitReader(r.Body, 4)); e != nil {
+				WriteError(w, e)
+				return
+			}
+			f.exec("UPDATE account_profiles SET status='disabled' WHERE role='owner'")
+			if e := FinishRecheck(r); e != nil {
+				WriteError(w, e)
+				return
+			}
+			WriteError(w, failure(500, "RECHECK_SKIPPED", "recheck must reject the changed account"))
+		})))
+	})
+	client := f.client()
+	login := f.login(client, "owner", testPassword)
+	requireStatus(t, login, 200)
+	r, err := http.NewRequest("PUT", f.server.URL+"/api/admin/settings", &slowStream{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Header.Set("Origin", authOrigin)
+	r.Header.Set("Content-Type", "application/octet-stream")
+	r.Header.Set("X-CSRF-Token", mapString(login.data, "csrfToken"))
+	response, e := client.Do(r)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer response.Body.Close()
+	raw := map[string]any{}
+	json.NewDecoder(response.Body).Decode(&raw)
+	body, _ := raw["error"].(map[string]any)
+	if response.StatusCode != 401 || body["code"] != "ACCOUNT_UNAVAILABLE" {
+		t.Fatal("streamed request skipped the permission recheck", response.StatusCode, raw)
+	}
+}
+
+// slowStream delivers a fixed prefix and only reports EOF later, like an upload
+// that is still arriving when the handler reaches its last read.
+type slowStream struct{ sent bool }
+
+func (s *slowStream) Read(p []byte) (int, error) {
+	if s.sent {
+		time.Sleep(150 * time.Millisecond)
+		return 0, io.EOF
+	}
+	s.sent = true
+	return copy(p, []byte("data")), nil
 }

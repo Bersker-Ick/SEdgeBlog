@@ -1,8 +1,5 @@
 import { createSHA256 } from 'hash-wasm';
-import {
-  ASSET_PART_BYTES,
-  type AssetUploadReceipt,
-} from '../../../packages/contracts/src/assets';
+import { ASSET_PART_BYTES, type AssetUploadReceipt } from '@sedge/contracts';
 import { api, send, session, ApiFailure } from './api';
 export interface PendingAssetUpload {
   id: string;

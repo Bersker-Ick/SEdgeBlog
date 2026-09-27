@@ -1,4 +1,4 @@
-import type { DeploymentCapacityReport } from '../../../packages/contracts/src/storage';
+import type { DeploymentCapacityReport } from '@sedge/contracts';
 export interface ReleaseCapacity {
   reports: DeploymentCapacityReport[];
   acknowledged: string[];

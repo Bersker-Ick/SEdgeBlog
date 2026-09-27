@@ -63,7 +63,15 @@ func (s *Service) enqueueVersion(ctx context.Context, p *security.Principal, sou
 	if prior != nil {
 		return map[string]any{"versionId": prior["id"], "jobId": prior["job_id"]}, nil
 	}
-	version, job, stamp := database.ID(), database.ID(), s.now()
+	version, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	job, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	stamp := s.now()
 	encoded, e := cryptox.EncodeLegacyJSON(o)
 	if e != nil {
 		return nil, e
@@ -194,7 +202,15 @@ func (s *Service) TransferVersion(ctx context.Context, p *security.Principal, id
 		if prior != nil {
 			return s.Job(ctx, p, prior.String("id"))
 		}
-		next, job, stamp := database.ID(), database.ID(), s.now()
+		next, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
+		job, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
+		stamp := s.now()
 		if _, e = s.DB.Exec(ctx, "INSERT INTO asset_versions VALUES(?,?,?,?,?,'processing',NULL,?,NULL)", next, id, from["recipe"], from["processor_version"], identity, stamp); e != nil {
 			return nil, e
 		}

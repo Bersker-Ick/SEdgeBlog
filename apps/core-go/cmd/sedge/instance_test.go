@@ -318,3 +318,26 @@ func TestInstanceRejectsPartialRestoreAndUnsafeInputFile(t *testing.T) {
 		t.Fatal("accepted oversized input")
 	}
 }
+
+func TestCoreLockRefusesSymlinkAndForeignPermissions(t *testing.T) {
+	path, _ := instanceFixture(t)
+	link := path + ".core.lock"
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(path, link); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	if _, err := instanceLock(link); err == nil {
+		t.Fatal("core lock followed a symlink")
+	}
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(link, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := instanceLock(link); err == nil {
+		t.Fatal("core lock accepted a world readable lock file")
+	}
+}

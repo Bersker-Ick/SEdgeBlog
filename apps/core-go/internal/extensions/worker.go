@@ -25,7 +25,10 @@ func (s *Service) RunOne(ctx context.Context, owner string, owns func() bool) (b
 		return false, e
 	}
 	if owner == "" {
-		owner = database.ID()
+		owner, e = database.NewID()
+		if e != nil {
+			return false, e
+		}
 	}
 	if _, e = s.DB.Exec(ctx, "UPDATE extension_jobs SET state=CASE WHEN plugin_id='mail' THEN 'unknown' WHEN attempts>=3 THEN 'failed' ELSE 'queued' END,error='任务中断，请核对结果',lease_owner=NULL,lease_until=NULL WHERE state='running' AND lease_until<?", time.Now().UnixMilli()); e != nil {
 		return false, e

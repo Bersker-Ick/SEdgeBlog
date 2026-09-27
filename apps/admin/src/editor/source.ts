@@ -2,7 +2,7 @@ import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
-import type { EditorPreflight } from '../../../../packages/contracts/src/editor.ts';
+import type { EditorPreflight } from '@sedge/contracts';
 export interface MarkdownNode {
   type: string;
   value?: string;

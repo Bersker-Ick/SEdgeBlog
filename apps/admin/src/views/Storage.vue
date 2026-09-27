@@ -8,14 +8,14 @@ import {
   onUnmounted,
   nextTick,
 } from 'vue';
-import type {
-  StoragePolicyPage,
-  StoragePolicyView,
-  StorageDriver,
-  StorageConfig,
-  StoragePolicyInput,
-} from '../../../../packages/contracts/src/storage';
-import { StorageConfigSchema } from '../../../../packages/contracts/src/storage';
+import {
+  StorageConfigSchema,
+  type StoragePolicyPage,
+  type StoragePolicyView,
+  type StorageDriver,
+  type StorageConfig,
+  type StoragePolicyInput,
+} from '@sedge/contracts';
 import { api, send, session } from '../api';
 import { storageDriverNames, storageKindNames } from '../storage';
 import ErrorMessage from '../components/ErrorMessage.vue';

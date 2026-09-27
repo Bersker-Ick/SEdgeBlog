@@ -3,8 +3,8 @@ import { computed, ref, watch, onMounted, onUnmounted, useId } from 'vue';
 import type {
   StoragePolicyPage,
   StoragePolicyView,
-} from '../../../../packages/contracts/src/storage';
-import type { AssetKind } from '../../../../packages/contracts/src/assets';
+  AssetKind,
+} from '@sedge/contracts';
 import { api, session } from '../api';
 import {
   initialStoragePolicy,

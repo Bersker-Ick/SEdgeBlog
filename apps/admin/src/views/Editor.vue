@@ -20,7 +20,9 @@ import {
   type ContentInput,
   type AdminContent,
   type MediaItem,
-} from '../../../../packages/contracts/src/index';
+  type WritingTemplate,
+  type AssetItem,
+} from '@sedge/contracts';
 import {
   api,
   send,
@@ -44,8 +46,6 @@ import {
 import { bindPublicationQueue } from '../publication-bindings';
 import SchedulePublish from '../components/SchedulePublish.vue';
 import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
-import type { WritingTemplate } from '../../../../packages/contracts/src/editor';
-import type { AssetItem } from '../../../../packages/contracts/src/assets';
 const CodeEditor = defineAsyncComponent({
   loader: () => import('../components/CodeEditor.vue'),
   errorComponent: { render: () => null },
@@ -248,8 +248,8 @@ function insertAsset(asset: AssetItem) {
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;');
-  const label = asset.name.replace(/[\[\]\\]/g, '\\$&').replace(/[\r\n]/g, ' ');
-  let text = '';
+  const label = asset.name.replace(/[[\]\\]/g, '\\$&').replace(/[\r\n]/g, ' ');
+  let text: string;
   if ((asset.kind === 'audio' || asset.kind === 'video') && asset.playable)
     text = `\n<${asset.kind} controls preload="metadata" src="${url}"></${asset.kind}>\n`;
   else if (content.value.format === 'html')
@@ -736,6 +736,50 @@ async function summarize() {
 const dirty = computed(
   () => ready.value && JSON.stringify(content.value) !== baseline.value,
 );
+// One wording per unfinished field, shared by the blocking save error and by the
+// notice that tells the author autosave is not running.
+const fieldNames: Record<string, string> = {
+  title: '请输入标题，不超过 240 个字符。',
+  path: '请输入以 / 开头的内容路径，仅使用文字、数字、短横线或下划线，并避开系统路径。',
+  body: '正文不能超过 200 万个字符。',
+  cover: '封面须使用 HTTP 或 HTTPS 图片地址。',
+  tags: '最多 30 个标签，每个不超过 60 个字符。',
+  categories: '最多 10 个分类，每个不超过 60 个字符。',
+  excerpt: '摘要不能超过 1000 个字符。',
+  license: '内容许可不能超过 200 个字符。',
+};
+const fieldLabels: Record<string, string> = {
+  title: '标题',
+  path: '公开路径',
+  body: '正文长度',
+  cover: '封面地址',
+  tags: '标签',
+  categories: '分类',
+  excerpt: '摘要',
+  license: '内容许可',
+};
+const issueLabel = (issue: {
+  path: readonly PropertyKey[];
+  message: string;
+}) => {
+  const field = String(issue.path[0]);
+  return (
+    fieldLabels[field] ||
+    (field === 'features'
+      ? `扩展设置（${issue.path.slice(1).join(' · ') || issue.message}）`
+      : '其它必填项')
+  );
+};
+// Autosave returns without saving while the draft is incomplete. The notice keeps
+// the reason visible until the draft parses again, so a paused draft is never read
+// as a saved one.
+const autosaveBlocked = computed(() => {
+  if (!dirty.value || saving.value || pendingSave.value) return [];
+  const result = ContentInputSchema.safeParse(content.value);
+  return result.success
+    ? []
+    : [...new Set(result.error.issues.map((issue) => issueLabel(issue)))];
+});
 const tagsText = ref(''),
   categoriesText = ref('');
 const tags = computed({
@@ -882,21 +926,13 @@ async function save(automatic = false) {
   fieldErrors.value = {};
   const result = ContentInputSchema.safeParse(content.value);
   if (!result.success && !pendingSave.value) {
+    // An automatic save never opens the blocking error; autosaveBlocked names the
+    // unfinished fields instead and stays until the draft parses again.
     if (automatic) return;
-    const names: Record<string, string> = {
-      title: '请输入标题，不超过 240 个字符。',
-      path: '请输入以 / 开头的内容路径，仅使用文字、数字、短横线或下划线，并避开系统路径。',
-      body: '正文不能超过 200 万个字符。',
-      cover: '封面须使用 HTTP 或 HTTPS 图片地址。',
-      tags: '最多 30 个标签，每个不超过 60 个字符。',
-      categories: '最多 10 个分类，每个不超过 60 个字符。',
-      excerpt: '摘要不能超过 1000 个字符。',
-      license: '内容许可不能超过 200 个字符。',
-    };
     for (const issue of result.error.issues) {
       const field = String(issue.path[0]);
       fieldErrors.value[field] =
-        names[field] ||
+        fieldNames[field] ||
         (field === 'features'
           ? `请检查${issue.path.slice(1).join(' · ')}：${issue.message}`
           : '请检查此项内容。');
@@ -965,7 +1001,11 @@ async function save(automatic = false) {
           allowNavigation = false;
           try {
             localStorage.removeItem(oldKey);
-          } catch {}
+          } catch {
+            // A copy that outlives its save is offered again on the next visit,
+            // so the author has to know the cleanup did not happen.
+            recoveryWarning.value = '无法移除这份已保存内容的恢复副本。';
+          }
         }
         persistRecovery();
         return;
@@ -1001,7 +1041,9 @@ async function save(automatic = false) {
       allowNavigation = false;
       try {
         localStorage.removeItem(oldKey);
-      } catch {}
+      } catch {
+        recoveryWarning.value = '无法移除这份已保存内容的恢复副本。';
+      }
     }
     persistRecovery();
     try {
@@ -1187,7 +1229,10 @@ async function reload() {
     return;
   try {
     localStorage.removeItem(recoveryKey(owner.value, draftId()));
-  } catch {}
+  } catch {
+    recoveryWarning.value =
+      '无法移除这份恢复副本，读取最新版本后请再检查本机副本。';
+  }
   await load();
 }
 function confirmLeave() {
@@ -1275,7 +1320,7 @@ onBeforeUnmount(() => {
                 : dirty
                   ? ContentInputSchema.safeParse(content).success
                     ? '等待自动保存'
-                    : '补全必填项后自动保存'
+                    : '自动保存已暂停：待补全必填项'
                   : record
                     ? '已保存'
                     : ''
@@ -1379,6 +1424,15 @@ onBeforeUnmount(() => {
     <button @click="save(false)" :disabled="saving">核对并继续保存</button>
     <button @click="downloadContentDraft">下载完整草稿</button>
   </div>
+  <p v-if="autosaveBlocked.length" class="notice" role="status">
+    自动保存已暂停：{{
+      autosaveBlocked.join('、')
+    }}还没填写完整。当前修改只保存在这台设备的恢复副本里，补全后会自动继续保存。<button
+      @click="downloadContentDraft"
+    >
+      下载完整草稿
+    </button>
+  </p>
   <p v-if="recoveryWarning" class="notice" role="status">
     {{ recoveryWarning }}
     <button @click="downloadContentDraft">下载完整草稿</button>
@@ -1807,14 +1861,14 @@ onBeforeUnmount(() => {
       <div class="field-row">
         <label
           >对比起点<select v-model.number="compareFrom">
-            <option v-for="r in revisions" :value="r.revision">
+            <option v-for="r in revisions" :key="r.revision" :value="r.revision">
               版本 {{ r.revision }}
             </option>
           </select></label
         ><label
           >对比终点<select v-model.number="compareTo">
             <option :value="0">当前编辑内容</option>
-            <option v-for="r in revisions" :value="r.revision">
+            <option v-for="r in revisions" :key="r.revision" :value="r.revision">
               版本 {{ r.revision }}
             </option>
           </select></label

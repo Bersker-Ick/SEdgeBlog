@@ -6,6 +6,14 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/cryptox"
 )
 
+// dummyPasswordHash is a scrypt hash of a fixed probe string with the same
+// parameters as stored credentials. No account can ever hold it, so verifying
+// against it can only ever cost time, never authenticate.
+const (
+	dummyPassword     = "sedge-login-absent-account-probe-2f7c1d9b4e6a8035"
+	dummyPasswordHash = "scrypt:9f3c1a77b20e4d5c8a9163f0d47be258:aaa3e9c72ad93654b07469a0b34402ed0ba5083a9fec97c0740b5c77acf4e1b860bf7b5b885b1a343574c041de413a46b913d40147eeb8d9726ebc9127c53944"
+)
+
 func (c *call) sessionCookie(token string, maxAge int) {
 	c.cookies = append(c.cookies, &http.Cookie{Name: "sedge_session", Value: token, Path: "/", HttpOnly: true, Secure: c.s.options.SecureCookies, SameSite: http.SameSiteStrictMode, MaxAge: maxAge})
 }
@@ -61,17 +69,21 @@ func (s *Service) login(c *call) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// One scrypt verification is always spent: an unknown username must not be
+	// measurably cheaper than a wrong password, so the dummy hash below keeps
+	// both paths on the same work. It is a fixed, never-assigned credential.
+	encoded := dummyPasswordHash
+	if user != nil {
+		encoded = user.String("password_hash")
+	}
+	valid, err := s.verifyPassword(c.ctx, password, encoded)
+	if err != nil {
+		return nil, err
+	}
 	var initial *Principal
 	var initialError error
-	if user != nil {
+	if valid && user != nil {
 		initial, initialError = s.ResolveActor(c.ctx, username)
-	}
-	valid := false
-	if user != nil {
-		valid, err = s.verifyPassword(c.ctx, password, user.String("password_hash"))
-		if err != nil {
-			return nil, err
-		}
 	}
 	if !valid {
 		if user != nil {

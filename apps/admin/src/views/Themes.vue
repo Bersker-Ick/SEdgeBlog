@@ -14,7 +14,7 @@ import type {
   ThemePreview,
   ThemeSnapshot,
   ThemeState,
-} from '../../../../packages/contracts/src/themes';
+} from '@sedge/contracts';
 import {
   api,
   ApiFailure,

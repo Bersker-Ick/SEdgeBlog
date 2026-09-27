@@ -36,7 +36,11 @@ CREATE TABLE scan_policy_state(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEG
 `); e != nil {
 				return e
 			}
-			if _, e = s.Exec(ctx, "INSERT INTO go_execution_state VALUES(1,?)", ID()); e != nil {
+			epoch, e := NewID()
+			if e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_execution_state VALUES(1,?)", epoch); e != nil {
 				return e
 			}
 			enabled := 1

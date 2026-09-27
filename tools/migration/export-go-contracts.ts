@@ -49,8 +49,8 @@ for (const file of ['index.ts', 'extensions.ts']) {
   }
   visit(source);
 }
-function bind(fn: Function | undefined, path: string, kind: string): string {
-  const source = fn?.toString() || '';
+function bind(fn: unknown, path: string, kind: string): string {
+  const source = fn == null ? '' : String(fn);
   let name = '';
   if (!fn && kind === 'custom') {
     if (path === 'ContentInputSchema') name = 'content-consistency';

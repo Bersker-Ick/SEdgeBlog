@@ -17,7 +17,11 @@ func (s *Service) CreateBackup(ctx context.Context) (map[string]any, error) {
 	if e != nil {
 		return nil, e
 	}
-	id, stamp := database.ID(), database.Now()
+	id, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	stamp := database.Now()
 	path := filepath.Join(root, "backups", id+".sqlite")
 	if e = os.MkdirAll(filepath.Dir(path), 0700); e != nil {
 		return nil, e

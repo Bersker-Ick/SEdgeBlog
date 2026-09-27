@@ -192,7 +192,10 @@ func (s *Service) ReceivePart(ctx context.Context, p *security.Principal, id str
 		}
 		return s.UploadReceipt(ctx, p, id)
 	}
-	owner := database.ID()
+	owner, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
 	e = s.DB.Tx(ctx, func(ctx context.Context) error {
 		if _, e := s.receiving(ctx, p, id); e != nil {
 			return e
@@ -223,7 +226,11 @@ func (s *Service) ReceivePart(ctx context.Context, p *security.Principal, id str
 	defer func() {
 		_, _ = s.DB.Exec(context.WithoutCancel(ctx), "DELETE FROM asset_part_leases WHERE upload_id=? AND part=? AND owner=?", id, part, owner)
 	}()
-	tempRelative := "uploads/" + id + "/" + database.ID() + ".partial"
+	partial, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	tempRelative := "uploads/" + id + "/" + partial + ".partial"
 	temp, e := s.path(tempRelative)
 	if e != nil {
 		return nil, e
@@ -322,10 +329,16 @@ func (s *Service) CompleteUpload(ctx context.Context, p *security.Principal, id 
 	if int64(len(parts)) != (row.Int("size")+protocol.PartBytes-1)/protocol.PartBytes {
 		return nil, fail(409, "ASSET_PARTS_MISSING", "还有文件分片未上传，请继续上传")
 	}
-	owner := database.ID()
+	owner, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
 	sourceID := row.String("source_id")
 	if sourceID == "" {
-		sourceID = database.ID()
+		sourceID, e = database.NewID()
+		if e != nil {
+			return nil, e
+		}
 	}
 	r, e := s.DB.Exec(ctx, "UPDATE asset_uploads SET state='validating',lease_owner=?,lease_until=?,source_id=? WHERE id=? AND state='receiving'", owner, s.options.Now().UnixMilli()+120000, sourceID, id)
 	if e != nil {
@@ -364,7 +377,11 @@ func (s *Service) CompleteUpload(ctx context.Context, p *security.Principal, id 
 	if e = os.MkdirAll(filepath.Dir(destination), 0700); e != nil {
 		return nil, e
 	}
-	temp := filepath.Join(filepath.Dir(destination), database.ID()+".partial")
+	partial, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	temp := filepath.Join(filepath.Dir(destination), partial+".partial")
 	output, e := os.OpenFile(temp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if e != nil {
 		return nil, e

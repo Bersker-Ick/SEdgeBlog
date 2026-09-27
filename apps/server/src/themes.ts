@@ -6,7 +6,6 @@ import {
   ThemeSnapshotSchema,
   type ThemePackage,
   type ThemeSnapshot,
-  type ThemeOptions,
   type InstalledTheme,
   type ThemeState,
   type ContentBundle,

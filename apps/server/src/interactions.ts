@@ -7,7 +7,6 @@ import {
   snapshot,
   settings,
   invalidateReleases,
-  queueRelease,
 } from './content.ts';
 import { hash, rateLimit } from './auth.ts';
 import { fail } from './errors.ts';
@@ -16,6 +15,131 @@ import {
   recordCommentPreferences,
   queueReplyNotification,
 } from './moderation.ts';
+export const ADMIN_COMMENT_PAGE_MAX = 200;
+const commentCursorPrefix = 'c1.';
+// 新建页的游标是 (created_at,id) 复合键，失效游标不会被当成"回到第一页"。
+function encodeCommentCursor(row: { created_at: string; id: string }) {
+  return (
+    commentCursorPrefix +
+    Buffer.from(`${row.created_at}\x1f${row.id}`).toString('base64url')
+  );
+}
+function decodeCommentCursor(raw: string) {
+  if (!raw.startsWith(commentCursorPrefix))
+    fail(400, 'INVALID_CURSOR', '分页游标无效，请重新加载');
+  const decoded = Buffer.from(raw.slice(commentCursorPrefix.length), 'base64url')
+    .toString()
+    .split('\x1f');
+  if (decoded.length !== 2 || !decoded[0] || !decoded[1])
+    fail(400, 'INVALID_CURSOR', '分页游标无效，请重新加载');
+  return { createdAt: decoded[0], id: decoded[1] };
+}
+export type AdminCommentPage = {
+  items: unknown[];
+  nextCursor: string | null;
+  hasMore: boolean;
+};
+export function adminCommentPage(
+  db: Db,
+  input: { status?: string; limit?: number | string; cursor?: string },
+): AdminCommentPage {
+  const status = input.status || '';
+  if (status && !['pending', 'approved', 'hidden'].includes(status))
+    fail(400, 'INVALID_STATUS', '审核状态无效');
+  const limit = Math.min(
+    ADMIN_COMMENT_PAGE_MAX,
+    Math.max(1, Math.floor(Number(input.limit) || 50)),
+  );
+  const where: string[] = [],
+    params: unknown[] = [];
+  if (status) {
+    where.push('status=?');
+    params.push(status);
+  }
+  if (input.cursor) {
+    const cursor = decodeCommentCursor(input.cursor);
+    where.push('(created_at<? OR (created_at=? AND id<?))');
+    params.push(cursor.createdAt, cursor.createdAt, cursor.id);
+  }
+  const clause = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const rows = db
+    .prepare(
+      'SELECT id,subject_id,parent_id,name,email,website,body,status,is_admin,created_at FROM comments' +
+        clause +
+        ' ORDER BY created_at DESC,id DESC LIMIT ?',
+    )
+    .all(...params, limit + 1) as any[];
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    items: decorateAdminComments(db, page),
+    nextCursor:
+      hasMore && page.length
+        ? encodeCommentCursor(page[page.length - 1])
+        : null,
+    hasMore,
+  };
+}
+export function adminComments(
+  db: Db,
+  status?: string,
+): unknown[] {
+  if (status && !['pending', 'approved', 'hidden'].includes(status))
+    fail(400, 'INVALID_STATUS', '审核状态无效');
+  const rows = db
+    .prepare(
+      'SELECT id,subject_id,parent_id,name,email,website,body,status,is_admin,created_at FROM comments' +
+        (status ? ' WHERE status=?' : '') +
+        ' ORDER BY created_at DESC,id DESC LIMIT 500',
+    )
+    .all(...(status ? [status] : [])) as any[];
+  return decorateAdminComments(db, rows);
+}
+// Moderation reasons and subject titles are read for the whole page at once:
+// a 500 comment backlog must not turn into a thousand single-row lookups.
+function decorateAdminComments(db: Db, rows: any[]) {
+  if (!rows.length) return [];
+  const reasons = new Map(
+    (
+      db
+        .prepare(
+          `SELECT comment_id,reason FROM comment_preferences WHERE comment_id IN (${rows
+            .map(() => '?')
+            .join(',')})`,
+        )
+        .all(...rows.map((r) => r.id)) as any[]
+    ).map((r) => [r.comment_id, r.reason]),
+  );
+  const subjectIds = [...new Set(rows.map((r) => r.subject_id))];
+  const subjects = new Map(
+    (
+      db
+        .prepare(
+          `SELECT c.id,r.value FROM contents c JOIN revisions r ON r.content_id=c.id AND r.revision=c.revision WHERE c.id IN (${subjectIds
+            .map(() => '?')
+            .join(',')})`,
+        )
+        .all(...subjectIds) as any[]
+    ).map((r) => [
+      r.id,
+      (JSON.parse(r.value as string) as { title?: string }).title || '',
+    ]),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    subjectId: r.subject_id,
+    parentId: r.parent_id,
+    name: r.name,
+    email: r.email,
+    website: r.website,
+    body: r.body,
+    status: r.status,
+    isAdmin: !!r.is_admin,
+    createdAt: r.created_at,
+    moderationReason: reasons.get(r.id) || '',
+    subjectTitle: subjects.get(r.subject_id) || '',
+  }));
+}
 function previous(db: Db, actor: string, op: string, digest: string) {
   const r = db
     .prepare(

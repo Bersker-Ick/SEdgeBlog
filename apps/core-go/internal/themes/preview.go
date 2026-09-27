@@ -241,7 +241,11 @@ func (s *Service) CreatePreviewAuthorized(ctx context.Context, input PreviewInpu
 	if e != nil {
 		return nil, e
 	}
-	id, stamp := database.ID(), database.Now()
+	id, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	stamp := database.Now()
 	identity := Object{structField("releaseId", "preview-"+id), structField("generation", 0), structField("generatedAt", stamp)}
 	// Content/media preparation may use an executor; leave SQLite's writer free.
 	bundle, e := s.MakeBundle(ctx, input.Selections, theme, identity, nil)

@@ -11,15 +11,13 @@ import { newSession } from '../../server/src/auth.ts';
 import {
   ContentInputSchema,
   ContentFeaturesSchema,
-  type AdminContent,
-} from '../../../packages/contracts/src/index.ts';
-import {
   PluginSettingsSchema,
+  type AdminContent,
   type PluginState,
   type PluginId,
   type FeedSource,
   type ExtensionJob,
-} from '../../../packages/contracts/src/extensions.ts';
+} from '@sedge/contracts';
 async function fixture() {
   const previousCwd = process.cwd();
   process.chdir(fileURLToPath(new URL('../../../', import.meta.url)));

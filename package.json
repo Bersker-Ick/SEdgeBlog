@@ -29,7 +29,10 @@
     "theme:bootstrap": "tsx tools/theme-bootstrap.ts",
     "check:repository": "node tools/check-repository.mjs",
     "check:private": "tsx tools/check-private.ts",
-    "verify": "npm run check:repository && npm run check:private && npm run check:ai && npm run check && npm test && npm run build -w @sedge/admin && npm run check:bundles",
+    "check:history": "node tools/scan-git-history.mjs",
+    "lint": "eslint .",
+    "check:themes": "node tools/check-theme-xss.mjs",
+    "verify": "npm run check:repository && npm run check:private && npm run check:history && npm run check:ai && npm run check && npm run lint && npm run check:themes && npm run check:format && npm test && npm run build -w @sedge/admin && npm run check:bundles && npm run build -w @sedge/site",
     "check:go": "cd apps/core-go && go vet ./...",
     "test:go": "cd apps/core-go && go test -race ./...",
     "test:go:native": "cd apps/core-go && go test -race -tags native ./...",
@@ -39,6 +42,9 @@
     "check:ai": "python3 integrations/ai/tools/check-bundle.py",
     "check:private:output": "tsx tools/check-private.ts --scan-output",
     "check:bundles": "node tools/check-bundle-budget.mjs",
+    "check:format": "prettier --check compose.yaml compose.go.yml compose.theme-runner.yaml \".github/workflows/*.yml\"",
+    "format:audit": "prettier --check .",
+    "audit:dependencies": "npm audit --audit-level=high",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:go:stack": "python3 tests/go-production-stack.py --i-understand-this-is-synthetic"
@@ -75,15 +81,20 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "1.63.0",
     "@types/ali-oss": "^6.23.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.4.1",
     "@types/nodemailer": "^8.0.1",
     "@types/qrcode": "^1.5.6",
+    "eslint": "^10.11.0",
+    "eslint-plugin-vue": "^10.11.1",
+    "globals": "^17.12.0",
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1",
     "tsx": "^4.23.13",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.70.1"
   }
 }

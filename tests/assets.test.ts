@@ -3,7 +3,7 @@ import { getMedia, batchMedia } from '../apps/server/src/media.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID, createHash } from 'node:crypto';
-import { mkdtemp, rm, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
@@ -31,7 +31,6 @@ import {
   resetAssetsAfterRestore,
   shareAsset,
   listAssets,
-  cancelAssetUpload,
   cleanupAssetUploads,
   cancelAccountAssetWork,
   patchAsset,
@@ -459,8 +458,7 @@ test('animated GIF and WebP retain frames and static preview without replacing a
       const source = join(root, `source.${format}`);
       await sharp(raw, {
         raw: { width: 10, height: 20, channels: 3, pageHeight: 10 },
-      })
-        [format]({ loop: 0, delay: [80, 120] })
+      })[format]({ loop: 0, delay: [80, 120] })
         .toFile(source);
       const processed = await processAssetImage(
         source,
@@ -989,5 +987,252 @@ test('attachment capability stays disabled for empty signatures and accepts conf
     if (database === undefined) delete process.env.SEDGE_ASSET_SCAN_DATABASE;
     else process.env.SEDGE_ASSET_SCAN_DATABASE = database;
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+async function legacyRow(
+  db: ReturnType<typeof openDb>,
+  accountId: string,
+  name: string,
+  stamp: string,
+  archived = false,
+) {
+  const id = randomUUID(),
+    url = `https://legacy.invalid/${name}`;
+  db.prepare('INSERT INTO media VALUES(?,?,?,?,?,?,?,?,?)').run(
+    id,
+    `legacy/${name}`,
+    url,
+    url,
+    name,
+    'image/png',
+    4,
+    'd'.repeat(64),
+    stamp,
+  );
+  db.prepare('INSERT INTO media_details VALUES(?,?,?,?,1,?)').run(
+    id,
+    '',
+    '',
+    archived ? stamp : null,
+    stamp,
+  );
+  db.prepare('INSERT INTO media_ownership VALUES(?,?,0)').run(id, accountId);
+  return id;
+}
+test('素材列表在 SQL 层过滤分页，合并顺序与总数和逐条读取一致', async () => {
+  const f = await fixture();
+  try {
+    const base = Date.parse('2026-03-01T00:00:00.000Z');
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const bytes = await sharp({
+        create: { width: 8 + i, height: 8, channels: 3, background: '#224466' },
+      })
+        .png()
+        .toBuffer();
+      const receipt = await upload(f, bytes, `asset-${i}.png`, 'image/png');
+      f.db
+        .prepare(
+          'UPDATE asset_sources SET created_at=?,name=?,alt=?,group_name=? WHERE id=?',
+        )
+        .run(
+          new Date(base + i * 1000).toISOString(),
+          `照片 ${i}`,
+          i === 1 ? '海边' : '',
+          i === 2 ? '旅行' : '',
+          receipt.sourceId,
+        );
+      await runAssetJob(f.db, { storage: f.storage });
+      ids.push(receipt.sourceId!);
+    }
+    const legacy = [
+      await legacyRow(
+        f.db,
+        f.actor.accountId,
+        'old-a.png',
+        new Date(base + 10_000).toISOString(),
+      ),
+      await legacyRow(
+        f.db,
+        f.actor.accountId,
+        'old-b.png',
+        new Date(base + 11_000).toISOString(),
+        true,
+      ),
+    ];
+    const collect = async (input: Record<string, string> = {}) => {
+      const all: string[] = [];
+      let page = 1,
+        total: number,
+        totalPages: number;
+      for (;;) {
+        const result = await listAssets(f.db, f.actor, {
+          page: String(page),
+          pageSize: '2',
+          ...input,
+        });
+        total = result.total;
+        totalPages = result.totalPages;
+        all.push(...result.items.map((item) => item.id));
+        if (page >= totalPages) break;
+        page++;
+      }
+      return { all, total, totalPages };
+    };
+    const paged = await collect();
+    // New assets stay ahead of legacy media; media already claimed by a ready
+    // asset version never appears twice.
+    assert.deepEqual(paged.all, [ids[2], ids[1], ids[0], legacy[0]]);
+    assert.equal(paged.total, 4);
+    assert.equal(paged.totalPages, 2);
+    const single = await listAssets(f.db, f.actor, { pageSize: '100' });
+    assert.equal(single.items.length, 4);
+    assert.equal(single.total, 4);
+    // Every hydrated page item keeps the same shape as a direct read.
+    const first = single.items.find((item) => item.id === ids[1])!;
+    assert.deepEqual(first, getAsset(f.db, f.actor, ids[1]));
+    assert.deepEqual((await collect({ q: '海边' })).all, [ids[1]]);
+    assert.deepEqual((await collect({ q: '旅行' })).all, [ids[2]]);
+    assert.deepEqual((await collect({ q: 'old' })).all, [legacy[0]]);
+    assert.deepEqual((await collect({ state: 'archived' })).all, [legacy[1]]);
+    assert.equal((await collect({ kind: 'image' })).total, 4);
+    assert.equal((await collect({ kind: 'pdf,audio' })).total, 0);
+    // The version filter narrows the asset side only; legacy media is listed by
+    // its own rules, exactly as before.
+    assert.deepEqual(
+      (
+        await collect({
+          versionId: getAsset(f.db, f.actor, ids[2]!).versions[0]!.id,
+        })
+      ).all,
+      [ids[2], legacy[0]],
+    );
+    assert.deepEqual((await collect({ versionId: randomUUID() })).all, [
+      legacy[0],
+    ]);
+  } finally {
+    await f.close();
+  }
+});
+test('素材列表只返回本人或共享素材，未归档与归档互斥', async () => {
+  const f = await fixture();
+  try {
+    f.db.prepare('INSERT INTO admins VALUES(?,?)').run('writer', 'unused');
+    initAuthorization(f.db);
+    const writerId = (
+      f.db
+        .prepare("SELECT id FROM account_ids WHERE username='writer'")
+        .get() as any
+    ).id;
+    f.db
+      .prepare("UPDATE account_profiles SET role='author' WHERE account_id=?")
+      .run(writerId);
+    const writer = resolveActor(f.db, 'writer');
+    const make = async (name: string) => {
+      const bytes = await sharp({
+        create: { width: 6, height: 6, channels: 3, background: '#556677' },
+      })
+        .png()
+        .toBuffer();
+      const receipt = await upload(f, bytes, name, 'image/png');
+      await runAssetJob(f.db, { storage: f.storage });
+      return receipt.sourceId!;
+    };
+    const privateId = await make('private.png'),
+      sharedId = await make('shared.png');
+    shareAsset(f.db, f.actor, sharedId, {
+      baseRevision: getAsset(f.db, f.actor, sharedId).revision,
+      shared: true,
+    });
+    const writerLegacy = await legacyRow(
+      f.db,
+      writer.accountId,
+      'writer-only.png',
+      new Date().toISOString(),
+    );
+    // The author sees the shared asset and its own legacy media, never the
+    // private asset of the owner.
+    assert.deepEqual(
+      (await listAssets(f.db, writer)).items.map((item) => item.id),
+      [sharedId, writerLegacy],
+    );
+    assert.equal((await listAssets(f.db, f.actor)).total, 3);
+    patchAsset(f.db, f.actor, sharedId, {
+      baseRevision: getAsset(f.db, f.actor, sharedId).revision,
+      archived: true,
+    });
+    const writerView = await listAssets(f.db, writer);
+    assert.deepEqual(
+      writerView.items.map((item) => item.id),
+      [writerLegacy],
+    );
+    assert.equal(writerView.total, 1);
+    assert.deepEqual(
+      (await listAssets(f.db, f.actor, { state: 'archived' })).items.map(
+        (item) => item.id,
+      ),
+      [sharedId],
+    );
+    assert.equal(
+      (await listAssets(f.db, f.actor, { state: 'archived' })).items[0]!
+        .canEdit,
+      true,
+    );
+    assert.ok(!writerView.items.some((item) => item.id === privateId));
+  } finally {
+    await f.close();
+  }
+});
+test('素材打包清单一次性读取版本文件，未核验的远端文件不进入产物', async () => {
+  const f = await fixture();
+  try {
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const bytes = await sharp({
+        create: {
+          width: 200 + i,
+          height: 150,
+          channels: 3,
+          background: '#778899',
+        },
+      })
+        .png()
+        .toBuffer();
+      ids.push(
+        (await upload(f, bytes, `batch-${i}.png`, 'image/png')).sourceId!,
+      );
+      await runAssetJob(f.db, { storage: f.storage });
+    }
+    createAssetVersion(f.db, f.actor, ids[1]!, {
+      operationId: randomUUID(),
+      recipe: { widths: [64], quality: 70 },
+    });
+    await runAssetJob(f.db, { storage: f.storage });
+    const edited = getAsset(f.db, f.actor, ids[1]!);
+    assert.equal(edited.versions.length, 2);
+    const manifest = assetMediaManifest(f.db);
+    assert.equal(manifest.images.length, 4);
+    const packaged = manifest.images.find(
+      (i) => i.versionId === edited.versions[0]!.id,
+    )!;
+    assert.deepEqual(
+      packaged.variants.map((v) => [v.width, v.height, v.sha256]),
+      edited.versions[0]!.variants.filter((v) =>
+        v.role.startsWith('responsive-'),
+      ).map((v) => [v.width, v.height, v.sha256]),
+    );
+    // An output that never reached its storage is neither published nor packaged.
+    const unverified = edited.versions[0]!.variants.find(
+      (v) => v.role === 'original',
+    )!;
+    f.db
+      .prepare('UPDATE asset_files SET remote_verified=0 WHERE id=?')
+      .run(unverified.id);
+    const after = assetMediaManifest(f.db);
+    assert.equal(after.images.length, 3);
+    assert.ok(!JSON.stringify(after).includes(unverified.url!));
+  } finally {
+    await f.close();
   }
 });

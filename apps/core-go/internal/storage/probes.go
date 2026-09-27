@@ -87,7 +87,11 @@ func (s *Service) Probe(ctx context.Context, p *security.Principal, id string, r
 			if e != nil {
 				return e
 			}
-			key := config.Prefix + "/.sedge-probes/" + database.ID() + ".png"
+			probe, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			key := config.Prefix + "/.sedge-probes/" + probe + ".png"
 			bytes := ProbeBytes()
 			digest := sha256.Sum256(bytes)
 			expected := Object{"storage-probe:" + p.AccountID + ":" + input.OperationID, hex.EncodeToString(digest[:]), int64(len(bytes)), "image/png"}

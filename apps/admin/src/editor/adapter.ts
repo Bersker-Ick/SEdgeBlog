@@ -1,7 +1,4 @@
-import type {
-  EditorDocument,
-  EditorInsertion,
-} from '../../../../packages/contracts/src/editor.ts';
+import type { EditorDocument, EditorInsertion } from '@sedge/contracts';
 export type InsertionAnchor = EditorInsertion;
 export interface EditorAdapter {
   getDocument(): EditorDocument;

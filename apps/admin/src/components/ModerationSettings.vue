@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue';
 import { api, send, dateText } from '../api';
 import ErrorMessage from './ErrorMessage.vue';
-import type { ModerationSettings } from '../../../../packages/contracts/src/index';
+import type { ModerationSettings } from '@sedge/contracts';
 const config = ref<ModerationSettings | null>(null),
   terms = ref(''),
   emails = ref(''),

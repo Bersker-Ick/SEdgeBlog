@@ -8,7 +8,7 @@ import * as vue from 'vue';
 import {
   StorageConfigSchema,
   type StoragePolicyPage,
-} from '../../../packages/contracts/src/storage.ts';
+} from '@sedge/contracts';
 import {
   usableStoragePolicies,
   initialStoragePolicy,

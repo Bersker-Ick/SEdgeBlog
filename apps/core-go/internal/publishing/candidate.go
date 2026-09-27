@@ -586,14 +586,21 @@ func (c *CandidateService) Deploy(ctx context.Context, actor *security.Principal
 		if _, e = s.DB.Exec(ctx, "INSERT INTO releases(id,generation,bundle,created_at,targets,state,artifact_dir) VALUES(?,?,?,?,?,'built',?)", id, num(bundle, "generation"), row.String("bundle_json"), str(bundle, "generatedAt"), string(targetJSON), artifact.Directory); e != nil {
 			return e
 		}
-		if _, e = s.DB.Exec(ctx, "INSERT INTO jobs(id,release_id,state) VALUES(?,?,'succeeded')", database.ID(), id); e != nil {
+		job, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		if _, e = s.DB.Exec(ctx, "INSERT INTO jobs(id,release_id,state) VALUES(?,?,'succeeded')", job, id); e != nil {
 			return e
 		}
 		if _, e = s.DB.Exec(ctx, "INSERT INTO release_review_links VALUES(?,?)", id, req.PublicationGrantID); e != nil {
 			return e
 		}
 		for _, target := range req.Targets {
-			deploymentID := database.ID()
+			deploymentID, e := database.NewID()
+			if e != nil {
+				return e
+			}
 			if _, e = s.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation) VALUES(?,?,?,?)", deploymentID, id, target.ID, num(bundle, "generation")); e != nil {
 				return e
 			}
@@ -608,7 +615,11 @@ func (c *CandidateService) Deploy(ctx context.Context, actor *security.Principal
 		if _, e = s.DB.Exec(ctx, "UPDATE agent_candidates SET state='deployed' WHERE id=? AND state='ready'", id); e != nil {
 			return e
 		}
-		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "release.candidate.deploy", id, database.Now())
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "release.candidate.deploy", id, database.Now())
 		return e
 	})
 	if e != nil {

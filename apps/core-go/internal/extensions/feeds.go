@@ -55,8 +55,12 @@ func (s *Service) SaveFeed(ctx context.Context, raw any, id string) (database.Ro
 				}
 			}
 		} else {
-			id = database.ID()
-			if _, e := s.DB.Exec(ctx, "INSERT INTO feed_sources(id,title,url,enabled,revision,next_fetch_at) VALUES(?,?,?,?,1,?)", id, str(input, "title"), str(input, "url"), input["enabled"] == true, database.Now()); e != nil {
+			var e error
+			id, e = database.NewID()
+			if e != nil {
+				return e
+			}
+			if _, e = s.DB.Exec(ctx, "INSERT INTO feed_sources(id,title,url,enabled,revision,next_fetch_at) VALUES(?,?,?,?,1,?)", id, str(input, "title"), str(input, "url"), input["enabled"] == true, database.Now()); e != nil {
 				return e
 			}
 		}

@@ -21,8 +21,10 @@ import { createBackup, exportData } from '../apps/server/src/backup.ts';
 import {
   runWorkerOnce,
   acquireWorker,
+  maintainExpiringRows,
   type WorkerHooks,
 } from '../apps/server/src/worker.ts';
+import { deploymentTargets } from '../apps/server/src/config.ts';
 import type { DeploymentTarget } from '@sedge/publisher';
 import { sha256 } from '@sedge/publisher';
 const input = (title = '初稿', path = '/archives/test') => ({
@@ -417,7 +419,7 @@ test('持久worker隔离未知平台；恢复不重发上传，另一个平台�
       accountId: 'a'.repeat(32),
     });
     const targets = [target('cf'), target('eo')];
-    let deployCalls: string[] = [];
+    const deployCalls: string[] = [];
     const hooks: WorkerHooks = {
       build: frozenTestArtifact,
       deploy: async (t) => {
@@ -707,5 +709,123 @@ test('admin CSP permits bounded WASM file hashing and HTTPS media without JavaSc
   } finally {
     db.close();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('数据库备份摘要按流式计算并与副本文件一致', async () => {
+  const f = await fixture();
+  try {
+    published(f.db);
+    const backup = await createBackup(f.db, f.root);
+    const record = f.db
+      .prepare('SELECT path,size FROM backups WHERE id=?')
+      .get(backup.id) as { path: string; size: number };
+    const sidecar = JSON.parse(
+      await readFile(record.path + '.json', 'utf8'),
+    ) as { id: string; size: number; sha256: string };
+    assert.equal(sidecar.id, backup.id);
+    assert.equal(sidecar.size, record.size);
+    assert.equal(sidecar.sha256, sha256(await readFile(record.path)));
+    assert.equal(sidecar.sha256.length, 64);
+  } finally {
+    await f.close();
+  }
+});
+test('发布目标配置读取一次并按文件变化重载，读取失败保留上一次有效配置', async () => {
+  const file = join(
+      await mkdtemp(join(tmpdir(), 'sedge-targets-')),
+      'targets.json',
+    ),
+    previous = process.env.SEDGE_TARGETS_FILE;
+  try {
+    process.env.SEDGE_TARGETS_FILE = file;
+    await writeFile(file, JSON.stringify([{ id: 'alpha' }]));
+    assert.deepEqual(deploymentTargets(), ['alpha']);
+    assert.deepEqual(deploymentTargets(), ['alpha']);
+    // A manual deployment must take effect without a restart.
+    await writeFile(file, JSON.stringify([{ id: 'alpha' }, { id: 'beta' }]));
+    assert.deepEqual(deploymentTargets(), ['alpha', 'beta']);
+    await writeFile(file, '{ not json');
+    assert.deepEqual(deploymentTargets(), ['alpha', 'beta']);
+    await writeFile(file, JSON.stringify({ id: 'gamma' }));
+    assert.deepEqual(deploymentTargets(), ['alpha', 'beta']);
+    delete process.env.SEDGE_TARGETS_FILE;
+    assert.deepEqual(deploymentTargets(), []);
+  } finally {
+    if (previous === undefined) delete process.env.SEDGE_TARGETS_FILE;
+    else process.env.SEDGE_TARGETS_FILE = previous;
+    await rm(dirname(file), { recursive: true, force: true });
+  }
+});
+test('过期令牌与限流键按保留窗口清理，仍在使用的行不受影响且可重复执行', async () => {
+  const f = await fixture();
+  try {
+    const past = new Date(Date.now() - 3 * 86400_000).toISOString(),
+      live = new Date(Date.now() + 3 * 86400_000).toISOString();
+    f.db.prepare('INSERT INTO visitors VALUES(?,?)').run('stale', past);
+    f.db.prepare('INSERT INTO visitors VALUES(?,?)').run('live', live);
+    f.db
+      .prepare('INSERT INTO sessions VALUES(?,?,?,?)')
+      .run('stale', 'owner', 'c', past);
+    f.db
+      .prepare('INSERT INTO rate_limits VALUES(?,?,?)')
+      .run('stale', 9, Date.now() - 60_000);
+    f.db
+      .prepare('INSERT INTO rate_limits VALUES(?,?,?)')
+      .run('live', 1, Date.now() + 60_000);
+    const staleSubscriber = randomUUID(),
+      liveSubscriber = randomUUID();
+    for (const [id, email] of [
+      [staleSubscriber, 'stale@example.invalid'],
+      [liveSubscriber, 'live@example.invalid'],
+    ])
+      f.db
+        .prepare(
+          'INSERT INTO subscribers(id,email,state,created_at) VALUES(?,?,?,?)',
+        )
+        .run(id, email, 'pending', new Date().toISOString());
+    f.db
+      .prepare('INSERT INTO subscription_tokens VALUES(?,?,?,?)')
+      .run('stale', staleSubscriber, 'confirm', past);
+    f.db
+      .prepare('INSERT INTO subscription_tokens VALUES(?,?,?,?)')
+      .run('live', liveSubscriber, 'confirm', live);
+    f.db
+      .prepare('INSERT INTO asset_part_leases VALUES(?,?,?,?)')
+      .run('upload', 0, 'owner', Date.now() - 1000);
+    maintainExpiringRows(f.db);
+    maintainExpiringRows(f.db);
+    assert.equal(
+      (f.db.prepare('SELECT count(*) n FROM visitors').get() as any).n,
+      1,
+    );
+    assert.equal(
+      (f.db.prepare('SELECT token_hash FROM visitors').get() as any).token_hash,
+      'live',
+    );
+    assert.equal(
+      (f.db.prepare('SELECT count(*) n FROM sessions').get() as any).n,
+      0,
+    );
+    assert.deepEqual(
+      (f.db.prepare('SELECT key FROM rate_limits').all() as any[]).map(
+        (r) => r.key,
+      ),
+      ['live'],
+    );
+    assert.deepEqual(
+      (
+        f.db
+          .prepare('SELECT token_hash FROM subscription_tokens')
+          .all() as any[]
+      ).map((r) => r.token_hash),
+      ['live'],
+    );
+    assert.equal(
+      (f.db.prepare('SELECT count(*) n FROM asset_part_leases').get() as any).n,
+      0,
+    );
+  } finally {
+    await f.close();
   }
 });

@@ -15,7 +15,7 @@ func TestAgentHTTPUnicodeBodyPagingPinsRevisionAndContentScope(t *testing.T) {
 	updated := "新版🙂\n" + strings.Repeat("修订内容🚀", 1900)
 	save := func(id, body string, base int) agentHTTPResult {
 		t.Helper()
-		input := f.saveInput(database.ID(), "/unicode-paging")
+		input := f.saveInput(database.MustID(), "/unicode-paging")
 		content := input["content"].(map[string]any)
 		content["body"] = body
 		if id != "" {
@@ -103,7 +103,7 @@ func TestAgentHTTPUnicodeBodyPagingPinsRevisionAndContentScope(t *testing.T) {
 		f.invoke("content.get", input, 400)
 	}
 	// A cursor/revision must never bypass the selected-content grant.
-	otherInput := f.saveInput(database.ID(), "/outside-page-scope")
+	otherInput := f.saveInput(database.MustID(), "/outside-page-scope")
 	other := f.invoke("content.save", otherInput, 200)
 	_, limited := f.newGrant([]string{"content.get", "content.compare"}, "selected", []string{id})
 	f.token = limited

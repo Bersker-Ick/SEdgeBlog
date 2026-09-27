@@ -196,8 +196,13 @@ func (s *Service) ReadPackage(ctx context.Context, digest string) (*Package, err
 	}
 	// Compare the original ZIP's checked members to disk without trusting a cached
 	// descriptor. Extraction is bounded and private; content is never executed.
-	work := filepath.Join(s.Root, ".verify-"+database.ID())
-	members, e := archiveio.ExtractZip(archive, work, archiveio.ThemeLimits, false)
+	verify, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	work := filepath.Join(s.Root, ".verify-"+verify)
+	var members []archiveio.File
+	members, e = archiveio.ExtractZip(archive, work, archiveio.ThemeLimits, false)
 	if e != nil {
 		return nil, errorCode("THEME_PACKAGE_MISSING", "主题包或原归档缺失，请从备份恢复")
 	}
@@ -334,8 +339,12 @@ func (s *Service) storeArchiveExpected(ctx context.Context, path string, inspect
 	if e := os.MkdirAll(s.Root, 0700); e != nil {
 		return nil, e
 	}
-	temporary := filepath.Join(s.Root, ".install-"+database.ID())
-	_, e := archiveio.ExtractZip(path, temporary, archiveio.ThemeLimits, false)
+	install, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	temporary := filepath.Join(s.Root, ".install-"+install)
+	_, e = archiveio.ExtractZip(path, temporary, archiveio.ThemeLimits, false)
 	if e != nil {
 		return nil, errorCode("THEME_ARCHIVE_INVALID", "主题归档无效或超过处理限制")
 	}

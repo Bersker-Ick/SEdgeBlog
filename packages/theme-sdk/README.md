@@ -16,10 +16,10 @@ const { page } = Astro.props as { page: ThemePageModel };
 </article>
 ```
 
-- `Prose`：展示宿主已消毒、已处理公式和代码高亮的 `html`，不要把未经处理的输入直接传入。
+- `Prose`：展示宿主已消毒、已处理公式和代码高亮的 `html`，不要把未经处理的输入直接传入。这是 SDK 中唯一允许 `set:html` 的正文入口；`page.bodyHtml` 之外的任何值都不属于这一类。
 - `Interactions`：传入 `page.interactions`，组合喜欢/阅读数与留言列表/表单。
 - `LikeButton`：传入 `subject={page.interactions}`，可独立展示并更新喜欢、阅读数，支持可靠重试。
-- `Comments`：同样传入 `subject`，可独立展示公开留言、分页和留言表单，不附带喜欢按钮。同页可组合 `LikeButton` 与 `Comments`；同一内容的每种组件放置一次。两者共享访客身份和每次页面浏览的记录请求，留言与喜欢仍使用各自的持久操作。
+- `Comments`：同样传入 `subject`，可独立展示公开留言、分页和留言表单，不附带喜欢按钮。同页可组合 `LikeButton` 与 `Comments`；同一内容的每种组件放置一次。两者共享访客身份和每次页面浏览的记录请求，留言与喜欢仍使用各自的持久操作。访客字段一律用默认转义输出（`{comment.body}`），组件与主题模板都不得 `set:html` 留言字段。
 - `Search`：完整搜索表单与结果容器；同页放置一次。使用宿主生成的 Pagefind 索引。
 - `Pagination`：传入 `page.pagination`，输出页码、前后页链接。
 - `PostList`：传入公开 `posts` 列表。
@@ -33,7 +33,7 @@ const { page } = Astro.props as { page: ThemePageModel };
 
 正式页面先持久化访客令牌。留言提交前保存完整 operation 和原始字段，未知结果先查询回执，仅在明确不存在时发送同一 operation；喜欢使用原 operation 和 sequence 重试，避免把已成功的操作反转。浏览器存储不可用时禁止无法恢复的提交；已确认收到的留言不会再次发送。
 
-验证命令：`npm run check -w @sedge/theme-sdk`；组件协议测试为 `tests/theme-sdk.test.ts`，站点集成测试为 `tests/theme-site.test.ts` 和 `tests/render-site.test.ts`。独立主题的创建、打包及构建配置见[主题开发指南](../../docs/theme-development.md)与[主题构建服务](../../docs/theme-builder.md)。
+验证命令：`npm run check -w @sedge/theme-sdk`；组件协议测试为 `tests/theme-sdk.test.ts`，站点集成测试为 `tests/theme-site.test.ts` 和 `tests/render-site.test.ts`；模板 XSS 扫描为 `node tools/check-theme-xss.mjs`，回归为 `tests/theme-xss-lint.test.ts`。独立主题的创建、打包及构建配置见[主题开发指南](../../docs/theme-development.md)与[主题构建服务](../../docs/theme-builder.md)。
 
 ## 页面生命周期与扩展集合
 
@@ -50,6 +50,8 @@ const { page } = Astro.props as { page: ThemePageModel };
 ## 离线阅读
 
 PWA 由宿主在公开构建时生成，主题不注册自己的 Service Worker。缓存按发布编号隔离，只允许产物清单中的同源公开文件；API、后台、预览、带查询参数的请求不缓存。导航优先访问网络，404不会回退到旧内容；检测到新发布会删除旧缓存。联网后可以刷新以取得新版本，预览不注册或写入持久缓存。
+
+`/manifest.webmanifest`、`/sw.js` 与 `/pwa-precache.json` 由 `apps/site` 在 Astro 构建和 Pagefind 索引之后扫描产物目录写出，触发条件是 `settings.enhancements.pwa` 为真且不是预览构建；`release-version.json` 同理。`Layout.astro` 的 `<link rel="manifest">` 使用相同条件，主题既不引用也不生成这些路径，`public/` 中不得放置同名文件。`sw.js` 是平台保留产物名，主题构建产出它会以 `THEME_OUTPUT_RESERVED` 失败；`pwa` 启用时缺少 `manifest.webmanifest`、`sw.js` 或 `release-version.json` 会以 `THEME_OUTPUT_REQUIRED` 阻止发布，因此不会出现构建成功后线上静默 404 的情况。预缓存外壳有单文件 512 KiB、总量 2 MiB 的默认上限（可用 `SEDGE_PWA_PRECACHE_MAX_FILE_BYTES`、`SEDGE_PWA_PRECACHE_MAX_TOTAL_BYTES` 覆盖），超限直接构建失败。完整规则见 [主题开发指南](../../docs/theme-development.md)。
 
 已断网的浏览器副本无法远程抹除。撤回后，在线导航查询发布版本并删除旧缓存；仍离线的设备可保留旧副本，直到恢复网络并重新导航或刷新。这是离线缓存的边界，不能把服务器撤回描述为已经删除所有读者设备上的内容。
 

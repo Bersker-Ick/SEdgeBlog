@@ -12,7 +12,7 @@ import { runSecurityJobs } from './security-jobs.ts';
 import { validateReleaseGrant, queueServiceRefresh } from './reviews.ts';
 import { runOperations } from './operations.ts';
 import { runReplyNotification } from './moderation.ts';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -29,7 +29,6 @@ import {
   type DeploymentTarget,
 } from '@sedge/publisher';
 import { type Db, openDb, uid } from './db.ts';
-import { queueRelease } from './content.ts';
 import { loadLocalEnv } from './config.ts';
 import { runExtensionJob, type ExtensionHooks } from './extension-jobs.ts';
 import { ensureExtensions } from './extensions.ts';
@@ -332,8 +331,13 @@ export async function runWorkerOnce(
         "SELECT d.*,r.artifact_dir,r.revoked,r.bundle FROM deployments d JOIN releases r ON r.id=d.release_id WHERE d.state IN ('unknown','verifying','queued') OR (d.state='blocked' AND d.error LIKE '容量检查：%' AND EXISTS(SELECT 1 FROM release_capacity_state cs WHERE cs.release_id=d.release_id AND cs.state IN ('blocked','awaiting_ack'))) ORDER BY CASE WHEN d.state IN ('unknown','verifying') THEN 0 ELSE 1 END,d.generation,d.target",
       )
       .all() as DeploymentRow[];
+    // One tick may advance several independent targets, but never more than the
+    // budget so the earlier task classes are not starved.
+    const deadline = Date.now() + 1000;
+    let deploymentProgress = false;
     const seen = new Set<string>();
     for (const d of rows) {
+      if (Date.now() > deadline) break;
       if (seen.has(d.target)) continue;
       seen.add(d.target);
       const target = targetMap.get(d.target);
@@ -506,17 +510,26 @@ export async function runWorkerOnce(
           );
         }
       }
-      return true;
+      deploymentProgress = true;
     }
+    if (deploymentProgress) return true;
     // Cleanup requires both provider removal and loss of access to the historical content URL.
     const cleanups = db
       .prepare(
         `SELECT c.*,d.provider_id,d.url,d.generation,d.state as deployment_state,r.bundle,r.artifact_dir FROM cleanup_jobs c JOIN deployments d ON d.id=c.deployment_id JOIN releases r ON r.id=c.release_id WHERE c.state IN ('waiting','unknown') ORDER BY c.updated_at`,
       )
       .all() as any[];
+    const cleanupDeadline = Date.now() + 1000;
+    let cleanupProgress = false;
+    // Historical copies of one target are removed oldest first, so a target
+    // still advances at most one cleanup per tick.
+    const cleaned = new Set<string>();
     for (const cleanup of cleanups) {
+      if (Date.now() > cleanupDeadline) break;
+      if (cleaned.has(cleanup.target)) continue;
       const target = targetMap.get(cleanup.target);
       if (!target) continue;
+      cleaned.add(cleanup.target);
       if (
         !deploymentTargetMatches(
           db,
@@ -619,8 +632,9 @@ export async function runWorkerOnce(
         new Date().toISOString(),
         cleanup.id,
       );
-      return true;
+      cleanupProgress = true;
     }
+    if (cleanupProgress) return true;
     if (
       await runExtensionJob(db, { owner, hooks: options.extensionHooks, owns })
     )
@@ -646,6 +660,81 @@ export async function runWorkerOnce(
       db.prepare('DELETE FROM worker_lock WHERE id=1 AND owner=?').run(owner);
   }
 }
+// Diagnostics keep the failing task identifiable without echoing request
+// bodies, tokens, storage keys, signed query values or SQL parameters.
+const diagnostic = (value: unknown) =>
+  (value instanceof Error ? value.message : String(value))
+    .slice(0, 500)
+    .replace(/([?&][^=&\s]+)=([^&\s]+)/g, '$1=[redacted]')
+    .replace(/[A-Za-z0-9+/_-]{24,}={0,2}/g, '[redacted]');
+const errorFrames = (value: unknown) =>
+  value instanceof Error && value.stack
+    ? value.stack.split('\n').slice(1, 6).join(' | ').slice(0, 1000)
+    : undefined;
+// Expired rate-limit keys, visitor tokens, one-time subscription tokens and
+// finished part leases are removed on a fixed cadence. Each statement stands on
+// its own so one failure never blocks the rest, and the retention window keeps
+// rows a request may still be holding.
+export function maintainExpiringRows(db: Db) {
+  const epoch = Date.now(),
+    stamp = new Date(epoch).toISOString(),
+    settled = new Date(epoch - 86400_000).toISOString();
+  const steps: [string, () => unknown][] = [
+    [
+      'theme_preview_tickets',
+      () =>
+        db
+          .prepare('DELETE FROM theme_preview_tickets WHERE expires_at<?')
+          .run(stamp),
+    ],
+    [
+      'theme_preview_sessions',
+      () =>
+        db
+          .prepare('DELETE FROM theme_preview_sessions WHERE expires_at<?')
+          .run(stamp),
+    ],
+    [
+      'sessions',
+      () => db.prepare('DELETE FROM sessions WHERE expires_at<?').run(stamp),
+    ],
+    [
+      'rate_limits',
+      () => db.prepare('DELETE FROM rate_limits WHERE expires_at<?').run(epoch),
+    ],
+    [
+      'visitors',
+      () => db.prepare('DELETE FROM visitors WHERE expires_at<?').run(settled),
+    ],
+    [
+      'subscription_tokens',
+      () =>
+        db
+          .prepare('DELETE FROM subscription_tokens WHERE expires_at<?')
+          .run(settled),
+    ],
+    [
+      'asset_part_leases',
+      () =>
+        db
+          .prepare('DELETE FROM asset_part_leases WHERE expires_at<?')
+          .run(epoch),
+    ],
+  ];
+  for (const [table, remove] of steps)
+    try {
+      db.transaction(remove)();
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: 'expiring_rows_cleanup_failed',
+          table,
+          kind: error instanceof Error ? error.name : 'Unknown',
+          message: diagnostic(error),
+        }),
+      );
+    }
+}
 export function startWorker(db: Db) {
   ensureExtensions(db);
   let stopped = false;
@@ -657,25 +746,14 @@ export function startWorker(db: Db) {
     running = true;
     try {
       await runWorkerOnce(db, { owner });
-      if (++ticks % 720 === 0) {
-        db.prepare('DELETE FROM theme_preview_tickets WHERE expires_at<?').run(
-          new Date().toISOString(),
-        );
-        db.prepare('DELETE FROM theme_preview_sessions WHERE expires_at<?').run(
-          new Date().toISOString(),
-        );
-        db.prepare('DELETE FROM rate_limits WHERE expires_at<?').run(
-          Date.now(),
-        );
-        db.prepare('DELETE FROM sessions WHERE expires_at<?').run(
-          new Date().toISOString(),
-        );
-      }
+      if (++ticks % 720 === 0) maintainExpiringRows(db);
     } catch (error) {
       console.error(
         JSON.stringify({
           event: 'worker_error',
           kind: error instanceof Error ? error.name : 'Unknown',
+          message: diagnostic(error),
+          stack: errorFrames(error),
         }),
       );
     } finally {

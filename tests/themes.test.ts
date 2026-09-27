@@ -10,7 +10,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openDb, now } from '../apps/server/src/db.ts';
+import { openDb } from '../apps/server/src/db.ts';
 import {
   saveContent,
   queueRelease,
@@ -531,6 +531,44 @@ test('完整备份保留主题源码原件和配置，干净恢复不恢复预�
       db.close();
     }
   } finally {
+    await f.close();
+  }
+});
+
+test('完整备份的构建源码来自已知代码根，不依赖进程工作目录', async () => {
+  const f = await fixture(),
+    previous = process.cwd(),
+    isolated = await mkdtemp(join(tmpdir(), 'sedge-code-root-'));
+  try {
+    createThemePreview(f.db, previewInput(f));
+    await runThemePreviewJob(f.db, { build: branchBuild });
+    process.chdir(isolated);
+    const backup = await createFullBackup(f.db, f.dir);
+    const restoredPath = join(f.dir, 'restored-code-root');
+    const restored = await restoreFullBackup(
+      join(f.dir, 'backups', backup.id + '.tar.gz'),
+      restoredPath,
+    );
+    assert.equal(restored.themeCount, 3);
+    const manifest = JSON.parse(
+      await readFile(join(restoredPath, 'manifest.json'), 'utf8'),
+    ) as { files: { path: string }[] };
+    for (const source of [
+      'package.json',
+      'package-lock.json',
+      'Dockerfile.theme-builder',
+      'tools/theme-runner.ts',
+    ])
+      assert.ok(
+        manifest.files.some((file) => file.path === 'code/' + source),
+        source,
+      );
+    await stat(
+      join(restoredPath, 'code', 'packages', 'contracts', 'package.json'),
+    );
+  } finally {
+    process.chdir(previous);
+    await rm(isolated, { recursive: true, force: true });
     await f.close();
   }
 });

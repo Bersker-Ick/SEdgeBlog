@@ -5,7 +5,7 @@ import type {
   ContentInput,
   SiteSettings,
   AdminContent,
-} from '../../../../packages/contracts/src/index';
+} from '@sedge/contracts';
 import { api } from '../api';
 import MediaPicker, { type MediaItem } from './MediaPicker.vue';
 import ErrorMessage from './ErrorMessage.vue';

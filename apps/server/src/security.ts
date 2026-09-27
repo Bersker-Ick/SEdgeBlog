@@ -1,5 +1,5 @@
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { verifySync } from 'otplib';
 import { type Db, now, uid } from './db.ts';
 import { hash, type Session } from './auth.ts';
@@ -38,30 +38,71 @@ export function assertSecurityReady(db: Db) {
     );
 }
 type Ring = { active: string; keys: Record<string, string> };
+let ringCache:
+  { path: string; mtimeMs: number; size: number; ring: Ring } | undefined;
+function keyUnavailable(): never {
+  return fail(
+    503,
+    'SECURITY_KEY_UNAVAILABLE',
+    '动态口令密钥暂不可用，请使用通行密钥或联系站点所有者恢复',
+  );
+}
+function readRing(path: string) {
+  const ring = JSON.parse(readFileSync(path, 'utf8')) as Ring;
+  if (
+    !ring.active ||
+    !ring.keys ||
+    Object.entries(ring.keys).some(
+      ([id, key]) =>
+        !id ||
+        typeof key !== 'string' ||
+        Buffer.from(key, 'base64').length !== 32,
+    ) ||
+    !ring.keys[ring.active]
+  )
+    throw new Error();
+  return ring;
+}
 function keyring(): Ring {
+  const path = process.env.SEDGE_SECURITY_KEYRING_FILE;
+  if (!path) return keyUnavailable();
+  // 换路径立即失效，旧路径的密钥不得被新配置继续使用。
+  if (ringCache && ringCache.path !== path) ringCache = undefined;
   try {
-    const path = process.env.SEDGE_SECURITY_KEYRING_FILE;
-    if (!path) throw new Error();
-    const ring = JSON.parse(readFileSync(path, 'utf8')) as Ring;
+    const stats = statSync(path);
     if (
-      !ring.active ||
-      !ring.keys ||
-      Object.entries(ring.keys).some(
-        ([id, key]) =>
-          !id ||
-          typeof key !== 'string' ||
-          Buffer.from(key, 'base64').length !== 32,
-      ) ||
-      !ring.keys[ring.active]
+      ringCache &&
+      ringCache.mtimeMs === stats.mtimeMs &&
+      ringCache.size === stats.size
     )
-      throw new Error();
+      return {
+        active: ringCache.ring.active,
+        keys: { ...ringCache.ring.keys },
+      };
+    const ring = readRing(path);
+    ringCache = {
+      path,
+      mtimeMs: stats.mtimeMs,
+      size: stats.size,
+      ring: { active: ring.active, keys: { ...ring.keys } },
+    };
     return ring;
-  } catch {
-    return fail(
-      503,
-      'SECURITY_KEY_UNAVAILABLE',
-      '动态口令密钥暂不可用，请使用通行密钥或联系站点所有者恢复',
-    );
+  } catch (error) {
+    // 运维替换密钥文件期间短暂不可读时沿用上一份有效值并报告；日志不含密钥内容。
+    if (ringCache) {
+      console.error(
+        JSON.stringify({
+          event: 'security_keyring_unavailable',
+          path,
+          kind: error instanceof Error ? error.name : 'Unknown',
+        }),
+      );
+      return {
+        active: ringCache.ring.active,
+        keys: { ...ringCache.ring.keys },
+      };
+    }
+    return keyUnavailable();
   }
 }
 export function securityKeyAvailable() {
@@ -415,7 +456,8 @@ export function enqueueSecurityMail(
     account,
     to,
     subject,
-    body,
+    // 未配置邮件服务时无人会取用正文；与发送成功后清空一致，不在库中留明文。
+    configured ? body : '',
     configured ? 'queued' : 'unavailable',
     now(),
     now(),

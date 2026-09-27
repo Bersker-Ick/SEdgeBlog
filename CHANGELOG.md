@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — 2026-09-27
+
+### 全方面排查整改（第二批）
+
+按 2026-09-27 全方面排查报告处理 68 条 P1–P4 问题并关闭作者已知项的遗留，详见 [changelog/2026-09-27-full-audit-remediation.md](changelog/2026-09-27-full-audit-remediation.md)；报告原文副本与逐条整改状态见 [docs/evidence/audit-2026-09-27-report.md](docs/evidence/audit-2026-09-27-report.md)。结果：51 条已修复、5 条部分修复、4 条经核实不成立、8 条本轮不处理。
+
+- 内容列表与留言审核列表不再逐行授权、逐行取正文：Node 与 Go 同步改为单条 JOIN 过滤 + 服务端分页，作者可见性在 SQL 层判定，状态/类型/关键词/分组筛选下推；不传分页参数时仍返回旧的扁平形状，Node/Go 差分基线不变。后台内容列表改为服务端搜索（去抖）与分页，留言审核改为复合键游标 + 加载更多。
+- 素材列表、媒体引用扫描、媒体清单、发布通知扫描的过滤下推 SQL 或批量读取，消除全量加载与 N+1。
+- Go 核心新增最外层 panic recovery（结构化 500 + request id，堆栈只进日志）、登录等时 dummy scrypt 校验、`database.ID()` 改为传播错误、主进程锁 `O_NOFOLLOW`、非流式执行器调用整体超时、调度器状态加锁、响应编码失败留痕、CORS 允许源 TTL 缓存且 fail-closed、body 复核显式收尾。
+- Node 侧：限流按对端地址分桶、会话 Cookie `Secure` 依真实 HTTPS 判定、写请求拒绝 `Sec-Fetch-Site: cross-site`、keyring 与部署目标配置缓存、过期行周期清理、备份摘要流式化、备份下载先授权后查库、优雅关闭超时兜底、worker 有界批处理与可诊断日志。
+- 安全与合规：新增 Git 历史一次性凭据扫描（0 命中）并接入验证链；新增主题评论 `set:html` XSS lint；`.env.example` 占位凭据改为注释；后台 AI 设置明示正文外发。
+- 工程化：引入 ESLint 10 + typescript-eslint + eslint-plugin-vue 并接入 `verify`（0 error）；`verify` 增加 site 构建与 `check:themes`；CI 增加 `npm audit --audit-level=high`；修正 `go-production-stack` 与 `browser-e2e` 的超时预算；新增配置面 Prettier 门禁与全仓格式审计（后者非阻断）。
+- 部署：`Dockerfile.core` 与 `compose.go.yml` 补 HEALTHCHECK（core 依赖 controller `service_healthy`，全栈合成验收 34 项通过）；`Dockerfile` 统一 `USER 1000:1000`；ClamAV 签名库改为构建期固定输入并写入 ≤7 天重建周期与实测 fail-closed 行为。
+- 文档：按实际行为补齐评论提交流程、EdgeOne 撤回人工清理、RSS 50 篇限制、外部图片隐私取舍、控制器 Docker socket 信任边界、`Dockerfile.media` 完整构建命令。
+- 报告判定不成立的 4 条：P2-08（六个作业 checkout SHA 完全一致）、P2-13（运行时只需 5 个 tools 文件）、P2-16（PWA 产物由构建生成且缺文件即阻止发布）、P2-06（空闲 keep-alive 不再阻塞关闭，真实卡死路径是有在途请求）。
+
 ## Unreleased — 2026-09-26
 
 ### 审计整改

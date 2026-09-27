@@ -70,14 +70,90 @@ const schema: SanitizeOptions = {
   },
 };
 
+// Live preview and static builds re-render the same bodies; keep a small
+// in-process cache so identical input is not parsed and highlighted again.
+// The key covers every input that can change the output, so an edited body or a
+// changed media manifest never hits a stale entry. Nothing is persisted.
+const renderCacheLimit = 32;
+const renderCacheBytes = 16 * 1024 * 1024;
+const renderCache = new Map<string, { bytes: number; result: RenderResult }>();
+let renderCacheSize = 0;
+function renderCacheKey(
+  format: string,
+  body: string,
+  options: { mediaManifest?: AssetMediaManifest; siteUrl?: string },
+) {
+  // Only the manifest fields the renderer reads; extend this with the renderer.
+  const media = JSON.stringify(
+    (options.mediaManifest?.images ?? []).map((image) => [
+      image.url,
+      image.originalUrl,
+      image.width,
+      image.height,
+      image.variants.map((variant) => [variant.url, variant.width]),
+    ]),
+  );
+  const siteUrl = options.siteUrl ?? '';
+  // Length prefixes keep the key unambiguous whatever the body contains.
+  return `${format.length}:${format}${body.length}:${body}${siteUrl.length}:${siteUrl}${media.length}:${media}`;
+}
+function copyResult(result: RenderResult): RenderResult {
+  return {
+    html: result.html,
+    toc: result.toc.map((heading) => ({ ...heading })),
+    text: result.text,
+    warnings: [...result.warnings],
+  };
+}
+function storeRenderCache(key: string, result: RenderResult) {
+  const bytes =
+    2 *
+      (key.length +
+        result.html.length +
+        result.text.length +
+        result.warnings.reduce((total, warning) => total + warning.length, 0)) +
+    128 * result.toc.length;
+  if (bytes > renderCacheBytes) return;
+  renderCache.set(key, { bytes, result });
+  renderCacheSize += bytes;
+  for (const [existing, entry] of renderCache) {
+    if (
+      renderCache.size <= renderCacheLimit &&
+      renderCacheSize <= renderCacheBytes
+    )
+      break;
+    if (existing === key) continue;
+    renderCache.delete(existing);
+    renderCacheSize -= entry.bytes;
+  }
+}
+
 export async function renderContent(
   format: 'markdown' | 'html',
   body: string,
   options: { mediaManifest?: AssetMediaManifest; siteUrl?: string } = {},
 ): Promise<RenderResult> {
-  const result: RenderResult = { html: '', toc: [], text: '', warnings: [] };
   if (format !== 'markdown' && format !== 'html')
     throw new Error('不支持的正文格式');
+  const key = renderCacheKey(format, body, options);
+  const cached = renderCache.get(key);
+  if (cached) {
+    // Refresh recency; body and media manifest are already part of the key.
+    renderCache.delete(key);
+    renderCache.set(key, cached);
+    return copyResult(cached.result);
+  }
+  const result = await render(format, body, options);
+  storeRenderCache(key, result);
+  return copyResult(result);
+}
+
+async function render(
+  format: 'markdown' | 'html',
+  body: string,
+  options: { mediaManifest?: AssetMediaManifest; siteUrl?: string },
+): Promise<RenderResult> {
+  const result: RenderResult = { html: '', toc: [], text: '', warnings: [] };
   const processor = unified();
   if (format === 'markdown')
     processor

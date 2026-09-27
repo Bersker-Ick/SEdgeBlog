@@ -99,7 +99,11 @@ func (s *Service) CreateFullBackup(ctx context.Context, owns func() bool) (resul
 		return nil, e
 	}
 	defer os.RemoveAll(stage)
-	id, stamp := database.ID(), database.Now()
+	id, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	stamp := database.Now()
 	destination := filepath.Join(directory, id+".tar.gz")
 	committed := false
 	defer func() {
@@ -680,7 +684,11 @@ func (s *Service) restoreState(ctx context.Context, db *database.Store, stage, d
 		if e := (&Service{DB: db}).ResetAfterRestore(ctx); e != nil {
 			return e
 		}
-		if _, e := db.Exec(ctx, "DELETE FROM theme_preview_sessions; DELETE FROM theme_preview_tickets; UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'; DELETE FROM worker_lock; UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE state='running'; UPDATE deployments SET state='unknown',error='恢复后需要核对远端结果' WHERE state IN ('uploading','verifying'); DELETE FROM backups; DELETE FROM scan_policy_operations; UPDATE asset_rescan_jobs SET state='cancelled',lease_owner=NULL,lease_until=NULL,execution_job_id=NULL,error='恢复后请重新创建补扫任务' WHERE state IN ('queued','scanning'); DELETE FROM asset_executor_jobs; DELETE FROM go_artifact_builds; DELETE FROM go_upload_tasks; DELETE FROM go_render_cache; DELETE FROM go_executor_disposals; UPDATE go_executor_tasks SET state='released',acknowledged=1,error_code='RESTORE_EPOCH_CHANGED',updated_at=?; UPDATE go_execution_state SET epoch=? WHERE id=1;", database.Now(), database.ID()); e != nil {
+		epoch, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		if _, e = db.Exec(ctx, "DELETE FROM theme_preview_sessions; DELETE FROM theme_preview_tickets; UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'; DELETE FROM worker_lock; UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE state='running'; UPDATE deployments SET state='unknown',error='恢复后需要核对远端结果' WHERE state IN ('uploading','verifying'); DELETE FROM backups; DELETE FROM scan_policy_operations; UPDATE asset_rescan_jobs SET state='cancelled',lease_owner=NULL,lease_until=NULL,execution_job_id=NULL,error='恢复后请重新创建补扫任务' WHERE state IN ('queued','scanning'); DELETE FROM asset_executor_jobs; DELETE FROM go_artifact_builds; DELETE FROM go_upload_tasks; DELETE FROM go_render_cache; DELETE FROM go_executor_disposals; UPDATE go_executor_tasks SET state='released',acknowledged=1,error_code='RESTORE_EPOCH_CHANGED',updated_at=?; UPDATE go_execution_state SET epoch=? WHERE id=1;", database.Now(), epoch); e != nil {
 			return e
 		}
 		rows, e := db.Query(ctx, "SELECT id FROM releases WHERE artifact_dir IS NOT NULL")
@@ -708,7 +716,11 @@ func (s *Service) restoreState(ctx context.Context, db *database.Store, stage, d
 				return e
 			}
 		}
-		_, e = db.Exec(ctx, "INSERT INTO audit VALUES(?,'backup.restore',?,?)", database.ID(), manifest.ID, database.Now())
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = db.Exec(ctx, "INSERT INTO audit VALUES(?,'backup.restore',?,?)", auditID, manifest.ID, database.Now())
 		return e
 	})
 }

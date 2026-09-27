@@ -34,7 +34,11 @@ func (s *Service) UploadImageRequest(r *http.Request, p *security.Principal) (ma
 	}
 	op := r.FormValue("operationId")
 	if op == "" {
-		op = database.ID()
+		var e error
+		op, e = database.NewID()
+		if e != nil {
+			return nil, e
+		}
 	} else if !uuidPattern.MatchString(op) {
 		return nil, fail(400, "VALIDATION_ERROR", "上传编号格式无效")
 	}

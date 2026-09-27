@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue';
 import { api, session } from './api';
-import type { AdminContent } from '../../../packages/contracts/src/index';
+import type { AdminContent } from '@sedge/contracts';
 export const contentChoices = ref<AdminContent[]>([]),
   contentChoicesError = ref<unknown>(null),
   contentChoicesLoading = ref(false);

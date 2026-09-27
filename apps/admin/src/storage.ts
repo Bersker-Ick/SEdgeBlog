@@ -2,8 +2,8 @@ import type {
   StoragePolicyPage,
   StoragePolicyView,
   StorageDriver,
-} from '../../../packages/contracts/src/storage';
-import type { AssetKind } from '../../../packages/contracts/src/assets';
+  AssetKind,
+} from '@sedge/contracts';
 export const storageDriverNames: Record<StorageDriver, string> = {
   oss: '阿里云 OSS',
   cos: '腾讯云 COS',

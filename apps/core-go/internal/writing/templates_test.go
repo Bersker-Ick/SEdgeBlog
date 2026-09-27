@@ -23,7 +23,7 @@ func TestTemplateLifecycleSharingAndBuiltinRevision(t *testing.T) {
 	}
 	_, err = s.TemplateSnapshot(ctx, author, "builtin-tutorial", 2)
 	code(t, err, "TEMPLATE_CONFLICT")
-	raw := map[string]any{"name": " 模板 ", "body": "# 内容", "shared": true, "operationId": database.ID()}
+	raw := map[string]any{"name": " 模板 ", "body": "# 内容", "shared": true, "operationId": database.MustID()}
 	_, err = s.CreateTemplate(ctx, author, raw)
 	code(t, err, "TEMPLATE_SHARING_DENIED")
 	raw["shared"] = false
@@ -80,7 +80,7 @@ func TestTemplateLifecycleSharingAndBuiltinRevision(t *testing.T) {
 func TestTemplateReferencesCheckLegacyMediaAndAssets(t *testing.T) {
 	s, owner, author := fixture(t)
 	ctx := context.Background()
-	mediaID, sourceID, versionID, fileID := database.ID(), database.ID(), database.ID(), database.ID()
+	mediaID, sourceID, versionID, fileID := database.MustID(), database.MustID(), database.MustID(), database.MustID()
 	legacyURL := "https://media.example.org/legacy.png"
 	assetURL := "https://media.example.org/asset.webp"
 	statements := []struct {
@@ -135,7 +135,7 @@ func TestTemplateReferencesCheckLegacyMediaAndAssets(t *testing.T) {
 	if _, err = s.DB.Exec(ctx, "UPDATE asset_sources SET shared=0 WHERE id=?", sourceID); err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.Save(ctx, author, map[string]any{"operationId": database.ID(), "templateId": asset.ID, "templateRevision": 1, "content": map[string]any{"title": "ref", "path": "/ref", "body": ""}})
+	_, err = s.Save(ctx, author, map[string]any{"operationId": database.MustID(), "templateId": asset.ID, "templateRevision": 1, "content": map[string]any{"title": "ref", "path": "/ref", "body": ""}})
 	code(t, err, "ASSET_MISSING")
 	row, _ := s.DB.One(ctx, "SELECT count(*) n FROM contents")
 	if row.Int("n") != 0 {
@@ -145,7 +145,7 @@ func TestTemplateReferencesCheckLegacyMediaAndAssets(t *testing.T) {
 func TestConcurrentSaveIsSingleOperation(t *testing.T) {
 	s, _, author := fixture(t)
 	ctx := context.Background()
-	request := saveRequest(database.ID(), "/concurrent")
+	request := saveRequest(database.MustID(), "/concurrent")
 	const workers = 8
 	var wg sync.WaitGroup
 	results := make(chan string, workers)

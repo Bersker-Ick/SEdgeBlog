@@ -1,4 +1,4 @@
-import type { AssetMediaManifest } from '../../../packages/contracts/src/assets';
+import type { AssetMediaManifest } from '@sedge/contracts';
 export interface PreviewContext { siteUrl: string; mediaManifest: AssetMediaManifest }
 export interface PreviewResult { html: string; warnings: string[]; siteUrl?: string; durationMs?: number }
 export class PreviewRenderer {

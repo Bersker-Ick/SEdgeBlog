@@ -7,7 +7,7 @@ const blake3 = require('blake3-wasm');
 const source = await readFile('node_modules/wrangler/wrangler-dist/cli.js', 'utf8');
 const mime: Record<string,string> = {};
 for (const type of ['standard', 'other']) {
-  const start = source.indexOf(`mime@3.0.0/node_modules/mime/types/${type}.js\"(exports2, module2)`);
+  const start = source.indexOf(`mime@3.0.0/node_modules/mime/types/${type}.js"(exports2, module2)`);
   if(start < 0) throw new Error('Locked Wrangler MIME source changed');
   const tail = source.slice(start);
   const match = /module2\.exports = (\{[^\n]+\});/.exec(tail);

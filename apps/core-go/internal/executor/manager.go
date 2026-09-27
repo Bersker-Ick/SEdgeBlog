@@ -96,7 +96,10 @@ func (m *Manager) enqueue(ctx context.Context, kind, input, policy, secretRef st
 	if negotiationError != nil {
 		return "", negotiationError
 	}
-	id := database.ID()
+	id, e := database.NewID()
+	if e != nil {
+		return "", e
+	}
 	dir := filepath.Join(m.Root, id)
 	if e := os.Mkdir(dir, 0700); e != nil {
 		return "", e
@@ -329,11 +332,36 @@ func (m *Manager) Reconcile(ctx context.Context, id string) error {
 	}
 	return nil
 }
+
+// awaitAttemptTimeout bounds one reconcile attempt for callers that have no
+// deadline of their own. A streaming input or output transfer must still fit,
+// so this is a backstop, not a task budget; request paths keep their shorter
+// own deadline.
+const awaitAttemptTimeout = 15 * time.Minute
+
+// AttemptContext exposes the same backstop to callers that poll the manager
+// themselves instead of using Await.
+func AttemptContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if _, bounded := ctx.Deadline(); bounded {
+		return ctx, func() {}
+	}
+	return context.WithTimeout(ctx, awaitAttemptTimeout)
+}
+
 func (m *Manager) Await(ctx context.Context, id string) (string, error) {
 	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
 	for {
-		if e := m.Reconcile(ctx, id); e != nil {
+		attempt, cancel := AttemptContext(ctx)
+		e := m.Reconcile(attempt, id)
+		// Read the attempt state before releasing it: a cancelled context must
+		// not be reported as an executor timeout.
+		expired := ctx.Err() == nil && errors.Is(attempt.Err(), context.DeadlineExceeded)
+		cancel()
+		if e != nil {
+			if expired {
+				return "", apierr.New(504, "EXECUTOR_ATTEMPT_TIMEOUT", "执行服务长时间未响应，请先核对任务结果再重试")
+			}
 			return "", e
 		}
 		row, e := m.DB.One(ctx, "SELECT state,output_path,error_code FROM go_executor_tasks WHERE id=?", id)

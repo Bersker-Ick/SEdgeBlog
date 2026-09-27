@@ -219,7 +219,11 @@ func (s *Service) CreateTemplate(ctx context.Context, p *security.Principal, raw
 				return nil
 			}
 		}
-		id, stamp := database.ID(), database.Now()
+		id, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		stamp := database.Now()
 		metadata, err := cryptox.EncodeLegacyJSON(contracts.Get(input, "defaultMetadata"))
 		if err != nil {
 			return err
@@ -236,7 +240,11 @@ func (s *Service) CreateTemplate(ctx context.Context, p *security.Principal, raw
 				return err
 			}
 		}
-		if _, err = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "template.create", id, stamp); err != nil {
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		if _, err = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "template.create", id, stamp); err != nil {
 			return err
 		}
 		row, err := s.templateRow(ctx, fresh, id)
@@ -294,7 +302,11 @@ func (s *Service) UpdateTemplate(ctx context.Context, p *security.Principal, id 
 		if _, err = s.DB.Exec(ctx, "UPDATE writing_templates SET name=?,description=?,kind=?,format=?,body=?,default_metadata=?,shared=?,revision=revision+1,updated_at=? WHERE id=?", text(input, "name"), text(input, "description"), text(input, "kind"), text(input, "format"), text(input, "body"), string(metadata), shared, stamp, id); err != nil {
 			return err
 		}
-		if _, err = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "template.update", id, stamp); err != nil {
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		if _, err = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "template.update", id, stamp); err != nil {
 			return err
 		}
 		row, err = s.templateRow(ctx, fresh, id)
@@ -336,7 +348,11 @@ func (s *Service) DeleteTemplate(ctx context.Context, p *security.Principal, id 
 		if _, err = s.DB.Exec(ctx, "DELETE FROM writing_templates WHERE id=?", id); err != nil {
 			return err
 		}
-		_, err = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "template.delete", id, database.Now())
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, err = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "template.delete", id, database.Now())
 		return err
 	})
 	if err != nil {

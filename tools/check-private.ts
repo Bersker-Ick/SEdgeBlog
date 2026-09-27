@@ -213,7 +213,7 @@ function zipEntries(data: Buffer) {
   let end = data.length - 22;
   while (end >= 0 && data.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) return entries;
-  let count = data.readUInt16LE(end + 10);
+  const count = data.readUInt16LE(end + 10);
   let offset = data.readUInt32LE(end + 16);
   for (let index = 0; index < count && offset + 46 <= data.length; index++) {
     if (data.readUInt32LE(offset) !== 0x02014b50) break;

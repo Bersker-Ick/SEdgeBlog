@@ -417,7 +417,12 @@ test('旧发布等待容量确认不妨碍后续减少素材的修正发布', as
     );
     await f.tick();
     await f.tick();
-    assert.deepEqual(f.calls, [`${corrected.releaseId}:cf`]);
+    // Independent targets of the same release advance in one tick; the frozen
+    // earlier release stays blocked and needs no acknowledgement.
+    assert.deepEqual(f.calls, [
+      `${corrected.releaseId}:cf`,
+      `${corrected.releaseId}:eo`,
+    ]);
     assert.deepEqual(f.page().acknowledged, []);
   } finally {
     await f.close();

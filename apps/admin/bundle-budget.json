@@ -5,10 +5,10 @@
       "gzip": 50000,
       "note": "Eager admin entry: router, app shell and the shared component kit every route needs."
     },
-    "schemas*": {
+    "*updates*": {
       "raw": 95000,
       "gzip": 26000,
-      "note": "Generated contract schemas, fetched by the settings, storage and update views."
+      "note": "Generated contract schemas and their validator, shared by the settings, storage and update views. The chunk is named after its facade module, so the pattern follows the shared contract chunk rather than one module inside it."
     },
     "CodeEditor*": {
       "raw": 640000,

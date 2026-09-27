@@ -90,7 +90,7 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 		t.Fatal(e)
 	}
 	secret := base64.RawURLEncoding.EncodeToString(secretBytes)
-	instance := "candidate-smoke-" + database.ID()
+	instance := "candidate-smoke-" + database.MustID()
 	templates := map[string]runner.Template{}
 	for _, kind := range []string{"build", "render"} {
 		templates[kind] = runner.Template{Image: candidateSmokeImage, ExecutorDigest: runtime.RuntimeDigest}
@@ -149,7 +149,7 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 	grant := f.mustRequest(f.browser, "POST", "/api/admin/agent-grants", map[string]any{"name": "Isolated Docker candidate smoke", "operations": []string{"context.get", "capabilities.list", "content.save", "content.get", "reviews.submit", "release.prepare", "release.get", "release.deploy.plan", "plans.get", "plans.execute", "operations.get"}, "contentScope": "all", "contentIds": []string{}, "targetIds": []string{target.ID}, "storagePolicyIds": []string{}, "maxUploadBytes": 0, "maxBatchItems": 20, "expiresAt": time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}, "", nil, 201)
 	f.token = grant.data["token"].(string)
 	f.grantID = grant.data["grant"].(map[string]any)["id"].(string)
-	input := f.saveInput(database.ID(), "/candidate-smoke")
+	input := f.saveInput(database.MustID(), "/candidate-smoke")
 	input["content"].(map[string]any)["title"] = "AI Candidate Docker Acceptance"
 	input["content"].(map[string]any)["body"] = "# Frozen publication candidate\n\nThis content is created only in an isolated smoke database.\n\nThe prepared artifact must remain unchanged through approval."
 	saved := f.invoke("content.save", input, 200)
@@ -158,12 +158,12 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 	editor := &agentHTTPFixture{t: t, app: app, server: srv, browser: &http.Client{Jar: editorJar, Timeout: time.Minute}}
 	editorLogin := editor.mustRequest(editor.browser, "POST", "/api/auth/login", map[string]any{"username": "candidate-editor", "password": agentHTTPPassword}, "", nil, 200)
 	editor.csrf = editorLogin.data["csrfToken"].(string)
-	review := f.invoke("reviews.submit", map[string]any{"operationId": database.ID(), "id": saved.data["id"], "revision": saved.data["revision"]}, 200)
-	editor.mustRequest(editor.browser, "POST", "/api/admin/reviews/"+review.data["id"].(string)+"/decision", map[string]any{"operationId": database.ID(), "baseVersion": review.data["version"], "decision": "approved", "note": "Reviewed isolated acceptance content"}, "", nil, 200)
+	review := f.invoke("reviews.submit", map[string]any{"operationId": database.MustID(), "id": saved.data["id"], "revision": saved.data["revision"]}, 200)
+	editor.mustRequest(editor.browser, "POST", "/api/admin/reviews/"+review.data["id"].(string)+"/decision", map[string]any{"operationId": database.MustID(), "baseVersion": review.data["version"], "decision": "approved", "note": "Reviewed isolated acceptance content"}, "", nil, 200)
 
 	prepare := func() agentHTTPResult {
 		t.Helper()
-		return f.invoke("release.prepare", map[string]any{"operationId": database.ID(), "selections": []map[string]any{{"id": saved.data["id"], "revision": saved.data["revision"]}}, "targets": []string{target.ID}, "reason": "Isolated local candidate smoke; no provider upload"}, 200)
+		return f.invoke("release.prepare", map[string]any{"operationId": database.MustID(), "selections": []map[string]any{{"id": saved.data["id"], "revision": saved.data["revision"]}}, "targets": []string{target.ID}, "reason": "Isolated local candidate smoke; no provider upload"}, 200)
 	}
 	first := prepare()
 	if first.data["state"] != "ready" {
@@ -190,7 +190,7 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 		t.Fatal("actual article HTML missing", e)
 	}
 	second := prepare()
-	plan2 := f.invoke("release.deploy.plan", map[string]any{"operationId": database.ID(), "id": second.data["id"]}, 200)
+	plan2 := f.invoke("release.deploy.plan", map[string]any{"operationId": database.MustID(), "id": second.data["id"]}, 200)
 	count := func(table, where string) int64 {
 		t.Helper()
 		r, e := db.One(ctx, "SELECT count(*) n FROM "+table+" "+where)
@@ -252,8 +252,8 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 	if !strings.Contains(read.Header.Get("Cache-Control"), "no-store") || !strings.Contains(read.Header.Get("Content-Security-Policy"), "frame-ancestors 'none'") {
 		t.Fatal("preview isolation headers missing")
 	}
-	plan1 := f.invoke("release.deploy.plan", map[string]any{"operationId": database.ID(), "id": firstID}, 200)
-	execute := map[string]any{"operationId": database.ID(), "planId": plan1.data["id"], "digest": plan1.data["digest"]}
+	plan1 := f.invoke("release.deploy.plan", map[string]any{"operationId": database.MustID(), "id": firstID}, 200)
+	execute := map[string]any{"operationId": database.MustID(), "planId": plan1.data["id"], "digest": plan1.data["digest"]}
 	f.invoke("plans.execute", execute, 409)
 	if count("deployments", "") != 0 {
 		t.Fatal("unapproved plan queued deployment")
@@ -262,7 +262,7 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 	beforeBuilds := count("go_artifact_builds", "")
 	// A rejected operation ID is retained; retry approved execution with a new
 	// operation ID while the candidate and plan stay fixed.
-	execute["operationId"] = database.ID()
+	execute["operationId"] = database.MustID()
 	deployed := f.invoke("plans.execute", execute, 200)
 	if deployed.data["state"] != "deployed" {
 		t.Fatal("approved candidate did not queue")
@@ -279,7 +279,7 @@ func TestAgentCandidateDockerHTTPApprovalAndPrivatePreview(t *testing.T) {
 		t.Fatal("approval changed artifact", e)
 	}
 	f.invoke("plans.execute", execute, 200)
-	execute["operationId"] = database.ID()
+	execute["operationId"] = database.MustID()
 	f.invoke("plans.execute", execute, 200)
 	if count("go_artifact_builds", "") != beforeBuilds || count("deployments", "") != 1 || count("releases", "") != 1 {
 		t.Fatal("plan replay rebuilt or duplicated deployment")

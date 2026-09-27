@@ -1,16 +1,9 @@
 import Database from 'better-sqlite3';
 import { prepareAnalyticsBackup, aggregateAnalytics } from './analytics.ts';
-import {
-  mkdir,
-  stat,
-  readFile,
-  writeFile,
-  readdir,
-  copyFile,
-} from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { createHash } from 'node:crypto';
 import { type Db, uid, now, audit } from './db.ts';
+import { fileDigest } from './archive.ts';
 export async function createBackup(
   db: Db,
   root = process.env.SEDGE_DATA_DIR || '.local/data',
@@ -25,15 +18,15 @@ export async function createBackup(
   const snapshot = new Database(path);
   try {
     snapshot.pragma('journal_mode=DELETE');
-    while (aggregateAnalytics(snapshot)) {}
+    while (aggregateAnalytics(snapshot)) {
+      // Drain every pending batch before the summaries are frozen.
+    }
     prepareAnalyticsBackup(snapshot);
   } finally {
     snapshot.close();
   }
   const size = (await stat(path)).size;
-  const sha256 = createHash('sha256')
-    .update(await readFile(path))
-    .digest('hex');
+  const sha256 = await fileDigest(path);
   await writeFile(
     path + '.json',
     JSON.stringify(

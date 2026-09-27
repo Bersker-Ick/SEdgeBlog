@@ -35,7 +35,7 @@ func (e *controlledExecutor) Enqueue(ctx context.Context, kind, input string) (s
 	return e.EnqueueLinked(ctx, kind, input, nil)
 }
 func (e *controlledExecutor) EnqueueLinked(ctx context.Context, kind, input string, link func(context.Context, string) error) (string, error) {
-	id := database.ID()
+	id := database.MustID()
 	target := filepath.Join(e.s.Root(), id+"-input")
 	b, err := os.ReadFile(input)
 	if err != nil {
@@ -106,11 +106,11 @@ func newAssetFixture(t *testing.T) (*Service, *security.Principal, *controlledEx
 		t.Fatal(e)
 	}
 	store := storage.New(db, auth, storage.Options{})
-	policy, e := store.Create(ctx, p, map[string]any{"operationId": database.ID(), "name": "本地", "driver": "local-bundle"})
+	policy, e := store.Create(ctx, p, map[string]any{"operationId": database.MustID(), "name": "本地", "driver": "local-bundle"})
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = store.Default(ctx, p, policy["id"].(string), map[string]any{"operationId": database.ID(), "baseRevision": 1}); e != nil {
+	if _, e = store.Default(ctx, p, policy["id"].(string), map[string]any{"operationId": database.MustID(), "baseRevision": 1}); e != nil {
 		t.Fatal(e)
 	}
 	ex := &controlledExecutor{kind: map[string]string{}, calls: map[string]int{}, scan: "clean"}
@@ -121,7 +121,7 @@ func newAssetFixture(t *testing.T) (*Service, *security.Principal, *controlledEx
 func uploadPDF(t *testing.T, s *Service, p *security.Principal, data []byte) map[string]any {
 	t.Helper()
 	ctx := context.Background()
-	op := database.ID()
+	op := database.MustID()
 	h := sha256.Sum256(data)
 	input := map[string]any{"operationId": op, "name": "test.pdf", "mime": "application/pdf", "size": len(data), "sha256": hex.EncodeToString(h[:])}
 	receipt, e := s.CreateUpload(ctx, p, input)
@@ -215,7 +215,7 @@ func TestMandatoryScanFrozenAndRejectedCannotBypass(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	input := map[string]any{"operationId": database.ID(), "baseRevision": policy.Revision, "enabled": true}
+	input := map[string]any{"operationId": database.MustID(), "baseRevision": policy.Revision, "enabled": true}
 	on, e := s.SetScanPolicy(ctx, p, input)
 	if e != nil {
 		t.Fatal(e)
@@ -225,7 +225,7 @@ func TestMandatoryScanFrozenAndRejectedCannotBypass(t *testing.T) {
 		t.Fatal("policy replay", e)
 	}
 	r := uploadPDF(t, s, p, []byte("%PDF-1.7\nblocked fixture\n%%EOF"))
-	if _, e = s.SetScanPolicy(ctx, p, map[string]any{"operationId": database.ID(), "baseRevision": on.Revision, "enabled": false}); e != nil {
+	if _, e = s.SetScanPolicy(ctx, p, map[string]any{"operationId": database.MustID(), "baseRevision": on.Revision, "enabled": false}); e != nil {
 		t.Fatal(e)
 	}
 	ex.scan = "rejected"
@@ -282,7 +282,7 @@ func TestUploadCancellationAndSymlinkBoundary(t *testing.T) {
 	ctx := context.Background()
 	data := []byte("%PDF-1.7\noriginal\n%%EOF")
 	h := sha256.Sum256(data)
-	op := database.ID()
+	op := database.MustID()
 	input := map[string]any{"operationId": op, "name": "test.pdf", "mime": "application/pdf", "size": len(data), "sha256": hex.EncodeToString(h[:])}
 	if _, e := s.CreateUpload(ctx, p, input); e != nil {
 		t.Fatal(e)
@@ -309,7 +309,7 @@ func TestUploadCancellationAndSymlinkBoundary(t *testing.T) {
 	if e := os.Symlink(t.TempDir(), filepath.Join(s.Root(), "versions")); e != nil {
 		t.Fatal(e)
 	}
-	if _, e := s.path("versions/" + database.ID() + "/file.png"); e == nil {
+	if _, e := s.path("versions/" + database.MustID() + "/file.png"); e == nil {
 		t.Fatal("symlink accepted")
 	}
 }
@@ -333,7 +333,7 @@ func TestPartRevocationAndRestoreStopsPendingWork(t *testing.T) {
 	ctx := context.Background()
 	data := []byte("%PDF-1.7\nslow body\n%%EOF")
 	sum := sha256.Sum256(data)
-	op := database.ID()
+	op := database.MustID()
 	input := map[string]any{"operationId": op, "name": "test.pdf", "mime": "application/pdf", "size": len(data), "sha256": hex.EncodeToString(sum[:])}
 	if _, e := s.CreateUpload(ctx, p, input); e != nil {
 		t.Fatal(e)
@@ -370,11 +370,11 @@ func TestTransferSharingAndFrozenMediaReferences(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	policy, e := s.Storage.Create(ctx, p, map[string]any{"operationId": database.ID(), "name": "另一个随站存储", "driver": "local-bundle"})
+	policy, e := s.Storage.Create(ctx, p, map[string]any{"operationId": database.MustID(), "name": "另一个随站存储", "driver": "local-bundle"})
 	if e != nil {
 		t.Fatal(e)
 	}
-	input := map[string]any{"operationId": database.ID(), "storagePolicyId": policy["id"]}
+	input := map[string]any{"operationId": database.MustID(), "storagePolicyId": policy["id"]}
 	result, e := s.TransferVersion(ctx, p, source, job["versionId"].(string), input)
 	if e != nil {
 		t.Fatal(e)
@@ -462,7 +462,7 @@ func TestLegacyImageUnknownReplayPreservesBytesAndURLs(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	op, mediaID := database.ID(), database.ID()
+	op, mediaID := database.MustID(), database.MustID()
 	key := "posts/2025-02/" + mediaID + ".png"
 	original := "https://media.example/" + key
 	url := original + "!webp"

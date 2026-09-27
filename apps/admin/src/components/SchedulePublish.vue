@@ -8,7 +8,7 @@ import { z } from 'zod';
 import {
   SchedulePublishInputSchema,
   type PublishSchedule,
-} from '../../../../packages/contracts/src/operations';
+} from '@sedge/contracts';
 const permissions = computed(() => publicationPermissions(session.value?.role));
 const publishReason = ref('');
 

@@ -1,4 +1,4 @@
-import type { ContentInput } from '../../../packages/contracts/src/index';
+import type { ContentInput } from '@sedge/contracts';
 export interface PendingWriting {
   operationId: string;
   contentId?: string;

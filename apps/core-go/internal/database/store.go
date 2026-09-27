@@ -61,15 +61,29 @@ type txState struct {
 func (s *Store) CheckSchema(ctx context.Context) error { return s.checkSchema(ctx) }
 
 func Now() string { return time.Now().UTC().Format("2006-01-02T15:04:05.000Z") }
-func ID() string {
+
+// NewID returns a random v4 identifier. Request paths must propagate the error:
+// a failed system randomness source must never continue as if an identity had
+// been issued.
+func NewID() (string, error) {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		panic(err)
+		return "", err
 	}
 	b[6] = (b[6] & 15) | 64
 	b[8] = (b[8] & 63) | 128
 	s := hex.EncodeToString(b[:])
-	return s[:8] + "-" + s[8:12] + "-" + s[12:16] + "-" + s[16:20] + "-" + s[20:]
+	return s[:8] + "-" + s[8:12] + "-" + s[12:16] + "-" + s[16:20] + "-" + s[20:], nil
+}
+
+// MustID is reserved for start-up, seeding and tests, where an unavailable
+// randomness source ends the process instead of serving a request.
+func MustID() string {
+	id, err := NewID()
+	if err != nil {
+		panic("database: system randomness unavailable: " + err.Error())
+	}
+	return id
 }
 
 func Open(path string, options Options) (*Store, error) {
@@ -201,7 +215,15 @@ func (s *Store) initialize(ctx context.Context) error {
 					}
 				}
 				if table == "analytics_state" {
-					r["site_id"], r["epoch"] = ID(), ID()
+					site, e := NewID()
+					if e != nil {
+						return e
+					}
+					epoch, e := NewID()
+					if e != nil {
+						return e
+					}
+					r["site_id"], r["epoch"] = site, epoch
 					var secret [32]byte
 					if _, err := rand.Read(secret[:]); err != nil {
 						return err
@@ -209,7 +231,11 @@ func (s *Store) initialize(ctx context.Context) error {
 					r["secret"] = hex.EncodeToString(secret[:])
 				}
 				if table == "ops_settings" {
-					r["instance_id"] = ID()
+					instance, e := NewID()
+					if e != nil {
+						return e
+					}
+					r["instance_id"] = instance
 				}
 				columns := make([]string, 0, len(r))
 				values := make([]any, 0, len(r))

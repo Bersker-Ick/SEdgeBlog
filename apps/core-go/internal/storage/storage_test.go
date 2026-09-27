@@ -250,7 +250,7 @@ func newStorageFixture(t *testing.T) (*Service, *security.Principal) {
 func TestStoragePolicyFrozenRevisionsAndReplay(t *testing.T) {
 	s, p := newStorageFixture(t)
 	ctx := context.Background()
-	input := map[string]any{"operationId": database.ID(), "name": "本地", "driver": "local-bundle"}
+	input := map[string]any{"operationId": database.MustID(), "name": "本地", "driver": "local-bundle"}
 	created, e := s.Create(ctx, p, input)
 	if e != nil {
 		t.Fatal(e)
@@ -268,7 +268,7 @@ func TestStoragePolicyFrozenRevisionsAndReplay(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	patched, e := s.Patch(ctx, p, id, map[string]any{"operationId": database.ID(), "name": "新名称", "baseRevision": 1, "enabled": false})
+	patched, e := s.Patch(ctx, p, id, map[string]any{"operationId": database.MustID(), "name": "新名称", "baseRevision": 1, "enabled": false})
 	if e != nil || patched["revision"] != int64(2) {
 		t.Fatalf("patch %v %v", patched, e)
 	}
@@ -279,7 +279,7 @@ func TestStoragePolicyFrozenRevisionsAndReplay(t *testing.T) {
 	if e = s.AuthorizeBinding(ctx, p, binding, "image", false); e == nil {
 		t.Fatal("disabled storage writable")
 	}
-	if _, e = s.Default(ctx, p, id, map[string]any{"operationId": database.ID(), "baseRevision": 2}); e == nil {
+	if _, e = s.Default(ctx, p, id, map[string]any{"operationId": database.MustID(), "baseRevision": 2}); e == nil {
 		t.Fatal("disabled default accepted")
 	}
 }
@@ -391,12 +391,12 @@ func TestProbeCleanupReceiptRetryAndCredentialChange(t *testing.T) {
 	ctx := context.Background()
 	driver := &cleanupProbeDriver{s: s, present: true}
 	s.options.DriverFactory = func(string, Config, Credentials) (ObjectDriver, error) { return driver, nil }
-	policy, e := s.Create(ctx, p, map[string]any{"operationId": database.ID(), "name": "测试存储", "driver": "oss", "config": map[string]any{"bucket": "fixture", "endpoint": "https://oss.example", "publicBaseUrl": "https://media.example", "prefix": "assets", "credentialRef": "env:TEST"}})
+	policy, e := s.Create(ctx, p, map[string]any{"operationId": database.MustID(), "name": "测试存储", "driver": "oss", "config": map[string]any{"bucket": "fixture", "endpoint": "https://oss.example", "publicBaseUrl": "https://media.example", "prefix": "assets", "credentialRef": "env:TEST"}})
 	if e != nil {
 		t.Fatal(e)
 	}
 	id := policy["id"].(string)
-	input := map[string]any{"operationId": database.ID(), "mode": "write"}
+	input := map[string]any{"operationId": database.MustID(), "mode": "write"}
 	first, e := s.Probe(ctx, p, id, input)
 	if e != nil || first["retrySameOperation"] != true {
 		t.Fatalf("cleanup pending %v %v", first, e)

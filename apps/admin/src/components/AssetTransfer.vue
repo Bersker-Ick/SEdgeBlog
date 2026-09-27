@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import type {
-  AssetItem,
-  AssetVersion,
-  AssetJob,
-} from '../../../../packages/contracts/src/assets';
+import type { AssetItem, AssetVersion, AssetJob } from '@sedge/contracts';
 import { send, session } from '../api';
 import StorageSelect from './StorageSelect.vue';
 import ErrorMessage from './ErrorMessage.vue';

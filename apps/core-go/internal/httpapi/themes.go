@@ -73,6 +73,11 @@ func (a *App) registerThemes() {
 			return response{}, e
 		}
 		defer os.Remove(path)
+		// The multipart reader stops at the archive boundary, so the deferred
+		// session recheck must be requested before the install commits.
+		if e = security.FinishRecheck(r); e != nil {
+			return response{}, e
+		}
 		v, e := a.Themes.Install(r.Context(), path, actor.Username, func(ctx context.Context) error { return a.themeGuard(ctx, actor) })
 		return response{Data: v, Status: 201}, e
 	})

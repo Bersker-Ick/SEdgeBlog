@@ -106,12 +106,16 @@ func (s *Service) Withdraw(ctx context.Context, id string, targets []string) (re
 		if e := s.Invalidate(ctx, "content", id); e != nil {
 			return e
 		}
-		if _, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "content.withdraw", id, database.Now()); e != nil {
+		auditID, e := database.NewID()
+		if e != nil {
 			return e
 		}
-		var e error
-		result, e = s.Queue(ctx, nil, targets)
-		return e
+		if _, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "content.withdraw", id, database.Now()); e != nil {
+			return e
+		}
+		var queueErr error
+		result, queueErr = s.Queue(ctx, nil, targets)
+		return queueErr
 	})
 	return
 }

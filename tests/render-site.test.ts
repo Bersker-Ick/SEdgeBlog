@@ -190,7 +190,7 @@ test('static bundle builds original URLs, both pagination routes, feeds, search 
       'pagefind/pagefind-entry.json',
     ])
       assert.ok((await stat(join(output, file))).isFile());
-    const cssPath = article.match(/href="(\/_astro\/[^\"]+\.css)"/)?.[1];
+    const cssPath = article.match(/href="(\/_astro\/[^"]+\.css)"/)?.[1];
     assert.ok(cssPath);
     const css = await readFile(join(output, cssPath), 'utf8');
     assert.match(css, /KaTeX_Main-Regular/);

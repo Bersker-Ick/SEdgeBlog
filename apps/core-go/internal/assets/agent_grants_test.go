@@ -13,7 +13,7 @@ func TestRevokedAgentAssetNeverInvokesExecutor(t *testing.T) {
 	ctx := context.Background()
 	s, p, ex := newAssetFixture(t)
 	s.Security.SetAgentOperations([]security.AgentOperationPermission{{Name: "media.upload", Capability: "media.write", AllowedCapabilities: []string{"media.read"}}})
-	p.AgentGrantID = database.ID()
+	p.AgentGrantID = database.MustID()
 	p.AgentOperation = "media.upload"
 	p.TokenHash = ""
 	g := security.AgentGrant{ID: p.AgentGrantID, Name: "synthetic", Operations: []string{"media.upload"}, ContentScope: "all", MaxUploadBytes: 1024 * 1024, MaxBatchItems: 5, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}

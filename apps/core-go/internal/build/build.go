@@ -480,7 +480,11 @@ func (s *Service) Retry(ctx context.Context, outputDirectory string) error {
 		if _, e = s.DB.Exec(ctx, "DELETE FROM go_artifact_builds WHERE output_dir=? AND executor_task_id=?", directory, task); e != nil {
 			return e
 		}
-		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "build.retry", task, database.Now())
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "build.retry", task, database.Now())
 		return e
 	})
 	if e != nil {

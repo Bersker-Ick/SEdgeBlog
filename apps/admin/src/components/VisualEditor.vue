@@ -14,7 +14,6 @@ import {
   type VisualSelection,
 } from '../editor/milkdown';
 import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
-import type { EditorDocument } from '../../../../packages/contracts/src/editor.ts';
 const props = defineProps<{
   modelValue: string;
   format: 'markdown' | 'html';

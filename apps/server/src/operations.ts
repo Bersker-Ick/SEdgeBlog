@@ -26,7 +26,6 @@ import {
 } from '../../../packages/contracts/src/operations.ts';
 import { type Db, uid, now, audit } from './db.ts';
 import { fail, AppError } from './errors.ts';
-import { queueRelease } from './content.ts';
 import { requireContentPlugin } from './extensions.ts';
 import { deploymentTargets } from './config.ts';
 import { createFullBackup } from './archive.ts';

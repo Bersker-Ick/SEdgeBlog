@@ -45,7 +45,6 @@ import {
 } from '../apps/server/src/extension-jobs.ts';
 import { createApp } from '../apps/server/src/app.ts';
 import { newSession } from '../apps/server/src/auth.ts';
-import { createBackup } from '../apps/server/src/backup.ts';
 import {
   createFullBackup,
   restoreFullBackup,
@@ -674,10 +673,7 @@ test('扩展表进入一致完整备份恢复；恢复后令牌失效且新数�
     const record = f.db
       .prepare('SELECT path FROM backups WHERE id=?')
       .get(backup.id) as any;
-    const restored = await restoreFullBackup(
-      record.path,
-      join(f.root, 'restored'),
-    );
+    await restoreFullBackup(record.path, join(f.root, 'restored'));
     const db = openDb(join(f.root, 'restored', 'blog.sqlite'));
     try {
       assert.equal(feedOf(db, source.id).entryCount, 1);
@@ -976,7 +972,6 @@ test('构建运行时升级在排队前给恢复路径，新预览不受旧发�
           .get() as any
       ).published_snapshot,
     );
-    const before = JSON.stringify(saved);
     f.db
       .prepare('UPDATE theme_state SET published_snapshot=? WHERE id=1')
       .run(JSON.stringify({ ...saved, runtimeDigest: '0'.repeat(64) }));

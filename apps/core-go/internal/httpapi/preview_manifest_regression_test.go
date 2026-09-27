@@ -26,9 +26,9 @@ func TestPreviewEnqueuesReadyMediaManifestWithResponsiveAndAttachmentMetadata(t 
 	if e != nil {
 		t.Fatal(e)
 	}
-	imageSource, imageVersion, imageMedia := database.ID(), database.ID(), database.ID()
-	pdfSource, pdfVersion := database.ID(), database.ID()
-	waitingSource, waitingVersion := database.ID(), database.ID()
+	imageSource, imageVersion, imageMedia := database.MustID(), database.MustID(), database.MustID()
+	pdfSource, pdfVersion := database.MustID(), database.MustID()
+	waitingSource, waitingVersion := database.MustID(), database.MustID()
 	imageURL := "/_media/" + imageVersion + "/original.png"
 	smallURL := "/_media/" + imageVersion + "/w320.webp"
 	pdfURL := "/_media/" + pdfVersion + "/pdf/document.pdf"
@@ -49,7 +49,7 @@ func TestPreviewEnqueuesReadyMediaManifestWithResponsiveAndAttachmentMetadata(t 
 	}
 	file := func(id, role, mime, url string, width, height int) {
 		t.Helper()
-		_, e := app.DB.Exec(ctx, `INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height,url,remote_verified) VALUES(?,?,?,'versions/synthetic',?,12,?,?,?,?,1)`, database.ID(), id, role, mime, fileHash, width, height, url)
+		_, e := app.DB.Exec(ctx, `INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height,url,remote_verified) VALUES(?,?,?,'versions/synthetic',?,12,?,?,?,?,1)`, database.MustID(), id, role, mime, fileHash, width, height, url)
 		if e != nil {
 			t.Fatal(e)
 		}

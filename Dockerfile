@@ -27,6 +27,14 @@ COPY packages/publisher/src ./packages/publisher/src
 COPY packages/theme-sdk ./packages/theme-sdk
 COPY packages/theme-tools ./packages/theme-tools
 COPY themes ./themes
+# The runtime tools set is an explicit allowlist, not a partial copy. Audited
+# 2026-09-27: theme-runner-entry.ts is what runtimeDigest() and the theme build
+# profiles hash, theme-runner.ts and manage/import-halo/recover-account.ts are
+# what the backup archiver preserves and the operator commands in
+# docs/operations.md invoke. None of them imports another tools/ file, and
+# nothing else under tools/ is reachable from apps/server at runtime, so a full
+# `COPY tools/` would only add installer, migration, preflight and release
+# tooling (and tools/preflight's own node_modules) to a production image.
 COPY tools/theme-runner-entry.ts tools/theme-runner.ts ./tools/
 COPY Dockerfile.theme-builder ./Dockerfile.theme-builder
 COPY tools/manage.ts tools/import-halo.ts tools/recover-account.ts ./tools/
@@ -38,8 +46,10 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg clamav util-linux ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV SEDGE_ASSET_FFPROBE=/usr/bin/ffprobe SEDGE_ASSET_CLAMSCAN=/usr/bin/clamscan SEDGE_ASSET_SCAN_DATABASE=/var/lib/clamav
 COPY --from=build /app /app
-RUN mkdir -p /data /storage-secrets && chown node:node /data /storage-secrets
-USER node
+# The runtime UID/GID is stated numerically so it cannot drift from the explicit
+# `user: '1000:1000'` in compose.yaml; the numeric ids are the node account.
+RUN mkdir -p /data /storage-secrets && chown 1000:1000 /data /storage-secrets
+USER 1000:1000
 EXPOSE 3000
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:3000/health',{signal:AbortSignal.timeout(4000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]

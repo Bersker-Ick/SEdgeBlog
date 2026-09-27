@@ -1,7 +1,4 @@
-import {
-  isBundledMediaUrl,
-  bundledMediaReferencePath,
-} from '../../../packages/contracts/src/storage';
+import { isBundledMediaUrl, bundledMediaReferencePath } from '@sedge/contracts';
 const imageTypes = new Set([
   'image/png',
   'image/jpeg',

@@ -27,7 +27,7 @@ async function openSharedSession() {
   // keeps the suite independent of whether the runner starts that server before
   // or after this setup, while a genuinely unreachable core still fails loudly.
   const deadline = Date.now() + 30_000;
-  let lastError = '';
+  let lastError: string;
   for (;;) {
     try {
       return await loginOnce();

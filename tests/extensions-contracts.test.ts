@@ -172,7 +172,7 @@ test('递归schema和快照在解析前限制深度与大小，旧标量配置�
       properties: { nested: field },
     }),
   );
-  let cyclic: any = {};
+  const cyclic: any = {};
   cyclic.child = cyclic;
   assert.equal(boundedThemeOptions(cyclic), false);
   assert.equal(boundedThemeOptions({ x: 'a'.repeat(2001) }), false);

@@ -46,16 +46,16 @@ func exec(t *testing.T, db *database.Store, q string, args ...any) {
 }
 func release(t *testing.T, s *Service, generation int, state string, job bool) string {
 	t.Helper()
-	id := database.ID()
+	id := database.MustID()
 	exec(t, s.DB, "INSERT INTO releases(id,generation,bundle,created_at,state,targets) VALUES(?,?,?, ?,?,?)", id, generation, `{"contents":[]}`, database.Now(), state, `["cf"]`)
 	if job {
-		exec(t, s.DB, "INSERT INTO jobs(id,release_id) VALUES(?,?)", database.ID(), id)
+		exec(t, s.DB, "INSERT INTO jobs(id,release_id) VALUES(?,?)", database.MustID(), id)
 	}
 	return id
 }
 func deployment(t *testing.T, s *Service, id string, generation int, state string) string {
 	t.Helper()
-	d := database.ID()
+	d := database.MustID()
 	exec(t, s.DB, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,'cf',?,?)", d, id, generation, state)
 	return d
 }
@@ -199,7 +199,7 @@ func TestCleanupRequiresReplacementAndVerifiedManifest(t *testing.T) {
 	exec(t, s.DB, "UPDATE deployments SET provider_id='old-provider' WHERE id=?", d)
 	raw, _ := json.Marshal(target)
 	exec(t, s.DB, "INSERT INTO deployment_target_bindings VALUES(?,?)", d, string(raw))
-	cleanup := database.ID()
+	cleanup := database.MustID()
 	exec(t, s.DB, "INSERT INTO cleanup_jobs(id,deployment_id,release_id,target,updated_at) VALUES(?,?,?,'cf',?)", cleanup, d, id, database.Now())
 	s.Client.HTTP = &http.Client{Transport: transport(func(*http.Request) (*http.Response, error) {
 		t.Fatal("cleanup bypassed bounds")
@@ -243,7 +243,7 @@ func TestGrantInvalidatedBeforeSubmitDoesNotBecomeUnknown(t *testing.T) {
 func TestTransportFailureRetainsRunningDurableBuild(t *testing.T) {
 	s, _, _ := fixture(t)
 	id := release(t, s, 1, "queued", true)
-	task := database.ID()
+	task := database.MustID()
 	now := database.Now()
 	exec(t, s.DB, `INSERT INTO go_executor_tasks(id,kind,input_path,input_digest,executor_digest,resource_revision,instance_id,epoch,attempt,fence,execution_key,state,created_at,updated_at) VALUES(?,'build','input','digest','executor','revision','instance','epoch',1,1,?,'running',?,?)`, task, task, now, now)
 	exec(t, s.DB, "INSERT INTO go_artifact_builds VALUES(?,?,?,?,?)", filepath.Join(s.DataDir, "releases", id), "bundle-hash", id, task, now)

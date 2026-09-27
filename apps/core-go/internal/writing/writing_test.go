@@ -37,7 +37,7 @@ func fixture(t *testing.T) (*Service, *security.Principal, *security.Principal) 
 	if _, err = db.Exec(ctx, "INSERT INTO admins VALUES(?,?)", "author", "disabled-synthetic-password"); err != nil {
 		t.Fatal(err)
 	}
-	authorID := database.ID()
+	authorID := database.MustID()
 	if _, err = db.Exec(ctx, "INSERT INTO account_ids VALUES(?,?)", "author", authorID); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func saveRequest(id, path string) map[string]any {
 func TestSaveIdempotencyAuthorizationAndRevision(t *testing.T) {
 	s, owner, author := fixture(t)
 	ctx := context.Background()
-	op := database.ID()
+	op := database.MustID()
 	input := saveRequest(op, "/idempotent")
 	first, err := s.Save(ctx, author, input)
 	if err != nil {
@@ -110,13 +110,13 @@ func TestBatchAtomicConflictAndReplay(t *testing.T) {
 	ctx := context.Background()
 	var ids []string
 	for _, path := range []string{"/a", "/b"} {
-		data, err := s.Save(ctx, owner, saveRequest(database.ID(), path))
+		data, err := s.Save(ctx, owner, saveRequest(database.MustID(), path))
 		if err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, text(object(t, data), "id"))
 	}
-	req := map[string]any{"operationId": database.ID(), "action": "update", "selections": []any{map[string]any{"id": ids[0], "revision": 1}, map[string]any{"id": ids[1], "revision": 2}}, "patch": map[string]any{"pinned": true}}
+	req := map[string]any{"operationId": database.MustID(), "action": "update", "selections": []any{map[string]any{"id": ids[0], "revision": 1}, map[string]any{"id": ids[1], "revision": 2}}, "patch": map[string]any{"pinned": true}}
 	_, err := s.Batch(ctx, owner, req)
 	code(t, err, "REVISION_CONFLICT")
 	for _, id := range ids {
@@ -144,7 +144,7 @@ func TestBatchAtomicConflictAndReplay(t *testing.T) {
 			t.Fatal("pinned patch lost")
 		}
 	}
-	req["operationId"] = database.ID()
+	req["operationId"] = database.MustID()
 	req["selections"] = []any{map[string]any{"id": ids[0], "revision": 2}, map[string]any{"id": ids[1], "revision": 2}}
 	req["patch"] = map[string]any{"group": "friends"}
 	_, err = s.Batch(ctx, owner, req)
@@ -153,12 +153,12 @@ func TestBatchAtomicConflictAndReplay(t *testing.T) {
 func TestPublishDependencyTransaction(t *testing.T) {
 	s, owner, _ := fixture(t)
 	ctx := context.Background()
-	data, err := s.Save(ctx, owner, saveRequest(database.ID(), "/publish"))
+	data, err := s.Save(ctx, owner, saveRequest(database.MustID(), "/publish"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	id := text(object(t, data), "id")
-	req := map[string]any{"operationId": database.ID(), "action": "publish", "selections": []any{map[string]any{"id": id, "revision": 1}}}
+	req := map[string]any{"operationId": database.MustID(), "action": "publish", "selections": []any{map[string]any{"id": id, "revision": 1}}}
 	_, err = s.Batch(ctx, owner, req)
 	code(t, err, "PUBLISH_UNAVAILABLE")
 	s.Targets = func(context.Context) ([]string, error) { return []string{"test-target"}, nil }
@@ -170,7 +170,7 @@ func TestPublishDependencyTransaction(t *testing.T) {
 		if p.AccountID != owner.AccountID || len(selections) != 1 || selections[0].ID != id || len(targets) != 1 || targets[0] != "test-target" {
 			t.Fatal("callback parameters")
 		}
-		if _, err := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "synthetic-publish-before-failure", id, database.Now()); err != nil {
+		if _, err := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.MustID(), "synthetic-publish-before-failure", id, database.Now()); err != nil {
 			return nil, err
 		}
 		return nil, errors.New("synthetic transaction failure")

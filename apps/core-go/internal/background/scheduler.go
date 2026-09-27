@@ -14,7 +14,11 @@ type Scheduler struct {
 	DB      *database.Store
 	Ready   func(context.Context) (bool, error)
 	Classes []Class
-	next    int
+	// Once must be called serially: it owns the shared worker lease for the
+	// duration of the class it runs. The rotation state is only guarded so a
+	// stray concurrent call cannot corrupt the round-robin order.
+	nextMu sync.Mutex
+	next   int
 }
 
 func (s *Scheduler) Once(ctx context.Context) (bool, error) {
@@ -27,7 +31,10 @@ func (s *Scheduler) Once(ctx context.Context) (bool, error) {
 	if len(s.Classes) == 0 {
 		return false, nil
 	}
-	owner := database.ID()
+	owner, e := database.NewID()
+	if e != nil {
+		return false, e
+	}
 	now := time.Now().UnixMilli()
 	change, e := s.DB.Exec(ctx, "INSERT INTO worker_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at WHERE worker_lock.expires_at<=?", owner, now+45000, now)
 	if e != nil {
@@ -79,8 +86,7 @@ func (s *Scheduler) Once(ctx context.Context) (bool, error) {
 		defer done()
 		_, _ = s.DB.Exec(cleanup, "DELETE FROM worker_lock WHERE id=1 AND owner=?", owner)
 	}()
-	start := s.next
-	s.next = (start + 1) % len(s.Classes)
+	start := s.rotate()
 	for i := 0; i < len(s.Classes); i++ {
 		if !owns() {
 			return false, nil
@@ -88,9 +94,25 @@ func (s *Scheduler) Once(ctx context.Context) (bool, error) {
 		index := (start + i) % len(s.Classes)
 		worked, e := s.Classes[index](runCtx, owner, owns)
 		if worked || e != nil {
-			s.next = (index + 1) % len(s.Classes)
+			s.advance(index)
 			return worked, e
 		}
 	}
 	return false, nil
+}
+
+// rotate claims the next starting class and reserves the following one, so a
+// worked class is skipped until every other queue had a turn.
+func (s *Scheduler) rotate() int {
+	s.nextMu.Lock()
+	defer s.nextMu.Unlock()
+	start := s.next
+	s.next = (start + 1) % len(s.Classes)
+	return start
+}
+
+func (s *Scheduler) advance(index int) {
+	s.nextMu.Lock()
+	defer s.nextMu.Unlock()
+	s.next = (index + 1) % len(s.Classes)
 }

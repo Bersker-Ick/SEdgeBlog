@@ -13,7 +13,6 @@ import {
 import {
   createStoragePolicy,
   defaultStoragePolicy,
-  patchStoragePolicy,
 } from '../apps/server/src/storage-policies.ts';
 import {
   createAssetUpload,

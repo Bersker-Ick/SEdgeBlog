@@ -39,12 +39,14 @@
 
 ## 适用检查
 
-所有命令从仓库根运行。`npm run verify` 集中执行仓库检查、类型检查、回归和后台构建；`npm run verify:go` 执行生成基线检查、Go race 回归与真实监听端口上的 Node/Go HTTP 差分；两者都不会发布网站。
+所有命令从仓库根运行。`npm run verify` 集中执行仓库检查、类型检查、静态分析、配置格式检查、回归和后台构建；`npm run verify:go` 执行生成基线检查、Go race 回归与真实监听端口上的 Node/Go HTTP 差分；两者都不会发布网站。
 
 | 修改内容                 | 必须执行的检查                                                                                                                  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | 文档、忽略、协作规范     | `npm run check:repository`、`npm run check:private`、`git diff --check`                                                         |
 | 核心、共享代码或依赖     | `npm run verify`；业务边界改变时补有意义的失败/恢复回归                                                                         |
+| TypeScript、Vue 或工具脚本 | `npm run lint`（已包含在 `npm run verify`）；新增或删除文件后确认 `eslint.config.js` 的忽略与作用域仍然正确                |
+| 主题模板（`.astro`）     | `npm run check:themes`（已包含在 `npm run verify`）、`npm run theme -- check themes/<name>`；`.astro` 不经过 ESLint，检查依赖上面两项 |
 | Go 核心或共享契约        | `npm run verify:go`；原生图片/探测改变另跑 `npm run test:go:native`；共享契约改变同时跑 Node 基线 |
 | Go 执行器与容器          | 对应固定镜像构建、`python3 tests/go-containers-smoke.py`；媒体运行 `python3 tests/media-executor-smoke.py --build-scan`，上传隔离按对应文档验证 |
 | 后台流程或样式           | 上述验证及受影响流程的浏览器检查；包含窄屏、权限、失败恢复                                                                      |
@@ -57,7 +59,15 @@
 
 `npm run verify` 包含 `check:ai` 技能依赖及摘要校验；它不等于实际客户端完成业务任务。发行工作流 `online-update-release.yml` 与 `online-update-promote.yml` 仅手动触发，与 Validate 分开；标签、GHCR、正式目录和仓库公开继续保留授权边界。
 
-Linux CI 配置分别运行 Node `verify`、原有核心容器 smoke，以及 Go `verify:go` 和原生媒体测试；工作流配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
+## 静态分析
+
+`npm run lint` 使用根目录 `eslint.config.js`（flat config），规则集为 `typescript-eslint` 与 `eslint-plugin-vue` 的 recommended，不启用 type-aware 规则：类型错误由 `npm run check` 的 `tsc` / `vue-tsc` 负责。`.astro` 不经过 ESLint，主题模板改由 `npm run check:themes` 和 `npm run theme -- check` 覆盖。
+
+- 门禁是 0 error；warning 不阻断。当前只有一处 warning（后台公式预览的 `v-html`，内容来自 KaTeX 渲染结果），属于需要持续复核的位置。
+- 关闭某条规则时，必须在 `eslint.config.js` 里写明它与本仓库哪条约定冲突，便于后续重新评估。
+- 报出的真实缺陷按最小改动修复：删除确认无用的 import 与变量、补 `v-for` 的 key、去掉多余转义。`preserve-caught-error` 要求给对外错误附 `cause` 会暴露厂商异常，因此关闭；`apps/server/src/storage-routes.ts` 的 `no-unsafe-finally` 抑制是单点、有注释的已知例外，需要改写其返回语义时应单独评审。
+
+Linux CI 配置分别运行 Node `verify`、原有核心容器 smoke，以及 Go `verify:go` 和原生媒体测试；`lint`、`check:themes` 与 `check:format` 已包含在 `verify` 中，不需要单独的 CI 步骤。工作流配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
 
 ## 文件和敏感信息
 

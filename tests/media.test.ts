@@ -13,6 +13,8 @@ import {
   type MediaStorage,
 } from '../apps/server/src/media.ts';
 import { saveContent, queueRelease } from '../apps/server/src/content.ts';
+import { newSession } from '../apps/server/src/auth.ts';
+import { createApp } from '../apps/server/src/app.ts';
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
   'base64',
@@ -423,6 +425,142 @@ test('reference links follow all five existing admin content routes', async () =
       mediaReferences(f.db, item.id).every(
         (entry) => entry.kind === 'revision' || entry.href === undefined,
       ),
+    );
+  } finally {
+    f.db.close();
+  }
+});
+
+test('引用扫描在数据库内匹配，只返回命中的行且不影响其它行', async () => {
+  const f = fixture();
+  try {
+    ensureExtensions(f.db);
+    const item = await uploadMedia(f.db, file(), {}, f.storage);
+    const other = await uploadMedia(
+      f.db,
+      file(),
+      { operationId: randomUUID() },
+      f.storage,
+    );
+    const content = saveContent(f.db, {
+      kind: 'post',
+      title: '引用扫描',
+      path: '/reference-scan',
+      body: `![图](${item.url})`,
+      format: 'markdown',
+      categories: [],
+      tags: [],
+    });
+    // A snapshot that only carries the JSON-escaped form of the same URL.
+    f.db
+      .prepare('UPDATE settings SET value=? WHERE id=1')
+      .run(JSON.stringify({ cover: item.originalUrl }));
+    f.db
+      .prepare(
+        'INSERT INTO plugins(id,version,enabled,revision,settings,updated_at) VALUES(?,?,?,?,?,?)',
+      )
+      .run(
+        'other-plugin',
+        '1.0.0',
+        1,
+        1,
+        JSON.stringify({}),
+        new Date().toISOString(),
+      );
+    f.db
+      .prepare(
+        'INSERT INTO plugin_revisions(plugin_id,revision,version,enabled,settings,created_at) VALUES(?,?,?,?,?,?)',
+      )
+      .run(
+        'other-plugin',
+        1,
+        '1.0.0',
+        1,
+        JSON.stringify({ cover: other.originalUrl }),
+        new Date().toISOString(),
+      );
+    // A binary column holding the same bytes never counts as a reference.
+    f.db
+      .prepare(
+        'INSERT INTO plugins(id,version,enabled,revision,settings,updated_at) VALUES(?,?,?,?,?,?)',
+      )
+      .run(
+        'binary-settings',
+        '1.0.0',
+        0,
+        1,
+        Buffer.from(`binary ${item.originalUrl}`),
+        new Date().toISOString(),
+      );
+    const refs = mediaReferences(f.db, item.id);
+    assert.ok(
+      refs.some((ref) => ref.kind === 'revision' && ref.id === content.id),
+      JSON.stringify(refs),
+    );
+    assert.ok(refs.some((ref) => ref.kind === 'settings' && ref.id === '1'));
+    assert.ok(!refs.some((ref) => ref.id === 'other-plugin'));
+    assert.ok(!refs.some((ref) => ref.id === 'binary-settings'));
+    assert.ok(
+      !mediaReferences(f.db, other.id).some((ref) => ref.kind === 'settings'),
+    );
+  } finally {
+    f.db.close();
+  }
+});
+test('媒体列表在显式分页时返回单页，不带参数时保持旧的全量数组形状', async () => {
+  const f = fixture();
+  try {
+    f.db
+      .prepare('INSERT INTO admins VALUES(?,?)')
+      .run('media-route-owner', 'unused');
+    const owner = newSession(f.db, 'media-route-owner');
+    for (let i = 0; i < 5; i++)
+      await uploadMedia(
+        f.db,
+        file(),
+        { operationId: randomUUID() },
+        f.storage,
+        'media-route-owner',
+      );
+    const app = createApp(f.db);
+    const cookie = `sedge_session=${owner.token}`;
+    const legacy = await app.request('/api/admin/media', {
+      headers: { cookie },
+    });
+    assert.equal(legacy.status, 200);
+    const legacyBody = (await legacy.json()) as { data: unknown[] };
+    assert.equal(Array.isArray(legacyBody.data), true);
+    assert.equal(legacyBody.data.length, 5);
+    const paged = await app.request('/api/admin/media?page=2&pageSize=2', {
+      headers: { cookie },
+    });
+    assert.equal(paged.status, 200);
+    const pagedBody = (await paged.json()) as {
+      data: {
+        items: unknown[];
+        page: number;
+        pageSize: number;
+        total: number;
+        totalPages: number;
+      };
+    };
+    assert.equal(pagedBody.data.items.length, 2);
+    assert.equal(pagedBody.data.page, 2);
+    assert.equal(pagedBody.data.pageSize, 2);
+    assert.equal(pagedBody.data.total, 5);
+    assert.equal(pagedBody.data.totalPages, 3);
+    assert.equal(
+      (
+        await app.request('/api/admin/media?pageSize=500', {
+          headers: { cookie },
+        })
+      ).status,
+      400,
+    );
+    assert.equal(
+      (await app.request('/api/admin/media?page=0', { headers: { cookie } }))
+        .status,
+      400,
     );
   } finally {
     f.db.close();

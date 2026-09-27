@@ -16,7 +16,7 @@ import type {
   InstalledTheme,
   ThemeOptions,
   ThemeSettingsSchema,
-} from '../../../packages/contracts/src/themes.ts';
+} from '@sedge/contracts';
 function schema(): ThemeSettingsSchema {
   return inspectSettingsSchema({
     type: 'object',

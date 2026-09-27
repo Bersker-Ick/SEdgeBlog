@@ -1,5 +1,5 @@
 import { renderContent } from '@sedge/render';
-import type { AssetMediaManifest } from '../../../packages/contracts/src/assets';
+import type { AssetMediaManifest } from '@sedge/contracts';
 
 type Request = { id: number; format: 'markdown' | 'html'; body: string; siteUrl: string; mediaManifest: AssetMediaManifest };
 // Keep at most the running input and the newest pending input; rapid edits never

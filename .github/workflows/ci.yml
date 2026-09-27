@@ -25,7 +25,11 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Audit the locked dependency tree
+        run: npm run audit:dependencies
       - run: npm run verify
+      - name: Check the formatting of the deployment and CI configuration
+        run: npm run check:format
 
   # Compatibility path only: this builds the root Dockerfile, which is the
   # Node/tsx core kept for migration fallback and differential testing.
@@ -78,7 +82,11 @@ jobs:
   # account, domain, bucket or mailbox outside the runner.
   go-production-stack:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # The acceptance script allows --build-timeout seconds for each of the four
+    # image builds plus --build-task-timeout for the in-container build task, so
+    # the job budget must exceed that worst case; the script still cleans up on
+    # its own timeout and the cleanup assertion runs under `if: always()`.
+    timeout-minutes: 90
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
     steps:
@@ -131,7 +139,10 @@ jobs:
   # Synthetic data only; the suite never connects to a production instance.
   browser-e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Three engines over the shared spec set, one worker, one retry per test, plus
+    # downloading and preparing all three browsers. 30 minutes is not enough for
+    # that worst case; the suite itself bounds each test at 120s.
+    timeout-minutes: 60
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
       SEDGE_E2E_ENGINES: chromium,webkit,firefox

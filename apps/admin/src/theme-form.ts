@@ -4,7 +4,7 @@ import type {
   ThemeOption,
   ThemeSettingsSchema,
   ThemeSetting,
-} from '../../../packages/contracts/src/themes.ts';
+} from '@sedge/contracts';
 export function themeDefault(field: ThemeSetting): ThemeOption {
   return fillThemeDefaults(field, field.default);
 }

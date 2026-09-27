@@ -7,7 +7,7 @@ import {
   type PluginId,
   type PluginSettings,
   type ExtensionJob,
-} from '../../../../packages/contracts/src/extensions';
+} from '@sedge/contracts';
 import {
   api,
   send,
@@ -406,7 +406,11 @@ onBeforeUnmount(() => {
                 v-model="draft.endpoint"
                 type="url"
                 placeholder="https://api.example.com/v1/chat/completions"
-                maxlength="2000" /></label
+                maxlength="2000"
+              /><small
+                >保存后，使用这个地址生成阅读摘要时会把文章标题和正文（最多前 10
+                万字符）发送过去。请只填写你自己信任的地址。</small
+              ></label
             ><label
               >模型名称<input v-model="draft.model" maxlength="100" /></label
           ></template>

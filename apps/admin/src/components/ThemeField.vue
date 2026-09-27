@@ -3,8 +3,8 @@ import { computed, defineAsyncComponent, nextTick, ref } from 'vue';
 import type {
   ThemeSetting,
   ThemeOption,
-  ThemeOptions,
-} from '../../../../packages/contracts/src/themes';
+  AssetItem,
+} from '@sedge/contracts';
 import {
   themeDefault,
   themeFieldVisible,
@@ -13,7 +13,6 @@ import {
 } from '../theme-form';
 import MediaPicker, { type MediaItem } from './MediaPicker.vue';
 import ContentPicker from './ContentPicker.vue';
-import type { AssetItem } from '../../../../packages/contracts/src/assets';
 const AssetLibrary = defineAsyncComponent(() => import('./AssetLibrary.vue'));
 const props = defineProps<{
   field: ThemeSetting;

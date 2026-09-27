@@ -94,7 +94,8 @@ try {
   db.prepare('INSERT INTO account_ids VALUES(?,?)').run(username, accountId);
   initAuthorization(db);
   createApp(db);
-  const actor = resolveActor(db, username);
+  // 演练必须先确认账号可解析成 actor，后续写入与授权都以此账号为准。
+  resolveActor(db, username);
   const legacy = saveContent(db, {
     title: '合成旧文章',
     path: '/synthetic-legacy',

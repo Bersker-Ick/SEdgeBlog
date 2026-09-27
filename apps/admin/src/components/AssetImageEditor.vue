@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
-import type {
-  AssetItem,
-  ImageRecipe,
-} from '../../../../packages/contracts/src/assets';
-import { ImageRecipeSchema } from '../../../../packages/contracts/src/assets';
+import {
+  ImageRecipeSchema,
+  type AssetItem,
+  type ImageRecipe,
+} from '@sedge/contracts';
 import { send } from '../api';
 import ErrorMessage from './ErrorMessage.vue';
 const props = defineProps<{ asset: AssetItem; avif?: boolean }>();

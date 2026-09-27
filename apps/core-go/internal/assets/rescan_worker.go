@@ -17,9 +17,12 @@ func (s *Service) RunRescan(ctx context.Context, id string) (bool, error) {
 	if e := os.MkdirAll(s.Root(), 0700); e != nil {
 		return false, e
 	}
-	owner := database.ID()
+	owner, e := database.NewID()
+	if e != nil {
+		return false, e
+	}
 	var job database.Row
-	e := s.DB.Tx(ctx, func(ctx context.Context) error {
+	e = s.DB.Tx(ctx, func(ctx context.Context) error {
 		now := s.options.Now().UnixMilli()
 		claim, e := s.DB.Exec(ctx, "INSERT INTO asset_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at WHERE asset_lock.expires_at<?", owner, now+120000, now)
 		if e != nil {

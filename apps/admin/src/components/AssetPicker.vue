@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  AssetItem,
-  AssetKind,
-} from '../../../../packages/contracts/src/assets';
+import type { AssetItem, AssetKind } from '@sedge/contracts';
 import AssetLibrary from './AssetLibrary.vue';
 defineProps<{ kinds?: AssetKind[] }>();
 const emit = defineEmits<{ select: [asset: AssetItem] }>();

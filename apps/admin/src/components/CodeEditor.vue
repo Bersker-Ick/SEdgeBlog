@@ -3,7 +3,7 @@ import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { EditorView, basicSetup } from 'codemirror';
 import { Compartment, EditorState, MapMode } from '@codemirror/state';
 import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
-import type { EditorDocument } from '../../../../packages/contracts/src/editor.ts';
+import type { EditorDocument } from '@sedge/contracts';
 export type { InsertionAnchor } from '../editor/adapter';
 import { markdown } from '@codemirror/lang-markdown';
 import { html } from '@codemirror/lang-html';

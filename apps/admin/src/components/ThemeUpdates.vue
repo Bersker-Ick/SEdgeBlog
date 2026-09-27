@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import type { InstalledTheme } from '../../../../packages/contracts/src/themes';
+import type { InstalledTheme } from '@sedge/contracts';
 import type {
   ThemeUpdateRelease,
   UpdatePlan,

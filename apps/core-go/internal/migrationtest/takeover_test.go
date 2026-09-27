@@ -164,7 +164,7 @@ func TestNodeTakeoverAndRestore(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	commentInput := map[string]any{"operationId": database.ID(), "name": "合成访客", "email": "synthetic@example.invalid", "body": "Go 接管后新增的合成评论"}
+	commentInput := map[string]any{"operationId": database.MustID(), "name": "合成访客", "email": "synthetic@example.invalid", "body": "Go 接管后新增的合成评论"}
 	comment, repeated, e := app.Interactions.AddComment(ctx, seed.LegacyID, visitor, commentInput)
 	if e != nil || repeated {
 		t.Fatal(e, repeated)
@@ -180,7 +180,7 @@ func TestNodeTakeoverAndRestore(t *testing.T) {
 		t.Fatal(e)
 	}
 	// Seed an unresolved executor receipt solely to verify restore fencing.
-	task := database.ID()
+	task := database.MustID()
 	epoch := row(t, db, "SELECT epoch FROM go_execution_state WHERE id=1").String("epoch")
 	execute(t, db, `INSERT INTO go_executor_tasks(id,kind,input_path,input_digest,executor_digest,resource_revision,instance_id,epoch,attempt,fence,execution_key,state,created_at,updated_at) VALUES(?,'build','synthetic-input',?,?,?,'synthetic-instance',?,1,1,?,'unknown',?,?)`, task, strings.Repeat("a", 64), strings.Repeat("b", 64), strings.Repeat("c", 64), epoch, task, database.Now(), database.Now())
 	execute(t, db, "INSERT INTO go_artifact_builds VALUES(?,?,?,?,?)", filepath.Join(c.HTTP.DataDir, "releases", seed.ReleaseID), cryptox.SHA256(seed.Original.Release.Bundle), seed.ReleaseID, task, database.Now())

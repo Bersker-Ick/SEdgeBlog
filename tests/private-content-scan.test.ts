@@ -284,3 +284,23 @@ test('扫描产物必须同时提供哨兵文件，缺一不可', () => {
   assert.equal(unknown.code, 1);
   assert.match(unknown.stderr, /用法/);
 });
+
+test('Git 历史中不得残留凭据', () => {
+  const result = (() => {
+    try {
+      return {
+        code: 0,
+        stdout: execFileSync(
+          process.execPath,
+          ['tools/scan-git-history.mjs'],
+          { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+        ),
+      };
+    } catch (error) {
+      const failure = error as { status?: number; stderr: string };
+      return { code: failure.status ?? 1, stdout: failure.stderr };
+    }
+  })();
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, /0 处命中/);
+});

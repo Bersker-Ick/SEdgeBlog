@@ -27,7 +27,11 @@ func roleValid(role string) bool {
 	return role == "owner" || role == "admin" || role == "editor" || role == "author"
 }
 func (s *Service) audit(ctx context.Context, action, id string) error {
-	_, err := s.db.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), action, id, s.now())
+	auditID, err := database.NewID()
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, action, id, s.now())
 	return err
 }
 func (s *Service) targetAccount(ctx context.Context, id string, username bool) (database.Row, error) {
@@ -273,7 +277,10 @@ func (s *Service) createAccount(c *call) (any, error) {
 		if prior != nil {
 			return nil, failure(409, "ACCOUNT_EXISTS", "用户名已存在")
 		}
-		id := database.ID()
+		id, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
 		if _, err = s.db.Exec(c.ctx, "INSERT INTO admins VALUES(?,?)", username, encoded); err != nil {
 			return nil, err
 		}

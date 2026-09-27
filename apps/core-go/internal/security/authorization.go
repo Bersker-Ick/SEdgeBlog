@@ -50,7 +50,11 @@ func (s *Service) EnsureAccounts(ctx context.Context) error {
 			}
 		}
 		for _, user := range users {
-			if _, err = s.db.Exec(ctx, "INSERT OR IGNORE INTO account_ids VALUES(?,?)", user.String("username"), database.ID()); err != nil {
+			accountID, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			if _, err = s.db.Exec(ctx, "INSERT OR IGNORE INTO account_ids VALUES(?,?)", user.String("username"), accountID); err != nil {
 				return err
 			}
 			id, err := s.db.One(ctx, "SELECT id FROM account_ids WHERE username=?", user.String("username"))
@@ -383,7 +387,8 @@ func isStepUpRoute(method, requestPath string) bool {
 }
 
 // Require gates all admin endpoints. Business handlers must still call
-// Authorize inside the final write transaction, especially after external I/O.
+// Authorize inside the final write transaction, especially after external I/O,
+// and FinishRecheck after streaming a request body that never reaches EOF.
 func (s *Service) Require(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.Session(r)
@@ -440,4 +445,26 @@ func (b *recheckBody) Read(p []byte) (int, error) {
 		}
 	}
 	return n, err
+}
+
+// Finish runs the deferred recheck for handlers that never observe EOF, such as
+// multipart or fixed-size streaming uploads. Calling it twice is a no-op.
+func (b *recheckBody) Finish() error {
+	if b.done {
+		return nil
+	}
+	b.done = true
+	return b.check()
+}
+
+// FinishRecheck must be called by every admin handler that streams the request
+// body, after the last read and before it commits anything. It is a
+// defense-in-depth layer: the in-transaction Authorize call stays the primary
+// check, and this one closes the window where a session or account changed
+// while a long upload was still arriving.
+func FinishRecheck(r *http.Request) error {
+	if body, ok := r.Body.(*recheckBody); ok {
+		return body.Finish()
+	}
+	return nil
 }

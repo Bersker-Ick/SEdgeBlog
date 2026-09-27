@@ -89,7 +89,11 @@ func (s *Service) SaveCredentials(ctx context.Context, c Credentials) (string, e
 	if e != nil {
 		return "", unavailable()
 	}
-	ref := "file:" + database.ID()
+	secretID, e := database.NewID()
+	if e != nil {
+		return "", unavailable()
+	}
+	ref := "file:" + secretID
 	encrypted, e := cryptox.SealSecret(ring.Keys[ring.Active], ref, "storage", ring.Active, string(plain))
 	if e != nil {
 		return "", unavailable()
@@ -115,7 +119,11 @@ func (s *Service) SaveCredentials(ctx context.Context, c Credentials) (string, e
 	if e != nil {
 		return "", e
 	}
-	tmp := file + "." + database.ID() + ".tmp"
+	temp, e := database.NewID()
+	if e != nil {
+		return "", unavailable()
+	}
+	tmp := file + "." + temp + ".tmp"
 	defer os.Remove(tmp)
 	f, e := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if e != nil {

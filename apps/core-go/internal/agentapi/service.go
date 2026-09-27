@@ -163,7 +163,11 @@ func (s *Service) Invoke(ctx context.Context, p *security.Principal, name string
 	}
 	id := String(m, "operationId")
 	if id == "" {
-		id = database.ID()
+		var e error
+		id, e = database.NewID()
+		if e != nil {
+			return nil, e
+		}
 		m["operationId"] = id
 	}
 	digest := Hash(m)

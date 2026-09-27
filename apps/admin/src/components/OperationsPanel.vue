@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { api, send, dateText, sizeText } from '../api';
 import ErrorMessage from './ErrorMessage.vue';
-import type { OperationsState } from '../../../../packages/contracts/src/operations';
+import type { OperationsState } from '@sedge/contracts';
 withDefaults(defineProps<{ mode?: 'all' | 'backups' }>(), { mode: 'all' });
 const state = ref<OperationsState | null>(null),
   error = ref<unknown>(null),

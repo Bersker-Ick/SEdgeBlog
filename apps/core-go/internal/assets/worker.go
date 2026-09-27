@@ -24,7 +24,10 @@ func (s *Service) RunJob(ctx context.Context, id string) (worked bool, err error
 	if e := os.MkdirAll(s.options.Root, 0700); e != nil {
 		return false, e
 	}
-	owner := database.ID()
+	owner, e := database.NewID()
+	if e != nil {
+		return false, e
+	}
 	var job database.Row
 	err = s.DB.Tx(ctx, func(ctx context.Context) error {
 		r, e := s.DB.Exec(ctx, "INSERT INTO asset_lock VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at WHERE asset_lock.expires_at<?", owner, s.options.Now().UnixMilli()+120000, s.options.Now().UnixMilli())
@@ -302,7 +305,10 @@ func (s *Service) RunJob(ctx context.Context, id string) (worked bool, err error
 					return e
 				}
 				if version.String("media_id") == "" {
-					mediaID := database.ID()
+					mediaID, e := database.NewID()
+					if e != nil {
+						return e
+					}
 					if _, e = s.DB.Exec(ctx, "INSERT INTO media VALUES(?,?,?,?,?,?,?,?,?)", mediaID, original["object_key"], original["url"], original["url"], source["name"], original["mime"], original["size"], original["sha256"], s.now()); e != nil {
 						return e
 					}
@@ -441,7 +447,11 @@ func (s *Service) prepareFiles(ctx context.Context, job, source database.Row, or
 				if e := guard(ctx); e != nil {
 					return e
 				}
-				_, e := s.DB.Exec(ctx, "INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height) VALUES(?,?,?,?,?,?,?,?,?)", database.ID(), job["version_id"], file["role"], relative, file["mime"], size, digest, file["width"], file["height"])
+				fileID, e := database.NewID()
+				if e != nil {
+					return e
+				}
+				_, e = s.DB.Exec(ctx, "INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height) VALUES(?,?,?,?,?,?,?,?,?)", fileID, job["version_id"], file["role"], relative, file["mime"], size, digest, file["width"], file["height"])
 				return e
 			}); e != nil {
 				return nil, e
@@ -488,7 +498,11 @@ func (s *Service) prepareFiles(ctx context.Context, job, source database.Row, or
 			if e = linkVerified(filepath.Join(output, file.Name), target, file.Size, file.SHA256); e != nil {
 				return nil, e
 			}
-			prepared = append(prepared, database.Row{"id": database.ID(), "path": relative, "role": file.Role, "mime": file.MIME, "size": file.Size, "sha256": file.SHA256, "width": file.Width, "height": file.Height})
+			fileID, e := database.NewID()
+			if e != nil {
+				return nil, e
+			}
+			prepared = append(prepared, database.Row{"id": fileID, "path": relative, "role": file.Role, "mime": file.MIME, "size": file.Size, "sha256": file.SHA256, "width": file.Width, "height": file.Height})
 		}
 		e = s.DB.Tx(ctx, func(ctx context.Context) error {
 			if e := guard(ctx); e != nil {
@@ -552,7 +566,11 @@ func (s *Service) prepareFiles(ctx context.Context, job, source database.Row, or
 			if e := guard(ctx); e != nil {
 				return e
 			}
-			if _, e := s.DB.Exec(ctx, "INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height) VALUES(?,?,?,?,?,?,?,?,?)", database.ID(), job["version_id"], "original", relative, source["mime"], source["size"], source["sha256"], inspection.Width, inspection.Height); e != nil {
+			fileID, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			if _, e = s.DB.Exec(ctx, "INSERT INTO asset_files(id,version_id,role,path,mime,size,sha256,width,height) VALUES(?,?,?,?,?,?,?,?,?)", fileID, job["version_id"], "original", relative, source["mime"], source["size"], source["sha256"], inspection.Width, inspection.Height); e != nil {
 				return e
 			}
 			return s.setJobState(ctx, job.String("id"), "processing", nil, 55)

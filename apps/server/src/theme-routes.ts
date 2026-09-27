@@ -1,4 +1,4 @@
-import { requestActor, resolveActor, authorize } from './authorization.ts';
+import { requestActor, authorize } from './authorization.ts';
 import { createPublicationGrant } from './reviews.ts';
 import type { Hono } from 'hono';
 import { ThemeSelectionInputSchema, ThemeConfigInputSchema, ThemeCopyConfigInputSchema, ThemeRestoreInputSchema, ThemePreviewInputSchema, ThemePublishInputSchema } from '@sedge/contracts';

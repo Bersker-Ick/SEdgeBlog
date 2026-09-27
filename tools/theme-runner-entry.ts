@@ -1,4 +1,3 @@
-import { writeFile } from 'node:fs/promises';
 import {
   runtimeDigest,
   RUNTIME_NODE_VERSION,

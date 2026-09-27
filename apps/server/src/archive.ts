@@ -30,11 +30,11 @@ import {
   readdir,
   chmod,
 } from 'node:fs/promises';
-import { join, resolve, dirname, relative, basename, sep } from 'node:path';
+import { join, resolve, dirname, relative, sep } from 'node:path';
 import { create, extract, list } from 'tar';
 import { type Db, uid, now, audit, openDb } from './db.ts';
 import { ossClient } from './media.ts';
-import { verifyArtifact } from '@sedge/publisher';
+import { verifyArtifact, repositoryRoot } from '@sedge/publisher';
 import { fail } from './errors.ts';
 import { readThemePackage, runtimeDigest } from '@sedge/theme-tools';
 import { themeRoot } from './themes.ts';
@@ -50,11 +50,16 @@ export interface ArchiveManifest {
 }
 const digest = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex');
-async function fileDigest(path: string) {
+export async function fileDigest(path: string) {
   const hash = createHash('sha256');
   for await (const bytes of createReadStream(path)) hash.update(bytes);
   return hash.digest('hex');
 }
+// Preserved build source is resolved from a known code root so a full backup
+// never depends on the process working directory. The environment override keeps
+// the container and installed-instance layouts explicit.
+const codeSource = (name: string) =>
+  join(resolve(process.env.SEDGE_CODE_ROOT || repositoryRoot), name);
 async function filesAt(root: string) {
   const files: ArchiveManifest['files'] = [];
   async function walk(dir: string) {
@@ -103,7 +108,9 @@ export async function createFullBackup(
     checkOwnership();
     snapshot = new Database(join(stage, 'blog.sqlite'));
     snapshot.pragma('journal_mode = DELETE');
-    while (aggregateAnalytics(snapshot)) {}
+    while (aggregateAnalytics(snapshot)) {
+      // Drain every pending batch before the summaries are frozen.
+    }
     prepareAnalyticsBackup(snapshot);
     await mkdir(join(stage, 'assets'));
     for (const file of assetBackupFiles(snapshot)) {
@@ -171,7 +178,7 @@ export async function createFullBackup(
     await mkdir(join(stage, 'releases'));
     await mkdir(join(stage, 'code'));
     for (const name of ['package.json', 'package-lock.json'])
-      await cp(resolve(name), join(stage, 'code', name));
+      await cp(codeSource(name), join(stage, 'code', name));
     const themeRows = snapshot
       .prepare('SELECT package_digest FROM themes')
       .all() as { package_digest: string }[];
@@ -217,7 +224,7 @@ export async function createFullBackup(
         'Dockerfile.theme-builder',
       ]) {
         await mkdir(dirname(join(stage, 'code', name)), { recursive: true });
-        await cp(resolve(name), join(stage, 'code', name), {
+        await cp(codeSource(name), join(stage, 'code', name), {
           recursive: true,
           filter: (path) =>
             ![

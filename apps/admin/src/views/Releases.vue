@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { confirmAction } from '../confirmation';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import type { ThemeState } from '../../../../packages/contracts/src/themes';
+import type { ThemeState } from '@sedge/contracts';
 import { api, send, dateText, session, ApiFailure } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import { publicationPermissions } from '../publication-permissions';
@@ -43,8 +43,6 @@ const publications = bindPublicationQueue({
   ApiFailure,
   newOperationId: () => crypto.randomUUID(),
 });
-const owner = () => session.value?.accountId || session.value?.username || '';
-
 async function load(silent = false) {
   if (inFlight) return;
   const controller = new AbortController();

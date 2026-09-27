@@ -135,7 +135,11 @@ type challenge struct {
 }
 
 func (s *Service) newChallenge(ctx context.Context, purpose, account string, expected any, binding, sessionHash string) (challenge, error) {
-	id, expires := database.ID(), s.stamp(s.nowTime().Add(5*time.Minute))
+	id, e := database.NewID()
+	if e != nil {
+		return challenge{}, e
+	}
+	expires := s.stamp(s.nowTime().Add(5 * time.Minute))
 	var version any
 	if account != "" {
 		row, err := s.db.One(ctx, "SELECT security_version FROM account_profiles WHERE account_id=?", account)
@@ -306,8 +310,11 @@ func (s *Service) RecordEvent(ctx context.Context, account, event, result, netwo
 	if browser == "" {
 		browser = "unknown"
 	}
-	id := database.ID()
-	if _, err := s.db.Exec(ctx, "INSERT INTO security_events VALUES(?,?,?,?,?,?,?,NULL)", id, account, event, s.now(), network, browser, result); err != nil {
+	id, err := database.NewID()
+	if err != nil {
+		return "", err
+	}
+	if _, err = s.db.Exec(ctx, "INSERT INTO security_events VALUES(?,?,?,?,?,?,?,NULL)", id, account, event, s.now(), network, browser, result); err != nil {
 		return "", err
 	}
 	row, err := s.db.One(ctx, "SELECT verified_email FROM account_profiles WHERE account_id=?", account)
@@ -330,7 +337,11 @@ func (s *Service) enqueueMail(ctx context.Context, eventID, account, to, subject
 	if s.options.SMTPConfigured {
 		state = "queued"
 	}
-	_, err := s.db.Exec(ctx, "INSERT OR IGNORE INTO security_mail_jobs VALUES(?,?,?,?,?,?,?,?,?,NULL)", database.ID(), eventID, account, to, subject, body, state, s.now(), s.now())
+	jobID, err := database.NewID()
+	if err != nil {
+		return "", err
+	}
+	_, err = s.db.Exec(ctx, "INSERT OR IGNORE INTO security_mail_jobs VALUES(?,?,?,?,?,?,?,?,?,NULL)", jobID, eventID, account, to, subject, body, state, s.now(), s.now())
 	return state, err
 }
 

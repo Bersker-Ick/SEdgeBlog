@@ -345,7 +345,10 @@ func (s *Service) Create(ctx context.Context, p *security.Principal, raw any) (m
 		if input.Driver != "local-bundle" && !s.CredentialsAvailable(ctx, c.CredentialRef) {
 			return "", fail(400, "STORAGE_CREDENTIALS", "请填写凭据或选择已配置的服务端凭据引用")
 		}
-		id := database.ID()
+		id, e := database.NewID()
+		if e != nil {
+			return "", e
+		}
 		if _, e = s.DB.Exec(ctx, "INSERT INTO storage_policies VALUES(?,?,?,?,?,?,?)", id, input.Name, input.Driver, 1, input.Enabled, jsonText(unique(input.AllowedRoles)), jsonText(unique(input.AllowedKinds))); e != nil {
 			return "", e
 		}

@@ -49,10 +49,11 @@ services:
     tmpfs:
       - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777
     depends_on:
-      - controller
+      controller:
+        condition: service_healthy
     logging:
       driver: local
-      options: {max-size: 10m, max-file: '3'}
+      options: { max-size: 10m, max-file: '3' }
   controller:
     build:
       context: .
@@ -70,7 +71,7 @@ services:
     pids_limit: 128
     mem_limit: ${SEDGE_CONTROLLER_MEMORY:-128m}
     cpus: '0.5'
-    environment: {GOMEMLIMIT: 72MiB, GOMAXPROCS: '1'}
+    environment: { GOMEMLIMIT: 72MiB, GOMAXPROCS: '1' }
     command:
       - --config=/run/config/resources.yaml
       - --state-dir=/runner-state
@@ -110,9 +111,19 @@ services:
         read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777
+    # The controller exposes no HTTP port; it accepts the core's protocol on a
+    # Unix socket in the shared volume. That socket is only created after the
+    # exclusive state lock is held and every config file parses, so its presence
+    # is the readiness signal the core waits for.
+    healthcheck:
+      test: ['CMD', '/bin/sh', '-c', 'test -S /runner-socket/controller.sock']
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
     logging:
       driver: local
-      options: {max-size: 10m, max-file: '3'}
+      options: { max-size: 10m, max-file: '3' }
 volumes:
   core_data:
   storage_credentials:

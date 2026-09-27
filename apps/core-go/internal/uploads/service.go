@@ -157,7 +157,11 @@ func (s *Service) Execute(ctx context.Context, v Request) (uploadtask.Result, er
 		if e != nil {
 			return result, e
 		}
-		id, e = s.Executors.EnqueueUploadLinked(ctx, input, policy, database.ID(), func(ctx context.Context, id string) error {
+		secretRef, e := database.NewID()
+		if e != nil {
+			return result, e
+		}
+		id, e = s.Executors.EnqueueUploadLinked(ctx, input, policy, secretRef, func(ctx context.Context, id string) error {
 			ciphertext, e := cryptox.SealSecret(ring.Keys[ring.Active], id, "upload", ring.Active, string(secret))
 			if e != nil {
 				return e
@@ -198,7 +202,13 @@ func (s *Service) Execute(ctx context.Context, v Request) (uploadtask.Result, er
 			cancelOwned()
 			return result, e
 		}
-		reconcileErr := s.Executors.Reconcile(ctx, id)
+		attempt, release := executor.AttemptContext(ctx)
+		reconcileErr := s.Executors.Reconcile(attempt, id)
+		expired := ctx.Err() == nil && errors.Is(attempt.Err(), context.DeadlineExceeded)
+		release()
+		if reconcileErr != nil && expired {
+			return result, apierr.New(504, "UPLOAD_ATTEMPT_TIMEOUT", "上传执行服务长时间未响应，请先核对上传结果再重试")
+		}
 		task, e := s.DB.One(ctx, "SELECT * FROM go_executor_tasks WHERE id=?", id)
 		if e != nil {
 			return result, e

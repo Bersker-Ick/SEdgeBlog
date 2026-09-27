@@ -100,7 +100,10 @@ func (s *Service) SubmitReview(ctx context.Context, actor *security.Principal, c
 		if _, e = s.DB.Exec(ctx, "UPDATE review_requests SET state='superseded',version=version+1 WHERE content_id=? AND state IN ('submitted','approved')", contentID); e != nil {
 			return nil, e
 		}
-		id := database.ID()
+		id, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
 		_, digest, e := s.revisionDigest(ctx, contentID, num(input, "revision"))
 		if e != nil {
 			return nil, e
@@ -181,7 +184,10 @@ func (s *Service) CommentReview(ctx context.Context, actor *security.Principal, 
 		if r.Int("version") != num(input, "baseVersion") {
 			return nil, apierr.New(409, "REVIEW_CHANGED", "投稿已更新，请重新读取")
 		}
-		cid := database.ID()
+		cid, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
 		if _, e = s.DB.Exec(ctx, "INSERT INTO review_comments VALUES(?,?,?,?,?)", cid, id, actor.AccountID, str(input, "body"), database.Now()); e != nil {
 			return nil, e
 		}
@@ -296,7 +302,10 @@ func (s *Service) CreatePublicationGrant(ctx context.Context, actor *security.Pr
 			}
 			links = append(links, item)
 		}
-		id = database.ID()
+		id, e = database.NewID()
+		if e != nil {
+			return e
+		}
 		selectionsJSON, e := json.Marshal(selections)
 		if e != nil {
 			return e

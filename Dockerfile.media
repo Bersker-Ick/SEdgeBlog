@@ -28,6 +28,8 @@ ENTRYPOINT ["/usr/local/bin/sedge-image"]
 
 # Optional: build explicitly with --target scan and a named, prepared database
 # context. The image digest freezes the exact definitions used by each task.
+# The exact command, the definition refresh cycle and the behaviour when the
+# signature database is stale are documented in docs/media-management.md.
 FROM media AS scan
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends clamav && rm -rf /var/lib/apt/lists/*

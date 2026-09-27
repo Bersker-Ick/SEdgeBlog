@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ContentInputSchema } from '../../../packages/contracts/src/index.ts';
+import { ContentInputSchema } from '@sedge/contracts';
 import {
   recoveryKey,
   readRecovery,

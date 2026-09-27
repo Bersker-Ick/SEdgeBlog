@@ -198,7 +198,11 @@ func (s *Service) ResetAfterRestore(ctx context.Context) error {
 	if e := s.scrub(ctx, false); e != nil {
 		return e
 	}
-	_, e := s.DB.Exec(ctx, "UPDATE analytics_state SET epoch=?,raw_available_from=? WHERE id=1", database.ID(), day(time.Now()))
+	epoch, e := database.NewID()
+	if e != nil {
+		return e
+	}
+	_, e = s.DB.Exec(ctx, "UPDATE analytics_state SET epoch=?,raw_available_from=? WHERE id=1", epoch, day(time.Now()))
 	return e
 }
 func (s *Service) ClearSearchTerms(ctx context.Context) error {

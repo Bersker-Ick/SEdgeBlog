@@ -34,7 +34,7 @@ func candidateFixture(t *testing.T) (*CandidateService, *security.Principal, *Ca
 		// Build happens without a writer transaction and can persist executor state.
 		independent := make(chan error, 1)
 		go func() {
-			_, e := s.DB.Exec(context.Background(), "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "test.build", str(bundle, "releaseId"), database.Now())
+			_, e := s.DB.Exec(context.Background(), "INSERT INTO audit VALUES(?,?,?,?)", database.MustID(), "test.build", str(bundle, "releaseId"), database.Now())
 			independent <- e
 		}()
 		select {
@@ -75,7 +75,7 @@ func candidateFixture(t *testing.T) (*CandidateService, *security.Principal, *Ca
 		}
 		return &build.Artifact{Directory: path, Manifest: manifest}, nil
 	}
-	return c, owner, &CandidateInput{OperationID: database.ID(), Selections: []Selection{{ID: item.ID, Revision: 1}}, Targets: []string{"test"}}, &builds
+	return c, owner, &CandidateInput{OperationID: database.MustID(), Selections: []Selection{{ID: item.ID, Revision: 1}}, Targets: []string{"test"}}, &builds
 }
 func TestCandidatePreparesWithoutDeployAndQueuesExactArtifact(t *testing.T) {
 	c, actor, input, builds := candidateFixture(t)
@@ -151,7 +151,7 @@ func TestCandidateChangedDraftTargetCapacityOrGenerationCannotDeploy(t *testing.
 			return nil
 		}},
 		{"generation", func(c *CandidateService, _ *CandidateInput) error {
-			_, e := c.Publishing.DB.Exec(context.Background(), "INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,10,'{}',?,'[]')", database.ID(), database.Now())
+			_, e := c.Publishing.DB.Exec(context.Background(), "INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,10,'{}',?,'[]')", database.MustID(), database.Now())
 			return e
 		}},
 	}
@@ -198,12 +198,12 @@ func TestCandidateTamperUnknownAndWorkerDelayedChange(t *testing.T) {
 		c, actor, input, _ := candidateFixture(t)
 		ctx := context.Background()
 		// An unresolved target can predate preparation; no second submission is queued.
-		oldID := database.ID()
+		oldID := database.MustID()
 		_, e := c.Publishing.DB.Exec(ctx, "INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,1,'{}',?,'[\"test\"]')", oldID, database.Now())
 		if e != nil {
 			t.Fatal(e)
 		}
-		_, e = c.Publishing.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,'test',1,'unknown')", database.ID(), oldID)
+		_, e = c.Publishing.DB.Exec(ctx, "INSERT INTO deployments(id,release_id,target,generation,state) VALUES(?,?,'test',1,'unknown')", database.MustID(), oldID)
 		if e != nil {
 			t.Fatal(e)
 		}

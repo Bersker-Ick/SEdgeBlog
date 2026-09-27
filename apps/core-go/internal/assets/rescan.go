@@ -63,7 +63,11 @@ func (s *Service) Rescan(ctx context.Context, p *security.Principal, id string, 
 		if active != nil {
 			return nil, fail(409, "ASSET_RESCAN_BUSY", "此附件已有补扫任务，请等待当前任务完成")
 		}
-		job, stamp := database.ID(), s.now()
+		job, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
+		stamp := s.now()
 		if _, e = s.DB.Exec(ctx, "UPDATE asset_sources SET revision=revision+1 WHERE id=?", id); e != nil {
 			return nil, e
 		}

@@ -134,7 +134,11 @@ func (s *Service) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, e)
 		return
 	}
-	id := database.ID()
+	id, e := database.NewID()
+	if e != nil {
+		WriteError(w, e)
+		return
+	}
 	e = s.db.Tx(r.Context(), func(ctx context.Context) error {
 		if _, e := s.Recheck(ctx, p); e != nil {
 			return e

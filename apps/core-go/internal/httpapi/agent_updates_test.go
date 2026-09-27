@@ -59,10 +59,10 @@ func grantUpdates(t *testing.T, a *App, p *security.Principal) {
 func TestAgentUpdateRequiresFreshApprovedPlanAndCarriesHostDelegation(t *testing.T) {
 	a, p, owner := managementFixture(t)
 	grantUpdates(t, a, p)
-	caller := &testUpdateCaller{revision: 1, planID: database.ID()}
+	caller := &testUpdateCaller{revision: 1, planID: database.MustID()}
 	a.options.Updates.Caller = caller
 	a.registerAgentUpdates()
-	result, e := managementInvoke(t, a, p, "updates.apply.plan", map[string]any{"operationId": database.ID(), "releaseId": "release-a", "baseGeneration": "g1", "sourceProfileRevision": 1})
+	result, e := managementInvoke(t, a, p, "updates.apply.plan", map[string]any{"operationId": database.MustID(), "releaseId": "release-a", "baseGeneration": "g1", "sourceProfileRevision": 1})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -98,7 +98,7 @@ func TestAgentUpdateRequiresFreshApprovedPlanAndCarriesHostDelegation(t *testing
 }
 func TestAgentCannotProbeProposedSourceOrExceedScope(t *testing.T) {
 	a, p, _ := managementFixture(t)
-	a.options.Updates.Caller = &testUpdateCaller{revision: 1, planID: database.ID()}
+	a.options.Updates.Caller = &testUpdateCaller{revision: 1, planID: database.MustID()}
 	grantUpdates(t, a, p)
 	for _, m := range []map[string]any{{"candidate": map[string]any{"baseUrl": "https://example.org"}}, {"profileId": "source-other", "maxProbeBytes": 1}, {"profileId": "source-a", "maxProbeBytes": 2 << 20}} {
 		if e := a.agentUpdateGuard(t.Context(), p, m, "source-probe"); e == nil {
@@ -126,10 +126,10 @@ func TestAgentUpdateReconcileRechecksOriginalOAuthScope(t *testing.T) {
 		t.Run(map[bool]string{false: "saved-plan", true: "plan-absent-after-rollback"}[missing], func(t *testing.T) {
 			a, p, _ := managementFixture(t)
 			grantUpdates(t, a, p)
-			caller := &testUpdateCaller{revision: 1, planID: database.ID(), reconcileKind: "apply"}
+			caller := &testUpdateCaller{revision: 1, planID: database.MustID(), reconcileKind: "apply"}
 			a.options.Updates.Caller = caller
 			a.registerAgentUpdates()
-			result, e := managementInvoke(t, a, p, "updates.apply.plan", map[string]any{"operationId": database.ID(), "releaseId": "release-a", "baseGeneration": "g1", "sourceProfileRevision": 1})
+			result, e := managementInvoke(t, a, p, "updates.apply.plan", map[string]any{"operationId": database.MustID(), "releaseId": "release-a", "baseGeneration": "g1", "sourceProfileRevision": 1})
 			if e != nil {
 				t.Fatal(e)
 			}

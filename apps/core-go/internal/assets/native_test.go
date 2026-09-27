@@ -36,7 +36,7 @@ func TestNativeImageAuthoringWorkflow(t *testing.T) {
 			return "", e
 		}
 		defer in.Close()
-		wire := filepath.Join(s.Root(), database.ID()+"-wire")
+		wire := filepath.Join(s.Root(), database.MustID()+"-wire")
 		out, e := os.Create(wire)
 		if e != nil {
 			return "", e
@@ -64,7 +64,7 @@ func TestNativeImageAuthoringWorkflow(t *testing.T) {
 		if e = json.Unmarshal(line, &header); e != nil {
 			return "", e
 		}
-		payload := filepath.Join(s.Root(), database.ID()+"-payload")
+		payload := filepath.Join(s.Root(), database.MustID()+"-payload")
 		dest, e := os.Create(payload)
 		if e != nil {
 			return "", e
@@ -91,7 +91,7 @@ func TestNativeImageAuthoringWorkflow(t *testing.T) {
 		t.Fatal(e)
 	}
 	sum := sha256.Sum256(original.Bytes())
-	op := database.ID()
+	op := database.MustID()
 	input := map[string]any{"operationId": op, "name": "authoring.png", "mime": "image/png", "size": original.Len(), "sha256": hex.EncodeToString(sum[:]), "alt": "图片说明", "group": "发布图片"}
 	media, e := s.UploadImage(ctx, p, bytes.NewReader(original.Bytes()), input)
 	if e != nil {
@@ -113,7 +113,7 @@ func TestNativeImageAuthoringWorkflow(t *testing.T) {
 		t.Fatal(e)
 	}
 	source := upload["sourceId"].(string)
-	version, e := s.CreateVersion(ctx, p, source, map[string]any{"operationId": database.ID(), "recipe": map[string]any{"rotation": 90, "crop": map[string]any{"left": 0, "top": 0, "width": 600, "height": 400}, "widths": []any{320}, "format": "webp"}})
+	version, e := s.CreateVersion(ctx, p, source, map[string]any{"operationId": database.MustID(), "recipe": map[string]any{"rotation": 90, "crop": map[string]any{"left": 0, "top": 0, "width": 600, "height": 400}, "widths": []any{320}, "format": "webp"}})
 	if e != nil {
 		t.Fatal(e)
 	}

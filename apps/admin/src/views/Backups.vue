@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
-import { api, send, download, dateText, sizeText, ApiFailure } from '../api';
+import { api, send, download, dateText, sizeText } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
 interface Backup {
   id: string;

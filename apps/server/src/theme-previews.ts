@@ -4,7 +4,6 @@ import { resolve, join } from 'node:path';
 import {
   type ContentBundle,
   type ThemePreview,
-  type ThemeSnapshot,
 } from '@sedge/contracts';
 import { buildRelease, DeploymentError } from '@sedge/publisher';
 import { runtimeDigest } from '@sedge/theme-tools';

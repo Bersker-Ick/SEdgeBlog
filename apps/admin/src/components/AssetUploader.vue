@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue';
-import type { StoragePolicyView } from '../../../../packages/contracts/src/storage';
+import type { StoragePolicyView, AssetKind } from '@sedge/contracts';
 import StorageSelect from './StorageSelect.vue';
-import type { AssetKind } from '../../../../packages/contracts/src/assets';
 import {
   transferAsset,
   pendingAssets,

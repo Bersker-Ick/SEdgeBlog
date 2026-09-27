@@ -13,8 +13,6 @@ const loading = ref(true),
   entered = ref(false),
   busy = ref(false),
   error = ref<unknown>(null);
-const username = ref(''),
-  password = ref('');
 // Preserve drafts while the same account reauthenticates, but never reuse another
 // account's mounted pages (which can contain private cached records).
 const workspaceIdentity = ref('');

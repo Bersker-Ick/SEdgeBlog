@@ -144,7 +144,11 @@ func (s *Service) Diagnose(ctx context.Context, p *security.Principal, runbookID
 	if err != nil {
 		return nil, err
 	}
-	r := Report{DiagnosticID: database.ID(), RunbookID: book, RunbookVersion: "1", ObjectID: objectID, ObservedAt: database.Now(), Evidence: []EvidenceItem{}, Findings: []Finding{}, UnavailableChecks: []string{}, AllowedRunbooks: []string{}, NextChecks: []string{}}
+	diagnosticID, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	r := Report{DiagnosticID: diagnosticID, RunbookID: book, RunbookVersion: "1", ObjectID: objectID, ObservedAt: database.Now(), Evidence: []EvidenceItem{}, Findings: []Finding{}, UnavailableChecks: []string{}, AllowedRunbooks: []string{}, NextChecks: []string{}}
 	collect := func(source, query string, args ...any) {
 		rows, e := s.DB.Query(ctx, query, args...)
 		if e != nil {

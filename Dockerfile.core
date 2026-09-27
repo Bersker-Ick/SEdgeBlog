@@ -54,5 +54,10 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 SEDGE_DB=/data/blog.sqlite SEDGE_
 USER 1000:1000
 WORKDIR /app
 EXPOSE 3000
+# The runtime image carries no curl, wget or Node, so the probe is one bash
+# /dev/tcp request against the core's own /health route. start-period covers the
+# startup theme validation that must finish before HTTP is served.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD ["/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${PORT:-3000} && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && IFS= read -r status <&3 && case \"$status\" in *' 200 '*) ;; *) exit 1;; esac"]
 ENTRYPOINT ["/usr/local/bin/sedge"]
 CMD ["serve"]

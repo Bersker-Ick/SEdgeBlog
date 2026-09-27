@@ -5,7 +5,7 @@ import type {
   ThemeOption,
   ThemeSettingsSchema,
   ThemeSetting,
-} from '../../../../packages/contracts/src/themes';
+} from '@sedge/contracts';
 import {
   themeDefault,
   themeFieldVisible,

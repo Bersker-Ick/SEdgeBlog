@@ -74,7 +74,10 @@ func (s *Service) newBackup(ctx context.Context, trigger string, identity extens
 	if e != nil {
 		return nil, e
 	}
-	id := database.ID()
+	id, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
 	if _, e = s.DB.Exec(ctx, "INSERT INTO ops_backups(id,trigger,state,created_at,remote_required) VALUES(?,?,'queued',?,?)", id, trigger, database.Now(), get(cfg, "remoteEnabled") == true); e != nil {
 		return nil, e
 	}
@@ -190,7 +193,11 @@ func (s *Service) ResetAfterRestore(ctx context.Context) error {
 			return e
 		}
 		cfg = set(cfg, "enabled", false)
-		_, e = s.DB.Exec(ctx, "UPDATE ops_settings SET value=?,revision=revision+1,next_backup_at=NULL,instance_id=? WHERE id=1", encode(contracts.Plain(cfg)), database.ID())
+		instance, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, "UPDATE ops_settings SET value=?,revision=revision+1,next_backup_at=NULL,instance_id=? WHERE id=1", encode(contracts.Plain(cfg)), instance)
 		return e
 	})
 }

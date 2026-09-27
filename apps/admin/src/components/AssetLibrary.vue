@@ -5,8 +5,7 @@ import type {
   AssetKind,
   AssetPage,
   AssetJob,
-  AssetVersion,
-} from '../../../../packages/contracts/src/assets';
+} from '@sedge/contracts';
 import { api, send, download, sizeText, dateText, session } from '../api';
 import AssetUploader from './AssetUploader.vue';
 import AssetImageEditor from './AssetImageEditor.vue';

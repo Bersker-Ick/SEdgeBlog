@@ -70,8 +70,8 @@ func TestAssetNestedRoutesReceiveResumeCompleteAndRescan(t *testing.T) {
 		}
 		return envelope.Data
 	}
-	policy := call("POST", "/api/admin/storage-policies", map[string]any{"operationId": database.ID(), "name": "Local attachments", "driver": "local-bundle"}, nil, true, 201)
-	id := database.ID()
+	policy := call("POST", "/api/admin/storage-policies", map[string]any{"operationId": database.MustID(), "name": "Local attachments", "driver": "local-bundle"}, nil, true, 201)
+	id := database.MustID()
 	data := []byte("%PDF-1.7\nSynthetic routing fixture\n%%EOF\n")
 	input := map[string]any{"operationId": id, "name": "route.pdf", "mime": "application/pdf", "size": len(data), "sha256": cryptox.SHA256(string(data)), "storagePolicyId": policy["id"]}
 	call("POST", "/api/admin/assets/uploads", input, nil, true, 201)
@@ -95,8 +95,8 @@ func TestAssetNestedRoutesReceiveResumeCompleteAndRescan(t *testing.T) {
 	call("GET", "/api/admin/assets/jobs/"+complete["jobId"].(string), nil, nil, true, 200)
 	detail := call("GET", "/api/admin/assets/"+sourceID, nil, nil, true, 200)
 	scanPolicy := call("GET", "/api/admin/scan-policy", nil, nil, true, 200)
-	enabled := call("PATCH", "/api/admin/scan-policy", map[string]any{"operationId": database.ID(), "baseRevision": scanPolicy["revision"], "enabled": true}, nil, true, 200)
-	rescan := call("POST", "/api/admin/assets/"+sourceID+"/rescan", map[string]any{"operationId": database.ID(), "baseRevision": detail["revision"], "basePolicyRevision": enabled["revision"]}, nil, true, 202)
+	enabled := call("PATCH", "/api/admin/scan-policy", map[string]any{"operationId": database.MustID(), "baseRevision": scanPolicy["revision"], "enabled": true}, nil, true, 200)
+	rescan := call("POST", "/api/admin/assets/"+sourceID+"/rescan", map[string]any{"operationId": database.MustID(), "baseRevision": detail["revision"], "basePolicyRevision": enabled["revision"]}, nil, true, 202)
 	call("GET", "/api/admin/asset-rescans/"+rescan["id"].(string), nil, nil, true, 200)
 	call("GET", "/api/admin/media/"+sourceID+"/references", nil, nil, true, 404)
 	call("GET", "/api/admin/assets/uploads/"+id+"/nonexistent", nil, nil, true, 403)

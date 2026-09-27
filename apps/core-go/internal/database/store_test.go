@@ -252,3 +252,20 @@ func TestOptionalTelemetryDoesNotWaitBehindBusinessWriter(t *testing.T) {
 		t.Fatalf("writer timeout not restored %d %v", timeout, e)
 	}
 }
+
+func TestNewIDIsRandomAndMustIDMatches(t *testing.T) {
+	id, e := NewID()
+	if e != nil {
+		t.Fatal(e)
+	}
+	other, e := NewID()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if id == other || len(id) != 36 || id[14] != '4' || (id[19] != '8' && id[19] != '9' && id[19] != 'a' && id[19] != 'b') {
+		t.Fatal("unexpected identifier", id, other)
+	}
+	if MustID() == MustID() {
+		t.Fatal("identifiers repeated")
+	}
+}

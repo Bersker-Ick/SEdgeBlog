@@ -11,7 +11,6 @@ import {
   readFile,
   writeFile,
   rename,
-  lstat,
   chmod,
   rm,
 } from 'node:fs/promises';

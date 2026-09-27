@@ -292,7 +292,7 @@ export function subscribe(db: Db, raw: unknown) {
       requestHash,
       now(),
     );
-    let subscriber = db
+    const subscriber = db
       .prepare('SELECT * FROM subscribers WHERE email=?')
       .get(email) as any;
     if (subscriber?.state === 'confirmed') {
@@ -380,9 +380,11 @@ export function consumeSubscriptionToken(
       .get(hash(token), purpose, now()) as any;
     if (!record)
       fail(400, 'SUBSCRIPTION_TOKEN_INVALID', '链接已使用或过期，请重新申请');
-    db.prepare(
-      'DELETE FROM subscription_tokens WHERE subscriber_id=? AND purpose=?',
-    ).run(record.subscriber_id, purpose);
+    // 只消费被点击的这一条：同一订阅者重复确认时，另一封邮件里的链接仍然有效，
+    // 其余令牌按各自的过期时间自然失效。
+    db.prepare('DELETE FROM subscription_tokens WHERE token_hash=?').run(
+      record.token_hash,
+    );
     db.prepare(
       "UPDATE subscribers SET state=?,confirmed_at=CASE WHEN ?='confirmed' THEN ? ELSE confirmed_at END WHERE id=?",
     ).run(
@@ -421,11 +423,12 @@ export function listSubscribers(db: Db) {
 export function queuePublicationMail(db: Db) {
   const plugin = pluginState(db, 'mail');
   if (!plugin.enabled || !plugin.configured) return;
+  // 每轮扫描只取发布号：冻结包是整包 JSON，只有真正要发的发布才读它。
   const releases = db
     .prepare(
-      "SELECT r.id,r.bundle FROM releases r WHERE r.revoked=0 AND EXISTS(SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state='succeeded') AND NOT EXISTS(SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state!='succeeded') AND NOT EXISTS(SELECT 1 FROM mail_release_receipts m WHERE m.release_id=r.id) ORDER BY r.generation",
+      "SELECT r.id FROM releases r WHERE r.revoked=0 AND EXISTS(SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state='succeeded') AND NOT EXISTS(SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state!='succeeded') AND NOT EXISTS(SELECT 1 FROM mail_release_receipts m WHERE m.release_id=r.id) ORDER BY r.generation",
     )
-    .all() as { id: string; bundle: string }[];
+    .all() as { id: string }[];
   for (const release of releases)
     db.transaction(() => {
       if (
@@ -434,9 +437,15 @@ export function queuePublicationMail(db: Db) {
           .get(release.id)
       )
         return;
-      const bundle = JSON.parse(release.bundle) as ContentBundle;
-      if (bundle.preview) return;
-      const posts = bundle.contents.filter(
+      const bundle = (
+        db.prepare('SELECT bundle FROM releases WHERE id=?').get(release.id) as
+          | { bundle: string }
+          | undefined
+      )?.bundle;
+      if (!bundle) return;
+      const bundleValue = JSON.parse(bundle) as ContentBundle;
+      if (bundleValue.preview) return;
+      const posts = bundleValue.contents.filter(
         (c) =>
           c.kind === 'post' &&
           !db
@@ -466,13 +475,13 @@ export function queuePublicationMail(db: Db) {
         );
         const url = new URL(
           '/api/public/subscriptions/unsubscribe',
-          bundle.settings.apiUrl || bundle.settings.siteUrl,
+          bundleValue.settings.apiUrl || bundleValue.settings.siteUrl,
         );
         url.searchParams.set('token', token);
         const body = posts
           .map(
             (p) =>
-              `${p.title}\n${new URL(p.path, bundle.settings.siteUrl).href}`,
+              `${p.title}\n${new URL(p.path, bundleValue.settings.siteUrl).href}`,
           )
           .join('\n\n');
         enqueueExtension(
@@ -483,7 +492,7 @@ export function queuePublicationMail(db: Db) {
           {
             subscriberId: subscriber.id,
             releaseId: release.id,
-            subject: `${bundle.settings.title} 有新文章`,
+            subject: `${bundleValue.settings.title} 有新文章`,
             text: body + '\n\n退订：' + url.href,
           },
         );

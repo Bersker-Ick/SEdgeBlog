@@ -314,7 +314,7 @@ func TestFenceRestoredExecutionState(t *testing.T) {
 		t.Fatal(err)
 	}
 	epoch := state.String("epoch")
-	taskID := database.ID()
+	taskID := database.MustID()
 	_, err = db.Exec(ctx, "INSERT INTO go_executor_tasks(id,kind,input_path,input_digest,executor_digest,resource_revision,instance_id,epoch,attempt,fence,execution_key,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", taskID, "build", "input", "input-digest", "executor-digest", "resource-revision", "instance", epoch, 1, 1, "execution-key", "unknown", database.Now(), database.Now())
 	if err != nil {
 		t.Fatal(err)

@@ -143,7 +143,11 @@ func (s *Service) audit(ctx context.Context, action, id string) error {
 	if id != "" {
 		entity = id
 	}
-	_, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), action, entity, database.Now())
+	auditID, e := database.NewID()
+	if e != nil {
+		return e
+	}
+	_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, action, entity, database.Now())
 	return e
 }
 func (s *Service) receipt(ctx context.Context, actor, operationID string, input Object, execute func(context.Context) (Object, error)) (result Object, err error) {

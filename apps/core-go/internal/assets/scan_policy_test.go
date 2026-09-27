@@ -26,7 +26,7 @@ func setAttachmentPolicy(t *testing.T, s *Service, p *security.Principal, enable
 	if e != nil {
 		t.Fatal(e)
 	}
-	policy, e := s.SetScanPolicy(context.Background(), p, map[string]any{"operationId": database.ID(), "baseRevision": current.Revision, "enabled": enabled})
+	policy, e := s.SetScanPolicy(context.Background(), p, map[string]any{"operationId": database.MustID(), "baseRevision": current.Revision, "enabled": enabled})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -42,11 +42,11 @@ func scanInput(t *testing.T, s *Service, id string) map[string]any {
 	if e != nil {
 		t.Fatal(e)
 	}
-	return map[string]any{"operationId": database.ID(), "baseRevision": source.Int("revision"), "basePolicyRevision": policy.Revision}
+	return map[string]any{"operationId": database.MustID(), "baseRevision": source.Int("revision"), "basePolicyRevision": policy.Revision}
 }
 func scanOutput(t *testing.T, s *Service, value any) string {
 	t.Helper()
-	path := filepath.Join(s.Root(), database.ID()+"-scan.json")
+	path := filepath.Join(s.Root(), database.MustID()+"-scan.json")
 	if e := os.WriteFile(path, []byte(jsonText(value)), 0600); e != nil {
 		t.Fatal(e)
 	}
@@ -59,7 +59,7 @@ func TestPolicyUpgradeBeforeCompletionAndDuringInspection(t *testing.T) {
 			ctx := context.Background()
 			body := []byte("%PDF-1.7\npolicy race\n%%EOF")
 			sum := sha256.Sum256(body)
-			op := database.ID()
+			op := database.MustID()
 			if _, e := s.CreateUpload(ctx, p, map[string]any{"operationId": op, "name": "race.pdf", "mime": "application/pdf", "size": len(body), "sha256": hex.EncodeToString(sum[:])}); e != nil {
 				t.Fatal(e)
 			}
@@ -102,11 +102,11 @@ func TestPolicyUpgradeAtFinalDeliveryTransaction(t *testing.T) {
 	ctx := context.Background()
 	t.Setenv("OSS_ACCESS_KEY_ID", "synthetic-key")
 	t.Setenv("OSS_ACCESS_KEY_SECRET", "synthetic-secret")
-	policy, e := s.Storage.Create(ctx, p, map[string]any{"operationId": database.ID(), "name": "受控交付边界", "driver": "oss", "config": map[string]any{"bucket": "fixture", "endpoint": "https://oss.example", "publicBaseUrl": "https://media.example", "prefix": "assets", "credentialRef": "env:legacy-oss"}})
+	policy, e := s.Storage.Create(ctx, p, map[string]any{"operationId": database.MustID(), "name": "受控交付边界", "driver": "oss", "config": map[string]any{"bucket": "fixture", "endpoint": "https://oss.example", "publicBaseUrl": "https://media.example", "prefix": "assets", "credentialRef": "env:legacy-oss"}})
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.Storage.Default(ctx, p, policy["id"].(string), map[string]any{"operationId": database.ID(), "baseRevision": 1}); e != nil {
+	if _, e = s.Storage.Default(ctx, p, policy["id"].(string), map[string]any{"operationId": database.MustID(), "baseRevision": 1}); e != nil {
 		t.Fatal(e)
 	}
 	r := uploadPDF(t, s, p, []byte("%PDF-1.7\nfinal transaction race\n%%EOF"))

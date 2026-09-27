@@ -50,6 +50,7 @@ import {
   type MediaReference,
   type MediaPage,
 } from '@sedge/contracts';
+export type { MediaItem };
 const mediaSelect = `SELECT m.id,m.url,m.original_url originalUrl,m.name,m.mime,m.size,m.created_at createdAt,COALESCE(d.alt,'') alt,COALESCE(d.group_name,'') "group",d.archived_at archivedAt,COALESCE(d.revision,1) revision,COALESCE(d.updated_at,m.created_at) updatedAt FROM media m LEFT JOIN media_details d ON d.media_id=m.id`;
 export function getMedia(db: Db, id: string): MediaItem {
   const item = db.prepare(`${mediaSelect} WHERE m.id=?`).get(id) as
@@ -80,6 +81,23 @@ export function queryMedia(
   input: unknown,
   actor?: AccountActor,
 ): MediaPage {
+  return mediaQuery(db, input, actor);
+}
+// Media already claimed by a new asset version keeps its asset identity; legacy
+// listing must not show the same object twice.
+export function queryLegacyMedia(
+  db: Db,
+  input: unknown,
+  actor?: AccountActor,
+): MediaPage {
+  return mediaQuery(db, input, actor, true);
+}
+function mediaQuery(
+  db: Db,
+  input: unknown,
+  actor?: AccountActor,
+  excludeAssetMedia = false,
+): MediaPage {
   const q = MediaQuerySchema.parse(input),
     clauses: string[] = [],
     values: (string | number)[] = [];
@@ -92,6 +110,10 @@ export function queryMedia(
       values.push(actor.accountId);
     }
   }
+  if (excludeAssetMedia)
+    clauses.push(
+      'NOT EXISTS (SELECT 1 FROM asset_versions v WHERE v.media_id=m.id)',
+    );
   if (q.state !== 'all')
     clauses.push(
       `d.archived_at IS ${q.state === 'archived' ? 'NOT ' : ''}NULL`,
@@ -609,7 +631,18 @@ export function mediaReferences(
         .get(scan.table)
     )
       continue;
-    const rows = db.prepare(`SELECT * FROM ${scan.table}`).all() as Record<
+    // Match inside SQLite so large snapshot columns never enter this process.
+    // `\/` is the JSON-escaped form of the same URL substring.
+    const rows = db
+      .prepare(
+        `SELECT * FROM ${scan.table} WHERE ${scan.fields
+          .map(
+            (field) =>
+              `(typeof(${field})='text' AND instr(replace(${field},'\\/','/'),?)>0)`,
+          )
+          .join(' OR ')}`,
+      )
+      .all(...scan.fields.map(() => item.originalUrl)) as Record<
       string,
       unknown
     >[];
@@ -618,16 +651,6 @@ export function mediaReferences(
         actor &&
         scan.table === 'revisions' &&
         !can(db, actor, 'content.read', { contentId: String(row.content_id) })
-      )
-        continue;
-      if (
-        !scan.fields.some(
-          (field) =>
-            typeof row[field] === 'string' &&
-            (row[field] as string)
-              .replace(/\\\//g, '/')
-              .includes(item.originalUrl),
-        )
       )
         continue;
       let label = scan.label;

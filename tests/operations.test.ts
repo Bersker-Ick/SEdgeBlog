@@ -386,9 +386,8 @@ test('OSS adapter refuses public policies and checks object ownership, private A
       objectAcl = 'private',
       policy: any = { Statement: [] },
       content = bytes,
-      headers: any,
       putHeaders: any;
-    headers = {
+    const headers: any = {
       'content-length': String(expected.size),
       'x-oss-meta-owner': expected.owner,
       'x-oss-meta-sha256': expected.sha256,

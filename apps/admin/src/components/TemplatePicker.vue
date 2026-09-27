@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import type { ContentInput } from '../../../../packages/contracts/src/index';
 import {
   WritingTemplateInputSchema,
   WritingTemplateCreateSchema,
   type WritingTemplate,
   type WritingTemplateInput,
-} from '../../../../packages/contracts/src/editor';
+  type ContentInput,
+} from '@sedge/contracts';
 import { api, send, session, ApiFailure } from '../api';
 import { confirmAction } from '../confirmation';
 import ErrorMessage from './ErrorMessage.vue';

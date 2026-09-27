@@ -59,6 +59,26 @@ export { default as Article, default as Page } from './Content.astro';
 
 图片、字体等静态资源放在 `public/`，通过 `page.assetBase` 访问。发布路径为 `/_themes/<packageDigest>/`。浏览器 JavaScript 和 CSS 放在 `src/` 中由 Astro 编译。主题包不提供自定义 Astro/Vite 配置、服务端插件或安装钩子。
 
+### 访客留言只按纯文本输出
+
+留言、点赞等访客提交的字段在公开快照和接口里都是**未经 HTML 转义的纯文本**。正文不同：文章 Markdown 已经过 `packages/render` 的 `rehype-sanitize` 清洗，可以交给 `Prose` 的 `set:html`；留言没有任何等价处理。
+
+因此留言一律使用 Astro 的默认转义输出：
+
+```astro
+<p class="comment-body">{comment.body}</p>
+```
+
+不要写 `set:html={comment.body}`。`name`、`website`、`parentId`、回复对象名称以及任何从留言派生出来的片段同样如此。确实需要富文本时（例如自建留言渲染器），先用受控的 sanitizer 得到结果，再用 `set:html` 输出该结果，并在代码里说明清洗规则。
+
+起步项目提供 `npm run check:xss` 做静态扫描，等价于 `node .sedge-toolchain/tools/check-theme-xss.mjs src`。它扫描 `.astro` 模板，凡是 `set:html` 的表达式涉及 `comment`、`visitor`、`reply`、`guestbook`、`message` 等访客标识（也包括从这些标识派生出的局部变量），都会以 `文件:行:列` 报错并返回非零退出码。SEdgeBlog 仓库内用 `node tools/check-theme-xss.mjs` 扫描内置主题与 SDK。该检查对任何主题目录生效，不区分内置或第三方。
+
+### 离线访问依赖构建期生成
+
+`manifest.webmanifest` 与 `sw.js` 不在主题源码里，也不需要主题生成。宿主在 `apps/site` 构建结束后扫描产物目录并写出这两个文件，同时写出 `pwa-precache.json`；`release-version.json` 同样由宿主产出。触发条件是站点设置 `enhancements.pwa` 为真，且不是预览构建。`Layout.astro` 只在同样的条件下输出 `<link rel="manifest">`，因此主题既不需要引用这两个路径，也不应在 `public/` 放同名文件。
+
+主题侧只需要保证产物里不出现同名文件（`validateArtifactFiles` 会把 `sw.js` 等判为平台保留项）。若主题关闭或绕过了宿主的构建流程，`/manifest.webmanifest` 与 `/sw.js` 会 404，浏览器控制台出现注册失败；此时先确认站点是否启用了 PWA，而不是在主题里补这两个文件。预缓存有体积上限，文章页、媒体和搜索索引按需缓存，超限会让构建失败而不是静默降级。
+
 ### 支持内容集合
 
 在 `theme.json` 的 `capabilities` 中声明已实现的集合能力：

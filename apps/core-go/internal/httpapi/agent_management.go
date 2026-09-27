@@ -392,7 +392,12 @@ func (a *App) registerAgentManagement() {
 		if _, e = a.DB.Exec(ctx, "UPDATE settings SET value=? WHERE id=1", string(data)); e != nil {
 			return nil, e
 		}
-		_, e = a.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,NULL,?)", database.ID(), "settings.save", database.Now())
+		a.invalidateAllowedOrigins()
+		auditID, e := database.NewID()
+		if e != nil {
+			return nil, e
+		}
+		_, e = a.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,NULL,?)", auditID, "settings.save", database.Now())
 		return map[string]any{"saved": e == nil, "digest": agentapi.Hash(contracts.Plain(parsed))}, e
 	}})
 	bind("storage.list", "storage.manage", func(ctx context.Context, p *security.Principal, m map[string]any) (any, error) {

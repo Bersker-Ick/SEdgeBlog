@@ -13,7 +13,7 @@ func TestRevokedAgentBackupDoesNotProduceArchive(t *testing.T) {
 	ctx := context.Background()
 	s, p := fixture(t)
 	s.Security.SetAgentOperations([]security.AgentOperationPermission{{Name: "backup.create", Capability: "backup.manage"}})
-	p.AgentGrantID = database.ID()
+	p.AgentGrantID = database.MustID()
 	p.AgentOperation = "backup.create"
 	p.TokenHash = ""
 	g := security.AgentGrant{ID: p.AgentGrantID, Name: "synthetic", Operations: []string{"backup.create"}, ContentScope: "all", MaxBatchItems: 5, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)}
@@ -22,7 +22,7 @@ func TestRevokedAgentBackupDoesNotProduceArchive(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	job, e := s.EnqueueBackup(ctx, p, database.ID())
+	job, e := s.EnqueueBackup(ctx, p, database.MustID())
 	if e != nil {
 		t.Fatal(e)
 	}

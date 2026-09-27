@@ -227,13 +227,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
           · 下次更新 {{ dateText(source.nextFetchAt) }}</template
         >
       </p>
-      <p v-if="source.error" class="notice">
+      <div v-if="source.error" class="notice">
         此来源上次更新未完成，可以检查地址后重新抓取。
         <details>
           <summary>失败详情</summary>
           {{ source.error }}
         </details>
-      </p>
+      </div>
       <div class="actions">
         <button :disabled="busy || !plugin?.enabled" @click="edit(source)">
           编辑</button

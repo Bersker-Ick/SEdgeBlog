@@ -152,7 +152,6 @@ async function loadWorker(directory: string, missing: string[] = []) {
       return new Response('网络正文', { status: 200 });
     },
   });
-  const waitUntil = (_promise: Promise<unknown>) => {};
   const install = () => {
     let result: Promise<unknown> | undefined;
     handlers.install!({
@@ -350,4 +349,68 @@ test('按需内容进入有上限的运行时缓存，外壳条目不会被淘�
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+// The manifest link and the worker registration in Layout.astro and
+// navigation.ts are only correct when writePwa actually ran. The publish gate
+// in packages/theme-tools is what turns a missed generation into a build
+// failure instead of a silent 404 on a live site.
+test('PWA 产物缺失时发布校验失败，生成齐备与预览构建都通过', async () => {
+  const { validateArtifactFiles } =
+    await import('../packages/theme-tools/src/build.ts');
+  const bundle = JSON.parse(
+    await readFile(
+      new URL('./fixtures/content/bundle.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  bundle.contents = [];
+  bundle.redirects = [];
+  bundle.settings.enhancements = { pwa: true };
+  const html =
+    '<!doctype html><html><head><title>页面</title></head><body><main>正文</main></body></html>';
+  const files = new Map(
+    [
+      'index.html',
+      'index/page/1/index.html',
+      'archives/index.html',
+      'tags/index.html',
+      'categories/index.html',
+      'search/index.html',
+      'ly/index.html',
+      '404.html',
+      'rss.xml',
+      'sitemap.xml',
+      'robots.txt',
+      'pagefind/pagefind.js',
+    ].map((name) => [
+      name,
+      Buffer.from(name.endsWith('.html') ? html : 'test'),
+    ]),
+  );
+  for (const name of ['manifest.webmanifest', 'sw.js', 'release-version.json'])
+    files.set(name, Buffer.from('{}'));
+  assert.doesNotThrow(() => validateArtifactFiles(files, bundle));
+  for (const name of [
+    'manifest.webmanifest',
+    'sw.js',
+    'release-version.json',
+  ]) {
+    const missing = new Map(files);
+    missing.delete(name);
+    assert.throws(
+      () => validateArtifactFiles(missing, bundle),
+      (error: { code?: string; message?: string }) =>
+        error.code === 'THEME_OUTPUT_REQUIRED' &&
+        /离线访问资源/.test(error.message ?? ''),
+      `缺少 ${name} 必须阻止发布`,
+    );
+  }
+  // A preview build never emits the offline assets, and Layout.astro omits the
+  // manifest link there, so the gate must not demand them.
+  const preview = { ...bundle, preview: true };
+  const previewFiles = new Map(files);
+  for (const name of ['manifest.webmanifest', 'sw.js', 'release-version.json'])
+    previewFiles.delete(name);
+  assert.doesNotThrow(() => validateArtifactFiles(previewFiles, preview));
 });

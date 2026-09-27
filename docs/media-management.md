@@ -21,3 +21,67 @@
 保留 `GET /api/admin/media` 的在用图片数组和 `POST /api/admin/media` 的单图片结果。新增查询 `/media/query`、分组 `/media/groups`、操作回执 `/media/uploads/:id`、引用 `/media/:id/references`、图片信息 `PATCH /media/:id` 和批量操作 `POST /media/batch`，均位于 `/api/admin` 下并沿用管理员认证与写入 CSRF 校验。
 
 专项回归：`npx tsx --test tests/media.test.ts`。测试使用隔离数据库和注入的对象存储实现，覆盖幂等、未知结果核对、归属拒绝、并发租约、账号隔离、批量原子性及历史引用；真实 OSS 和浏览器上传验收另行记录在项目进度中。
+
+## 附件扫描与病毒库
+
+非图片附件（音频、视频、PDF）必须通过病毒库检查才能交付。图片走图片处理链，不经过这一步。两条核心路径都用 ClamAV，但签名库的来源不同：
+
+- Node 兼容核心：镜像内已安装 `clamscan`，签名库由操作者另外准备并只读挂载到 `/var/lib/clamav`（设置见[素材处理与恢复](asset-operations.md#运行配置)）。核心不启动扫描守护进程，也不在容器内更新签名库。
+- Go 核心：扫描是独立执行器，默认不构建也不启用。启用后使用下面命令构建的 `scan` 镜像，并在控制器增加 `--scan-capability`、在后台开启附件检查策略（见 [Go 容器运行](go-container-deployment.md)）。
+
+### 构建带签名库的扫描镜像
+
+`Dockerfile.media` 的默认 `runtime` target 不含 ClamAV，也从不读取签名库上下文。只有 `scan` target 会通过 `--build-context` 接收一个准备好的签名库目录；不传这个上下文就直接构建 `scan` 会失败，这是预期行为。完整命令：
+
+```sh
+# 1) 准备签名库目录：只放 ClamAV 自己的签名文件，不要放整个系统目录。
+#    至少需要一个可加载的 .cvd/.cld 或 .ndb/.hdb 等签名库文件。
+mkdir -p "$HOME/sedge/clamav-db"
+# 用你自己的更新方式填充该目录，例如在一台可联网的临时机器上运行：
+#   freshclam --datadir="$HOME/sedge/clamav-db"
+# 或从 ClamAV 官方镜像复制：
+#   docker run --rm -v "$HOME/sedge/clamav-db:/out" --entrypoint sh clamav/clamav:1.4 \
+#     -c 'freshclam --datadir=/out'
+
+# 2) 构建扫描镜像。--build-context 把上面的目录绑定为 scan_database。
+docker build \
+  -f Dockerfile.media \
+  --target scan \
+  --build-context "scan_database=$HOME/sedge/clamav-db" \
+  -t "sedge-media-scan:$(date -u +%Y%m%d)" \
+  .
+
+# 3) 记录完整镜像摘要，并把它登记为控制器 templates.json 中 scan 类执行器的固定镜像。
+docker image inspect --format '{{.Id}}' "sedge-media-scan:$(date -u +%Y%m%d)"
+```
+
+构建会在 `scan` 阶段检查签名库目录中至少存在一个文件；为空时构建立即失败，不会产出一个没有签名库却自称能扫描的镜像。
+
+### 签名库更新周期
+
+签名库是构建期固定输入：容器根文件系统是只读的，镜像里也没有 `freshclam` 定时任务，因此**运行期间签名库不会更新**。当前方案是"定期重建扫描镜像"，不是在线更新。
+
+- 建议周期：**至少每 7 天重建一次** `scan` 镜像并重新登记摘要。ClamAV 官方 `freshclam` 的默认检查间隔是 12 小时、超过 24 小时未更新会停止更新并告警；本方案没有守护进程承担这件事，所以用重建周期代替，7 天是这里约定的硬上限，不是 ClamAV 的官方建议值。
+- 记录重建日期：把 `clamav-db` 目录内的文件 mtime 当作签名库的新鲜度凭据，核对方式：
+
+  ```sh
+  docker run --rm --entrypoint sh "sedge-media-scan:<标签>" -c \
+    'clamscan --version; ls -l --time-style=long-iso /var/lib/clamav'
+  ```
+
+- 重建会改变镜像摘要，控制器里已冻结的执行器绑定不会自动跟随。需要按 [Go 容器运行](go-container-deployment.md) 的"构建"一节安排窗口，并保留被数据库中未完成任务引用的旧扫描镜像。
+- 需要更高更新频率时的替代方案是独立的签名库更新服务（sidecar）加共享卷：它可以在可写卷上定期跑 `freshclam`，扫描执行器只读挂载同一个卷。这会引入一个新的联网组件和一个新的可写状态，因此本方案没有默认启用；确认需要时再按同样的镜像摘要与权限要求落地。
+
+### 签名库不可用时附件的实际处理
+
+`clamscan` 的退出码决定核心的行为。三种情况都已在隔离容器中实测（`sedgeblog:local`，ClamAV 1.4.3）：
+
+| 情况                             | `clamscan` 退出码         | 核心判定      | 附件结果                     |
+| -------------------------------- | ------------------------- | ------------- | ---------------------------- |
+| 签名库可用、文件干净             | 0，标准输出以 `: OK` 结尾 | `clean`       | 正常交付                     |
+| 签名库可用、命中病毒             | 1                         | `rejected`    | 拒绝交付，提示重新导出       |
+| 签名库缺失或没有可加载的签名文件 | 2                         | `unavailable` | **不放行**：停留在待检查状态 |
+
+也就是说，库缺失或损坏时是 fail-closed 的：Go 核心在附件检查策略开启时返回 `409 ASSET_SCAN_REQUIRED`，策略关闭时也返回 `503 ASSET_SCAN_UNAVAILABLE`，除非所有者对该附件做过显式的确认重试；`rejected` 始终返回 `422 ASSET_SCAN_REJECTED`。Node 兼容核心把任务留在 `scanning` 状态，不写入可交付版本。
+
+**签名库只是"旧"而仍可加载时，不属于上面任何一种拒绝**：ClamAV 对库龄只打印警告，扫描继续进行，干净文件仍以退出码 0 报告为 `: OK`，附件会被正常交付。也就是说签名库长期不更新的真实后果是**漏检**，不是拒绝上传。该行为未在本轮用真实 `.cvd` 文件实测，本轮实测覆盖的是缺失/空签名库与命中病毒两种情况。这正是必须按上面的周期重建镜像的原因。

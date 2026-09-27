@@ -140,7 +140,11 @@ func (s *Service) RetryRelease(ctx context.Context, actor *security.Principal, i
 		if _, e = s.DB.Exec(ctx, "DELETE FROM go_upload_tasks WHERE task_key LIKE ? AND executor_task_id IN (SELECT id FROM go_executor_tasks WHERE state IN ('accepted','failed','cancelled','released'))", "provider:"+id+":%"); e != nil {
 			return e
 		}
-		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "release.retry", id, database.Now())
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "release.retry", id, database.Now())
 		return e
 	})
 }

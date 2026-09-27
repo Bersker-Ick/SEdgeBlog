@@ -184,7 +184,7 @@ func TestSubscriptionIdempotencyTokenAndUnknownDelivery(t *testing.T) {
 	ctx := context.Background()
 	s, actor := fixture(t)
 	enable(t, s, "mail", map[string]any{"from": "sender@example.org"})
-	input := map[string]any{"email": "Reader@example.org", "operationId": database.ID(), "attribution": map[string]any{"arbitrary": true}}
+	input := map[string]any{"email": "Reader@example.org", "operationId": database.MustID(), "attribution": map[string]any{"arbitrary": true}}
 	if _, e := s.Subscribe(ctx, input); e != nil {
 		t.Fatal(e)
 	}

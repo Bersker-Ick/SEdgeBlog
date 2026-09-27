@@ -1,7 +1,5 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { z } from 'zod';
 import {
-  PublicUrlSchema,
   FeedSourceInputSchema,
   type FeedSource,
   type FeedEntry,

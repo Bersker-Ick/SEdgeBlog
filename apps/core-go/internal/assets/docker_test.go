@@ -125,13 +125,13 @@ func TestDockerNativeAndLegacyAssetRecovery(t *testing.T) {
 		t.Fatal(e)
 	}
 	sum := sha256.Sum256(body.Bytes())
-	input := map[string]any{"operationId": database.ID(), "name": "docker.png", "mime": "image/png", "size": body.Len(), "sha256": hex.EncodeToString(sum[:])}
+	input := map[string]any{"operationId": database.MustID(), "name": "docker.png", "mime": "image/png", "size": body.Len(), "sha256": hex.EncodeToString(sum[:])}
 	media, e := s.UploadImage(ctx, p, bytes.NewReader(body.Bytes()), input)
 	if e != nil || media["id"] == nil {
 		rows, _ := s.DB.Query(ctx, "SELECT state,error_code,receipt FROM go_executor_tasks")
 		t.Fatalf("native Docker authoring %v %v tasks=%v", media, e, rows)
 	}
-	op := database.ID()
+	op := database.MustID()
 	input["operationId"] = op
 	if _, e = s.CreateUpload(ctx, p, input); e != nil {
 		t.Fatal(e)

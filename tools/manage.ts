@@ -15,10 +15,10 @@ import {
 import { initAuthorization } from '../apps/server/src/authorization.ts';
 import { resetOperationsAfterRestore } from '../apps/server/src/operations.ts';
 import { resetModerationAfterRestore } from '../apps/server/src/moderation.ts';
-import { readFile, writeFile, mkdir, copyFile, stat } from 'node:fs/promises';
+import { readFile, mkdir, copyFile, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import { createHash, randomBytes } from 'node:crypto';
-import { openDb, now } from '../apps/server/src/db.ts';
+import { createHash } from 'node:crypto';
+import { openDb } from '../apps/server/src/db.ts';
 import { passwordHash } from '../apps/server/src/auth.ts';
 import {
   createFullBackup,

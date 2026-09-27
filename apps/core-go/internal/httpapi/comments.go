@@ -18,7 +18,14 @@ func (a *App) registerComments() {
 		return copy.QueueServiceRefresh(ctx, targets)
 	}
 	a.moduleRoute("GET /api/admin/comments", true, func(r *http.Request) (any, int, error) {
-		v, e := a.Interactions.ListComments(r.Context(), security.FromContext(r.Context()), r.URL.Query().Get("status"))
+		q := r.URL.Query()
+		// A moderation backlog is read one page at a time; callers that want the
+		// flat list keep asking for it without a cursor.
+		if q.Get("limit") != "" || q.Get("cursor") != "" {
+			v, e := a.Interactions.AdminCommentPage(r.Context(), security.FromContext(r.Context()), q.Get("status"), q.Get("limit"), q.Get("cursor"))
+			return v, 200, e
+		}
+		v, e := a.Interactions.ListComments(r.Context(), security.FromContext(r.Context()), q.Get("status"))
 		return v, 200, e
 	})
 	a.moduleRoute("PATCH /api/admin/comments/{id}", true, func(r *http.Request) (any, int, error) {

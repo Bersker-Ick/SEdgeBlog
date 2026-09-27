@@ -295,7 +295,10 @@ func (s *Service) createAgentGrant(c *call) (any, error) {
 			return nil, e
 		}
 		token = "sedge_pat_" + token
-		g.ID = database.ID()
+		g.ID, e = database.NewID()
+		if e != nil {
+			return nil, e
+		}
 		g.CreatedAt = s.now()
 		instance, e := s.agentInstance(c.ctx)
 		if e != nil {

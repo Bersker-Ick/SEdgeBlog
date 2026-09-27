@@ -17,10 +17,8 @@ import {
 import { type Db, uid, now } from './db.ts';
 import { settings } from './content.ts';
 import {
-  resolveActor,
   requestActor,
   authorize,
-  can,
   type AccountActor,
 } from './authorization.ts';
 import { fail } from './errors.ts';
@@ -392,7 +390,9 @@ export function recordSubscriptionConfirmed(db: Db, subscriberId: string) {
 export function prepareAnalyticsBackup(db: Db, compactSnapshot = true) {
   // Complete the snapshot's summaries before removing its pending raw events.
   // The caller supplies the backup copy; this must not scrub the live database.
-  while (aggregateAnalytics(db, 1000)) {}
+  while (aggregateAnalytics(db, 1000)) {
+    // Drain every pending batch before the summaries are frozen.
+  }
   db.exec(`INSERT INTO analytics_audience_history SELECT day,kind,count(DISTINCT anonymous_key) FROM analytics_daily_visitors WHERE 1 GROUP BY day,kind ON CONFLICT(day,kind) DO UPDATE SET count=count+excluded.count;
  INSERT INTO analytics_conversion_history SELECT substr(accepted_at,1,10),content_id,path,source,count(*),sum(CASE WHEN confirmed_at IS NOT NULL THEN 1 ELSE 0 END),sum(CASE WHEN confirmed_at IS NOT NULL AND julianday(confirmed_at)-julianday(accepted_at)<=7 THEN 1 ELSE 0 END) FROM analytics_conversion_receipts WHERE 1 GROUP BY substr(accepted_at,1,10),content_id,path,source ON CONFLICT(day,content_id,path,source) DO UPDATE SET accepted=accepted+excluded.accepted,confirmed=confirmed+excluded.confirmed,confirmed_seven=confirmed_seven+excluded.confirmed_seven;`);
   db.exec(
@@ -611,7 +611,6 @@ export function registerAnalyticsRoutes(
       input = AnalyticsSettingsSchema.parse(await c.req.json());
     authorize(db, a, 'analytics.manage');
     db.transaction(() => {
-      const old = analyticsSettings(db);
       db.prepare(
         'UPDATE analytics_state SET settings=?,started_at=CASE WHEN ? AND started_at IS NULL THEN ? ELSE started_at END WHERE id=1',
       ).run(JSON.stringify(input), input.enabled ? 1 : 0, now());

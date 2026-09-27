@@ -77,7 +77,11 @@ func (s *Service) Identity(ctx context.Context) (Object, error) {
 	if e != nil {
 		return nil, e
 	}
-	return Object{{Name: "releaseId", Value: database.ID()}, {Name: "generation", Value: r.Int("n")}, {Name: "generatedAt", Value: database.Now()}}, nil
+	release, e := database.NewID()
+	if e != nil {
+		return nil, e
+	}
+	return Object{{Name: "releaseId", Value: release}, {Name: "generation", Value: r.Int("n")}, {Name: "generatedAt", Value: database.Now()}}, nil
 }
 func (s *Service) enabled(ctx context.Context, c Object) (bool, error) {
 	kind := str(c, "kind")
@@ -301,10 +305,18 @@ func (s *Service) Persist(ctx context.Context, bundle Object, targets []string, 
 		if _, e = s.DB.Exec(ctx, "INSERT OR REPLACE INTO release_summaries VALUES(?,?)", id, summary); e != nil {
 			return e
 		}
-		if _, e = s.DB.Exec(ctx, "INSERT INTO jobs(id,release_id) VALUES(?,?)", database.ID(), id); e != nil {
+		job, e := database.NewID()
+		if e != nil {
 			return e
 		}
-		if _, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), "release.queue", id, database.Now()); e != nil {
+		if _, e = s.DB.Exec(ctx, "INSERT INTO jobs(id,release_id) VALUES(?,?)", job, id); e != nil {
+			return e
+		}
+		auditID, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		if _, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, "release.queue", id, database.Now()); e != nil {
 			return e
 		}
 		result = Object{{Name: "releaseId", Value: id}, {Name: "generation", Value: get(bundle, "generation")}}

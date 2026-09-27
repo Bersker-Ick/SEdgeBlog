@@ -82,7 +82,11 @@ func decode(s string) map[string]any {
 }
 func encode(v any) string { b, _ := json.Marshal(v); return string(b) }
 func (s *Service) audit(ctx context.Context, action, id string) error {
-	_, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), action, id, database.Now())
+	auditID, e := database.NewID()
+	if e != nil {
+		return e
+	}
+	_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, action, id, database.Now())
 	return e
 }
 func (s *Service) InvalidatePreviews(ctx context.Context) error {

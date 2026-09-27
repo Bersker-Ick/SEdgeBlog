@@ -33,7 +33,11 @@ func (c *Client) eoDeploy(ctx context.Context, t Target, artifact *build.Artifac
 	if !bucketPattern.MatchString(bucket) || !regionPattern.MatchString(region) || prefix == "" || strings.ContainsAny(prefix, "\\\r\n") || strings.Contains(prefix, "..") || strings.HasPrefix(prefix, "/") || text(creds, "TmpSecretId") == "" || text(creds, "TmpSecretKey") == "" || text(creds, "Token") == "" {
 		return Result{}, failure("UPLOAD_CREDENTIALS", "平台未提供有效上传位置", false)
 	}
-	prefix = strings.TrimSuffix(prefix, "/") + "/sedge-" + releaseID + "-" + database.ID()
+	unique, e := database.NewID()
+	if e != nil {
+		return Result{}, e
+	}
+	prefix = strings.TrimSuffix(prefix, "/") + "/sedge-" + releaseID + "-" + unique
 	if c.Transfer == nil {
 		return Result{}, failure("EXECUTOR_UNAVAILABLE", "上传执行服务尚未配置", false)
 	}

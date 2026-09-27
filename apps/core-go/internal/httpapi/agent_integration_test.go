@@ -184,7 +184,7 @@ func TestAgentHTTPMCPCLIWriteSearchGetSubmitAndConcurrentReplay(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer session.Close()
-	saved, e := mcptest.Call(ctx, session, "sedge_save_draft", f.saveInput(database.ID(), "/agent-mcp"))
+	saved, e := mcptest.Call(ctx, session, "sedge_save_draft", f.saveInput(database.MustID(), "/agent-mcp"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -217,11 +217,11 @@ func TestAgentHTTPMCPCLIWriteSearchGetSubmitAndConcurrentReplay(t *testing.T) {
 	if got.data["content"].(map[string]any)["body"] != "正文由集成测试创建，仅存于隔离数据库。" {
 		t.Fatal("get lost draft body")
 	}
-	submitted := f.invoke("reviews.submit", map[string]any{"operationId": database.ID(), "id": id, "revision": 1}, 200)
+	submitted := f.invoke("reviews.submit", map[string]any{"operationId": database.MustID(), "id": id, "revision": 1}, 200)
 	if submitted.data["state"] != "submitted" {
 		t.Fatal("submit did not complete")
 	}
-	op := database.ID()
+	op := database.MustID()
 	input := f.saveInput(op, "/agent-concurrent")
 	results := make(chan agentHTTPResult, 6)
 	errs := make(chan error, 6)
@@ -262,8 +262,8 @@ func TestAgentHTTPMCPCLIWriteSearchGetSubmitAndConcurrentReplay(t *testing.T) {
 
 func TestAgentHTTPGrantScopeInstanceOriginCookieAndPlanBoundaries(t *testing.T) {
 	f := newAgentHTTPFixture(t)
-	first := f.invoke("content.save", f.saveInput(database.ID(), "/allowed"), 200)
-	second := f.invoke("content.save", f.saveInput(database.ID(), "/hidden"), 200)
+	first := f.invoke("content.save", f.saveInput(database.MustID(), "/allowed"), 200)
+	second := f.invoke("content.save", f.saveInput(database.MustID(), "/hidden"), 200)
 	_, limited := f.newGrant([]string{"content.search", "content.get", "operations.get", "plans.get", "plans.execute"}, "selected", []string{first.data["id"].(string)})
 	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/content.get", map[string]any{"id": second.data["id"], "includeBody": true}, limited, nil, 403)
 	query := f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/content.search", map[string]any{}, limited, nil, 200)
@@ -284,12 +284,12 @@ func TestAgentHTTPGrantScopeInstanceOriginCookieAndPlanBoundaries(t *testing.T) 
 	if e != nil {
 		t.Fatal(e)
 	}
-	plan := f.invoke("extensions.configure.plan", map[string]any{"operationId": database.ID(), "id": "feeds", "update": map[string]any{"baseRevision": plugin.Revision, "enabled": true, "settings": map[string]any{}}}, 200)
+	plan := f.invoke("extensions.configure.plan", map[string]any{"operationId": database.MustID(), "id": "feeds", "update": map[string]any{"baseRevision": plugin.Revision, "enabled": true, "settings": map[string]any{}}}, 200)
 	execute := func() map[string]any {
-		return map[string]any{"operationId": database.ID(), "planId": plan.data["id"], "digest": plan.data["digest"]}
+		return map[string]any{"operationId": database.MustID(), "planId": plan.data["id"], "digest": plan.data["digest"]}
 	}
 	f.invoke("plans.execute", execute(), 409)
-	f.mustRequest(f.server.Client(), "GET", "/api/agent/v1/operations/"+database.ID(), nil, limited, nil, 404)
+	f.mustRequest(f.server.Client(), "GET", "/api/agent/v1/operations/"+database.MustID(), nil, limited, nil, 404)
 	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/plans.get", map[string]any{"id": plan.data["id"]}, limited, nil, 404)
 	f.mustRequest(f.browser, "POST", "/api/admin/agent-plans/"+plan.data["id"].(string)+"/approve", map[string]any{"digest": plan.data["digest"]}, "", nil, 200)
 	f.invoke("plans.execute", execute(), 200)
@@ -352,7 +352,7 @@ func (f *agentHTTPFixture) oauthToken(scopes []string) string {
 }
 func TestAgentHTTPOAuthScopeCannotReadReceiptsPlansOrExecuteReplay(t *testing.T) {
 	f := newAgentHTTPFixture(t)
-	op := database.ID()
+	op := database.MustID()
 	saved := f.invoke("content.save", f.saveInput(op, "/oauth-private-body"), 200)
 	token := f.oauthToken([]string{"content.search", "operations.get", "plans.get", "plans.execute"})
 	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/content.search", map[string]any{}, token, nil, 200)
@@ -362,13 +362,13 @@ func TestAgentHTTPOAuthScopeCannotReadReceiptsPlansOrExecuteReplay(t *testing.T)
 	if e != nil {
 		t.Fatal(e)
 	}
-	plan := f.invoke("extensions.configure.plan", map[string]any{"operationId": database.ID(), "id": "feeds", "update": map[string]any{"baseRevision": plugin.Revision, "enabled": true, "settings": map[string]any{}}}, 200)
+	plan := f.invoke("extensions.configure.plan", map[string]any{"operationId": database.MustID(), "id": "feeds", "update": map[string]any{"baseRevision": plugin.Revision, "enabled": true, "settings": map[string]any{}}}, 200)
 	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/plans.get", map[string]any{"id": plan.data["id"]}, token, nil, 403)
 	f.mustRequest(f.browser, "POST", "/api/admin/agent-plans/"+plan.data["id"].(string)+"/approve", map[string]any{"digest": plan.data["digest"]}, "", nil, 200)
-	executedID := database.ID()
+	executedID := database.MustID()
 	executedInput := map[string]any{"operationId": executedID, "planId": plan.data["id"], "digest": plan.data["digest"]}
 	f.invoke("plans.execute", executedInput, 200)
 	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/plans.execute", executedInput, token, nil, 403)
 	f.mustRequest(f.server.Client(), "GET", "/api/agent/v1/operations/"+executedID, nil, token, nil, 403)
-	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/plans.execute", map[string]any{"operationId": database.ID(), "planId": plan.data["id"], "digest": plan.data["digest"]}, token, nil, 403)
+	f.mustRequest(f.server.Client(), "POST", "/api/agent/v1/operations/plans.execute", map[string]any{"operationId": database.MustID(), "planId": plan.data["id"], "digest": plan.data["digest"]}, token, nil, 403)
 }

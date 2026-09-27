@@ -24,7 +24,7 @@ func setup(t *testing.T) (*Service, map[string]any) {
 	if _, e = db.Exec(ctx, "UPDATE analytics_state SET settings=? WHERE id=1", encode(cfg)); e != nil {
 		t.Fatal(e)
 	}
-	bundle := map[string]any{"settings": map[string]any{"pageSize": 10}, "contents": []any{map[string]any{"id": database.ID(), "kind": "post", "path": "/文章", "tags": []string{"Go 开发"}, "categories": []string{}}}}
+	bundle := map[string]any{"settings": map[string]any{"pageSize": 10}, "contents": []any{map[string]any{"id": database.MustID(), "kind": "post", "path": "/文章", "tags": []string{"Go 开发"}, "categories": []string{}}}}
 	if _, e = db.Exec(ctx, "INSERT INTO releases(id,generation,bundle,created_at,state,targets) VALUES('release',1,?,?,'ready','[]')", encode(bundle), database.Now()); e != nil {
 		t.Fatal(e)
 	}
@@ -32,7 +32,7 @@ func setup(t *testing.T) (*Service, map[string]any) {
 		t.Fatal(e)
 	}
 	state, _, _ := s.state(ctx)
-	return s, map[string]any{"siteId": state.String("site_id"), "epoch": state.String("epoch"), "events": []any{map[string]any{"schemaVersion": 1, "eventId": database.ID(), "eventType": "pageview", "pagePath": "/%E6%96%87%E7%AB%A0", "occurredAt": database.Now(), "sessionId": database.ID(), "visitorToken": database.ID()}}}
+	return s, map[string]any{"siteId": state.String("site_id"), "epoch": state.String("epoch"), "events": []any{map[string]any{"schemaVersion": 1, "eventId": database.MustID(), "eventType": "pageview", "pagePath": "/%E6%96%87%E7%AB%A0", "occurredAt": database.Now(), "sessionId": database.MustID(), "visitorToken": database.MustID()}}}
 }
 func TestCollectAggregatePrivacyAndBackup(t *testing.T) {
 	s, batch := setup(t)
@@ -133,7 +133,7 @@ func TestCollectionRejectionAndSearchScrubbing(t *testing.T) {
 	if e != nil || r.String("term") != "" || r.Int("count") != 1 {
 		t.Fatal(r, e)
 	}
-	event["eventId"] = database.ID()
+	event["eventId"] = database.MustID()
 	event["occurredAt"] = time.Now().UTC().Add(-11 * time.Minute).Format(time.RFC3339Nano)
 	if _, e = s.Collect(ctx, batch); e == nil {
 		t.Fatal("stale event accepted")

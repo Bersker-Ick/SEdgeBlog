@@ -131,7 +131,10 @@ func (s *Service) Enqueue(ctx context.Context, plugin, kind, key string, payload
 			result = map[string]string{"jobId": existing.String("id")}
 			return nil
 		}
-		id := database.ID()
+		id, e := database.NewID()
+		if e != nil {
+			return e
+		}
 		var cid any
 		if contentID != "" {
 			cid = contentID
@@ -237,7 +240,11 @@ func (s *Service) QueueFeed(ctx context.Context, id string, identity Identity) (
 				return e
 			}
 		}
-		result, e = s.Enqueue(ctx, "feeds", "feed.refresh", "feed:"+id+":"+database.ID(), map[string]any{"sourceId": id, "revision": source.Int("revision")}, "", identity)
+		unique, e := database.NewID()
+		if e != nil {
+			return e
+		}
+		result, e = s.Enqueue(ctx, "feeds", "feed.refresh", "feed:"+id+":"+unique, map[string]any{"sourceId": id, "revision": source.Int("revision")}, "", identity)
 		return e
 	})
 	return result, e

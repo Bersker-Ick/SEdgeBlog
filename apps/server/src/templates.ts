@@ -6,7 +6,6 @@ import { type Db, now, uid, audit } from './db.ts';
 import { fail } from './errors.ts';
 import { authorize, resolveActor, type AccountActor } from './authorization.ts';
 import {
-  WritingTemplateInputSchema,
   WritingTemplateCreateSchema,
   WritingTemplateUpdateSchema,
   WritingTemplateDeleteSchema,

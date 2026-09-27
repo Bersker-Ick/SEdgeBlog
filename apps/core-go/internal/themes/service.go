@@ -42,7 +42,11 @@ func (s *Service) parse(name string, v any) (Object, error) {
 	return contracts.ParseObject(name, v)
 }
 func (s *Service) audit(ctx context.Context, action, subject string) error {
-	_, e := s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", database.ID(), action, subject, database.Now())
+	auditID, e := database.NewID()
+	if e != nil {
+		return e
+	}
+	_, e = s.DB.Exec(ctx, "INSERT INTO audit VALUES(?,?,?,?)", auditID, action, subject, database.Now())
 	return e
 }
 func (s *Service) Ensure(ctx context.Context) error {
@@ -88,7 +92,11 @@ func (s *Service) Ensure(ctx context.Context) error {
 				packages = append(packages, pkg)
 				continue
 			}
-			path := filepath.Join(s.Root, ".builtin-"+database.ID()+".zip")
+			builtin, e := database.NewID()
+			if e != nil {
+				return e
+			}
+			path := filepath.Join(s.Root, ".builtin-"+builtin+".zip")
 			if e = s.packBuiltin(source, path); e != nil {
 				os.Remove(path)
 				return e

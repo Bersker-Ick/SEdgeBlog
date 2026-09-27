@@ -4,14 +4,11 @@ import {
   mkdir,
   open,
   lstat,
-  readFile,
-  writeFile,
   rm,
   link,
   statfs,
-  readdir,
 } from 'node:fs/promises';
-import { resolve, dirname, join, relative } from 'node:path';
+import { resolve, dirname, join } from 'node:path';
 import { z } from 'zod';
 import {
   ASSET_LIMITS,
@@ -27,7 +24,6 @@ import {
   type AssetVersion,
   type AssetJob,
   type AssetMediaManifest,
-  type AssetUploadInput,
 } from '../../../packages/contracts/src/assets.ts';
 import { type Db, uid, now, audit } from './db.ts';
 import { AppError, fail } from './errors.ts';
@@ -49,7 +45,6 @@ import {
   type ProcessedImage,
 } from './asset-process.ts';
 import {
-  assetStorage,
   AssetObjectMismatch,
   AssetDeliveryError,
   type AssetStorage,
@@ -61,7 +56,11 @@ import {
   authorizeStorageBinding,
 } from './storage-policies.ts';
 import { storageAdapter } from './asset-storage.ts';
-import { getMedia, queryMedia, type MediaStorage } from './media.ts';
+import {
+  getMedia,
+  queryLegacyMedia,
+  type MediaItem,
+} from './media.ts';
 export function initAssets(db: Db) {
   db.exec(`
 CREATE TABLE IF NOT EXISTS asset_storage_bindings(entity_type TEXT NOT NULL,entity_id TEXT NOT NULL,binding TEXT NOT NULL,PRIMARY KEY(entity_type,entity_id));
@@ -241,6 +240,293 @@ function publicVersion(db: Db, row: any): AssetVersion {
         : [],
   };
 }
+const placeholders = (count: number) =>
+  Array.from({ length: count }, () => '?').join(',');
+function groupBy(rows: any[], key: string) {
+  const result = new Map<string, any[]>();
+  for (const row of rows) {
+    const list = result.get(row[key]);
+    if (list) list.push(row);
+    else result.set(row[key], [row]);
+  }
+  return result;
+}
+// Hydrates one page of sources with a fixed number of queries instead of the
+// per-source queries getAsset() would issue.
+function hydrateAssets(
+  db: Db,
+  actor: AccountActor,
+  sources: any[],
+): AssetItem[] {
+  if (!sources.length) return [];
+  const ids = sources.map((s) => s.id),
+    versions = db
+      .prepare(
+        `SELECT * FROM asset_versions WHERE source_id IN (${placeholders(ids.length)}) ORDER BY created_at DESC,rowid DESC`,
+      )
+      .all(...ids) as any[],
+    versionIds = versions.map((v) => v.id),
+    files = versionIds.length
+      ? (db
+          .prepare(
+            `SELECT * FROM asset_files WHERE version_id IN (${placeholders(versionIds.length)}) AND remote_verified=1 ORDER BY width,role`,
+          )
+          .all(...versionIds) as any[])
+      : [],
+    jobs = versionIds.length
+      ? (db
+          .prepare(
+            `SELECT id,version_id FROM asset_jobs WHERE version_id IN (${placeholders(versionIds.length)})`,
+          )
+          .all(...versionIds) as any[])
+      : [],
+    bindings = versionIds.length
+      ? (db
+          .prepare(
+            `SELECT entity_id,binding FROM asset_storage_bindings WHERE entity_type='version' AND entity_id IN (${placeholders(versionIds.length)})`,
+          )
+          .all(...versionIds) as any[])
+      : [],
+    posterIds = [
+      ...new Set(sources.map((s) => s.poster_media_id).filter(Boolean)),
+    ],
+    posters = posterIds.length
+      ? (db
+          .prepare(
+            `SELECT id,url FROM media WHERE id IN (${placeholders(posterIds.length)})`,
+          )
+          .all(...posterIds) as any[])
+      : [];
+  const versionsBySource = groupBy(versions, 'source_id'),
+    filesByVersion = groupBy(files, 'version_id'),
+    jobByVersion = new Map(jobs.map((j) => [j.version_id, j.id])),
+    bindingByVersion = new Map(
+      bindings.map((b) => [b.entity_id, JSON.parse(b.binding)]),
+    ),
+    posterUrls = new Map(posters.map((p) => [p.id, p.url])),
+    policyIds = [
+      ...new Set([...bindingByVersion.values()].map((b: any) => b.policyId)),
+    ],
+    policies = policyIds.length
+      ? (db
+          .prepare(
+            `SELECT id,name FROM storage_policies WHERE id IN (${placeholders(policyIds.length)})`,
+          )
+          .all(...policyIds) as any[])
+      : [],
+    policyNames = new Map(policies.map((p) => [p.id, p.name]));
+  let inherited: StoragePolicyBinding | undefined;
+  const storageOf = (versionId: string) => {
+    const binding =
+      bindingByVersion.get(versionId) ||
+      (inherited ??= legacyStorageBinding(db));
+    return {
+      storagePolicyId: binding.policyId,
+      storageName: policyNames.get(binding.policyId) || '原存储',
+      deliveryMode:
+        binding.driver === 'local-bundle'
+          ? ('bundled' as const)
+          : ('external' as const),
+    };
+  };
+  return sources.map((source) => {
+    const list: AssetVersion[] = (versionsBySource.get(source.id) ?? []).map(
+      (v) => ({
+        ...storageOf(v.id),
+        id: v.id,
+        jobId: jobByVersion.get(v.id) || null,
+        sourceId: v.source_id,
+        state: v.state,
+        recipe: JSON.parse(v.recipe),
+        processorVersion: v.processor_version,
+        mediaId: v.media_id,
+        createdAt: v.created_at,
+        error: v.error,
+        variants:
+          v.state === 'ready'
+            ? (filesByVersion.get(v.id) ?? []).map((f) => ({
+                id: f.id,
+                role: f.role,
+                url: f.url,
+                mime: f.mime,
+                size: f.size,
+                sha256: f.sha256,
+                width: f.width,
+                height: f.height,
+              }))
+            : [],
+      }),
+    );
+    const ready = list.find((v) => v.state === 'ready'),
+      original = ready?.variants.find((v) => v.role === 'original');
+    return {
+      ...(ready ? storageOf(ready.id) : list[0] ? storageOf(list[0].id) : {}),
+      id: source.id,
+      kind: source.kind,
+      name: source.name,
+      mime: source.mime,
+      size: source.size,
+      alt: source.alt,
+      group: source.group_name,
+      width: source.width,
+      height: source.height,
+      animated: !!source.animated,
+      playable: !!source.playable,
+      scanState: source.scan_state,
+      archived: !!source.archived,
+      shared: !!source.shared,
+      revision: source.revision,
+      createdAt: source.created_at,
+      legacy: false,
+      canEdit:
+        ['owner', 'admin'].includes(actor.role) ||
+        source.account_id === actor.accountId,
+      state: list[0]?.state || 'processing',
+      url: original?.url || null,
+      originalUrl: original?.url || null,
+      posterUrl: source.poster_media_id
+        ? (posterUrls.get(source.poster_media_id) ?? null)
+        : null,
+      versions: list,
+    };
+  });
+}
+function assetSourceFilter(
+  actor: AccountActor,
+  input: Record<string, string | undefined>,
+) {
+  const clauses: string[] = [],
+    values: (string | number)[] = [];
+  if (!['owner', 'admin'].includes(actor.role)) {
+    clauses.push('(s.account_id=? OR s.shared=1)');
+    values.push(actor.accountId);
+  }
+  clauses.push(`s.archived ${input.state === 'archived' ? '<>' : '='}0`);
+  const kinds = (input.kind || '')
+    .split(',')
+    .filter((k) => ['image', 'audio', 'video', 'pdf'].includes(k));
+  if (kinds.length) {
+    clauses.push(`s.kind IN (${placeholders(kinds.length)})`);
+    values.push(...kinds);
+  }
+  const search = (input.q || '').slice(0, 200);
+  if (search) {
+    // The exact comparison keeps non-ASCII case folding that SQLite's ASCII
+    // lower() cannot reproduce.
+    clauses.push(
+      "(instr(s.name||' '||s.alt||' '||s.group_name,?)>0 OR instr(lower(s.name||' '||s.alt||' '||s.group_name),lower(?))>0)",
+    );
+    values.push(search, search);
+  }
+  if (input.versionId) {
+    clauses.push(
+      'EXISTS(SELECT 1 FROM asset_versions v WHERE v.source_id=s.id AND v.id=?)',
+    );
+    values.push(input.versionId);
+  }
+  return {
+    where: clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '',
+    values,
+    kinds,
+    search,
+  };
+}
+function legacyAssetItem(media: MediaItem): AssetItem {
+  return {
+    id: media.id,
+    kind: 'image',
+    name: media.name,
+    mime: media.mime,
+    size: media.size,
+    alt: media.alt,
+    group: media.group,
+    width: null,
+    height: null,
+    animated: media.mime === 'image/gif',
+    playable: false,
+    scanState: 'not-required',
+    archived: !!media.archivedAt,
+    shared: false,
+    revision: media.revision,
+    createdAt: media.createdAt,
+    legacy: true,
+    canEdit: false,
+    state: 'ready',
+    url: media.url,
+    originalUrl: media.originalUrl,
+    posterUrl: null,
+    versions: [],
+  };
+}
+export async function listAssets(
+  db: Db,
+  actor: AccountActor,
+  input: Record<string, string | undefined> = {},
+) {
+  authorize(db, actor, 'media.read');
+  const page = Math.max(1, Number(input.page) || 1),
+    pageSize = Math.min(100, Math.max(1, Number(input.pageSize) || 24)),
+    filter = assetSourceFilter(actor, input),
+    offset = (page - 1) * pageSize,
+    sourceTotal = (
+      db
+        .prepare(`SELECT count(*) n FROM asset_sources s${filter.where}`)
+        .get(...filter.values) as any
+    ).n,
+    items = hydrateAssets(
+      db,
+      actor,
+      db
+        .prepare(
+          `SELECT s.* FROM asset_sources s${filter.where} ORDER BY s.created_at DESC,s.id DESC LIMIT ? OFFSET ?`,
+        )
+        .all(...filter.values, pageSize, offset) as any[],
+    );
+  // Legacy public URLs stay intact. They are not downloaded or silently reprocessed.
+  let total = sourceTotal;
+  if (!filter.kinds.length || filter.kinds.includes('image')) {
+    const query = {
+      state: input.state === 'archived' ? 'archived' : 'active',
+      q: filter.search,
+    } as const;
+    const legacyTotal = queryLegacyMedia(db, query, actor).total;
+    total = sourceTotal + legacyTotal;
+    const legacyOffset = Math.max(0, offset - sourceTotal);
+    if (legacyTotal && items.length < pageSize) {
+      const legacy = queryLegacyMedia(
+        db,
+        {
+          ...query,
+          page: Math.floor(legacyOffset / 100) + 1,
+          pageSize: 100,
+        },
+        actor,
+      );
+      for (const media of legacy.items.slice(legacyOffset % 100)) {
+        if (items.length >= pageSize) break;
+        items.push(legacyAssetItem(media));
+      }
+    }
+  }
+  const uploads = (
+    db
+      .prepare(
+        "SELECT id FROM asset_uploads WHERE account_id=? AND state!='ready' ORDER BY created_at DESC LIMIT 30",
+      )
+      .all(actor.accountId) as any[]
+  ).map((r) => assetUploadReceipt(db, actor, r.id));
+  const capabilities = await assetCapabilities();
+  authorize(db, actor, 'media.read');
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
+    uploads,
+    capabilities,
+  };
+}
 export function getAsset(db: Db, actor: AccountActor, id: string): AssetItem {
   const source = authorizeAsset(db, actor, id);
   const rows = db
@@ -323,114 +609,6 @@ export function assetUploadReceipt(
     db.prepare('SELECT 1 FROM asset_sources WHERE id=?').get(row.source_id)
       ? { asset: getAsset(db, actor, row.source_id) }
       : {}),
-  };
-}
-export async function listAssets(
-  db: Db,
-  actor: AccountActor,
-  input: Record<string, string | undefined> = {},
-) {
-  authorize(db, actor, 'media.read');
-  const page = Math.max(1, Number(input.page) || 1),
-    pageSize = Math.min(100, Math.max(1, Number(input.pageSize) || 24)),
-    search = (input.q || '').slice(0, 200),
-    kinds = (input.kind || '')
-      .split(',')
-      .filter((k) => ['image', 'audio', 'video', 'pdf'].includes(k));
-  const rows = db
-    .prepare('SELECT id FROM asset_sources ORDER BY created_at DESC,id DESC')
-    .all() as { id: string }[];
-  const items: AssetItem[] = [];
-  for (const row of rows) {
-    try {
-      const item = getAsset(db, actor, row.id);
-      if (
-        (!input.versionId ||
-          item.versions.some((v) => v.id === input.versionId)) &&
-        (input.state === 'archived' ? item.archived : !item.archived) &&
-        (!kinds.length || kinds.includes(item.kind)) &&
-        (!search ||
-          (item.name + ' ' + item.alt + ' ' + item.group)
-            .toLowerCase()
-            .includes(search.toLowerCase()))
-      )
-        items.push(item);
-    } catch (e) {
-      if (!(e instanceof AppError && e.status === 404)) throw e;
-    }
-  }
-  // Legacy public URLs stay intact. They are not downloaded or silently reprocessed.
-  if (!kinds.length || kinds.includes('image')) {
-    const mapped = new Set(
-      (
-        db
-          .prepare(
-            'SELECT media_id FROM asset_versions WHERE media_id IS NOT NULL',
-          )
-          .all() as any[]
-      ).map((v) => v.media_id),
-    );
-    let n = 1;
-    while (true) {
-      const legacy = queryMedia(
-        db,
-        {
-          page: n,
-          pageSize: 100,
-          state: input.state === 'archived' ? 'archived' : 'active',
-          q: search,
-        },
-        actor,
-      );
-      for (const media of legacy.items) {
-        if (mapped.has(media.id)) continue;
-        items.push({
-          id: media.id,
-          kind: 'image',
-          name: media.name,
-          mime: media.mime,
-          size: media.size,
-          alt: media.alt,
-          group: media.group,
-          width: null,
-          height: null,
-          animated: media.mime === 'image/gif',
-          playable: false,
-          scanState: 'not-required',
-          archived: !!media.archivedAt,
-          shared: false,
-          revision: media.revision,
-          createdAt: media.createdAt,
-          legacy: true,
-          canEdit: false,
-          state: 'ready',
-          url: media.url,
-          originalUrl: media.originalUrl,
-          posterUrl: null,
-          versions: [],
-        });
-      }
-      if (n >= legacy.totalPages) break;
-      n++;
-    }
-  }
-  const uploads = (
-    db
-      .prepare(
-        "SELECT id FROM asset_uploads WHERE account_id=? AND state!='ready' ORDER BY created_at DESC LIMIT 30",
-      )
-      .all(actor.accountId) as any[]
-  ).map((r) => assetUploadReceipt(db, actor, r.id));
-  const capabilities = await assetCapabilities();
-  authorize(db, actor, 'media.read');
-  return {
-    items: items.slice((page - 1) * pageSize, page * pageSize),
-    total: items.length,
-    page,
-    pageSize,
-    totalPages: Math.ceil(items.length / pageSize),
-    uploads,
-    capabilities,
   };
 }
 async function space(db: Db, root: string, additional: number) {
@@ -1665,17 +1843,29 @@ export function assertAssetScanAccepted(db: Db, sourceId: string) {
 }
 export function assetMediaManifest(db: Db): AssetMediaManifest {
   const images: AssetMediaManifest['images'] = [],
-    attachments: AssetMediaManifest['attachments'] = [];
-  for (const row of db
-    .prepare(
-      "SELECT v.*,s.kind,s.playable,s.animated,s.poster_media_id FROM asset_versions v JOIN asset_sources s ON s.id=v.source_id WHERE v.state='ready' AND s.scan_state!='rejected'",
-    )
-    .all() as any[]) {
-    const files = db
-        .prepare(
-          'SELECT * FROM asset_files WHERE version_id=? AND remote_verified=1',
-        )
-        .all(row.id) as any[],
+    attachments: AssetMediaManifest['attachments'] = [],
+    ready = db
+      .prepare(
+        "SELECT v.*,s.kind,s.playable,s.animated,s.poster_media_id FROM asset_versions v JOIN asset_sources s ON s.id=v.source_id WHERE v.state='ready' AND s.scan_state!='rejected'",
+      )
+      .all() as any[];
+  // One pass for every ready version keeps preview and publish packaging free of
+  // a per-version query.
+  const filesByVersion = new Map<string, any[]>();
+  for (let i = 0; i < ready.length; i += 200) {
+    const chunk = ready.slice(i, i + 200);
+    for (const row of db
+      .prepare(
+        `SELECT * FROM asset_files WHERE version_id IN (${placeholders(chunk.length)}) AND remote_verified=1`,
+      )
+      .all(...chunk.map((r) => r.id)) as any[]) {
+      const list = filesByVersion.get(row.version_id);
+      if (list) list.push(row);
+      else filesByVersion.set(row.version_id, [row]);
+    }
+  }
+  for (const row of ready) {
+    const files = filesByVersion.get(row.id) ?? [],
       original = files.find((f) => f.role === 'original');
     if (!original) continue;
     if (row.kind === 'image') {

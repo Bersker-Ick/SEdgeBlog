@@ -15,6 +15,7 @@ import {
 } from '@sedge/contracts';
 import { type Db, now, uid, audit } from './db.ts';
 import { fail } from './errors.ts';
+import type { AccountActor } from './authorization.ts';
 import {
   contentEnabled,
   requireContentPlugin,
@@ -64,6 +65,112 @@ export function getContent(db: Db, id: string): AdminContent {
     withdrawn: !!row.withdrawn,
     updatedAt: row.updated_at,
     content: revisionOf(db, id, row.revision),
+  };
+}
+export const CONTENT_STATUSES = [
+  'all',
+  'draft',
+  'changed',
+  'published',
+  'withdrawn',
+] as const;
+export type ContentListQuery = {
+  kind?: string;
+  q?: string;
+  status?: string;
+  group?: string;
+  page?: number | string;
+  pageSize?: number | string;
+  unpaged?: boolean;
+};
+export const CONTENT_PAGE_MAX = 200;
+// The admin list is served from one JOIN over contents and their current
+// revision: permission, kind, search, status and group all narrow the row set
+// in SQL, so a long blog never turns into a per-content authorization sweep.
+export function listContents(
+  db: Db,
+  actor: AccountActor,
+  query: ContentListQuery = {},
+) {
+  const kind = (query.kind || '').slice(0, 32),
+    search = (query.q || '').trim().slice(0, 200),
+    status = CONTENT_STATUSES.includes(query.status as any)
+      ? query.status!
+      : 'all',
+    group = (query.group || '').slice(0, 80),
+    page = Math.max(1, Math.floor(Number(query.page) || 1)),
+    pageSize = Math.min(
+      CONTENT_PAGE_MAX,
+      Math.max(1, Math.floor(Number(query.pageSize) || 24)),
+    );
+  const params: unknown[] = [];
+  const where: string[] = [];
+  if (kind) {
+    where.push("json_extract(r.value,'$.kind')=?");
+    params.push(kind);
+  }
+  if (!['owner', 'admin'].includes(actor.role)) {
+    where.push(
+      'EXISTS (SELECT 1 FROM content_ownership o WHERE o.content_id=c.id AND o.account_id=?)',
+    );
+    params.push(actor.accountId);
+  }
+  if (status === 'draft')
+    where.push('c.selected_revision IS NULL AND c.withdrawn=0');
+  else if (status === 'changed')
+    where.push(
+      'c.selected_revision IS NOT NULL AND c.selected_revision!=c.revision AND c.withdrawn=0',
+    );
+  else if (status === 'published')
+    where.push('c.selected_revision IS NOT NULL AND c.withdrawn=0');
+  else if (status === 'withdrawn') where.push('c.withdrawn=1');
+  if (search) {
+    where.push(
+      "(instr(lower(json_extract(r.value,'$.title')),lower(?))>0 OR instr(lower(c.path),lower(?))>0 OR instr(lower(json_extract(r.value,'$.path')),lower(?))>0 OR EXISTS (SELECT 1 FROM json_each(r.value,'$.tags') t WHERE instr(lower(t.value),lower(?))>0))",
+    );
+    params.push(search, search, search, search);
+  }
+  if (group) {
+    where.push("json_extract(r.value,'$.features.link.group')=?");
+    params.push(group);
+  }
+  const filter = where.length ? ' WHERE ' + where.join(' AND ') : '';
+  const join =
+    ' FROM contents c JOIN revisions r ON r.content_id=c.id AND r.revision=c.revision' +
+    filter;
+  const total = Number(
+    (db.prepare('SELECT count(*) n' + join).get(...params) as any).n,
+  );
+  const rows = (
+    query.unpaged
+      ? db
+          .prepare(
+            'SELECT c.id,c.revision,c.selected_revision,c.withdrawn,c.updated_at,r.value' +
+              join +
+              ' ORDER BY c.updated_at DESC,c.rowid ASC',
+          )
+          .all(...params)
+      : db
+          .prepare(
+            'SELECT c.id,c.revision,c.selected_revision,c.withdrawn,c.updated_at,r.value' +
+              join +
+              ' ORDER BY c.updated_at DESC,c.rowid ASC LIMIT ? OFFSET ?',
+          )
+          .all(...params, pageSize, (page - 1) * pageSize)
+  ) as any[];
+  return {
+    items: rows.map((row) => ({
+      id: row.id as string,
+      revision: row.revision as number,
+      publishedRevision: (row.selected_revision as number | null) ?? null,
+      withdrawn: !!row.withdrawn,
+      updatedAt: row.updated_at as string,
+      content: JSON.parse(row.value as string) as ContentInput,
+    })),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
   };
 }
 function checkPath(db: Db, path: string, id?: string) {

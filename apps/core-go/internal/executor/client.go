@@ -24,8 +24,15 @@ import (
 type Client struct {
 	http                  *http.Client
 	base, instance, token string
+	control               time.Duration
 }
-type Options struct{ URL, Socket, InstanceID, Token string }
+type Options struct {
+	URL, Socket, InstanceID, Token string
+	// ControlTimeout bounds every non-streaming executor call. Streaming
+	// transfers deliberately keep the caller's context: an overall client
+	// deadline would abort valid large uploads and downloads.
+	ControlTimeout time.Duration
+}
 
 func New(o Options) (*Client, error) {
 	if len(o.Token) < 32 || o.InstanceID == "" {
@@ -33,6 +40,12 @@ func New(o Options) (*Client, error) {
 	}
 	if o.URL == "" {
 		o.URL = "http://localhost"
+	}
+	if o.ControlTimeout == 0 {
+		o.ControlTimeout = 30 * time.Second
+	}
+	if o.ControlTimeout < time.Millisecond {
+		return nil, errors.New("invalid executor control timeout")
 	}
 	u, e := url.Parse(o.URL)
 	if e != nil || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Path != "" && u.Path != "/" {
@@ -51,7 +64,7 @@ func New(o Options) (*Client, error) {
 	} else if u.Scheme != "https" && (u.Scheme != "http" || u.Hostname() != "localhost" && !net.ParseIP(u.Hostname()).IsLoopback()) {
 		return nil, errors.New("remote executor requires HTTPS")
 	}
-	return &Client{&http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, strings.TrimRight(o.URL, "/"), o.InstanceID, o.Token}, nil
+	return &Client{&http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, strings.TrimRight(o.URL, "/"), o.InstanceID, o.Token, o.ControlTimeout}, nil
 }
 func (c *Client) request(ctx context.Context, method, path string, body io.Reader, size int64, contentType string) (*http.Response, error) {
 	r, e := http.NewRequestWithContext(ctx, method, c.base+path, body)
@@ -64,6 +77,9 @@ func (c *Client) request(ctx context.Context, method, path string, body io.Reade
 	r.ContentLength = size
 	response, e := c.http.Do(r)
 	if e != nil {
+		if errors.Is(e, context.DeadlineExceeded) {
+			return nil, errors.New("executor call timed out; query existing execution before retry")
+		}
 		return nil, errors.New("executor response unavailable; query existing execution before retry")
 	}
 	return response, nil
@@ -78,6 +94,8 @@ func (c *Client) json(ctx context.Context, method, path string, input, out any) 
 		}
 	}
 	defer clear(body)
+	ctx, cancel := context.WithTimeout(ctx, c.control)
+	defer cancel()
 	r, e := c.request(ctx, method, path, bytes.NewReader(body), int64(len(body)), "application/json")
 	if e != nil {
 		return e

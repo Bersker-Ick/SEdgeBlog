@@ -5,7 +5,6 @@ import {
   retainAtomicSource,
   markdownTree,
   type MarkdownNode,
-  type SourceBlock,
 } from './source';
 export interface PreservedBlock {
   node: ProseNode;
@@ -286,7 +285,7 @@ function positionPairs(
             ? 'math'
             : node.type.name;
       const text = node.text || node.attrs.value || '';
-      let index = markdown.findIndex(
+      const index = markdown.findIndex(
         (leaf, i) =>
           i >= cursor &&
           (kind === 'text'

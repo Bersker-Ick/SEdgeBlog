@@ -6,10 +6,12 @@ import (
 	"errors"
 	"github.com/go-chi/chi/v5"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/agentapi"
@@ -67,6 +69,10 @@ type App struct {
 	updateNonceMu      sync.Mutex
 	updateNonceCount   int
 	updateNonceCleaned time.Time
+	originMu           sync.Mutex
+	allowedCached      map[string]bool
+	allowedCachedUntil time.Time
+	requestIDs         atomic.Uint64
 	Agents             *agentapi.Service
 	Candidates         *publishing.CandidateService
 	requestSlots       chan struct{}
@@ -197,7 +203,10 @@ func (a *App) route(pattern string, admin bool, h handler) {
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
+	// A truncated body is a client-visible failure; the payload is never logged.
+	if e := json.NewEncoder(w).Encode(value); e != nil {
+		slog.Error("http response encoding failed", "status", status, "error", e.Error())
+	}
 }
 
 type publicError interface {
@@ -263,8 +272,46 @@ func (a *App) settings(ctx context.Context) (content.Object, error) {
 	}
 	return contracts.ParseObject("SiteSettingsSchema", raw)
 }
+
+// allowedOriginsTTL bounds how long a settings-derived CORS origin stays cached.
+// Settings writes drop the cache immediately, so this only covers offline
+// changes made while the core holds the database.
+const allowedOriginsTTL = 10 * time.Second
+
+// allowedOrigins never fails open: if the settings row cannot be read or
+// validated, only the configured origins are allowed.
+func (a *App) allowedOrigins(ctx context.Context) map[string]bool {
+	a.originMu.Lock()
+	cached, until := a.allowedCached, a.allowedCachedUntil
+	a.originMu.Unlock()
+	if cached != nil && time.Now().Before(until) {
+		return cached
+	}
+	allowed := map[string]bool{}
+	for _, o := range a.options.AllowedOrigins {
+		if o != "" && o != "null" {
+			allowed[o] = true
+		}
+	}
+	if settings, e := a.settings(ctx); e == nil {
+		if u, e := url.Parse(content.Text(settings, "siteUrl")); e == nil {
+			allowed[u.Scheme+"://"+u.Host] = true
+		}
+	}
+	a.originMu.Lock()
+	a.allowedCached, a.allowedCachedUntil = allowed, time.Now().Add(allowedOriginsTTL)
+	a.originMu.Unlock()
+	return allowed
+}
+
+func (a *App) invalidateAllowedOrigins() {
+	a.originMu.Lock()
+	a.allowedCached, a.allowedCachedUntil = nil, time.Time{}
+	a.originMu.Unlock()
+}
+
 func (a *App) Handler() http.Handler {
-	return a.requestBounds(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return a.recoverPanics(a.requestBounds(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/api/internal/updates/") {
 			if !a.DB.Maintenance.Enter() {
 				w.Header().Set("Retry-After", "60")
@@ -279,17 +326,7 @@ func (a *App) Handler() http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
-			allowed := map[string]bool{}
-			for _, o := range a.options.AllowedOrigins {
-				if o != "" && o != "null" {
-					allowed[o] = true
-				}
-			}
-			if settings, e := a.settings(r.Context()); e == nil {
-				if u, e := url.Parse(content.Text(settings, "siteUrl")); e == nil {
-					allowed[u.Scheme+"://"+u.Host] = true
-				}
-			}
+			allowed := a.allowedOrigins(r.Context())
 			origin := r.Header.Get("Origin")
 			if allowed[origin] {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
@@ -318,5 +355,5 @@ func (a *App) Handler() http.Handler {
 			}
 		}
 		a.mux.ServeHTTP(w, r)
-	}))
+	})))
 }

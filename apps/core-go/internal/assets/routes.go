@@ -96,6 +96,14 @@ func (s *Service) RegisterRoutes(registerMux func(string, bool, func(*http.Reque
 					return nil, 0, fail(400, "VALIDATION_ERROR", "分片编号无效")
 				}
 				out, e = s.ReceivePart(ctx, p, id, part, r.Header.Get("X-Part-SHA256"), r.Body)
+				if e == nil {
+					// A fixed-size part never reaches EOF, so the deferred
+					// session recheck is triggered explicitly here.
+					e = security.FinishRecheck(r)
+					if e != nil {
+						out = nil
+					}
+				}
 			case "receipt":
 				out, e = s.UploadReceipt(ctx, p, id)
 			case "complete":

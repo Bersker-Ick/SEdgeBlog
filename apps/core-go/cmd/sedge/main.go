@@ -30,6 +30,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/themes"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
+	"golang.org/x/sys/unix"
 )
 
 func main() {
@@ -158,19 +159,14 @@ func run() error {
 	if instanceLease != nil {
 		defer instanceLease.Close()
 	}
-	lockPath := absolute + ".core.lock"
-	if info, err := os.Lstat(lockPath); err == nil && (!info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0) {
-		return errors.New("invalid core lock file")
-	}
-	lock, e := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0600)
+	// The lock is opened without following links and validated after open, so a
+	// pre-existing symlink or a foreign file can never be locked or trusted.
+	lock, e := instanceLock(absolute + ".core.lock")
 	if e != nil {
-		return errors.New("cannot open core process lock")
+		return e
 	}
 	defer lock.Close()
-	if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
-		return errors.New("another core or CLI owns this database")
-	}
-	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+	defer unix.Flock(int(lock.Fd()), unix.LOCK_UN)
 	if command == "import-halo" {
 		r, e := operations.ImportHalo(context.Background(), operations.ImportOptions{InventoryPath: *inventory, DBPath: absolute, ReportPath: *report, Apply: true})
 		if e != nil {
@@ -300,11 +296,19 @@ func run() error {
 		if e != nil {
 			return errors.New("backup operator unavailable")
 		}
-		v, e := app.Operations.EnqueueBackup(stop, actor, database.ID())
+		job, e := database.NewID()
+		if e != nil {
+			return errors.New("backup operation identity unavailable")
+		}
+		v, e := app.Operations.EnqueueBackup(stop, actor, job)
 		if e != nil {
 			return e
 		}
-		if _, e = app.Operations.RunOne(stop, database.ID(), nil); e != nil {
+		attempt, e := database.NewID()
+		if e != nil {
+			return errors.New("backup operation identity unavailable")
+		}
+		if _, e = app.Operations.RunOne(stop, attempt, nil); e != nil {
 			return errors.New("backup worker failed")
 		}
 		return json.NewEncoder(os.Stdout).Encode(contracts.Plain(v))

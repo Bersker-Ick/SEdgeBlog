@@ -1,0 +1,59 @@
+{
+  "chunks": {
+    "index*": {
+      "raw": 130000,
+      "gzip": 50000,
+      "note": "Eager admin entry: router, app shell and the shared component kit every route needs."
+    },
+    "schemas*": {
+      "raw": 95000,
+      "gzip": 26000,
+      "note": "Generated contract schemas, fetched by the settings, storage and update views."
+    },
+    "CodeEditor*": {
+      "raw": 640000,
+      "gzip": 218000,
+      "note": "Route-lazy CodeMirror markdown editor; pulls the language and theme chunks below."
+    },
+    "VisualEditor*": {
+      "raw": 800000,
+      "gzip": 242000,
+      "note": "Route-lazy Milkdown WYSIWYG editor; the heaviest single route dependency."
+    },
+    "preview-worker*": {
+      "raw": 880000,
+      "gzip": 265000,
+      "note": "Sandboxed preview worker bundle. Never on the admin page critical path, so it is tracked separately."
+    },
+    "cpp*": {
+      "raw": 825000,
+      "gzip": 56000,
+      "note": "CodeMirror C++ mode, lazily imported by the code editor."
+    },
+    "emacs-lisp*": {
+      "raw": 830000,
+      "gzip": 210000,
+      "note": "CodeMirror Emacs Lisp mode, lazily imported by the code editor."
+    },
+    "wasm*": {
+      "raw": 655000,
+      "gzip": 242000,
+      "note": "CodeMirror WASM mode, lazily imported by the code editor."
+    },
+    "wolfram*": {
+      "raw": 280000,
+      "gzip": 83000,
+      "note": "CodeMirror Wolfram mode, lazily imported by the code editor."
+    }
+  },
+  "default": {
+    "raw": 200000,
+    "gzip": 32000,
+    "note": "Ceiling for every other route chunk, so a new oversized lazy chunk cannot slip past the named budgets."
+  },
+  "total": {
+    "raw": 148000,
+    "gzip": 54000,
+    "note": "Everything downloaded before the first route renders: the entry chunk, its static imports and their CSS."
+  }
+}

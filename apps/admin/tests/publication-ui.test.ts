@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import * as vue from 'vue';
 import ts from 'typescript';
+import { bindPublicationQueue } from '../src/publication-bindings.ts';
 
 async function harness(
   file: string,
@@ -39,6 +40,18 @@ async function harness(
   const reactiveProps = vue.reactive(props);
   let storageFailure = false;
   let failWrite: Error | undefined;
+  const harnessStorage = {
+    get length() {
+      return store.size;
+    },
+    key: (index: number) => [...store.keys()][index] ?? null,
+    getItem: (key: string) => store.get(key) || null,
+    setItem: (key: string, value: string) => {
+      if (storageFailure) throw new Error('storage unavailable');
+      store.set(key, value);
+    },
+    removeItem: (key: string) => store.delete(key),
+  };
   const api = async (path: string) => {
     reads.push(path);
     return path === '/admin/writing/settings'
@@ -80,6 +93,14 @@ async function harness(
                 }
               : name.endsWith('/confirmation')
                 ? { confirmAction: async () => true }
+                : name === '../publication-bindings'
+                  ? {
+                      bindPublicationQueue: (deps: any) =>
+                        bindPublicationQueue({
+                          ...deps,
+                          storage: harnessStorage,
+                        }),
+                    }
                 : name.endsWith('.vue')
                   ? {}
                   : require(name),
@@ -88,18 +109,7 @@ async function harness(
       console,
       setTimeout,
       clearTimeout,
-      localStorage: {
-        get length() {
-          return store.size;
-        },
-        key: (index: number) => [...store.keys()][index] ?? null,
-        getItem: (key: string) => store.get(key) || null,
-        setItem: (key: string, value: string) => {
-          if (storageFailure) throw new Error('storage unavailable');
-          store.set(key, value);
-        },
-        removeItem: (key: string) => store.delete(key),
-      },
+      localStorage: harnessStorage,
     }),
   );
   await vue.nextTick();

@@ -496,8 +496,23 @@ async function initialize(root: HTMLElement) {
     more.disabled = true;
     try {
       await loadComments(true);
-    } catch {
-      connection.textContent = '更多留言暂时加载失败，请重试。';
+    } catch (error) {
+      if (
+        error instanceof RequestError &&
+        error.code === 'COMMENT_CURSOR_INVALID'
+      ) {
+        // The paging token is opaque and per article, so a rejected one cannot
+        // be repaired. Start the list over instead of leaving a dead button.
+        cursor = null;
+        try {
+          await loadComments(false);
+          connection.textContent = '';
+        } catch {
+          connection.textContent = '更多留言暂时加载失败，请重试。';
+        }
+      } else {
+        connection.textContent = '更多留言暂时加载失败，请重试。';
+      }
     } finally {
       more.disabled = false;
     }

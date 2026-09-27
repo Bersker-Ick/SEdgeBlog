@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/content"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/cryptox"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 )
@@ -54,28 +55,11 @@ func (a *App) registerPublic() {
 		if _, e := a.Content.PublicSubject(r.Context(), id); e != nil {
 			return response{}, e
 		}
-		all, e := a.Content.PublicComments(r.Context(), id)
+		page, e := a.Content.CommentPage(r.Context(), id, r.URL.Query().Get("cursor"), content.CommentPageLimit)
 		if e != nil {
 			return response{}, e
 		}
-		start := 0
-		if cursor := r.URL.Query().Get("cursor"); cursor != "" {
-			for i, c := range all {
-				if c.ID == cursor {
-					start = i + 1
-					break
-				}
-			}
-		}
-		end := start + 50
-		if end > len(all) {
-			end = len(all)
-		}
-		var next any
-		if end < len(all) {
-			next = all[end-1].ID
-		}
-		return response{Data: map[string]any{"comments": all[start:end], "nextCursor": next}}, nil
+		return response{Data: page}, nil
 	})
 	a.route("POST /api/public/subjects/{id}/comments", false, func(r *http.Request) (response, error) {
 		if e := a.Interactions.RateLimit(r.Context(), "comment-ip:"+cryptox.SHA256(a.ip(r)), 120, 600); e != nil {

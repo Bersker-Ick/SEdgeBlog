@@ -21065,6 +21065,419 @@
     ]
   },
   {
+    "name": "PublicationOperationInputSchema",
+    "id": "generated-positive",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001"
+    },
+    "success": true,
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\"}"
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "unknown-property",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "unexpected": true
+    },
+    "success": true,
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\"}"
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "missing-operationId",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationInputSchema",
+    "id": "null-operationId",
+    "input": {
+      "operationId": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "generated-positive",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": "x",
+      "generation": 1,
+      "resolved": true
+    },
+    "success": true,
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"releaseId\":\"x\",\"generation\":1,\"resolved\":true}"
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "releaseId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "generation"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected number, received undefined"
+      },
+      {
+        "path": [
+          "resolved"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid input: expected true"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "unknown-property",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": "x",
+      "generation": 1,
+      "resolved": true,
+      "unexpected": true
+    },
+    "success": true,
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"releaseId\":\"x\",\"generation\":1,\"resolved\":true}"
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "missing-operationId",
+    "input": {
+      "releaseId": "x",
+      "generation": 1,
+      "resolved": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "null-operationId",
+    "input": {
+      "operationId": null,
+      "releaseId": "x",
+      "generation": 1,
+      "resolved": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "missing-releaseId",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "generation": 1,
+      "resolved": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "releaseId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "null-releaseId",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": null,
+      "generation": 1,
+      "resolved": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "releaseId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "missing-generation",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": "x",
+      "resolved": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "generation"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected number, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "null-generation",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": "x",
+      "generation": null,
+      "resolved": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "generation"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected number, received null"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "missing-resolved",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": "x",
+      "generation": 1
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "resolved"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid input: expected true"
+      }
+    ]
+  },
+  {
+    "name": "PublicationOperationSchema",
+    "id": "null-resolved",
+    "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
+      "releaseId": "x",
+      "generation": 1,
+      "resolved": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "resolved"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid input: expected true"
+      }
+    ]
+  },
+  {
     "name": "PublicationReasonInputSchema",
     "id": "generated-positive",
     "input": {
@@ -21183,11 +21596,12 @@
     "name": "PublicationSelectionInputSchema",
     "id": "generated-positive",
     "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
       "selections": [],
       "reason": ""
     },
     "success": true,
-    "outputJSON": "{\"selections\":[],\"reason\":\"\"}"
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"selections\":[],\"reason\":\"\"}"
   },
   {
     "name": "PublicationSelectionInputSchema",
@@ -21249,6 +21663,13 @@
     "issues": [
       {
         "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
           "selections"
         ],
         "code": "invalid_type",
@@ -21273,17 +21694,56 @@
     "name": "PublicationSelectionInputSchema",
     "id": "unknown-property",
     "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
       "selections": [],
       "reason": "",
       "unexpected": true
     },
     "success": true,
-    "outputJSON": "{\"selections\":[],\"reason\":\"\"}"
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"selections\":[],\"reason\":\"\"}"
+  },
+  {
+    "name": "PublicationSelectionInputSchema",
+    "id": "missing-operationId",
+    "input": {
+      "selections": [],
+      "reason": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "PublicationSelectionInputSchema",
+    "id": "null-operationId",
+    "input": {
+      "operationId": null,
+      "selections": [],
+      "reason": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "operationId"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
   },
   {
     "name": "PublicationSelectionInputSchema",
     "id": "missing-selections",
     "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
       "reason": ""
     },
     "success": false,
@@ -21301,6 +21761,7 @@
     "name": "PublicationSelectionInputSchema",
     "id": "null-selections",
     "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
       "selections": null,
       "reason": ""
     },
@@ -21319,15 +21780,17 @@
     "name": "PublicationSelectionInputSchema",
     "id": "missing-reason",
     "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
       "selections": []
     },
     "success": true,
-    "outputJSON": "{\"selections\":[],\"reason\":\"\"}"
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"selections\":[],\"reason\":\"\"}"
   },
   {
     "name": "PublicationSelectionInputSchema",
     "id": "null-reason",
     "input": {
+      "operationId": "10000000-0000-4000-8000-000000000001",
       "selections": [],
       "reason": null
     },

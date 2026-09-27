@@ -61,7 +61,7 @@ func TestUpdateCandidateMigratesOnlyExistingGenerationAndPreservesPrivateData(t 
 	if e = json.Unmarshal(output.Bytes(), &result); e != nil {
 		t.Fatal(e)
 	}
-	if result["schema"] != float64(12) || result["valid"] != true {
+	if result["schema"] != float64(database.LatestGoSchema) || result["valid"] != true {
 		t.Fatal(result)
 	}
 	db, e = database.Open(path, database.Options{ExistingOnly: true, NoMigrate: true})

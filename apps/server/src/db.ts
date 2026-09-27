@@ -78,6 +78,11 @@ export function openDb(
   CREATE TABLE IF NOT EXISTS subscription_operations(operation_id TEXT PRIMARY KEY,request_hash TEXT NOT NULL,created_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS mail_release_receipts(release_id TEXT PRIMARY KEY REFERENCES releases(id),created_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS mail_notified_contents(content_id TEXT PRIMARY KEY REFERENCES contents(id),release_id TEXT REFERENCES releases(id),created_at TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS release_summaries(release_id TEXT PRIMARY KEY REFERENCES releases(id),theme TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS release_content_refs(release_id TEXT NOT NULL REFERENCES releases(id),content_id TEXT NOT NULL,PRIMARY KEY(release_id,content_id));
+  CREATE INDEX IF NOT EXISTS release_content_refs_content ON release_content_refs(content_id);
+  CREATE TABLE IF NOT EXISTS release_comment_refs(release_id TEXT NOT NULL REFERENCES releases(id),comment_id TEXT NOT NULL,PRIMARY KEY(release_id,comment_id));
+  CREATE INDEX IF NOT EXISTS release_comment_refs_comment ON release_comment_refs(comment_id);
   `);
   db.prepare('INSERT OR IGNORE INTO settings VALUES (1,?)').run(
     JSON.stringify(SiteSettingsSchema.parse({})),
@@ -101,6 +106,37 @@ export function openDb(
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (4,?)').run(now());
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (5,?)').run(now());
   db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (6,?)').run(now());
+  // Releases frozen before this version carry no summary or reference rows; fill
+  // them in once so the release list and withdrawal lookup stay bounded.
+  for (const row of db
+    .prepare(
+      'SELECT id,bundle FROM releases WHERE id NOT IN (SELECT release_id FROM release_summaries)',
+    )
+    .all() as { id: string; bundle: string }[]) {
+    const bundle = JSON.parse(row.bundle) as {
+      theme?: unknown;
+      contents?: {
+        id: string;
+        snapshot?: { comments?: { id: string }[] };
+      }[];
+    };
+    db.prepare('INSERT OR REPLACE INTO release_summaries VALUES(?,?)').run(
+      row.id,
+      JSON.stringify(bundle.theme ?? null),
+    );
+    for (const content of bundle.contents ?? []) {
+      db.prepare('INSERT OR IGNORE INTO release_content_refs VALUES(?,?)').run(
+        row.id,
+        content.id,
+      );
+      for (const comment of content.snapshot?.comments ?? [])
+        db.prepare('INSERT OR IGNORE INTO release_comment_refs VALUES(?,?)').run(
+          row.id,
+          comment.id,
+        );
+    }
+  }
+  db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES (7,?)').run(now());
   return db;
 }
 export function audit(db: Db, action: string, entityId: string | null = null) {

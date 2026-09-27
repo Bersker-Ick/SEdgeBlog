@@ -13,19 +13,7 @@ import (
 )
 
 func (a *App) publicationTargets(requested []string) ([]string, error) {
-	if requested == nil {
-		return append([]string{}, a.options.Targets...), nil
-	}
-	known := map[string]bool{}
-	for _, id := range a.options.Targets {
-		known[id] = true
-	}
-	for _, id := range requested {
-		if !known[id] {
-			return nil, apierr.New(400, "TARGET_UNKNOWN", "发布目标未配置")
-		}
-	}
-	return requested, nil
+	return publishing.ResolveTargets(requested, a.options.Targets)
 }
 func publicationReason(r *http.Request) (string, error) {
 	var raw any = map[string]any{}
@@ -45,25 +33,12 @@ func (a *App) registerPublication() {
 		if e != nil {
 			return nil, 0, e
 		}
-		o, e := contracts.ParseObject("PublicationSelectionInputSchema", raw)
-		if e != nil {
-			return nil, 0, e
-		}
-		var input struct {
-			Selections []publishing.Selection `json:"selections"`
-			Targets    []string               `json:"targets"`
-			Reason     string                 `json:"reason"`
-		}
-		b, _ := json.Marshal(o)
-		if e = json.Unmarshal(b, &input); e != nil {
-			return nil, 0, e
-		}
-		targets, e := a.publicationTargets(input.Targets)
-		if e != nil {
-			return nil, 0, e
-		}
-		out, e := a.Publishing.QueueAuthorizedRelease(r.Context(), security.FromContext(r.Context()), input.Selections, targets, input.Reason)
+		out, e := a.Publishing.QueueAuthorizedPublication(r.Context(), security.FromContext(r.Context()), a.options.Targets, raw)
 		return out, 202, e
+	})
+	a.moduleRoute("GET /api/admin/publish-operations/{id}", true, func(r *http.Request) (any, int, error) {
+		v, e := a.Publishing.PublicationOperation(r.Context(), security.FromContext(r.Context()), r.PathValue("id"))
+		return v, 200, e
 	})
 	a.moduleRoute("POST /api/admin/contents/{id}/withdraw", true, func(r *http.Request) (any, int, error) {
 		v, e := a.Publishing.AuthorizedWithdraw(r.Context(), security.FromContext(r.Context()), r.PathValue("id"), a.options.Targets)
@@ -123,29 +98,12 @@ func (a *App) registerPublication() {
 		return map[string]bool{"queued": true}, 202, e
 	})
 	a.moduleRoute("GET /api/admin/releases", true, func(r *http.Request) (any, int, error) {
-		if _, e := a.Security.Authorize(r.Context(), security.FromContext(r.Context()), "content.publish", security.Resource{}); e != nil {
-			return nil, 0, e
-		}
-		rows, e := a.DB.Query(r.Context(), "SELECT id,generation,created_at,state,error,revoked,bundle FROM releases ORDER BY generation DESC LIMIT 100")
-		if e != nil {
-			return nil, 0, e
-		}
-		out := []any{}
-		for _, row := range rows {
-			var b map[string]any
-			if e = json.Unmarshal([]byte(row.String("bundle")), &b); e != nil {
-				return nil, 0, e
-			}
-			deploys, e := a.DB.Query(r.Context(), "SELECT id,target,state,url,error FROM deployments WHERE release_id=? ORDER BY target", row.String("id"))
-			if e != nil {
-				return nil, 0, e
-			}
-			clean, e := a.DB.Query(r.Context(), "SELECT id,target,state,error FROM cleanup_jobs WHERE release_id=?", row.String("id"))
-			if e != nil {
-				return nil, 0, e
-			}
-			out = append(out, map[string]any{"id": row.String("id"), "generation": row.Int("generation"), "createdAt": row.String("created_at"), "state": row.String("state"), "error": row["error"], "revoked": row.Bool("revoked"), "theme": b["theme"], "deployments": deploys, "cleanup": clean})
-		}
-		return out, 200, nil
+		query := r.URL.Query()
+		page, e := a.Publishing.ReleasePageResult(r.Context(), security.FromContext(r.Context()), query.Get("limit"), query.Get("before"), query.Get("attention") == "1")
+		return page, 200, e
+	})
+	a.moduleRoute("GET /api/admin/releases/{id}", true, func(r *http.Request) (any, int, error) {
+		v, e := a.Publishing.ReleaseDetail(r.Context(), security.FromContext(r.Context()), r.PathValue("id"))
+		return v, 200, e
 	})
 }

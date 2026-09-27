@@ -33,13 +33,15 @@ import {
   recoveryKey,
   discoverRecoveries,
   type RecoveryCandidate,
-  recoveryTab,
+  documentInstance,
+  prunableCopies,
   metadataLabel,
   revisionDifference,
   type RecoveryDraft,
   type PendingWriting,
   type UploadRecovery,
 } from '../writing-draft';
+import { bindPublicationQueue } from '../publication-bindings';
 import SchedulePublish from '../components/SchedulePublish.vue';
 import type { EditorAdapter, InsertionAnchor } from '../editor/adapter';
 import type { WritingTemplate } from '../../../../packages/contracts/src/editor';
@@ -119,6 +121,14 @@ const content = ref<ContentInput>(empty()),
   record = ref<AdminContent | null>(null),
   baseline = ref(''),
   revisions = ref<Revision[]>([]);
+const publications = bindPublicationQueue({
+  storage: localStorage,
+  send,
+  api,
+  session,
+  ApiFailure,
+  newOperationId: () => crypto.randomUUID(),
+});
 const loading = ref(false),
   busy = ref(false),
   ready = ref(false),
@@ -462,7 +472,11 @@ const saving = ref(false),
   autoPaused = ref(false),
   saveConflict = ref(false),
   recovery = ref<RecoveryDraft | null>(null),
-  recoveryWarning = ref('');
+  // recoveryWarning tracks whether the browser copy can be written at all and is
+  // cleared by the next successful write. recoveryNotice carries a decision the
+  // author has to see, so no later write may erase it.
+  recoveryWarning = ref(''),
+  recoveryNotice = ref('');
 const recoveryChoices = ref<RecoveryCandidate[]>([]),
   selectedRecoveryKey = ref('');
 const currentOwner = () =>
@@ -470,13 +484,12 @@ const currentOwner = () =>
 const owner = ref(''),
   pendingSave = ref<PendingWriting | null>(null);
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
-let tabId = '';
-try {
-  tabId = recoveryTab(sessionStorage);
-} catch {
-  tabId = crypto.randomUUID();
-}
-const draftId = () => `${props.id || `new-${props.kind}`}:${tabId}`;
+// Every page load owns a fresh instance id. sessionStorage can be copied into
+// another same-origin page, so an id read from storage would let two live pages
+// write, overwrite, or delete the same recovery copy.
+const instanceId = documentInstance();
+const draftId = () => `${props.id || `new-${props.kind}`}:${instanceId}`;
+const contentId = () => props.id || `new-${props.kind}`;
 function persistRecovery() {
   if (
     composing.value ||
@@ -495,6 +508,7 @@ function persistRecovery() {
         JSON.stringify({
           owner: owner.value,
           kind: props.kind,
+          producerId: instanceId,
           content: content.value,
           baseline: baseline.value,
           updatedAt: new Date().toISOString(),
@@ -527,6 +541,16 @@ function persistRecovery() {
           ),
         }),
       );
+    // Only copies that hold nothing this page does not, or that outlived the
+    // retention window, are removed. Another page's unsaved copy is kept.
+    for (const stale of prunableCopies(
+      localStorage,
+      owner.value,
+      contentId(),
+      instanceId,
+      Date.now(),
+    ))
+      localStorage.removeItem(stale.key);
     recoveryWarning.value = '';
   } catch {
     recoveryWarning.value =
@@ -534,6 +558,7 @@ function persistRecovery() {
   }
 }
 function selectRecovery(key: string) {
+  recoveryNotice.value = '';
   selectedRecoveryKey.value = key;
   recovery.value =
     recoveryChoices.value.find((item) => item.key === key)?.draft || null;
@@ -543,8 +568,8 @@ function offerRecovery() {
     recoveryChoices.value = discoverRecoveries(
       localStorage,
       owner.value,
-      props.id || `new-${props.kind}`,
-      tabId,
+      contentId(),
+      instanceId,
     ).filter(
       ({ draft }) =>
         JSON.stringify(draft.content) !== baseline.value ||
@@ -593,14 +618,23 @@ async function restoreRecovery() {
   persistRecovery();
   scheduleAutosave();
 }
+// Discarding removes only the copy this page selected and only when it owns
+// it. A copy another live page is still writing stays untouched.
 function discardRecovery() {
+  const selected = recoveryChoices.value.find(
+    (item) => item.key === selectedRecoveryKey.value,
+  );
   recovery.value = null;
   try {
-    const ownKey = recoveryKey(owner.value, draftId());
-    localStorage.removeItem(ownKey);
-    recoveryChoices.value = recoveryChoices.value.filter(
-      (item) => item.key !== ownKey,
-    );
+    if (selected?.ownDocument) {
+      localStorage.removeItem(selected.key);
+      recoveryChoices.value = recoveryChoices.value.filter(
+        (item) => item.key !== selected.key,
+      );
+      selectedRecoveryKey.value = '';
+    } else
+      recoveryNotice.value =
+        '这份副本属于另一个页面，无法从这里删除；请在写入它的页面丢弃。';
   } catch {
     recoveryWarning.value = '无法移除恢复副本。';
   }
@@ -1010,14 +1044,19 @@ async function publish() {
   message.value = '';
   const revision = chosenRevision.value;
   try {
-    await send('/admin/publish', 'POST', {
-      selections: [{ id: record.value.id, revision }],
-      ...(permissions.value.override
-        ? { reason: publishReason.value.trim() }
-        : {}),
-    });
+    const receipt = await publications.queue(
+      {
+        selections: [{ id: record.value.id, revision }],
+        ...(permissions.value.override
+          ? { reason: publishReason.value.trim() }
+          : {}),
+      },
+      `content:${record.value.id}:${revision}`,
+    );
     publishReason.value = '';
-    message.value = '已加入发布队列，可在发布记录查看进度。';
+    message.value = receipt.resolved
+      ? '已加入发布队列，可在发布记录查看进度。'
+      : '这次发布之前已经提交过，已找回原任务，未重复发布。';
     record.value.publishedRevision = revision;
   } catch (e) {
     error.value = e;
@@ -1340,9 +1379,12 @@ onBeforeUnmount(() => {
     <button @click="save(false)" :disabled="saving">核对并继续保存</button>
     <button @click="downloadContentDraft">下载完整草稿</button>
   </div>
-  <p v-if="recoveryWarning" class="notice">
+  <p v-if="recoveryWarning" class="notice" role="status">
     {{ recoveryWarning }}
     <button @click="downloadContentDraft">下载完整草稿</button>
+  </p>
+  <p v-if="recoveryNotice" class="notice" role="status">
+    {{ recoveryNotice }}
   </p>
   <div v-if="recovery" class="notice">
     <p>此账号有未完成的编辑副本，恢复前可选择来源。</p>
@@ -1357,7 +1399,7 @@ onBeforeUnmount(() => {
           :value="item.key"
         >
           {{ dateText(item.draft.updatedAt) }} ·
-          {{ item.ownTab ? '当前标签页' : '其他标签页' }} ·
+          {{ item.ownDocument ? '本页面副本' : '其他页面副本' }} ·
           {{ item.draft.content.title || '未命名草稿' }}
         </option>
       </select></label
@@ -1366,7 +1408,7 @@ onBeforeUnmount(() => {
       选择要继续编辑的副本；若服务器已有新版，请先核对并合并修改。
     </p>
     <button @click="restoreRecovery">恢复编辑</button>
-    <button @click="discardRecovery">使用服务器版本</button>
+    <button @click="discardRecovery">丢弃所选副本</button>
   </div>
   <button
     v-if="!recovery && recoveryChoices.length"

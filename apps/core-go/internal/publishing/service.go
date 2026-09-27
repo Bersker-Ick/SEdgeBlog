@@ -291,6 +291,16 @@ func (s *Service) Persist(ctx context.Context, bundle Object, targets []string, 
 		if _, e = s.DB.Exec(ctx, "INSERT INTO releases(id,generation,bundle,created_at,targets) VALUES(?,?,?,?,?)", id, num(bundle, "generation"), string(raw), str(bundle, "generatedAt"), string(targetJSON)); e != nil {
 			return e
 		}
+		if e = s.indexRelease(ctx, id, string(raw)); e != nil {
+			return e
+		}
+		summary, e := database.ReleaseThemeSummary(string(raw))
+		if e != nil {
+			return e
+		}
+		if _, e = s.DB.Exec(ctx, "INSERT OR REPLACE INTO release_summaries VALUES(?,?)", id, summary); e != nil {
+			return e
+		}
 		if _, e = s.DB.Exec(ctx, "INSERT INTO jobs(id,release_id) VALUES(?,?)", database.ID(), id); e != nil {
 			return e
 		}
@@ -301,6 +311,26 @@ func (s *Service) Persist(ctx context.Context, bundle Object, targets []string, 
 		return nil
 	})
 	return
+}
+
+// indexRelease records the contents and comments a frozen release carries so a
+// later withdrawal can locate affected releases without decoding every bundle.
+func (s *Service) indexRelease(ctx context.Context, id, raw string) error {
+	contents, comments, e := database.ReleaseBundleRefs(raw)
+	if e != nil {
+		return e
+	}
+	for _, content := range contents {
+		if _, e = s.DB.Exec(ctx, "INSERT OR IGNORE INTO release_content_refs VALUES(?,?)", id, content); e != nil {
+			return e
+		}
+	}
+	for _, comment := range comments {
+		if _, e = s.DB.Exec(ctx, "INSERT OR IGNORE INTO release_comment_refs VALUES(?,?)", id, comment); e != nil {
+			return e
+		}
+	}
+	return nil
 }
 func (s *Service) Queue(ctx context.Context, selections []Selection, targets []string) (result Object, err error) {
 	if s.PublishingTheme == nil {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { api, send, download, dateText, sizeText } from '../api';
+import { computed, ref, onMounted } from 'vue';
+import { api, send, download, dateText, sizeText, ApiFailure } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
 interface Backup {
   id: string;
@@ -20,6 +20,19 @@ const items = ref<Backup[]>([]),
   busy = ref(false),
   error = ref<unknown>(null),
   message = ref('');
+const transfer = ref<{
+  name: string;
+  received: number;
+  total: number | null;
+  controller: AbortController;
+} | null>(null);
+const transferLabel = computed(() =>
+  transfer.value?.total
+    ? `${sizeText(transfer.value.received)} / ${sizeText(transfer.value.total)}`
+    : transfer.value
+      ? sizeText(transfer.value.received)
+      : '',
+);
 async function load() {
   busy.value = true;
   error.value = null;
@@ -53,46 +66,66 @@ async function create() {
     busy.value = false;
   }
 }
-async function getBackup(item: Backup) {
-  busy.value = true;
+async function save(path: string, name: string) {
   error.value = null;
+  message.value = '';
+  const controller = new AbortController();
+  transfer.value = { name, received: 0, total: null, controller };
   try {
-    await download(
-      `/admin/backups/${item.id}`,
-      `sedgeblog-${item.id}.${item.format === 'tar.gz' ? 'tar.gz' : 'sqlite'}`,
-    );
+    await download(path, name, {
+      signal: controller.signal,
+      suggestedName: name,
+      onProgress: ({ received, total }) => {
+        if (transfer.value)
+          transfer.value = { ...transfer.value, received, total };
+      },
+    });
+    message.value = `已保存 ${name}。请确认文件完整后再删除服务器上的副本。`;
   } catch (e) {
-    error.value = e;
+    if (e instanceof DOMException && e.name === 'AbortError')
+      message.value = '下载已取消，未完成的文件不完整，请重新下载。';
+    else error.value = e;
   } finally {
-    busy.value = false;
+    transfer.value = null;
   }
 }
-async function exportData() {
-  busy.value = true;
-  error.value = null;
-  try {
-    await download(
-      '/admin/export',
-      `sedgeblog-export-${new Date().toISOString().slice(0, 10)}.json`,
-    );
-  } catch (e) {
-    error.value = e;
-  } finally {
-    busy.value = false;
-  }
+function getBackup(item: Backup) {
+  return save(
+    `/admin/backups/${item.id}`,
+    `sedgeblog-${item.id}.${item.format === 'tar.gz' ? 'tar.gz' : 'sqlite'}`,
+  );
+}
+function exportData() {
+  return save(
+    '/admin/export',
+    `sedgeblog-export-${new Date().toISOString().slice(0, 10)}.json`,
+  );
+}
+function cancelTransfer() {
+  transfer.value?.controller.abort();
 }
 onMounted(load);
 </script>
 <template>
   <header class="page-header">
     <h1>备份与导出</h1>
-    <button class="primary" @click="create" :disabled="busy">
+    <button class="primary" @click="create" :disabled="busy || !!transfer">
       {{ busy ? '正在处理…' : '创建备份' }}
     </button>
   </header>
-  <p class="muted"><RouterLink to="/operations">设置自动备份与查看维护告警</RouterLink></p>
+  <p class="muted">
+    <RouterLink to="/operations">设置自动备份与查看维护告警</RouterLink>
+  </p>
   <ErrorMessage :error="error" />
   <p v-if="message" class="notice" role="status">{{ message }}</p>
+  <div v-if="transfer" class="notice" role="status">
+    <p>
+      正在下载 {{ transfer.name
+      }}<span v-if="transferLabel"> · {{ transferLabel }}</span>
+    </p>
+    <button @click="cancelTransfer">取消下载</button>
+  </div>
+  <p v-if="busy && !transfer" class="muted">正在处理…</p>
   <p class="muted">备份与导出包含草稿及留言联系信息，请存放在私有位置。</p>
   <section class="form-section">
     <h2>站点备份</h2>
@@ -115,7 +148,10 @@ onMounted(load);
             <td>{{ sizeText(item.size) }}</td>
             <td>{{ item.format === 'tar.gz' ? '完整备份包' : '数据库' }}</td>
             <td>
-              <button @click="getBackup(item)" :disabled="busy">
+              <button
+                @click="getBackup(item)"
+                :disabled="busy || transfer !== null"
+              >
                 下载备份
               </button>
             </td>
@@ -141,6 +177,8 @@ onMounted(load);
     <p>
       下载文章原稿、修订、留言、媒体记录、站点设置与主题配置，便于迁移或自行保存。主题源码和图片文件请使用站点备份。
     </p>
-    <button @click="exportData" :disabled="busy">下载 JSON 数据</button>
+    <button @click="exportData" :disabled="busy || transfer !== null">
+      下载 JSON 数据
+    </button>
   </section>
 </template>

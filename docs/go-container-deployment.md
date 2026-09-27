@@ -87,3 +87,37 @@ python3 tests/media-executor-smoke.py --build-scan
 ```
 
 第一条命令创建独立临时数据库、实例 token、控制器 socket 卷和容器，结束后按本次创建的名称清理。第二条使用合成病毒签名检验扫描流程；部署用病毒库由操作者另外准备。
+
+## 交付链验收
+
+```sh
+python3 tests/go-production-stack.py --i-understand-this-is-synthetic \
+  --report .local/go-production-stack.json
+```
+
+`tests/go-containers-smoke.py` 用 `docker run` 单独验证容器内容，不经过 `compose.go.yml`。上面的命令补上这一层：它按 Compose 期望的标签真实构建 `Dockerfile.core`、`Dockerfile.runner`、`Dockerfile.media` 和 `Dockerfile.executor`，生成一份合成的私有配置目录，把 `compose.go.yml` 整套拉起，走完一个任务，再验证中断恢复。它只使用合成数据，`targets.json` 固定为 `[]`、`upload-policies.json` 固定为空，因此不会联系任何真实 Bucket、域名或邮箱；不传 `--i-understand-this-is-synthetic` 会直接拒绝运行。脚本不读取 `.env`、`.local/cloud.env` 和 `资料/`，结束时始终执行 `compose down -v --remove-orphans` 并删除临时目录，可重复执行。
+
+必须在 Docker daemon 所在的 Linux 主机（或能绑定挂载该目录的 daemon）上运行；bind 挂载不可用时脚本会明确失败而不是跳过。CI 的 `go-production-stack` 作业在 `ubuntu-24.04` 上执行同一条命令，45 分钟超时，并把 JSON 报告作为制品上传。
+
+各步骤证明的内容：
+
+| 步骤 | 证明 |
+| --- | --- |
+| 构建与摘要 | 四个生产镜像真实构建成功，报告记录 `Id`、平台、体积与 `SEDGE_IMAGE_PROCESSOR_VERSION`；主题运行时摘要从冻结的构建镜像 `--describe` 读取，不自行编造 |
+| 合成私有配置 | 补齐核心与控制器实际读取的每一个文件：资源、目标、密钥环、实例 token、执行器绑定、模板、磁盘槽与上传策略，并从控制器解析出核心必须冻结的 `resourceRevision` |
+| 首次建号 | `sedge setup` 通过 Compose 服务定义本身执行，随后删除初始密码文件 |
+| 启动与就绪 | `compose up -d --no-build` 使用本次构建的镜像；`/health` 返回 ok 后继续 |
+| 启动期主题校验 | 内置主题包在核心开放 HTTP 之前就以冻结的 `build` 任务经过控制器执行完毕 |
+| 安全边界 | 核心没有 Docker socket 且容器内也不存在该文件；只有控制器挂载它并能访问 daemon；两个服务均以 `1000:1000`、只读根、`cap_drop ALL`、`no-new-privileges` 与内存/CPU/PID 硬限运行；核心端口只绑定回环；`/run/config` 为只读 bind；核心镜像内没有 Node、ffmpeg、libvips、ClamAV 或 Docker CLI，编译后的管理端 SPA 正常提供 |
+| 端到端任务 | 建号、登录、创建合成草稿；`POST /api/admin/preview` 触发真实 `render` 任务，核心上传输入、提交冻结摘要、等待容器、校验输出校验和；再以零发布目标排队一次发布，release worker 真实产出静态站点产物且不产生任何部署记录 |
+| 中断恢复 | 同时重启控制器与核心后，控制器收据集合不变、attempt 与 fence 未推进、执行器容器未被重建、数据库只有一条已确认的任务行；会话、账号与两篇合成草稿保留，执行 epoch 不轮换；重启后未登录读为 401、错误 CSRF 写入为 403、登出使会话失效 |
+| 陈旧租约 | 以核心同样的方式连控制器 socket：先让该已收口任务的 fence 前进一格，再以旧 fence 提交 acknowledge、cancel 和重放，三者均被 `409 STALE_FENCE` 拒绝；改写输入摘要被 `409 EXECUTION_CONFLICT` 拒绝；完全相同的重放返回原收据，当前租约仍可提交；缺少实例 token 的读取为 401 |
+| 清理 | 无论成败都断言没有残留容器、卷、网络，临时配置目录已删除，报告中的发布目标与部署记录为空 |
+
+报告的 `notExecuted` 与 `boundaries` 是必须一起读的部分。以下内容仍只在目标机器上验证，不在本命令的覆盖范围内：
+
+- 上传执行器（`Dockerfile.upload`）未构建，`upload-policies.json` 为空，因此上传任务与随站发布未执行；它们需要真实对象存储和按实例授权的 `host:port` 白名单。
+- `compose.go.yml` 只提供回环 HTTP，脚本在没有 TLS 终止的情况下重放 `Secure` 会话 Cookie。公网 HTTPS 管理端地址、反向代理和通行密钥 RP ID 需要在目标主机核对。
+- 上传桥接目录按文档要求位于 Docker data-root 之外，但本次没有上传任务经过它，桥接盘容量与 inode 限制未测量。
+- 临时配置目录内的文件为全局可读，因为 uid 1000 无法在所有开发主机上拥有它们；正式部署的属主与 `0600` 秘密文件权限仍需按上文“私有配置”一节在 Linux 主机上核对。
+- 浏览器安装入口、资源预设 `doctor` 的整机额度核对、媒体扫描数据库和 `2/4/8/16 GiB` 档位测量均不在此命令内。

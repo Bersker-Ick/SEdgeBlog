@@ -167,7 +167,10 @@ test('后台完整设置与新内容信息可保存，友链分组新草稿不�
     await f.request(
       '/api/admin/publish',
       'POST',
-      { selections: [{ id: link.id, revision: 1 }] },
+      {
+        operationId: randomUUID(),
+        selections: [{ id: link.id, revision: 1 }],
+      },
       202,
     );
     const current = await f.request<AdminContent>(

@@ -4,27 +4,27 @@
 
 ## 站长与写作者
 
-| 要做的事                         | 文档                                                                                                |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 写文章、恢复草稿、定时发布       | [写作与维护](writing-operations.md)、[编辑格式支持](editor-support-matrix.md)                       |
-| 管理图片与附件                   | [媒体管理](media-management.md)、[素材处理](asset-operations.md)、[存储位置](storage-operations.md) |
-| 设置登录方式、恢复账号、协同投稿 | [进阶操作](advanced-operations.md)、[账号安全](security-operations.md)                              |
-| 更换主题、沿用 Dream 配置        | [Dream 迁移](dream-migration.md)                                                                    |
-| 更新系统、安装主题新版、调整下载来源 | [系统与主题更新](online-update-guide.md) |
-| 授权外部 AI 写作、发布与维护 | [AI 操作指南](ai-operations-guide.md)、[客户端连接](../integrations/ai/README.md) |
-| 使用友链、相册、订阅和 AI        | [扩展功能](extensions-operations.md)                                                                |
+| 要做的事                             | 文档                                                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| 写文章、恢复草稿、定时发布           | [写作与维护](writing-operations.md)、[编辑格式支持](editor-support-matrix.md)                       |
+| 管理图片与附件                       | [媒体管理](media-management.md)、[素材处理](asset-operations.md)、[存储位置](storage-operations.md) |
+| 设置登录方式、恢复账号、协同投稿     | [进阶操作](advanced-operations.md)、[账号安全](security-operations.md)                              |
+| 更换主题、沿用 Dream 配置            | [Dream 迁移](dream-migration.md)                                                                    |
+| 更新系统、安装主题新版、调整下载来源 | [系统与主题更新](online-update-guide.md)                                                            |
+| 授权外部 AI 写作、发布与维护         | [AI 操作指南](ai-operations-guide.md)、[客户端连接](../integrations/ai/README.md)                   |
+| 使用友链、相册、订阅和 AI            | [扩展功能](extensions-operations.md)                                                                |
 
 ## 部署与运维
 
-| 要做的事                         | 文档                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------ |
-| 准备服务器、检查上线条件         | [发布准备](release-readiness.md)                                               |
-| 浏览器首次建号、故障维护、调整资源 | [浏览器安装与维护](browser-installation.md) |
-| 手工 Go 部署、维护 Node 兼容实例 | [Go 容器运行](go-container-deployment.md)、[Node 兼容运维](operations.md)                                                      |
-| 配置隔离构建、预览、保存镜像     | [主题构建服务](theme-builder.md)                                               |
-| 配置发布目标、处理未知部署与撤回 | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
-| 配置定时任务与独立私有备份       | [日常运维配置](operations-configuration.md)                                    |
-| 导入旧文章、核对媒体、安排切换   | [迁移步骤](migration.md)、[输入记录](input-validation.md)                      |
+| 要做的事                           | 文档                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| 准备服务器、检查上线条件           | [发布准备](release-readiness.md)、[上线验收账本](release-acceptance-ledger.md) |
+| 浏览器首次建号、故障维护、调整资源 | [浏览器安装与维护](browser-installation.md)                                    |
+| 手工 Go 部署、维护 Node 兼容实例   | [Go 容器运行](go-container-deployment.md)、[Node 兼容运维](operations.md)      |
+| 配置隔离构建、预览、保存镜像       | [主题构建服务](theme-builder.md)                                               |
+| 配置发布目标、处理未知部署与撤回   | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
+| 配置定时任务与独立私有备份         | [日常运维配置](operations-configuration.md)                                    |
+| 导入旧文章、核对媒体、安排切换     | [迁移步骤](migration.md)、[输入记录](input-validation.md)                      |
 
 ## 开发与协作
 
@@ -32,6 +32,8 @@
 - [在线更新集成验收](evidence/online-update-2026-09-08.md)：实际系统回滚/升级、主题配置预览、来源和 AI 流程。
 - [宿主更新器验证](evidence/online-update-host-2026-09-08.md)：缓存、恢复状态机和故障测试的证据分层。
 - [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：原始设计与调研；当前操作方式见 [AI 操作指南](ai-operations-guide.md)，接口约定见[实施契约](ai-operations-implementation-contract.md)。
+- [上线验收账本](release-acceptance-ledger.md)：每条上线门槛绑定候选版本、环境与可打开的证据；历史记录只当线索。
+- [真实浏览器关键旅程](browser-e2e.md)：多页面草稿隔离、二次验证返回、发布状态、PWA 离线、中文输入法与懒加载失败的引擎验收与边界。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。
 - [安装维护流程](installation-console-design.md)：浏览器流程、父子进程、身份验证和配置恢复协议。

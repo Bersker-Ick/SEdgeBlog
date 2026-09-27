@@ -28,7 +28,8 @@ export function initReviews(db: Db) {
  CREATE TABLE IF NOT EXISTS publication_grants(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,username TEXT NOT NULL,security_version INTEGER NOT NULL,permissions_version INTEGER NOT NULL,selections TEXT NOT NULL,targets TEXT NOT NULL,review_links TEXT NOT NULL,reason TEXT NOT NULL,state TEXT NOT NULL,created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS release_review_links(release_id TEXT PRIMARY KEY,grant_id TEXT NOT NULL REFERENCES publication_grants(id));
  CREATE TABLE IF NOT EXISTS service_release_sources(release_id TEXT NOT NULL,target TEXT NOT NULL,source_release_id TEXT NOT NULL,PRIMARY KEY(release_id,target));
- CREATE TABLE IF NOT EXISTS schedule_grants(schedule_id TEXT PRIMARY KEY,grant_id TEXT NOT NULL REFERENCES publication_grants(id));`);
+ CREATE TABLE IF NOT EXISTS schedule_grants(schedule_id TEXT PRIMARY KEY,grant_id TEXT NOT NULL REFERENCES publication_grants(id));
+ CREATE TABLE IF NOT EXISTS release_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id));`);
   if (
     !(db.prepare('PRAGMA table_info(review_requests)').all() as any[]).some(
       (column) => column.name === 'reviewer_permissions_version',
@@ -310,6 +311,110 @@ export function queueAuthorizedRelease(
     );
     return result;
   })();
+}
+// Selection and target order are normalised so a reordered retry of the same
+// operation still matches its original receipt.
+function publicationRequestHash(
+  operationId: string,
+  selections: { id: string; revision: number }[],
+  targets: string[],
+  reason: string,
+) {
+  return hash(
+    JSON.stringify({
+      operationId,
+      selections: [...selections]
+        .map((s) => ({ id: s.id, revision: s.revision }))
+        .sort((a, b) =>
+          a.id === b.id ? a.revision - b.revision : a.id < b.id ? -1 : 1,
+        ),
+      targets: [...targets].sort(),
+      reason,
+    }),
+  );
+}
+function releaseReceipt(
+  db: Db,
+  actor: AccountActor,
+  operationId: string,
+  digest: string,
+) {
+  const row = db
+    .prepare(
+      'SELECT request_hash,result FROM release_operations WHERE actor_id=? AND operation_id=?',
+    )
+    .get(actor.accountId, operationId) as any;
+  if (!row) return null;
+  if (row.request_hash !== digest)
+    fail(
+      409,
+      'OPERATION_CONFLICT',
+      '同一次发布操作的内容已改变，请核对发布记录或使用新的操作号',
+    );
+  return { ...JSON.parse(row.result), operationId, resolved: true };
+}
+// queueAuthorizedPublication queues one publish request under the caller's own
+// operation id. The release, its tasks and the receipt commit together, so a
+// lost response resolves to the same release instead of queueing a second one.
+export function queueAuthorizedPublication(
+  db: Db,
+  actor: AccountActor,
+  operationId: string,
+  selections: { id: string; revision: number }[],
+  targets: string[],
+  reason = '',
+) {
+  const digest = publicationRequestHash(
+    operationId,
+    selections,
+    targets,
+    reason,
+  );
+  // Authorization runs before the receipt lookup so an unauthorized caller
+  // cannot learn whether an operation id exists.
+  authorize(db, actor, 'content.publish');
+  const prior = releaseReceipt(db, actor, operationId, digest);
+  if (prior) return prior;
+  return db.transaction(() => {
+    const concurrent = releaseReceipt(db, actor, operationId, digest);
+    if (concurrent) return concurrent;
+    const result = queueAuthorizedRelease(
+      db,
+      actor,
+      selections,
+      targets,
+      reason,
+    );
+    db.prepare('INSERT INTO release_operations VALUES(?,?,?,?,?)').run(
+      actor.accountId,
+      operationId,
+      digest,
+      JSON.stringify(result),
+      now(),
+    );
+    return { ...result, operationId, resolved: true };
+  }).immediate();
+}
+// publicationOperation re-reads a publish receipt so a caller whose response was
+// lost can find the original release.
+export function publicationOperation(
+  db: Db,
+  actor: AccountActor,
+  operationId: string,
+) {
+  authorize(db, actor, 'content.publish');
+  const row = db
+    .prepare(
+      'SELECT request_hash,result FROM release_operations WHERE actor_id=? AND operation_id=?',
+    )
+    .get(actor.accountId, operationId) as any;
+  if (!row)
+    fail(
+      404,
+      'OPERATION_NOT_FOUND',
+      '尚未找到这次发布的回执，请先核对发布记录，不要直接重新发布',
+    );
+  return { ...JSON.parse(row.result), operationId, resolved: true };
 }
 export function queueServiceRefresh(db: Db, targets: string[]) {
   return db.transaction(() => {

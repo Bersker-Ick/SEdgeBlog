@@ -14,32 +14,11 @@ func (s *Service) Invalidate(ctx context.Context, kind, entityID string) error {
 		if _, e := s.DB.Exec(ctx, "INSERT OR IGNORE INTO withdrawals VALUES(?,?,?)", kind, entityID, database.Now()); e != nil {
 			return e
 		}
-		rows, e := s.DB.Query(ctx, "SELECT id,bundle FROM releases WHERE revoked=0")
+		ids, e := s.releasesReferencing(ctx, kind, entityID)
 		if e != nil {
 			return e
 		}
-		for _, r := range rows {
-			bundle, e := decode([]byte(r.String("bundle")))
-			if e != nil {
-				return e
-			}
-			contains := false
-			for _, c := range objects(get(bundle, "contents")) {
-				if kind == "content" && str(c, "id") == entityID {
-					contains = true
-				}
-				if kind == "comment" {
-					for _, comment := range objects(get(get(c, "snapshot"), "comments")) {
-						if str(comment, "id") == entityID {
-							contains = true
-						}
-					}
-				}
-			}
-			if !contains {
-				continue
-			}
-			id := r.String("id")
+		for _, id := range ids {
 			if _, e = s.DB.Exec(ctx, "UPDATE releases SET revoked=1 WHERE id=?", id); e != nil {
 				return e
 			}
@@ -52,6 +31,62 @@ func (s *Service) Invalidate(ctx context.Context, kind, entityID string) error {
 		}
 		return nil
 	})
+}
+
+// releasesReferencing locates the releases that froze a withdrawn entity. The
+// reference index written when a release was frozen keeps this proportional to
+// the affected releases. Releases that predate the index are backfilled by
+// migration 13; any remaining unindexed row is still read here so a half-migrated
+// database cannot silently keep a withdrawn entity public.
+func (s *Service) releasesReferencing(ctx context.Context, kind, entityID string) ([]string, error) {
+	table, column := "release_content_refs", "content_id"
+	if kind == "comment" {
+		table, column = "release_comment_refs", "comment_id"
+	}
+	rows, e := s.DB.Query(ctx, "SELECT r.id id FROM releases r JOIN "+table+" x ON x.release_id=r.id WHERE x."+column+"=? AND r.revoked=0 ORDER BY r.generation", entityID)
+	if e != nil {
+		return nil, e
+	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.String("id"))
+	}
+	known := map[string]bool{}
+	for _, id := range ids {
+		known[id] = true
+	}
+	legacy, e := s.DB.Query(ctx, "SELECT id,bundle FROM releases WHERE revoked=0 AND id NOT IN (SELECT release_id FROM release_content_refs) AND id NOT IN (SELECT release_id FROM release_comment_refs) ORDER BY generation")
+	if e != nil {
+		return nil, e
+	}
+	for _, row := range legacy {
+		id := row.String("id")
+		if known[id] {
+			continue
+		}
+		bundle, e := decode([]byte(row.String("bundle")))
+		if e != nil {
+			return nil, e
+		}
+		contains := false
+		for _, c := range objects(get(bundle, "contents")) {
+			if kind == "content" && str(c, "id") == entityID {
+				contains = true
+			}
+			if kind == "comment" {
+				for _, comment := range objects(get(get(c, "snapshot"), "comments")) {
+					if str(comment, "id") == entityID {
+						contains = true
+					}
+				}
+			}
+		}
+		if contains {
+			known[id] = true
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
 }
 func (s *Service) Withdraw(ctx context.Context, id string, targets []string) (result Object, err error) {
 	// Any executor preparation precedes the outer transaction, including nested Queue.

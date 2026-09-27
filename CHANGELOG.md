@@ -1,6 +1,40 @@
 # Changelog
 
-## Unreleased — 2026-09-25
+## Unreleased — 2026-09-26
+
+### 审计整改
+
+按固定提交 `1bf910aa` 的全方面排查报告完成 14 项整改，详见 [changelog/2026-09-26-audit-remediation.md](changelog/2026-09-26-audit-remediation.md)；报告副本与逐条结论见 [docs/evidence/audit-2026-09-26-report.md](docs/evidence/audit-2026-09-26-report.md)。
+
+- 普通单篇发布新增 `operationId` 与同事务操作回执，重复提交返回原发布，同键不同输入返回 409；新增回执读取接口与后台「待核对的发布操作」区块，Node 与 Go 同步。
+- 草稿恢复改为每次页面加载生成独立文档实例，副本只由其生产者删除，重复与过期副本才可清理。
+- 下载与普通 API 共用结构化错误解析，二次验证过期时给出可点击的验证入口；备份下载改为流式读取，支持进度与取消，支持时直接落盘。
+- 公共评论在线分页改为复合键游标与有界读取，游标失效返回 400 而不再回到第一页；静态快照读模型保持不变。
+- 发布状态聚合修正混合终态；发布列表改为只读冻结摘要、按代次游标分页、待处理视图与单请求在途轮询。
+- 撤回改用冻结时写入的内容/留言关联索引定位，历史发布经回填与回退保持正确。
+- PWA 引入显式预缓存清单与体积预算，可选资源失败不影响基础离线能力。
+- 保密门禁默认升级为路径 + 内容扫描，新增评审过的允许清单与构建产物/压缩包哨兵扫描；顺带修复静态构建未过滤待审核留言的一处真实泄漏。
+- 新增 Go 多容器生产交付链全栈验收脚本与 CI 作业，Node 兼容 smoke 更名为兼容路径。
+- 新增 Playwright 真实浏览器关键旅程（三引擎本地通过）与上线验收账本。
+- 后台分包体积预算接入 `npm run verify`。
+- Go schema 13 新增发布回执、发布摘要与内容/留言关联索引，并以 `IF NOT EXISTS` 兼容 Node 兼容路径创建的同名表；Node schema 7 同步。
+
+### Verification
+
+- `npm run verify` — 458 tests passed; type check, admin build and chunk budgets passed.
+- `npm run verify:go` — Go vet/race, 36 HTTP differential cases and 3-stage takeover rehearsal passed.
+- `npm run test:go:native` — passed.
+- `npm run build -w @sedge/site` — passed.
+- `npm run check:private` — `mode=paths+content`, 972 files scanned, 0 matches.
+- `python3 tests/confidentiality-output.py` + artifact scan — 101 published files, 0 sentinel matches.
+- `python3 tests/go-production-stack.py --i-understand-this-is-synthetic` — 34 checks passed locally.
+- `npx playwright test` — Chromium, WebKit and Firefox, 8 journeys each, all passed locally.
+
+### Known issue
+
+- `apps/admin/tests/visual-editor.test.ts` 的 ProseMirror 映射用例存在偶发失败（同一提交上重复执行时结果不稳定），与本轮改动无关。
+
+## 2026-09-25
 
 ### Security
 

@@ -1,5 +1,15 @@
 # SEdgeBlog 执行进度
 
+## 全方面排查整改（2026-09-26）
+
+基线 `1bf910aa/main`（审计固定提交）。已按报告逐条处理 F01–F14：普通单篇发布的幂等操作回执、克隆标签页的草稿恢复隔离、下载二次验证错误传播、评论游标分页、发布终态聚合、发布历史分页与轮询竞争、撤回关联索引、PWA 预缓存预算、保密门禁内容级扫描、Go 多容器全栈验收门禁、真实浏览器关键旅程、流式下载、后台分包预算与上线验收账本。逐条结论见 [审计报告副本](docs/evidence/audit-2026-09-26-report.md)，变更清单见 [changelog](changelog/2026-09-26-audit-remediation.md)，门槛与证据状态见 [上线验收账本](docs/release-acceptance-ledger.md)。
+
+过程中由保密门禁直接暴露一处真实泄漏并已修复：静态构建此前会原样渲染快照里的留言，现已在渲染边界做公开字段投影并丢弃非 `approved` 留言。经评估未采纳「新增评论分页索引」的建议——实测既有 `comments_subject` 已是 covering index，新增索引收益为零却需要放宽 Go 侧 schema 漂移检查。
+
+本轮 `npm run verify`（458 项）、`npm run verify:go`（Go vet/race、36 项 HTTP 差分、3 阶段接管）、`npm run test:go:native`、站点构建、保密内容级门禁（972 文件 0 命中）、构建产物哨兵扫描（101 文件 0 命中）、分包预算、Go 全栈验收（34 项本地通过）与真实浏览器三引擎旅程（各 8 条本地通过）均通过。`apps/admin/tests/visual-editor.test.ts` 的 ProseMirror 映射用例存在与本轮无关的偶发失败。
+
+仍未关闭：Node 兼容路径的评论分页语义、Git 历史秘密扫描、撤回真实耗时基线、按路由的交互延迟基线、断点续传，以及验收账本 B 组的全部门槛（需要真实域名、对象存储、SMTP、实体设备、备份介质与旧站数据）。新增的四个 CI 作业尚未在 GitHub 上实际运行过。本轮未修改生产数据、云资源、发布标签或镜像。
+
 ## 逐级安全修复（2026-09-25）
 
 基于 `f2fba56/main` 开始按审查优先级修复，尚未提交或发布。已完成 H-01 至 H-04、M-01 至 M-10：恢复码会话的敏感 Node/Go 路由统一要求近期 step-up；Go 检查点恢复轮换执行 epoch 并释放旧任务；更新 nonce 增加过期清理和容量边界，updater Gateway 增加 HTTP 超时；Wrangler 升级后 npm audit 清零；扩展 worker 增加 lease 到期和条件写回 fencing；停用更新来源不能继续检查或探测；普通更新/镜像/apply 增加 anti-rollback 与撤销刷新保护；修复 updater worker 状态/安装锁释放竞态；发布目标严格绑定 Cloudflare 分支、EdgeOne 项目/环境；发布产物、远端响应和部署分页增加硬边界；停用来源阻断后台任务与 retry-download，待恢复冻结 scheduler，活动来源配置 fail-closed；制品/OCI quarantine 按来源摘要和端点分类持久化；来源 apply 提交窗口可按活动来源头恢复。新增 Node/Go 回归测试，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
@@ -14,12 +24,12 @@
 
 ## 最近实现与验收索引
 
-| 能力 | 实现提交 | 证据 |
-| --- | --- | --- |
-| 系统与主题在线更新 | `4147f05` | [集成验收](docs/evidence/online-update-2026-09-08.md)、[宿主](docs/evidence/online-update-host-2026-09-08.md)、[来源](docs/evidence/online-update-feed-2026-09-08.md) |
-| 受限 AI 操作与 skills | `91f9deb` | [AI 验收](docs/evidence/ai-operations-2026-09-07.md) |
-| 浏览器安装维护 | `4c06a3a` | [安装验收](docs/evidence/browser-installation-2026-09-07.md) |
-| Go 迁移与执行器 | `354a7ba`、`131f7ba` | [迁移验收](docs/evidence/go-migration-development-2026-09-07.md)、[资源实测](docs/evidence/go-resource-matrix-2026-09-07.md) |
+| 能力                  | 实现提交             | 证据                                                                                                                                                                  |
+| --------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 系统与主题在线更新    | `4147f05`            | [集成验收](docs/evidence/online-update-2026-09-08.md)、[宿主](docs/evidence/online-update-host-2026-09-08.md)、[来源](docs/evidence/online-update-feed-2026-09-08.md) |
+| 受限 AI 操作与 skills | `91f9deb`            | [AI 验收](docs/evidence/ai-operations-2026-09-07.md)                                                                                                                  |
+| 浏览器安装维护        | `4c06a3a`            | [安装验收](docs/evidence/browser-installation-2026-09-07.md)                                                                                                          |
+| Go 迁移与执行器       | `354a7ba`、`131f7ba` | [迁移验收](docs/evidence/go-migration-development-2026-09-07.md)、[资源实测](docs/evidence/go-resource-matrix-2026-09-07.md)                                          |
 
 上表引用已有证据，本轮没有重跑业务测试。在线更新一轮本机基础 430 项无跳过，CI 为 429 通过与 1 项媒体工具环境跳过；两者不混为同一结果。实际外部环境与生产切换条件见[发布准备](docs/release-readiness.md)。
 

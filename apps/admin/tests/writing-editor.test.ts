@@ -18,6 +18,7 @@ import {
 import { listPlugins } from '../../../apps/server/src/extensions.ts';
 import { ContentInputSchema } from '../../../packages/contracts/src/index.ts';
 import * as drafts from '../src/writing-draft.ts';
+import { bindPublicationQueue } from '../src/publication-bindings.ts';
 const require = createRequire(
   new URL('../src/views/Editor.vue', import.meta.url),
 );
@@ -186,6 +187,11 @@ async function harness(
                 ? { confirmAction: async () => true }
                 : name === '../writing-draft'
                   ? drafts
+                  : name === '../publication-bindings'
+                    ? {
+                        bindPublicationQueue: (deps: any) =>
+                          bindPublicationQueue({ ...deps, storage: local }),
+                      }
                   : name === '../media-upload'
                     ? {
                         uploadMediaFile: (file: File, options: any) =>
@@ -235,6 +241,19 @@ async function harness(
     timers,
     hook,
     settle,
+    recoveryDraft: (owner: string) => {
+      const prefix = `sedge-writing-v1:${encodeURIComponent(owner)}:`;
+      const key = [...local.data.keys()].find((entry) =>
+        entry.startsWith(prefix),
+      );
+      return key
+        ? drafts.readRecovery(
+            local,
+            owner,
+            decodeURIComponent(key.slice(prefix.length)),
+          )
+        : null;
+    },
     fire: async () => {
       const tasks = [...timers.values()];
       timers.clear();
@@ -567,11 +586,7 @@ test('多图上传逆序完成仍按选择顺序插入，等待期间输入保�
     assert.equal(h.state.uploads.value[1].state, 'ready');
     cm.getView().dispatch({ changes: { from: 0, insert: '前置' } });
     await h.settle();
-    const stored = drafts.readRecovery(
-      h.local,
-      'account-alice',
-      `${c.id}:test-tab`,
-    )!;
+    const stored = h.recoveryDraft('account-alice')!;
     assert.equal(
       (stored.uploads![0] as any).batchId,
       (stored.uploads![1] as any).batchId,

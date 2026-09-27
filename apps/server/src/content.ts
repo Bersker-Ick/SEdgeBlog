@@ -320,6 +320,21 @@ export function persistRelease(
     bundle.generatedAt,
     JSON.stringify(targets),
   );
+  // The list reads this small summary, and a withdrawal locates affected
+  // releases through the reference index, instead of decoding whole bundles.
+  db.prepare('INSERT OR REPLACE INTO release_summaries VALUES(?,?)').run(
+    bundle.releaseId,
+    JSON.stringify(bundle.theme ?? null),
+  );
+  for (const content of bundle.contents) {
+    db.prepare(
+      'INSERT OR IGNORE INTO release_content_refs VALUES(?,?)',
+    ).run(bundle.releaseId, content.id);
+    for (const comment of content.snapshot.comments)
+      db.prepare(
+        'INSERT OR IGNORE INTO release_comment_refs VALUES(?,?)',
+      ).run(bundle.releaseId, comment.id);
+  }
   db.prepare('INSERT INTO jobs(id,release_id) VALUES(?,?)').run(
     uid(),
     bundle.releaseId,
@@ -353,10 +368,34 @@ export function invalidateReleases(
     entityId,
     now(),
   );
-  const rows = db
-    .prepare('SELECT id,bundle FROM releases WHERE revoked=0')
-    .all() as { id: string; bundle: string }[];
-  for (const row of rows) {
+  // The reference index narrows the scan to releases that actually froze this
+  // entity. Releases predating the index keep the bundle scan, so historical
+  // databases stay correct.
+  const table = kind === 'content' ? 'release_content_refs' : 'release_comment_refs';
+  const indexed = new Set(
+    (
+      db
+        .prepare(
+          `SELECT release_id FROM ${table} WHERE ${kind === 'content' ? 'content_id' : 'comment_id'}=?`,
+        )
+        .all(entityId) as { release_id: string }[]
+    ).map((row) => row.release_id),
+  );
+  const rows = (
+    db
+      .prepare(
+        'SELECT id,bundle FROM releases WHERE revoked=0 AND (id IN (SELECT release_id FROM release_content_refs) OR id IN (SELECT release_id FROM release_comment_refs))',
+      )
+      .all() as { id: string; bundle: string }[]
+  ).filter((row) => indexed.has(row.id));
+  const legacy = (
+    db
+      .prepare(
+        'SELECT id,bundle FROM releases WHERE revoked=0 AND id NOT IN (SELECT release_id FROM release_content_refs) AND id NOT IN (SELECT release_id FROM release_comment_refs)',
+      )
+      .all() as { id: string; bundle: string }[]
+  );
+  for (const row of [...rows, ...legacy]) {
     const bundle = JSON.parse(row.bundle) as ContentBundle;
     const contains = bundle.contents.some((c) =>
       kind === 'content'

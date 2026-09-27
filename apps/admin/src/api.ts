@@ -42,16 +42,7 @@ export async function api<T>(
     );
   }
   const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    if (response.status === 401 && session.value === requestSession)
-      session.value = null;
-    throw new ApiFailure(
-      response.status,
-      payload?.error?.code || 'REQUEST_FAILED',
-      payload?.error?.message || '操作没有完成，请稍后重试。',
-      payload?.error?.details,
-    );
-  }
+  if (!response.ok) throw await failure(response, payload, requestSession);
   if (!payload || !('data' in payload))
     throw new ApiFailure(
       502,
@@ -59,6 +50,27 @@ export async function api<T>(
       '服务器返回了无法读取的结果，请刷新状态后核对。',
     );
   return payload.data as T;
+}
+// A download that answered with an error body is read the same way as a normal
+// API call, so a step-up challenge keeps its code and the verification entry.
+export async function failure(
+  response: Response,
+  payload: unknown,
+  requestSession: unknown,
+) {
+  if (response.status === 401 && session.value === requestSession)
+    session.value = null;
+  const body = (
+    payload as {
+      error?: { code?: string; message?: string; details?: unknown };
+    } | null
+  )?.error;
+  return new ApiFailure(
+    response.status,
+    body?.code || 'REQUEST_FAILED',
+    body?.message || '操作没有完成，请稍后重试。',
+    body?.details,
+  );
 }
 export const send = <T>(path: string, method: string, body: unknown = {}) =>
   api<T>(path, { method, body: JSON.stringify(body) });
@@ -91,18 +103,131 @@ export function downloadLocal(name: string, text: string, type = 'text/plain') {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export async function download(path: string, name: string) {
+export interface DownloadProgress {
+  received: number;
+  total: number | null;
+}
+export interface DownloadOptions {
+  onProgress?: (progress: DownloadProgress) => void;
+  signal?: AbortSignal;
+  suggestedName?: string;
+}
+interface FileWritable {
+  write(chunk: Uint8Array): Promise<void>;
+  close(): Promise<void>;
+  abort?(): Promise<void>;
+}
+interface FileSink {
+  createWritable(): Promise<FileWritable>;
+}
+export const canStreamToDisk = () =>
+  typeof (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker ===
+  'function';
+
+// A backup can be far larger than a JSON export. When the browser exposes a
+// file sink the response is streamed straight to disk, so nothing has to be held
+// in memory; otherwise the chunks are collected once. Both paths report progress
+// and stop on abort instead of quietly waiting for the whole body.
+export async function download(
+  path: string,
+  name: string,
+  options: DownloadOptions = {},
+) {
   const requestSession = session.value;
-  const response = await fetch(`/api${path}`, { credentials: 'same-origin' });
-  if (!response.ok) {
-    if (response.status === 401 && session.value === requestSession)
-      session.value = null;
-    throw new Error('下载未完成，请重新登录或稍后重试。');
+  let sink: FileSink | null = null;
+  if (options.suggestedName && canStreamToDisk()) {
+    try {
+      sink = await (
+        globalThis as unknown as {
+          showSaveFilePicker: (init: {
+            suggestedName: string;
+          }) => Promise<FileSink>;
+        }
+      ).showSaveFilePicker({ suggestedName: options.suggestedName });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError')
+        throw error;
+      sink = null;
+    }
   }
-  const url = URL.createObjectURL(await response.blob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  let file: FileWritable | null = null;
+  const writable = async () => (file ??= await sink!.createWritable());
+  const discard = async () => {
+    if (file) await file.abort?.().catch(() => {});
+    file = null;
+  };
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      credentials: 'same-origin',
+      signal: options.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError')
+      throw error;
+    throw new ApiFailure(
+      0,
+      'NETWORK',
+      '无法连接服务器，请检查网络后重试下载。',
+    );
+  }
+  if (!response.ok) {
+    if (sink) await sink.createWritable().then((handle) => handle.abort?.());
+    // A download that answered with an error body is read the same way as a
+    // normal API call, so a step-up challenge keeps its code and entry.
+    throw await failure(
+      response,
+      await response.json().catch(() => null),
+      requestSession,
+    );
+  }
+  const declared = Number(response.headers.get('content-length'));
+  const total = Number.isFinite(declared) && declared > 0 ? declared : null;
+  let received = 0;
+  const report = () => options.onProgress?.({ received, total });
+  report();
+  if (!response.body) {
+    const blob = await response.blob();
+    received = blob.size;
+    report();
+    if (sink) {
+      await (await writable()).write(new Uint8Array(await blob.arrayBuffer()));
+      await (await writable()).close();
+    } else saveBlob(blob, name);
+    return;
+  }
+  const reader = response.body.getReader();
+  const chunks: BlobPart[] = [];
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      report();
+      if (sink) await (await writable()).write(value);
+      else chunks.push(value.slice().buffer);
+    }
+    if (sink) await (await writable()).close();
+    else saveBlob(new Blob(chunks), name);
+  } catch (error) {
+    await discard();
+    if (error instanceof DOMException && error.name === 'AbortError')
+      throw error;
+    throw new ApiFailure(
+      0,
+      'DOWNLOAD_FAILED',
+      '下载中断，请重新下载以获得完整备份。',
+    );
+  }
+}
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

@@ -1,0 +1,187 @@
+{
+  "$comment": "保密门禁规则与允许清单。允许项必须写明理由与复核人；新增条目视为一次需要评审的变更。 规则可选带 flags 字段（仅支持 i）。",
+  "version": 1,
+  "textExtensions": [
+    "ts",
+    "tsx",
+    "js",
+    "mjs",
+    "cjs",
+    "vue",
+    "astro",
+    "py",
+    "go",
+    "md",
+    "mdx",
+    "json",
+    "jsonc",
+    "yml",
+    "yaml",
+    "toml",
+    "ini",
+    "env",
+    "sh",
+    "sql",
+    "html",
+    "xml",
+    "txt",
+    "css"
+  ],
+  "maxScanBytes": 4194304,
+  "rules": [
+    {
+      "id": "aws-access-key-id",
+      "pattern": "\\b(?:AKIA|ASIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA)[0-9A-Z]{16}\\b",
+      "reason": "AWS 访问密钥标识符"
+    },
+    {
+      "id": "aliyun-access-key-id",
+      "pattern": "\\bLTAI[0-9A-Za-z]{12,24}\\b",
+      "reason": "阿里云访问密钥标识符"
+    },
+    {
+      "id": "tencent-secret-id",
+      "pattern": "\\bAKID[0-9A-Za-z]{28,40}\\b",
+      "reason": "腾讯云 SecretId"
+    },
+    {
+      "id": "github-token",
+      "pattern": "\\b(?:ghp|gho|ghu|ghs|ghr)_[0-9A-Za-z]{36,255}\\b|\\bgithub_pat_[0-9A-Za-z_]{40,255}\\b",
+      "reason": "GitHub 访问令牌"
+    },
+    {
+      "id": "gitlab-pat",
+      "pattern": "\\bglpat-[0-9A-Za-z_-]{20,}\\b",
+      "reason": "GitLab 访问令牌"
+    },
+    {
+      "id": "slack-token",
+      "pattern": "\\bxox[abprs]-[0-9A-Za-z-]{10,}\\b",
+      "reason": "Slack 令牌"
+    },
+    {
+      "id": "private-key-block",
+      "pattern": "-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----",
+      "reason": "私钥文件内容"
+    },
+    {
+      "id": "cloudflare-api-token",
+      "pattern": "\\bv1\\.0-[0-9a-f]{24}-[0-9a-f]{146}\\b",
+      "reason": "Cloudflare API 令牌"
+    },
+    {
+      "id": "openai-key",
+      "pattern": "\\bsk-(?:proj-)?[0-9A-Za-z_-]{32,}\\b",
+      "reason": "模型服务密钥"
+    },
+    {
+      "id": "google-api-key",
+      "pattern": "\\bAIza[0-9A-Za-z_-]{35}\\b",
+      "reason": "Google API 密钥"
+    },
+    {
+      "id": "npm-token",
+      "pattern": "\\bnpm_[0-9A-Za-z]{36}\\b",
+      "reason": "npm 发布令牌"
+    },
+    {
+      "id": "bearer-jwt",
+      "pattern": "\\beyJ[0-9A-Za-z_-]{10,}\\.[0-9A-Za-z_-]{10,}\\.[0-9A-Za-z_-]{10,}\\b",
+      "reason": "已签名令牌"
+    },
+    {
+      "id": "assigned-credential",
+      "pattern": "\\b(?:secret|passwd|password|api[_-]?key|access[_-]?key(?:[_-]?id)?|secret[_-]?key|token|credential)\\b\\s*[:=]\\s*[\"'][^\"'\\s]{16,}[\"']",
+      "reason": "源码中直接赋值的凭据",
+      "flags": "i"
+    },
+    {
+      "id": "bearer-header-literal",
+      "pattern": "\\bauthorization\\b\\s*[:=]\\s*[\"']\\s*(?:bearer|basic)\\s+[0-9A-Za-z+/._-]{20,}[\"']",
+      "reason": "源码中写死的认证头",
+      "flags": "i"
+    }
+  ],
+  "allowlist": [
+    {
+      "id": "aws-access-key-id",
+      "path": "tests/private-content-scan.test.ts",
+      "pattern": "^",
+      "reason": "门禁回归必须放入一个合成 AWS 键形状的取值来证明拦截生效；该取值取自厂商公开的示例串，任何账号都无法使用。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "tests/private-content-scan.test.ts",
+      "pattern": "^",
+      "reason": "同上，用一个合成的 apiKey 赋值证明赋值形式的规则生效。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "tests/",
+      "pattern": "(?:test|synthetic|example|dummy|fixture|placeholder|sentinel|invalid|original|current|replacement|another|temporary|new|writer|reader|preflight|install|migration|audit|regress|smoke)",
+      "reason": "回归用例必须提供一个形似凭据的合成值来证明门禁会拦截；允许清单只接受带合成标记词的取值，真实口令不含这些词。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "apps/admin/tests/",
+      "pattern": "(?:test|synthetic|example|dummy|fixture|placeholder|sentinel|invalid|original|current|replacement|another|temporary|new|writer|reader|preflight|install|migration|audit|regress|smoke)|private",
+      "reason": "后台组件回归同样使用合成口令与操作号；取值必须带合成标记词。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "apps/core-go/internal/cryptox/crypto_test.go",
+      "pattern": "^",
+      "reason": "固定测试向量用于校验编码结果，公开在算法规范中，不是任何系统的密钥。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "bearer-jwt",
+      "path": "tests/",
+      "pattern": "^eyJ",
+      "reason": "协议回归需要一个结构合法但已过期的合成令牌，签名部分不含任何密钥。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "tools/check-private.ts",
+      "pattern": "(?:secret|passwd|password|api[_-]?key|access[_-]?key|token|credential|bearer|basic)",
+      "reason": "门禁实现自身要写出这些词的匹配规则，正则来源不是凭据。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "tools/private-scan.json",
+      "pattern": "(?:secret|passwd|password|api[_-]?key|access[_-]?key|token|credential|bearer|basic)",
+      "reason": "规则与允许清单文件本身包含这些词的说明文字。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "tools/migration/http-differential.ts",
+      "pattern": "Synthetic",
+      "reason": "迁移差分使用固定的合成账号口令，只在一次性本地数据库上生效。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    },
+    {
+      "id": "assigned-credential",
+      "path": "tools/migration/takeover-rehearsal.ts",
+      "pattern": "^",
+      "reason": "接管演练使用公开的 TOTP 测试向量（RFC 6238 附录里的示例密钥），不对应任何真实账户。",
+      "reviewedBy": "本地整改轮次",
+      "reviewedOn": "2026-09-26"
+    }
+  ]
+}

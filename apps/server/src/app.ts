@@ -1,5 +1,9 @@
 import { CommentModerationInputSchema } from '@sedge/contracts';
-import { PublicationSelectionInputSchema as SelectionSchema, PublicationReasonInputSchema } from '@sedge/contracts';
+import {
+  PublicationSelectionInputSchema as SelectionSchema,
+  PublicationReasonInputSchema,
+  PublicationOperationInputSchema,
+} from '@sedge/contracts';
 import { registerCapacityRoutes } from './capacity-routes.ts';
 import { registerLocalMediaRoutes } from './local-media-routes.ts';
 import { registerStorageRoutes } from './storage-routes.ts';
@@ -20,6 +24,8 @@ import {
 } from './authorization.ts';
 import {
   queueAuthorizedRelease,
+  queueAuthorizedPublication,
+  publicationOperation,
   createPublicationGrant,
   registerReviewRoutes,
 } from './reviews.ts';
@@ -398,13 +404,26 @@ export function createApp(db: Db) {
       fail(400, 'TARGET_UNKNOWN', '发布目标未配置');
     return requested || configured;
   };
+  const releasePageLimit = (raw?: string) => {
+    if (raw === undefined || raw === '') return 25;
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 1) fail(400, 'PAGE_INVALID', '分页大小无效');
+    return Math.min(value, 100);
+  };
+  const releasePageCursor = (raw?: string) => {
+    if (raw === undefined || raw === '') return 0;
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 0) fail(400, 'PAGE_INVALID', '分页位置无效');
+    return value;
+  };
   app.post('/api/admin/publish', async (c) => {
     const input = SelectionSchema.parse(await c.req.json());
     return c.json(
       {
-        data: queueAuthorizedRelease(
+        data: queueAuthorizedPublication(
           db,
           requestActor(db, c.get('session')),
+          input.operationId,
           input.selections,
           targets(input.targets),
           input.reason,
@@ -412,6 +431,18 @@ export function createApp(db: Db) {
       },
       202,
     );
+  });
+  app.get('/api/admin/publish-operations/:id', (c) => {
+    const parsed = PublicationOperationInputSchema.parse({
+      operationId: c.req.param('id'),
+    });
+    return c.json({
+      data: publicationOperation(
+        db,
+        requestActor(db, c.get('session')),
+        parsed.operationId,
+      ),
+    });
   });
   app.post('/api/admin/contents/:id/withdraw', (c) => {
     const a = requestActor(db, c.get('session')),
@@ -447,35 +478,90 @@ export function createApp(db: Db) {
       202,
     );
   });
-  app.get('/api/admin/releases', (c) =>
-    c.json({
-      data: (
-        db
-          .prepare(
-            'SELECT id,generation,created_at,state,error,revoked,bundle FROM releases ORDER BY generation DESC LIMIT 100',
-          )
-          .all() as any[]
-      ).map((r) => ({
-        id: r.id,
-        generation: r.generation,
-        createdAt: r.created_at,
-        state: r.state,
-        error: r.error,
-        revoked: !!r.revoked,
-        theme: JSON.parse(r.bundle).theme || null,
+  app.get('/api/admin/releases', (c) => {
+    const limit = releasePageLimit(c.req.query('limit'));
+    const before = releasePageCursor(c.req.query('before'));
+    const attention = c.req.query('attention') === '1';
+    const rows = (
+      db
+        .prepare(
+          `SELECT r.id id,r.generation generation,r.created_at created_at,r.state state,r.error error,r.revoked revoked,s.theme theme
+FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id
+WHERE r.generation < ?${attention ? ` AND (r.state IN ('queued','building','failed') OR r.revoked=1
+  OR EXISTS(SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state IN ('unknown','blocked','failed'))
+  OR EXISTS(SELECT 1 FROM cleanup_jobs cl WHERE cl.release_id=r.id AND cl.state<>'deleted'))` : ''}
+ORDER BY r.generation DESC LIMIT ?`,
+        )
+        .all(before, limit + 1) as any[]
+    ).slice(0, limit);
+    const ids = rows.map((row) => row.id);
+    const marks = ids.map(() => '?').join(',');
+    const grouped = (sql: string) => {
+      const map = new Map<string, any[]>();
+      for (const row of ids.length
+        ? (db.prepare(sql).all(...ids) as any[])
+        : [])
+        map.set(row.release_id, [...(map.get(row.release_id) ?? []), row]);
+      return map;
+    };
+    const deployments = grouped(
+      `SELECT id,release_id,target,state,url,error FROM deployments WHERE release_id IN (${marks}) ORDER BY release_id,target`,
+    );
+    const cleanup = grouped(
+      `SELECT id,release_id,target,state,error FROM cleanup_jobs WHERE release_id IN (${marks}) ORDER BY release_id,target`,
+    );
+    return c.json({
+      data: {
+        items: rows.map((row) => ({
+          id: row.id,
+          generation: row.generation,
+          createdAt: row.created_at,
+          state: row.state,
+          error: row.error,
+          revoked: !!row.revoked,
+          theme: row.theme ? JSON.parse(row.theme) : null,
+          deployments: deployments.get(row.id) ?? [],
+          cleanup: cleanup.get(row.id) ?? [],
+        })),
+        nextCursor:
+          rows.length === limit
+            ? rows[rows.length - 1].generation
+            : null,
+        hasMore: rows.length === limit,
+      },
+    });
+  });
+  app.get('/api/admin/releases/:id', (c) => {
+    authorize(db, requestActor(db, c.get('session')), 'content.publish');
+    const row = db
+      .prepare(
+        `SELECT r.id id,r.generation generation,r.created_at created_at,r.state state,r.error error,r.revoked revoked,s.theme theme
+FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`,
+      )
+      .get(c.req.param('id')) as any;
+    if (!row) fail(404, 'NOT_FOUND', '发布记录不存在');
+    return c.json({
+      data: {
+        id: row.id,
+        generation: row.generation,
+        createdAt: row.created_at,
+        state: row.state,
+        error: row.error,
+        revoked: !!row.revoked,
+        theme: row.theme ? JSON.parse(row.theme) : null,
         deployments: db
           .prepare(
             'SELECT id,target,state,url,error FROM deployments WHERE release_id=? ORDER BY target',
           )
-          .all(r.id),
+          .all(row.id),
         cleanup: db
           .prepare(
-            'SELECT id,target,state,error FROM cleanup_jobs WHERE release_id=?',
+            'SELECT id,target,state,error FROM cleanup_jobs WHERE release_id=? ORDER BY target',
           )
-          .all(r.id),
-      })),
-    }),
-  );
+          .all(row.id),
+      },
+    });
+  });
   app.post('/api/admin/releases/:id/rollback', async (c) => {
     const input = PublicationReasonInputSchema
         .parse(c.req.raw.body ? await c.req.json() : {}),

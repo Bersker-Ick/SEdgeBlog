@@ -29,14 +29,19 @@
     "theme:bootstrap": "tsx tools/theme-bootstrap.ts",
     "check:repository": "node tools/check-repository.mjs",
     "check:private": "tsx tools/check-private.ts",
-    "verify": "npm run check:repository && npm run check:private && npm run check:ai && npm run check && npm test && npm run build -w @sedge/admin",
+    "verify": "npm run check:repository && npm run check:private && npm run check:ai && npm run check && npm test && npm run build -w @sedge/admin && npm run check:bundles",
     "check:go": "cd apps/core-go && go vet ./...",
     "test:go": "cd apps/core-go && go test -race ./...",
     "test:go:native": "cd apps/core-go && go test -race -tags native ./...",
     "test:migration:http": "python3 tools/migration/run-http-differential.py",
     "verify:go": "npm run check:go && npm run test:go && npm run test:migration:http && npm run test:migration:takeover",
     "test:migration:takeover": "node --import tsx tools/migration/takeover-rehearsal.ts",
-    "check:ai": "python3 integrations/ai/tools/check-bundle.py"
+    "check:ai": "python3 integrations/ai/tools/check-bundle.py",
+    "check:private:output": "tsx tools/check-private.ts --scan-output",
+    "check:bundles": "node tools/check-bundle-budget.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:chromium": "playwright test --project=chromium",
+    "test:go:stack": "python3 tests/go-production-stack.py --i-understand-this-is-synthetic"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1127.0",
@@ -70,6 +75,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/ali-oss": "^6.23.3",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.4.1",

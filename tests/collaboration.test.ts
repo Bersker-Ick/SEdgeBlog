@@ -636,6 +636,7 @@ test('invalid reviewer role follows owner override reason path; restoring the ro
     );
     validateReleaseGrant(f.db, overridden.releaseId);
     const rejected = await request(f, 'owner', '/publish', 'POST', {
+      operationId: randomUUID(),
       selections,
       targets: [],
     });
@@ -645,6 +646,7 @@ test('invalid reviewer role follows owner override reason path; restoring the ro
       'OVERRIDE_REASON_REQUIRED',
     );
     const apiOverride = await request(f, 'owner', '/publish', 'POST', {
+      operationId: randomUUID(),
       selections,
       targets: [],
       reason: '所有者在发布界面核对并覆盖失效审核',

@@ -7,8 +7,66 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { renderContent } from '../packages/render/src/index.ts';
 import type { ContentBundle } from '../packages/contracts/src/index.ts';
-import { taxonomyPath } from '../apps/site/src/lib/content.ts';
+import { publicComments, taxonomyPath } from '../apps/site/src/lib/content.ts';
 const exec = promisify(execFile);
+test('静态构建只保留公开留言字段，待审核内容与联系方式不会进入产物', () => {
+  const comments = publicComments([
+    {
+      id: 'a',
+      subjectId: 's',
+      parentId: null,
+      name: '读者',
+      website: '',
+      body: '公开留言',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      isAdmin: false,
+    },
+    {
+      id: 'b',
+      subjectId: 's',
+      parentId: null,
+      name: '待审核',
+      website: '',
+      body: '不该发布',
+      email: 'reader@example.invalid',
+      status: 'pending',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      isAdmin: false,
+    },
+    {
+      id: 'c',
+      subjectId: 's',
+      parentId: null,
+      name: '已隐藏',
+      website: '',
+      body: '不该发布',
+      status: 'hidden',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      isAdmin: false,
+    },
+    {
+      id: 'd',
+      subjectId: 's',
+      parentId: 'b',
+      name: '带私有字段',
+      website: '',
+      body: '回复',
+      status: 'approved',
+      email: 'other@example.invalid',
+      actor: 'private-actor-key',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      isAdmin: false,
+    },
+  ] as never);
+  assert.deepEqual(
+    comments.map((c) => c.id),
+    ['a', 'd'],
+  );
+  assert.equal(JSON.stringify(comments).includes('example.invalid'), false);
+  assert.equal(JSON.stringify(comments).includes('private-actor-key'), false);
+  // A reply whose parent was dropped must not point at a hidden comment.
+  assert.equal(comments[1]!.parentId, 'b');
+});
 test('taxonomy names cannot create nested or colliding paths', () => {
   assert.equal(taxonomyPath('tags', 'a/b'), '/tags/a~2f~b');
   assert.notEqual(taxonomyPath('tags', 'a/b'), taxonomyPath('tags', 'a~2f~b'));

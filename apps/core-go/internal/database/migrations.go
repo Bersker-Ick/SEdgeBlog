@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-const LatestGoSchema = 12
+const LatestGoSchema = 13
 
 // Go-owned metadata is additive. The existing Node schema and historical
 // revision/hash fields remain untouched so a controlled rollback retains writes.
@@ -169,6 +169,72 @@ CREATE TABLE update_grant_budget(grant_id TEXT NOT NULL,operation_id TEXT NOT NU
 			}
 		}
 
+		if row.Int("version") < 13 {
+			// A single-article publish is identified by the caller's own
+			// operation id so a lost response resolves to the same release
+			// instead of queueing a second one. The Node compatibility core owns
+			// the same tables, so a database it created must open here too.
+			if _, e = s.Exec(ctx, `CREATE TABLE IF NOT EXISTS release_operations(actor_id TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(actor_id,operation_id));
+CREATE TABLE IF NOT EXISTS release_summaries(release_id TEXT PRIMARY KEY REFERENCES releases(id),theme TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS release_content_refs(release_id TEXT NOT NULL REFERENCES releases(id),content_id TEXT NOT NULL,PRIMARY KEY(release_id,content_id));
+CREATE INDEX IF NOT EXISTS release_content_refs_content ON release_content_refs(content_id);
+CREATE TABLE IF NOT EXISTS release_comment_refs(release_id TEXT NOT NULL REFERENCES releases(id),comment_id TEXT NOT NULL,PRIMARY KEY(release_id,comment_id));
+CREATE INDEX IF NOT EXISTS release_comment_refs_comment ON release_comment_refs(comment_id);`); e != nil {
+				return e
+			}
+			// Historical releases have no reference index or summary row yet.
+			if e = s.backfillReleaseIndex(ctx); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(13,?)", Now()); e != nil {
+				return e
+			}
+		}
+
 		return nil
 	})
+}
+
+// backfillReleaseIndex records which contents and comments each existing release
+// froze, plus the small theme summary the release list reads. Without it a
+// withdrawal would have to decode every historical bundle inside the single
+// write transaction, and the list would load full bundles to show a theme name.
+func (s *Store) backfillReleaseIndex(ctx context.Context) error {
+	rows, err := s.Query(ctx, `SELECT r.id id,r.bundle bundle FROM releases r
+WHERE r.id NOT IN (SELECT release_id FROM release_content_refs)
+  AND r.id NOT IN (SELECT release_id FROM release_comment_refs)`)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		contents, comments, err := ReleaseBundleRefs(row.String("bundle"))
+		if err != nil {
+			return err
+		}
+		id := row.String("id")
+		for _, content := range contents {
+			if _, err = s.Exec(ctx, "INSERT OR IGNORE INTO release_content_refs VALUES(?,?)", id, content); err != nil {
+				return err
+			}
+		}
+		for _, comment := range comments {
+			if _, err = s.Exec(ctx, "INSERT OR IGNORE INTO release_comment_refs VALUES(?,?)", id, comment); err != nil {
+				return err
+			}
+		}
+	}
+	rows, err = s.Query(ctx, "SELECT r.id id,r.bundle bundle FROM releases r WHERE r.id NOT IN (SELECT release_id FROM release_summaries)")
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		summary, err := ReleaseThemeSummary(row.String("bundle"))
+		if err != nil {
+			return err
+		}
+		if _, err = s.Exec(ctx, "INSERT OR REPLACE INTO release_summaries VALUES(?,?)", row.String("id"), summary); err != nil {
+			return err
+		}
+	}
+	return nil
 }

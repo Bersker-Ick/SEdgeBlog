@@ -6,7 +6,8 @@ import {
   SiteSettingsSchema,
   type SiteSettings,
 } from '../../../../packages/contracts/src/index';
-import { api, send, ApiFailure } from '../api';
+import { api, send, session, ApiFailure } from '../api';
+import { bindPublicationQueue } from '../publication-bindings';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import NavigationEditor from '../components/NavigationEditor.vue';
 import ScanPolicySettings from '../components/ScanPolicySettings.vue';
@@ -19,6 +20,14 @@ const settings = ref<SiteSettings | null>(null),
 const safeDomainsText = ref(''),
   donateImagesText = ref('');
 const crypto = globalThis.crypto;
+const publications = bindPublicationQueue({
+  storage: localStorage,
+  send,
+  api,
+  session,
+  ApiFailure,
+  newOperationId: () => crypto.randomUUID(),
+});
 function enhancementLines(
   name: 'safeLinkDomains' | 'donateImages',
   text: string,
@@ -92,8 +101,10 @@ async function publish() {
   busy.value = true;
   error.value = null;
   try {
-    await send('/admin/publish', 'POST', { selections: [] });
-    message.value = '设置更新已加入发布队列。';
+    const receipt = await publications.queue({ selections: [] }, 'settings');
+    message.value = receipt.resolved
+      ? '设置更新已加入发布队列。'
+      : '这次发布之前已经提交过，已找回原任务，未重复发布。';
   } catch (e) {
     error.value = e;
   } finally {

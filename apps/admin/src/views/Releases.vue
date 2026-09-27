@@ -1,77 +1,93 @@
 <script setup lang="ts">
 import { confirmAction } from '../confirmation';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import type {
-  ReleaseSummary,
-  DeploymentState,
-} from '../../../../packages/contracts/src/index';
-import type {
-  ThemeSnapshot,
-  ThemeState,
-} from '../../../../packages/contracts/src/themes';
+import type { ThemeState } from '../../../../packages/contracts/src/themes';
 import { api, send, dateText, session, ApiFailure } from '../api';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import { publicationPermissions } from '../publication-permissions';
-
+import type { PublicationReceipt } from '../publication-queue';
+import { bindPublicationQueue } from '../publication-bindings';
 import PublishReason from '../components/PublishReason.vue';
-import ReleaseCapacity from '../components/ReleaseCapacity.vue';
+import ReleaseRow from '../components/ReleaseRow.vue';
+import { needsAttention, type ReleaseItem } from '../release-status';
+
 const permissions = computed(() => publicationPermissions(session.value?.role));
 const publishReason = ref('');
 const capacities = ref<Record<string, { blocked: boolean; pending: boolean }>>(
   {},
 );
-
-type ReleaseItem = ReleaseSummary & { theme?: ThemeSnapshot | null };
+interface ReleasePage {
+  items: ReleaseItem[];
+  nextCursor: number | null;
+  hasMore: boolean;
+}
 const themeNames = ref<Record<string, string>>({});
 const items = ref<ReleaseItem[]>([]),
   loading = ref(false),
   busy = ref<string | null>(null),
   error = ref<unknown>(null),
   message = ref('');
-let timer: ReturnType<typeof setInterval>;
-const deploymentLabels: Record<DeploymentState, string> = {
-  queued: '等待发布',
-  uploading: '正在上传',
-  verifying: '正在核对',
-  succeeded: '已上线',
-  failed: '发布失败',
-  unknown: '结果待核对',
-  superseded: '已被后续发布替代',
-  blocked: '需要重新确认发布',
-};
-function status(item: ReleaseItem) {
-  if (item.state === 'failed') return '构建失败';
-  if (item.state === 'queued') return '排队中';
-  if (item.state === 'building') return '正在生成页面';
-  if (!item.deployments.length) return '已生成页面，尚未上线';
-  if (item.deployments.every((x) => x.state === 'succeeded')) return '发布完成';
-  if (item.deployments.some((x) => x.state === 'unknown'))
-    return '需要核对发布结果';
-  if (item.deployments.some((x) => x.state === 'blocked'))
-    return '需要重新确认发布';
-  if (item.deployments.some((x) => x.state === 'failed'))
-    return '部分目标发布失败';
-  if (item.deployments.every((x) => x.state === 'superseded'))
-    return '已被后续发布替代';
-  return '正在发布';
-}
-function targetName(target: string) {
-  return target.toLowerCase().includes('cloudflare')
-    ? 'Cloudflare'
-    : target.toLowerCase().includes('edgeone')
-      ? 'EdgeOne'
-      : target;
-}
+const nextCursor = ref<number | null>(null),
+  older = ref<ReleaseItem[]>([]),
+  attentionOnly = ref(false);
+// At most one list request is in flight, and a slow response can never overwrite
+// a newer one: every load carries a sequence number and the newest one wins.
+let inFlight: AbortController | null = null,
+  loadSequence = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const publications = bindPublicationQueue({
+  storage: localStorage,
+  send,
+  api,
+  session,
+  ApiFailure,
+  newOperationId: () => crypto.randomUUID(),
+});
+const owner = () => session.value?.accountId || session.value?.username || '';
+
 async function load(silent = false) {
+  if (inFlight) return;
+  const controller = new AbortController();
+  inFlight = controller;
+  const sequence = ++loadSequence;
   if (!silent) loading.value = true;
   try {
-    items.value = await api('/admin/releases');
+    const page = await api<ReleasePage>(
+      `/admin/releases?limit=25${attentionOnly.value ? '&attention=1' : ''}`,
+      { signal: controller.signal },
+    );
+    if (sequence !== loadSequence) return;
+    items.value = page.items;
+    nextCursor.value = page.nextCursor;
     if (!silent) error.value = null;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return;
+    if (sequence !== loadSequence) return;
+    error.value = e;
+  } finally {
+    if (inFlight === controller) inFlight = null;
+    if (sequence === loadSequence) loading.value = false;
+  }
+}
+async function loadOlder() {
+  if (nextCursor.value === null) return;
+  loading.value = true;
+  try {
+    const page = await api<ReleasePage>(
+      `/admin/releases?limit=25&before=${nextCursor.value}`,
+    );
+    older.value = [...older.value, ...page.items];
+    nextCursor.value = page.nextCursor;
   } catch (e) {
     error.value = e;
   } finally {
     loading.value = false;
   }
+}
+async function toggleAttention() {
+  attentionOnly.value = !attentionOnly.value;
+  older.value = [];
+  await load();
 }
 async function action(item: ReleaseItem, kind: 'retry' | 'rollback') {
   if (!permissions.value.override || busy.value) return;
@@ -101,8 +117,33 @@ async function action(item: ReleaseItem, kind: 'retry' | 'rollback') {
     busy.value = null;
   }
 }
+const pending = ref(publications.pending()),
+  pendingBusy = ref<string | null>(null);
+// An unknown publish result is resolved by re-reading the original receipt.
+// It never resends the publish request, so no duplicate release is created.
+async function resolvePending(operationId: string) {
+  pendingBusy.value = operationId;
+  error.value = null;
+  try {
+    const receipt: PublicationReceipt | null =
+      await publications.readReceipt(operationId);
+    if (receipt) {
+      publications.forget(operationId);
+      pending.value = publications.pending();
+      message.value = `操作 ${operationId} 已有结果：第 ${receipt.generation} 次发布。`;
+      await load(true);
+    } else
+      message.value =
+        '服务器没有这次发布的回执，说明它没有提交成功。请先查看发布记录，确认后再决定是否重新发布。';
+  } catch (e) {
+    error.value = e;
+  } finally {
+    pendingBusy.value = null;
+  }
+}
 onMounted(() => {
   void load();
+  pending.value = publications.pending();
   if (permissions.value.manageSite)
     void api<ThemeState>('/admin/themes')
       .then((state) => {
@@ -114,11 +155,19 @@ onMounted(() => {
         );
       })
       .catch(() => {});
-  timer = setInterval(() => {
-    if (!document.hidden && !busy.value && session.value) void load(true);
-  }, 5000);
+  // The next poll is scheduled only after the current one settles, so a slow
+  // response can never stack up behind itself.
+  const poll = async () => {
+    if (!document.hidden && !busy.value && session.value) await load(true);
+    timer = setTimeout(poll, 5000);
+  };
+  timer = setTimeout(poll, 5000);
 });
-onBeforeUnmount(() => clearInterval(timer));
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  inFlight?.abort();
+  inFlight = null;
+});
 </script>
 <template>
   <header class="page-header">
@@ -126,8 +175,29 @@ onBeforeUnmount(() => clearInterval(timer));
     <button @click="load()" :disabled="loading">
       {{ loading ? '正在刷新…' : '刷新状态' }}
     </button>
+    <button @click="toggleAttention" :aria-pressed="attentionOnly">
+      {{ attentionOnly ? '显示全部发布' : '只看待处理' }}
+    </button>
   </header>
   <ErrorMessage :error="error" />
+  <section v-if="pending.length" class="form-section">
+    <h2>待核对的发布操作</h2>
+    <p class="muted">
+      这些操作的结果尚未确认。核对只会重新读取原操作的回执，不会重新发布。
+    </p>
+    <ul>
+      <li v-for="item in pending" :key="item.operationId">
+        <code>{{ item.operationId }}</code> · {{ item.context }} ·
+        {{ dateText(item.createdAt) }}
+        <button
+          @click="resolvePending(item.operationId)"
+          :disabled="pendingBusy === item.operationId"
+        >
+          {{ pendingBusy === item.operationId ? '正在核对…' : '核对这次发布' }}
+        </button>
+      </li>
+    </ul>
+  </section>
   <PublishReason
     v-if="permissions.override"
     v-model="publishReason"
@@ -141,136 +211,65 @@ onBeforeUnmount(() => clearInterval(timer));
     正在读取发布记录…
   </p>
   <div v-else-if="!error && !items.length" class="empty">
-    <h2>还没有发布记录</h2>
-    <p>保存文章后，选择一个版本开始发布。</p>
+    <h2>{{ attentionOnly ? '没有待处理的发布' : '还没有发布记录' }}</h2>
+    <p v-if="!attentionOnly">保存文章后，选择一个版本开始发布。</p>
     <RouterLink class="button" to="/posts">查看文章</RouterLink>
   </div>
   <ol v-else class="release-list">
     <li v-for="item in items" :key="item.id">
-      <div class="release-header">
-        <div>
-          <strong>第 {{ item.generation }} 次发布</strong
-          ><time>{{ dateText(item.createdAt) }}</time>
-        </div>
-        <span class="status">{{ status(item) }}</span>
-      </div>
-      <p v-if="item.theme" class="muted">
-        外观：{{ themeNames[item.theme.packageDigest] || '历史主题' }}
-        {{ item.theme.version }}
-      </p>
-      <p v-if="item.revoked" class="muted">
-        此版本含已申请撤回的内容，不能用作恢复版本。
-      </p>
-      <p
-        v-if="item.cleanup?.some((task) => task.state !== 'deleted')"
-        class="notice"
-      >
-        历史副本尚未清理。请查看详情中的目标和处理状态。
-      </p>
-      <p
-        v-if="item.state === 'built' && !item.deployments.length"
-        class="notice"
-      >
-        若要更新站点，请先配置发布目标，再从文章或设置发起发布。
-      </p>
-      <ul v-if="item.deployments.length" class="deployment-list">
-        <li v-for="deployment in item.deployments" :key="deployment.id">
-          <strong>{{ targetName(deployment.target) }}</strong
-          ><span>{{ deploymentLabels[deployment.state] }}</span
-          ><a
-            v-if="deployment.url && deployment.state === 'succeeded'"
-            :href="deployment.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            >查看站点 ↗</a
-          >
-        </li>
-      </ul>
-      <p
-        v-if="item.deployments.some((d) => d.state === 'unknown')"
-        class="notice"
-      >
-        发布结果仍在核对，请稍后刷新。若持续没有更新，可展开详情检查对应平台的发布记录。
-      </p>
-      <ReleaseCapacity
-        v-if="item.state === 'built' || item.state === 'failed'"
-        :release-id="item.id"
-        :refresh-key="
-          item.state + item.deployments.map((d) => d.state).join(',')
-        "
-        :can-publish="session?.role !== 'author'"
+      <ReleaseRow
+        :item="item"
+        :theme-names="themeNames"
+        :can-override="permissions.override"
+        :busy="busy !== null"
+        :capacity="capacities[item.id]"
+        @retry="action($event, 'retry')"
+        @rollback="action($event, 'rollback')"
         @changed="load(true)"
-        @state="capacities[item.id] = $event"
+        @capacity="capacities[item.id] = $event"
       />
-      <div v-if="permissions.override" class="actions">
-        <button
-          v-if="
-            !(capacities[item.id]?.blocked || capacities[item.id]?.pending) &&
-            (item.state === 'failed' ||
-              item.deployments.some((d) =>
-                ['failed', 'blocked'].includes(d.state),
-              ))
-          "
-          @click="action(item, 'retry')"
-          :disabled="busy !== null"
-        >
-          重试发布</button
-        ><button
-          v-if="item.state === 'built' && !item.revoked"
-          @click="action(item, 'rollback')"
-          :disabled="busy !== null"
-        >
-          恢复文章版本
-        </button>
-      </div>
-      <p
-        v-if="
-          !permissions.override &&
-          (item.state === 'failed' ||
-            item.deployments.some((d) =>
-              ['failed', 'blocked'].includes(d.state),
-            ))
-        "
-        class="notice"
-      >
-        请联系站点所有者或管理员处理此发布任务。
-      </p>
-      <details class="release-details">
-        <summary>发布详情</summary>
-        <p>
-          发布标识：<code>{{ item.id }}</code>
-        </p>
-        <template v-if="item.theme"
-          ><p>
-            主题标识：<code>{{ item.theme.id }}</code>
-          </p>
-          <p>
-            主题包摘要：<code>{{ item.theme.packageDigest }}</code>
-          </p>
-          <p>外观配置版本：{{ item.theme.configRevision }}</p></template
-        >
-        <pre v-if="item.error">{{ item.error }}</pre>
-        <div v-for="deployment in item.deployments" :key="deployment.id">
-          <p>
-            {{ deployment.target }} · <code>{{ deployment.id }}</code>
-          </p>
-          <pre v-if="deployment.error">{{ deployment.error }}</pre>
-        </div>
-        <div v-for="task in item.cleanup" :key="task.id">
-          <p>
-            {{ targetName(task.target) }} · 历史副本：{{
-              task.state === 'deleted'
-                ? '已清理'
-                : task.state === 'waiting'
-                  ? '等待清理'
-                  : task.state === 'unknown'
-                    ? '结果待核对'
-                    : '需要处理'
-            }}
-          </p>
-          <pre v-if="task.error">{{ task.error }}</pre>
-        </div>
-      </details>
     </li>
   </ol>
+  <section v-if="nextCursor !== null || older.length" class="form-section">
+    <h2>更早的发布</h2>
+    <p class="muted">
+      列表按代次分页读取，更早的发布不会被丢弃；仍有未完成事项的发布会标注出来。
+    </p>
+    <ol class="release-list">
+      <li v-for="item in older" :key="item.id">
+        <ReleaseRow
+          :item="item"
+          :theme-names="themeNames"
+          :can-override="permissions.override"
+          :busy="busy !== null"
+          :capacity="capacities[item.id]"
+          @retry="action($event, 'retry')"
+          @rollback="action($event, 'rollback')"
+          @changed="load(true)"
+          @capacity="capacities[item.id] = $event"
+        />
+        <p v-if="needsAttention(item)" class="notice">
+          这一条仍有未完成事项：
+          {{
+            item.cleanup?.some((task) => task.state !== 'deleted')
+              ? '历史副本待清理；'
+              : ''
+          }}{{
+            item.deployments.some((d) => d.state === 'unknown')
+              ? '发布结果待核对；'
+              : ''
+          }}{{
+            item.deployments.some((d) =>
+              ['failed', 'blocked'].includes(d.state),
+            )
+              ? '目标未完成'
+              : ''
+          }}
+        </p>
+      </li>
+    </ol>
+    <button v-if="nextCursor !== null" @click="loadOlder" :disabled="loading">
+      再加载更早的发布
+    </button>
+  </section>
 </template>

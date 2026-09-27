@@ -13,10 +13,43 @@ import {
   collectionDefinitions,
   categoryEntries,
   type ContentBundle,
+  type PublicComment,
   type PublicContent,
 } from '../../../../packages/contracts/src/index.ts';
 
 export { normalizePath, taxonomyPath };
+const publicCommentFields = [
+  'id',
+  'subjectId',
+  'parentId',
+  'name',
+  'website',
+  'body',
+  'createdAt',
+  'isAdmin',
+] as const;
+// The snapshot is produced by the core and already contains approved comments
+// only. The static build does not take that on trust: a comment carrying a
+// moderation status other than "approved" is dropped, and only the public fields
+// survive, so an address or a moderation state can never reach a page, a feed,
+// a sitemap or the search index.
+export function publicComments(
+  comments: Record<string, unknown>[],
+): PublicComment[] {
+  return comments
+    .filter(
+      (comment) =>
+        !comment.status ||
+        comment.status === 'approved' ||
+        comment.status === undefined,
+    )
+    .map((comment) => {
+      const projected: Record<string, unknown> = {};
+      for (const field of publicCommentFields)
+        if (comment[field] !== undefined) projected[field] = comment[field];
+      return projected as unknown as PublicComment;
+    });
+}
 export function readBundle(): ContentBundle {
   const path = process.env.SEDGE_BUNDLE_PATH;
   if (!path)
@@ -53,7 +86,17 @@ export function readBundle(): ContentBundle {
       !Array.isArray(content.snapshot.comments)
     )
       throw new Error(`公开内容缺少发布元数据：${path}`);
-    return { ...content, ...input, path } as PublicContent;
+    return {
+      ...content,
+      ...input,
+      path,
+      snapshot: {
+        ...content.snapshot,
+        comments: publicComments(
+          content.snapshot.comments as unknown as Record<string, unknown>[],
+        ),
+      },
+    } as PublicContent;
   });
   raw.redirects.forEach((r) => {
     PathSchema.parse(r.from);

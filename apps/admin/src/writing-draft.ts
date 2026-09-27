@@ -14,6 +14,9 @@ export interface UploadRecovery {
 export interface RecoveryDraft {
   owner: string;
   kind: string;
+  // producerId is the live document that wrote this copy. A page may only
+  // remove a copy it produced itself.
+  producerId?: string;
   content: ContentInput;
   baseline: string;
   updatedAt: string;
@@ -48,16 +51,16 @@ export function readRecovery(
 export interface RecoveryCandidate {
   key: string;
   draft: RecoveryDraft;
-  ownTab: boolean;
+  ownDocument: boolean;
 }
 export function discoverRecoveries(
   storage: Pick<Storage, 'getItem' | 'length' | 'key'>,
   owner: string,
   contentId: string,
-  tabId: string,
+  documentId: string,
 ): RecoveryCandidate[] {
   const prefix = recoveryKey(owner, `${contentId}:`),
-    ownKey = recoveryKey(owner, `${contentId}:${tabId}`),
+    ownKey = recoveryKey(owner, `${contentId}:${documentId}`),
     found: RecoveryCandidate[] = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
@@ -68,7 +71,11 @@ export function discoverRecoveries(
       );
       const draft = readRecovery(storage, owner, storedId);
       if (draft && Number.isFinite(Date.parse(draft.updatedAt)))
-        found.push({ key, draft, ownTab: key === ownKey });
+        found.push({
+          key,
+          draft,
+          ownDocument: key === ownKey || draft.producerId === documentId,
+        });
     } catch {
       /* Ignore an incomplete or corrupt recovery record; other copies remain usable. */
     }
@@ -76,7 +83,7 @@ export function discoverRecoveries(
   return found
     .sort(
       (a, b) =>
-        Number(b.ownTab) - Number(a.ownTab) ||
+        Number(b.ownDocument) - Number(a.ownDocument) ||
         Date.parse(b.draft.updatedAt) - Date.parse(a.draft.updatedAt) ||
         a.key.localeCompare(b.key),
     )
@@ -138,15 +145,72 @@ export function revisionDifference(before: ContentInput, after: ContentInput) {
   };
 }
 
-export function recoveryTab(storage: Pick<Storage, 'getItem' | 'setItem'>) {
-  const key = 'sedge-writing-tab';
-  let id = storage.getItem(key);
+// sessionStorage is copied into a new same-origin page that keeps an opener, and
+// a duplicated tab inherits it too. A tab id read from storage can therefore
+// name two live documents at once, so it is only a hint for finding an earlier
+// copy. Ownership of a copy belongs to a document instance id generated fresh on
+// every load, which no other live page can guess or inherit.
+const hintKey = 'sedge-writing-tab';
+export const recoveryRetentionMs = 30 * 24 * 60 * 60 * 1000;
+
+export function recoveryTab(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+): string {
+  let id = storage.getItem(hintKey);
   if (!id) {
     id = crypto.randomUUID();
-    storage.setItem(key, id);
+    storage.setItem(hintKey, id);
   }
   return id;
 }
+
+// Each live page owns exactly one recovery key for an article. Two pages
+// therefore never write to, overwrite, or delete the same copy.
+export function documentInstance() {
+  return crypto.randomUUID();
+}
+
+export interface RecoveryCleanup {
+  key: string;
+  reason: 'duplicate' | 'expired';
+}
+// A copy is removable without asking when it holds exactly what the current
+// document already holds, or when it is older than the retention window. Any
+// other copy belongs to another document and is kept until that document
+// discards it.
+export function prunableCopies(
+  storage: Pick<Storage, 'getItem' | 'length' | 'key'>,
+  owner: string,
+  contentId: string,
+  instance: string,
+  now: number,
+): RecoveryCleanup[] {
+  const prefix = recoveryKey(owner, `${contentId}:`),
+    ownKey = recoveryKey(owner, `${contentId}:${instance}`),
+    own = readRecovery(storage, owner, `${contentId}:${instance}`),
+    out: RecoveryCleanup[] = [];
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const key = storage.key(index);
+    if (!key?.startsWith(prefix) || key === ownKey) continue;
+    const draft = readRecovery(
+      storage,
+      owner,
+      decodeURIComponent(key.slice(recoveryKey(owner, '').length)),
+    );
+    if (!draft) continue;
+    const updatedAt = Date.parse(draft.updatedAt);
+    if (Number.isFinite(updatedAt) && now - updatedAt > recoveryRetentionMs)
+      out.push({ key, reason: 'expired' });
+    else if (
+      own &&
+      JSON.stringify(draft.content) === JSON.stringify(own.content) &&
+      JSON.stringify(draft.pending) === JSON.stringify(own.pending)
+    )
+      out.push({ key, reason: 'duplicate' });
+  }
+  return out;
+}
+
 export const metadataLabel = (path: string) =>
   path
     .split('.')

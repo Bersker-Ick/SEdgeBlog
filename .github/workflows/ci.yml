@@ -27,7 +27,9 @@ jobs:
       - run: npm ci
       - run: npm run verify
 
-  container:
+  # Compatibility path only: this builds the root Dockerfile, which is the
+  # Node/tsx core kept for migration fallback and differential testing.
+  container-node-compat:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -35,8 +37,10 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      - run: docker build -t sedgeblog:local .
-      - run: node tools/docker-smoke.mjs
+      - name: Build Node compatibility image and smoke it
+        run: |
+          docker build -t sedgeblog:local .
+          node tools/docker-smoke.mjs
 
   go-core:
     runs-on: ubuntu-24.04
@@ -62,8 +66,127 @@ jobs:
       - run: npm run verify:go
       - run: npm run test:go:native
       - run: python3 tools/install/test_install.py
-      - name: Browser installation API and recovery smoke
+      - name: Installation API and account recovery console smoke
         run: |
           mkdir -p .local/installation-review/bin
           (cd apps/core-go && go build -race -o ../../.local/installation-review/bin/sedge ./cmd/sedge)
           python3 tests/installation-console-smoke.py --binary .local/installation-review/bin/sedge
+
+  # Brings the real compose.go.yml stack up on a clean runner and drives one job
+  # through the core/controller/executor handshake, then restarts it to check the
+  # recovery semantics. Everything it configures is synthetic; it creates no
+  # account, domain, bucket or mailbox outside the runner.
+  go-production-stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install image build and media dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvips-dev libvips42 ffmpeg python3 make g++ ca-certificates
+      - run: npm ci
+      - name: Build the admin SPA served by the core image
+        run: npm run build -w @sedge/admin
+      - name: Resolve the host Docker socket group id
+        id: docker-socket
+        run: |
+          GID=$(stat -c '%g' /var/run/docker.sock)
+          echo "gid=$GID" >> "$GITHUB_OUTPUT"
+          echo "SEDGE_DOCKER_GID=$GID" >> "$GITHUB_ENV"
+      - name: Run the Go production delivery-chain acceptance
+        env:
+          SEDGE_DOCKER_GID: ${{ steps.docker-socket.outputs.gid }}
+        run: |
+          mkdir -p .local
+          python3 tests/go-production-stack.py \
+            --i-understand-this-is-synthetic \
+            --build-timeout 1500 \
+            --build-task-timeout 1200 \
+            --report .local/go-production-stack.json
+      - name: Upload the acceptance report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: go-production-stack-report
+          path: .local/go-production-stack.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Fail when the stack left anything behind
+        if: always()
+        run: |
+          test -z "$(docker ps -a --filter name=sedgegoacc --format '{{.Names}}')"
+          test -z "$(docker volume ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
+          test -z "$(docker network ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
+
+  # Real browser journeys for the mechanisms a DOM test cannot prove: session
+  # storage inheritance between pages, the step-up round trip, release state
+  # aggregation, service worker installation, IME composition and lazy chunks.
+  # Synthetic data only; the suite never connects to a production instance.
+  browser-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      SEDGE_E2E_ENGINES: chromium,webkit,firefox
+    steps:
+      - uses: actions/checkout@d23441a48e516b6b34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - name: Real browser critical journeys
+        run: npx playwright test
+      - name: Upload browser evidence and engine matrix
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-e2e-evidence
+          path: |
+            .local/e2e-artifacts/summary.json
+            .local/e2e-artifacts/engines.json
+            .local/e2e-artifacts/chromium
+            .local/e2e-artifacts/webkit
+            .local/e2e-artifacts/firefox
+            .local/e2e-artifacts/test-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  # Builds a real static site from synthetic content that carries a private
+  # sentinel, then scans every published byte for it. Path checks alone cannot
+  # prove that a draft, a comment address or a media file name stayed private.
+  confidentiality-output:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6b34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build a site whose private content must not ship
+        run: python3 tests/confidentiality-output.py
+      - name: Scan the built output for the private sentinel
+        run: |
+          npm run check:private:output -- \
+            .local/confidentiality/dist \
+            --sentinel-file .local/confidentiality/sentinels.txt
+      - name: Upload the scan report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: confidentiality-output-report
+          path: .local/confidentiality/scan-report.json
+          if-no-files-found: warn
+          retention-days: 14

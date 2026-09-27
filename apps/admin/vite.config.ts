@@ -8,6 +8,9 @@ export default defineConfig({
   // implementation; retaining the client conditions keeps browser-only assets.
   resolve: { conditions: ['worker', ...defaultClientConditions] },
   worker: { format: 'es' },
+  // tools/check-bundle-budget.mjs reads the emitted manifest so the per-route
+  // budget in bundle-budget.json is measured, not guessed from filenames.
+  build: { manifest: true },
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:3000',

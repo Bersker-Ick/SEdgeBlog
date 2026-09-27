@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { api, send, session, dateText } from '../api';
+import { api, send, session, dateText, ApiFailure } from '../api';
+import { bindPublicationQueue } from '../publication-bindings';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import { publicationPermissions } from '../publication-permissions';
 
@@ -27,6 +28,14 @@ const items = ref<Review[]>([]),
   selected = ref<Review | null>(null),
   error = ref<unknown>(null),
   busy = ref(false),
+  publications = bindPublicationQueue({
+    storage: localStorage,
+    send,
+    api,
+    session,
+    ApiFailure,
+    newOperationId: () => crypto.randomUUID(),
+  }),
   note = ref(''),
   comment = ref(''),
   filter = ref('submitted'),
@@ -89,9 +98,10 @@ async function act(action: string) {
   message.value = '';
   try {
     if (action === 'publish')
-      await send('/admin/publish', 'POST', {
-        selections: [{ id: item.contentId, revision: item.revision }],
-      });
+      await publications.queue(
+        { selections: [{ id: item.contentId, revision: item.revision }] },
+        `review:${item.id}`,
+      );
     else
       await send(
         `/admin/reviews/${item.id}/${action === 'comment' ? 'comments' : action === 'cancel' ? 'cancel' : 'decision'}`,

@@ -49,7 +49,13 @@
 两类失败互不相同，必须分开记录：
 
 1. **go-production-stack 的 `bind-mount-capable` 是脚本缺陷。** 该预检发生在镜像构建之前，却用尚未构建的 `sedge-core:migration-v2` 加 `--pull=never` 做探针，干净 runner 上必然以「No such image」失败，并被误判为「临时目录无法 bind mount」。已改为：核心镜像存在时直接复用，否则依次拉取 `alpine:3.20`、`busybox:1.36`、`debian:stable-slim` 作为探针，并在失败信息中写明实际使用的探针镜像。已在本机删除核心镜像标签后单步复现并验证通过，随后 34 项全栈合成验收重新通过。
-2. **browser-e2e 与 confidentiality-output 的 `Set up job` 失败是运行器侧动作解析失败。** 报错为 `Unable to resolve action actions/checkout@d23441a…`，而同一个 SHA 在同一次运行的另外三个作业中正常解析；六个 `uses:` 的 SHA 逐字节相同（40 位，`actions/checkout` v6.1.0 的提交，`refs/tags/v6` 当前也指向它）。两次运行失败的是不同作业集合（第一次含 go-production-stack，第二次不含），因此不是工作流定义问题。仓库侧不做降级：保持 SHA 锁定，不改用 tag，等待 GitHub Actions 侧恢复后重跑回填。
+2. **browser-e2e 与 confidentiality-output 的 `Set up job` 失败是运行器侧动作解析失败。** 报错为 `Unable to resolve action actions/checkout@d23441a…`，而同一个 SHA 在同一次运行的另外四个作业中正常解析。已排除的仓库侧原因：
+   - 六个 `uses:` 的 SHA 逐字节相同（40 位，`actions/checkout` v6.1.0 的提交，`refs/tags/v6` 当前也指向它），不是拼写差异；
+   - GitHub 上该提交的工作流文件与本地逐字节一致（`contents` API 回读比对）；
+   - 六个作业的 `runs-on`、运行器镜像版本（`ubuntu24/20260920.314`）与 `runner` 版本（`20260828.587`）相同；
+   - 把这两个作业在文件中与 `go-production-stack` 互换位置后重跑，失败的仍是这两个作业，因此失败跟随作业定义而不是文件位置。
+   - 失败集合在收敛：第一次运行（`fad5aaf`）是 `fad5aaf` 引入的三个新作业全部失败，之后两次运行收敛为其中两个。
+   仓库侧不做降级：保持 SHA 锁定，不改用 tag，也不为绕过运行器问题改动门禁内容；等待 GitHub Actions 侧恢复后重跑回填。这两个作业的命令在本机已分别通过（Playwright 三引擎 8 条旅程、`tests/confidentiality-output.py` 加上产物哨兵扫描 0 命中）。
 
 因此 A 组中「Go 多容器交付链」与「真实浏览器关键旅程」在 CI 上仍为未关闭：前者脚本缺陷已修但尚未在 CI 上取得通过记录，后者的作业准备失败属运行器侧，需要一次作业准备成功的运行来证明。
 

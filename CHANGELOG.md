@@ -14,6 +14,7 @@
 - 工程化：引入 ESLint 10 + typescript-eslint + eslint-plugin-vue 并接入 `verify`（0 error）；`verify` 增加 site 构建与 `check:themes`；CI 增加 `npm audit --audit-level=high`；修正 `go-production-stack` 与 `browser-e2e` 的超时预算；新增配置面 Prettier 门禁与全仓格式审计（后者非阻断）。
 - 部署：`Dockerfile.core` 与 `compose.go.yml` 补 HEALTHCHECK（core 依赖 controller `service_healthy`，全栈合成验收 34 项通过）；`Dockerfile` 统一 `USER 1000:1000`；ClamAV 签名库改为构建期固定输入并写入 ≤7 天重建周期与实测 fail-closed 行为。
 - 文档：按实际行为补齐评论提交流程、EdgeOne 撤回人工清理、RSS 50 篇限制、外部图片隐私取舍、控制器 Docker socket 信任边界、`Dockerfile.media` 完整构建命令。
+- 首次 CI 实跑已完成并回填账本：`go-production-stack` 暴露 `tests/go-production-stack.py` 的 bind 预检在镜像构建前使用尚不存在的核心镜像（干净 runner 必然失败），已改为可回退的探针镜像；`browser-e2e` 与 `confidentiality-output` 的 `Set up job` 失败为运行器侧动作解析问题，仓库侧保持 SHA 锁定。
 - 报告判定不成立的 4 条：P2-08（六个作业 checkout SHA 完全一致）、P2-13（运行时只需 5 个 tools 文件）、P2-16（PWA 产物由构建生成且缺文件即阻止发布）、P2-06（空闲 keep-alive 不再阻塞关闭，真实卡死路径是有在途请求）。
 
 ## Unreleased — 2026-09-26

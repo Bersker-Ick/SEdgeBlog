@@ -33,6 +33,26 @@
 | Node 兼容路径镜像  | `docker build -t sedgeblog:local .` 与 `node tools/docker-smoke.mjs`                    | 镜像 ID 与 smoke 摘要                                                        | 未关闭 |          |      |              |            |
 | 离线预缓存预算     | `npm run check:bundles` 与 `npm run build -w @sedge/site`                               | chunk 预算表；`pwa-precache.json` 中的外壳体积与预算                         | 未关闭 |          |      |              |            |
 
+### 2026-09-27 首次 CI 实跑记录
+
+候选 SHA `a3f3fe0`，工作流 `Validate`，运行号 36298779565（`fad5aaf`）与 36341481538（`a3f3fe0`）。
+
+| 作业 | 运行 1 | 运行 2 | 结论 |
+|------|--------|--------|------|
+| validate | 成功 | 成功 | A 组中的共享基础门禁在 CI 上通过 |
+| go-core | 成功 | 成功 | Go 静态与单元门禁在 CI 上通过 |
+| container-node-compat | 成功 | 成功 | Node 兼容路径镜像在 CI 上通过 |
+| go-production-stack | 失败（作业准备阶段） | 失败（`bind-mount-capable`） | 真实缺陷，已修 |
+| browser-e2e | 失败（作业准备阶段） | 失败（作业准备阶段） | 运行器侧问题，非仓库缺陷 |
+| confidentiality-output | 失败（作业准备阶段） | 失败（作业准备阶段） | 运行器侧问题，非仓库缺陷 |
+
+两类失败互不相同，必须分开记录：
+
+1. **go-production-stack 的 `bind-mount-capable` 是脚本缺陷。** 该预检发生在镜像构建之前，却用尚未构建的 `sedge-core:migration-v2` 加 `--pull=never` 做探针，干净 runner 上必然以「No such image」失败，并被误判为「临时目录无法 bind mount」。已改为：核心镜像存在时直接复用，否则依次拉取 `alpine:3.20`、`busybox:1.36`、`debian:stable-slim` 作为探针，并在失败信息中写明实际使用的探针镜像。已在本机删除核心镜像标签后单步复现并验证通过，随后 34 项全栈合成验收重新通过。
+2. **browser-e2e 与 confidentiality-output 的 `Set up job` 失败是运行器侧动作解析失败。** 报错为 `Unable to resolve action actions/checkout@d23441a…`，而同一个 SHA 在同一次运行的另外三个作业中正常解析；六个 `uses:` 的 SHA 逐字节相同（40 位，`actions/checkout` v6.1.0 的提交，`refs/tags/v6` 当前也指向它）。两次运行失败的是不同作业集合（第一次含 go-production-stack，第二次不含），因此不是工作流定义问题。仓库侧不做降级：保持 SHA 锁定，不改用 tag，等待 GitHub Actions 侧恢复后重跑回填。
+
+因此 A 组中「Go 多容器交付链」与「真实浏览器关键旅程」在 CI 上仍为未关闭：前者脚本缺陷已修但尚未在 CI 上取得通过记录，后者的作业准备失败属运行器侧，需要一次作业准备成功的运行来证明。
+
 ## B 组｜必须在目标环境完成
 
 这些门槛无法由仓库判定。`docs/release-readiness.md` 的待办表说明"要做什么"，本表说明"做到什么程度才算关闭"。

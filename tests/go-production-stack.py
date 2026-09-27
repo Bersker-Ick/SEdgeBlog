@@ -41,6 +41,9 @@ CORE_IMAGE = 'sedge-core:migration-v2'
 RUNNER_IMAGE = 'sedge-runner:migration-v2'
 MEDIA_IMAGE = 'sedge-media:migration-v2'
 EXECUTOR_IMAGE = 'sedge-executor:migration-v2'
+# Small, widely mirrored images used only to prove the daemon can bind-mount the
+# temporary root before the production images exist.
+BIND_PROBE_IMAGES = ['alpine:3.20', 'busybox:1.36', 'debian:stable-slim']
 
 # Kinds bound in executors.json must exist in templates.json under the same frozen
 # digest, otherwise the core refuses to pin the runtime and never opens HTTP.
@@ -186,18 +189,42 @@ def step_docker_available(ctx):
 def step_bind_mount_capable(ctx):
     """compose.go.yml bind-mounts a private configuration directory and an upload
     bridge root, so prove the daemon can see the temporary root before spending
-    twenty minutes on image builds."""
+    twenty minutes on image builds.
+
+    The probe deliberately does not require the production images: this phase
+    runs before they are built, and a fresh CI runner has no image at all, so
+    probing with the core tag would report a bind problem that does not exist.
+    """
     marker = ctx['tmp_root'] / 'bind-probe.txt'
     marker.write_text('synthetic bind probe\n')
+    attempts = []
+    probe_image = None
+    if docker(['image', 'inspect', CORE_IMAGE, '--format', '{{.Id}}'],
+              timeout=60, check=False).returncode == 0:
+        probe_image = CORE_IMAGE
+    for candidate in BIND_PROBE_IMAGES:
+        if probe_image:
+            break
+        pulled = docker(['pull', candidate], timeout=300, check=False)
+        if pulled.returncode == 0:
+            probe_image = candidate
+        else:
+            attempts.append(candidate + ': ' + (pulled.stderr or '')[-200:])
+    if not probe_image:
+        marker.unlink(missing_ok=True)
+        raise Failure('no bind-mount probe image is available, so the daemon could not be probed. '
+                      'Tried: ' + ('; '.join(attempts) or 'nothing pullable'))
     done = docker(['run', '--rm', '--pull=never', '--network=none', '--user=1000:1000',
-                   '-v', str(ctx['tmp_root']) + ':/probe:ro', '--entrypoint=/bin/cat', CORE_IMAGE,
+                   '-v', str(ctx['tmp_root']) + ':/probe:ro', '--entrypoint=/bin/cat', probe_image,
                    '/probe/bind-probe.txt'], timeout=180, check=False)
     marker.unlink(missing_ok=True)
     if done.returncode != 0 or 'synthetic bind probe' not in done.stdout:
         raise Failure('the temporary directory ' + str(ctx['tmp_root']) + ' is not bind-mountable by the daemon, '
                       'so compose.go.yml cannot be started here. Run on a Linux host, or share the path with the '
-                      'Docker daemon. Original error: ' + ((done.stderr or '')[-500:] or 'no output'))
-    REPORT.passed('bind-mount-capable', 'the daemon mounts ' + str(ctx['tmp_root']) + ' as uid 1000')
+                      'Docker daemon. Probe image: ' + probe_image + '. Original error: '
+                      + ((done.stderr or '')[-500:] or 'no output'))
+    REPORT.passed('bind-mount-capable', 'the daemon mounts ' + str(ctx['tmp_root'])
+                  + ' as uid 1000, probed with ' + probe_image)
 
 
 # --- phase 1: build the real production images -------------------------------

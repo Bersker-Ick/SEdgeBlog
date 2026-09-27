@@ -45,7 +45,9 @@
 ### P1-05 新增 CI 作业未经 GitHub 运行
 
 - 修正 `go-production-stack`（45→90 分钟）与 `browser-e2e`（30→60 分钟）的超时预算：原值小于作业自身允许的最坏情况。
-- 逐项核实作业引用的脚本、路径、依赖与产物路径。仍需推送后在 GitHub Actions 实际运行并回填账本。
+- 逐项核实作业引用的脚本、路径、依赖与产物路径。
+- 推送后完成首次 CI 实跑（运行号 36298779565、36341481538），结果已回填 [上线验收账本](../docs/release-acceptance-ledger.md)。实跑暴露一处真实脚本缺陷：`tests/go-production-stack.py` 的 `bind-mount-capable` 预检发生在镜像构建之前，却用尚未构建的 `sedge-core:migration-v2` 加 `--pull=never` 做探针，干净 runner 上必然以「No such image」失败并被误判为「临时目录无法 bind mount」。已改为优先复用已存在的核心镜像，否则依次拉取 `alpine:3.20` / `busybox:1.36` / `debian:stable-slim` 探针，并在失败信息中写明实际探针镜像；已在删除本地核心镜像标签的条件下单步复现并验证通过，随后 34 项全栈合成验收重新通过。
+- `browser-e2e` 与 `confidentiality-output` 的 `Set up job` 失败属运行器侧动作解析问题：六个 `uses:` 的 SHA 逐字节相同（`actions/checkout` v6.1.0 提交），同一 SHA 在同一次运行的另外三个作业中正常解析，两次运行失败的作业集合也不同。仓库侧保持 SHA 锁定，不降级为 tag；两项在 CI 上取得通过记录前仍为未关闭。
 
 ### P1-06 Git 历史秘密扫描
 

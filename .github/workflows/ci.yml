@@ -76,63 +76,6 @@ jobs:
           (cd apps/core-go && go build -race -o ../../.local/installation-review/bin/sedge ./cmd/sedge)
           python3 tests/installation-console-smoke.py --binary .local/installation-review/bin/sedge
 
-  # Brings the real compose.go.yml stack up on a clean runner and drives one job
-  # through the core/controller/executor handshake, then restarts it to check the
-  # recovery semantics. Everything it configures is synthetic; it creates no
-  # account, domain, bucket or mailbox outside the runner.
-  go-production-stack:
-    runs-on: ubuntu-24.04
-    # The acceptance script allows --build-timeout seconds for each of the four
-    # image builds plus --build-task-timeout for the in-container build task, so
-    # the job budget must exceed that worst case; the script still cleans up on
-    # its own timeout and the cleanup assertion runs under `if: always()`.
-    timeout-minutes: 90
-    env:
-      ASTRO_TELEMETRY_DISABLED: '1'
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          cache: npm
-      - name: Install image build and media dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev libvips42 ffmpeg python3 make g++ ca-certificates
-      - run: npm ci
-      - name: Build the admin SPA served by the core image
-        run: npm run build -w @sedge/admin
-      - name: Resolve the host Docker socket group id
-        id: docker-socket
-        run: |
-          GID=$(stat -c '%g' /var/run/docker.sock)
-          echo "gid=$GID" >> "$GITHUB_OUTPUT"
-          echo "SEDGE_DOCKER_GID=$GID" >> "$GITHUB_ENV"
-      - name: Run the Go production delivery-chain acceptance
-        env:
-          SEDGE_DOCKER_GID: ${{ steps.docker-socket.outputs.gid }}
-        run: |
-          mkdir -p .local
-          python3 tests/go-production-stack.py \
-            --i-understand-this-is-synthetic \
-            --build-timeout 1500 \
-            --build-task-timeout 1200 \
-            --report .local/go-production-stack.json
-      - name: Upload the acceptance report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: go-production-stack-report
-          path: .local/go-production-stack.json
-          if-no-files-found: error
-          retention-days: 14
-      - name: Fail when the stack left anything behind
-        if: always()
-        run: |
-          test -z "$(docker ps -a --filter name=sedgegoacc --format '{{.Names}}')"
-          test -z "$(docker volume ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
-          test -z "$(docker network ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
-
   # Real browser journeys for the mechanisms a DOM test cannot prove: session
   # storage inheritance between pages, the step-up round trip, release state
   # aggregation, service worker installation, IME composition and lazy chunks.
@@ -201,3 +144,60 @@ jobs:
           path: .local/confidentiality/scan-report.json
           if-no-files-found: warn
           retention-days: 14
+
+  # Brings the real compose.go.yml stack up on a clean runner and drives one job
+  # through the core/controller/executor handshake, then restarts it to check the
+  # recovery semantics. Everything it configures is synthetic; it creates no
+  # account, domain, bucket or mailbox outside the runner.
+  go-production-stack:
+    runs-on: ubuntu-24.04
+    # The acceptance script allows --build-timeout seconds for each of the four
+    # image builds plus --build-task-timeout for the in-container build task, so
+    # the job budget must exceed that worst case; the script still cleans up on
+    # its own timeout and the cleanup assertion runs under `if: always()`.
+    timeout-minutes: 90
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install image build and media dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvips-dev libvips42 ffmpeg python3 make g++ ca-certificates
+      - run: npm ci
+      - name: Build the admin SPA served by the core image
+        run: npm run build -w @sedge/admin
+      - name: Resolve the host Docker socket group id
+        id: docker-socket
+        run: |
+          GID=$(stat -c '%g' /var/run/docker.sock)
+          echo "gid=$GID" >> "$GITHUB_OUTPUT"
+          echo "SEDGE_DOCKER_GID=$GID" >> "$GITHUB_ENV"
+      - name: Run the Go production delivery-chain acceptance
+        env:
+          SEDGE_DOCKER_GID: ${{ steps.docker-socket.outputs.gid }}
+        run: |
+          mkdir -p .local
+          python3 tests/go-production-stack.py \
+            --i-understand-this-is-synthetic \
+            --build-timeout 1500 \
+            --build-task-timeout 1200 \
+            --report .local/go-production-stack.json
+      - name: Upload the acceptance report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: go-production-stack-report
+          path: .local/go-production-stack.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Fail when the stack left anything behind
+        if: always()
+        run: |
+          test -z "$(docker ps -a --filter name=sedgegoacc --format '{{.Names}}')"
+          test -z "$(docker volume ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
+          test -z "$(docker network ls --format '{{.Name}}' | grep -i sedgegoacc || true)"

@@ -49,9 +49,12 @@
 #   - `container-node-compat` 只保留「镜像能构建」这一步。启动与 HTTP 冒烟同理
 #     不可执行，不要把它当作覆盖了启动路径。
 #
-# 未解释的红灯不是噪音：validate 现在会因依赖树里的 20 条公告（9 high、1 critical）
-# 失败，这是 `npm audit --audit-level=high` 在如实工作，不是配置错误。之前它没红过，
-# 是因为这套门禁长期没跑起来。
+# 审计门禁的来龙去脉：这套门禁长期没真跑起来，2026-10-29 首跑就红在 20 条公告上
+# （9 high、1 critical）。同日完成依赖升级，high/critical 已清零，`audit:dependencies`
+# 现在是绿的。剩 4 条 low 全出自 KaTeX 0.16 那条链（katex → rehype-katex /
+# remark-math），而 `rehype-katex@7.0.1` 的 peer 是 `katex: ^0.16.0`，要修就得等它
+# 发布支持 KaTeX 0.19 的版本；`--audit-level=high` 不会因 low 失败，所以没有放宽阈值。
+# 阈值本身不要动：真红的时候要看清公告，不是改门槛。
 
 main:
   push:

@@ -29,7 +29,7 @@
 ## 开发流程
 
 1. 在仓库根核对 `git status --short --branch`、远端和当前任务。保留用户未提交修改，不把另一个 checkout 的状态当作本目录状态。
-2. 使用 Node.js 24.16+ 且小于 25、`npm ci` 和已提交锁文件。`tools/preflight` 的输入工具有独立锁文件，按其 README 安装。依赖升级必须同步锁文件及第三方声明。
+2. 使用 Node.js 24.16+ 且小于 25、`npm ci` 和已提交锁文件。`tools/preflight` 的输入工具有独立锁文件，按其 README 安装。依赖升级必须同步锁文件及第三方声明。依赖审计固定走 `npm run audit:dependencies`（`npm audit --audit-level=high`）：真要放行就修依赖，不要改阈值、不要加忽略列表；确实修不动的（例如被 peer 约束卡住）写进 `docs/evidence/dependency-audit-*.md`，写明公告号、卡在哪、重启条件，不要静默略过。
    Go 开发使用 `apps/core-go/go.mod` 锁定的工具链与 `go.sum`。SQLite 构建需要 C 编译器；`-tags native` 媒体路径需要 libvips 开发包、pkg-config 和 ffprobe。宿主依赖与运行镜像分别验证。
 3. 修改界面先读 `DESIGN.md`；修改共享接口先更新同一份 contracts 与对应实施契约，再协调调用方。原始设计不直接覆写，以当前决策覆盖过时要求。
 4. 业务修复用隔离数据库和 fixture。需要主库迁移或更新本机服务时，先记录进程和配置，创建一致性备份，核对迁移后数据及账号；不能用正在写入的 SQLite 主文件副本代替备份。

@@ -5,6 +5,6 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "cos-nodejs-sdk-v5": "3.0.0",
-    "wrangler": "4.140.0"
+    "wrangler": "4.155.0"
   }
 }

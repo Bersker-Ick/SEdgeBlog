@@ -1,5 +1,19 @@
 # SEdgeBlog 执行进度
 
+## 依赖审计清零（2026-10-29）
+
+基线 `811cacd/main`。上一轮留下的唯一红灯是 `validate` 的 `npm audit --audit-level=high`：20 条公告（4 low、6 moderate、9 high、1 critical）。本轮清到 4 条 low，high 与 critical 归零，**阈值没有动**。
+
+处置：手工钉四个直接依赖（`astro` 7.3.1→7.4.4、`sharp` 0.35.4→0.35.5、`wrangler` 4.140.0→4.155.0、`happy-dom` 20.14.0→21.0.4），其余走 `npm audit fix`。唯一 critical 是 `dompurify` 3.4.14→3.4.17（上游 `@milkdown/kit`）；high 级还有 `nodemailer`、`vite`、`zod`、`undici`、`devalue`、`source-map-js`。`happy-dom` 没有停在审计建议的 20.14.6——那条 SSRF 公告的范围是 `<=20.14.6`，停在 20.14.6 等于没修，所以按大版本升到 21.0.4，`npm run test -w @sedge/admin` 118 项全过作为代价证明。锁文件共 135 个包版本变化。
+
+保留 4 条 low：全部来自 KaTeX 0.16 链（`katex`、`rehype-katex`、`remark-math`、`micromark-extension-math`）。修复版本是 KaTeX 0.19.1，而 `rehype-katex@7.0.1` 的 peer 是 `katex: ^0.16.0`，npm 上也没有支持 0.19 的新版本；审计给出的「修复」实际是把 `rehype-katex` 降到 1.2.0、`remark-math` 降到 3.0.1，那是 2021–2022 年的旧版本，降下去会破坏现有渲染契约，不算修复。该公告的前提是已存在原型污染，本身不构成独立攻击面，`--audit-level=high` 也不会因此变红。
+
+连带改一处预算：`*updates*` 分块（主体是 `packages/contracts` 生成的 zod 校验器）因 `zod` 4.5.4→4.6.7 涨了 3.0 KiB raw / 1.5 KiB gzip，超了 92.8 / 25.4 KiB 的上限。上限调到 `100000/28200` 并在 `apps/admin/bundle-budget.json` 的 note 里写明公告号与原因；没有动 `chunkSizeWarningLimit`，其余分块与首屏预算不变。zod 的最低修复版本是 4.6.6，与 4.6.7 体积相同，钉到 4.6.6 省不下字节。
+
+本机验证：`npm ci`、`npm audit`、`tsc`、lint、admin 118 项测试、admin 构建、分包预算、`check:repository`/`check:private`/`check:format` 均通过；`npm test` 的失败项与升级前逐条比对一致、无新增（ClamAV 缺失、符号链接 `EPERM`、`EBUSY`、`0600` 权限位）。`npm run build -w @sedge/site` 在本机跑不了——`apps/site/scripts/build.mjs` 要 `symlink` 仓库 `node_modules`，Windows 没有该权限，astro 7.4.4 的站点构建只能由 CNB 证明。
+
+本轮未修改用户数据、云资源、发布标签或镜像。逐条清单见[依赖审计证据](docs/evidence/dependency-audit-2026-10-29.md)。
+
 ## 日常 CI 迁到 CNB（2026-10-29）
 
 基线 `f540b5c/main`。原因不是「换个平台试试」：GitHub 侧私有仓库额度已耗尽，`40828732809` 的六个作业全部未启动（注解为账单支付失败或支出上限需调整），在那之前两个作业又长期卡在写错的固定 SHA 上，这套门禁实际上很久没有产出可信结论。

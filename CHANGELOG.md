@@ -2,6 +2,16 @@
 
 ## Unreleased — 2026-10-29
 
+### 依赖审计清零：high 与 critical 归零
+
+- `npm audit --audit-level=high` 从 20 条公告（4 low、6 moderate、9 high、1 critical）降到 4 条 low，**阈值未放宽**，`audit:dependencies` 仍是原来的命令。
+- 手工钉四个直接依赖：`astro` 7.3.1→7.4.4（两处 moderate XSS/CSS 注入）、`sharp` 0.35.4→0.35.5（librsvg CVE-2026-96889，high）、`wrangler` 4.140.0→4.155.0（连带 `miniflare`/`undici`/`sharp`）、`happy-dom` 20.14.0→21.0.4。
+- `happy-dom` 没有停在审计建议的 20.14.6：那条 SSRF 公告范围是 `<=20.14.6`，停在 20.14.6 等于没修，因此跨大版本升到 21.0.4，以 `npm run test -w @sedge/admin` 118 项全过作为代价证明。
+- 其余走 `npm audit fix`：`dompurify` 3.4.14→3.4.17（唯一 critical，上游 `@milkdown/kit`）、`nodemailer` 10.0.0→10.3.0、`vite` 8.2.2→8.3.5、`zod` 4.5.4→4.6.7、`undici` 8.10.2→8.12.3、`devalue` 5.9.2→6.0.3、`source-map-js` 1.2.1→1.2.2、`hono` 4.13.7→4.13.14、`@hono/node-server` 2.1.1→2.1.5、`qs` 6.16.0→6.17.1、`smol-toml` 1.8.0→1.9.1。锁文件共 135 个包版本变化。
+- 保留 4 条 low：全部来自 KaTeX 0.16 链。修复版本 KaTeX 0.19.1 与 `rehype-katex@7.0.1` 的 peer `katex: ^0.16.0` 冲突，且上游没有支持 0.19 的新版本；审计建议的「修复」实为把 `rehype-katex` 降到 1.2.0，会破坏现有渲染契约。公告前提是已存在原型污染，`--audit-level=high` 不因此失败。
+- `apps/admin/bundle-budget.json` 的 `*updates*` 上限从 `95000/26000` 调到 `100000/28200`：该分块主体是 contracts 生成的 zod 校验器，`zod` 4.6.7 使解包体积涨 6%，分块涨 3.0 KiB raw / 1.5 KiB gzip。note 里记了公告号与原因，`chunkSizeWarningLimit` 与其他预算未动。
+- 详见[依赖审计证据](docs/evidence/dependency-audit-2026-10-29.md)。
+
 ### 日常 CI 迁到 CNB
 
 - 新增 `.cnb.yml`：`push`（main）与 `pull_request` 各有五条并行流水线，覆盖 `validate`、`go-core`、`browser-e2e`、`confidentiality-output` 与兼容镜像构建。检查项不变，仍是 `package.json` 的同名 npm 脚本，本地 `npm run verify` 仍是 `validate` 的复现。
@@ -10,7 +20,7 @@
 - 两个 `online-update-*` 手动发行工作流保留在 GitHub：只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧签名密钥、TUF 根与 GHCR 制品；`tools/update-release/test_updater.py` 也读取该文件做断言。
 - 新增 `tools/ci/install-node.sh`：在 `golang` 镜像里装 Node 24，优先 npmmirror、回落 nodejs.org，并校验 SHA-256。
 - `check:format` 覆盖范围加入 `.cnb.yml`；`docs/online-update-research.md` 中指向已删除工作流的链接改指 `.cnb.yml`。
-- 能力差异已记录：CNB 无产物归档，`.local/` 下的报告不再随构建保存。首轮把平台差异暴露出来后已修：`TMPDIR` 跨设备、`golang:1.27.0` 精确版本、Playwright 下载源。第二轮四条流水线全绿；`validate` 仍停在 `npm audit`（20 条公告，9 high / 1 critical），依赖升级另开一轮，阈值未放宽。详见[本轮证据](docs/evidence/cnb-ci-2026-10-29.md)。
+- 能力差异已记录：CNB 无产物归档，`.local/` 下的报告不再随构建保存。首轮把平台差异暴露出来后已修：`TMPDIR` 跨设备、`golang:1.27.0` 精确版本、Playwright 下载源。第二轮四条流水线全绿；`validate` 仍停在 `npm audit`（20 条公告，9 high / 1 critical），依赖升级另开一轮（同日已完成，见上一节），阈值未放宽。详见[本轮证据](docs/evidence/cnb-ci-2026-10-29.md)。
 
 ### CI 工作流死链修复与结论更正
 

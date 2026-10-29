@@ -6,9 +6,9 @@
       "note": "Eager admin entry: router, app shell and the shared component kit every route needs."
     },
     "*updates*": {
-      "raw": 95000,
-      "gzip": 26000,
-      "note": "Generated contract schemas and their validator, shared by the settings, storage and update views. The chunk is named after its facade module, so the pattern follows the shared contract chunk rather than one module inside it."
+      "raw": 100000,
+      "gzip": 28200,
+      "note": "Generated contract schemas and their validator, shared by the settings, storage and update views. The chunk is named after its facade module, so the pattern follows the shared contract chunk rather than one module inside it. 2026-10-29 raised from 95000/26000 (+3.0 KiB raw, +1.5 KiB gzip) because zod went 4.5.4 → 4.6.7 to clear GHSA-mrhx-c7xc-m3w5; the validator is the bulk of this chunk and zod's unpacked size grew 6% in that bump. 4.6.6 and 4.6.7 are the same size, so pinning to the minimum fixed version saves nothing. Not a new dependency — the added bytes are the audit fix itself."
     },
     "CodeEditor*": {
       "raw": 640000,

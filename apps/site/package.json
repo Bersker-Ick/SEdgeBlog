@@ -10,7 +10,7 @@
     "preview": "astro preview --host 127.0.0.1"
   },
   "dependencies": {
-    "astro": "7.3.1",
+    "astro": "7.4.4",
     "katex": "0.16.47",
     "pagefind": "1.5.2"
   }

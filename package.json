@@ -73,7 +73,7 @@
     "remark-math": "^6.0.0",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "sharp": "0.35.4",
+    "sharp": "0.35.5",
     "shiki": "^4.4.3",
     "tar": "^7.5.22",
     "unified": "^11.0.5",

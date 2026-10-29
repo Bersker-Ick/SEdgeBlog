@@ -43,21 +43,19 @@
 | go-core | 成功 | 成功 | Go 静态与单元门禁在 CI 上通过 |
 | container-node-compat | 成功 | 成功 | Node 兼容路径镜像在 CI 上通过 |
 | go-production-stack | 失败（作业准备阶段） | 失败（`bind-mount-capable`） | 真实缺陷，已修 |
-| browser-e2e | 失败（作业准备阶段） | 失败（作业准备阶段） | 运行器侧问题，非仓库缺陷 |
-| confidentiality-output | 失败（作业准备阶段） | 失败（作业准备阶段） | 运行器侧问题，非仓库缺陷 |
+| browser-e2e | 失败（作业准备阶段） | 失败（作业准备阶段） | 仓库侧死链 SHA，2026-10-29 已修 |
+| confidentiality-output | 失败（作业准备阶段） | 失败（作业准备阶段） | 仓库侧死链 SHA，2026-10-29 已修 |
 
 两类失败互不相同，必须分开记录：
 
 1. **go-production-stack 的 `bind-mount-capable` 是脚本缺陷。** 该预检发生在镜像构建之前，却用尚未构建的 `sedge-core:migration-v2` 加 `--pull=never` 做探针，干净 runner 上必然以「No such image」失败，并被误判为「临时目录无法 bind mount」。已改为：核心镜像存在时直接复用，否则依次拉取 `alpine:3.20`、`busybox:1.36`、`debian:stable-slim` 作为探针，并在失败信息中写明实际使用的探针镜像。已在本机删除核心镜像标签后单步复现并验证通过，随后 34 项全栈合成验收重新通过。
-2. **browser-e2e 与 confidentiality-output 的 `Set up job` 失败是运行器侧动作解析失败。** 报错为 `Unable to resolve action actions/checkout@d23441a…`，而同一个 SHA 在同一次运行的另外四个作业中正常解析。已排除的仓库侧原因：
-   - 六个 `uses:` 的 SHA 逐字节相同（40 位，`actions/checkout` v6.1.0 的提交，`refs/tags/v6` 当前也指向它），不是拼写差异；
-   - GitHub 上该提交的工作流文件与本地逐字节一致（`contents` API 回读比对）；
-   - 六个作业的 `runs-on`、运行器镜像版本（`ubuntu24/20260920.314`）与 `runner` 版本（`20260828.587`）相同；
-   - 把这两个作业在文件中与 `go-production-stack` 互换位置后重跑，失败的仍是这两个作业，因此失败跟随作业定义而不是文件位置。
-   - 失败集合在收敛：第一次运行（`fad5aaf`）是 `fad5aaf` 引入的三个新作业全部失败，之后两次运行收敛为其中两个。
-   仓库侧不做降级：保持 SHA 锁定，不改用 tag，也不为绕过运行器问题改动门禁内容；等待 GitHub Actions 侧恢复后重跑回填。这两个作业的命令在本机已分别通过（Playwright 三引擎 8 条旅程、`tests/confidentiality-output.py` 加上产物哨兵扫描 0 命中）。
+2. **browser-e2e 与 confidentiality-output 的 `Set up job` 失败是仓库侧写错的死链 SHA（2026-10-29 复核改判）。** 报错为 `Unable to resolve action actions/checkout@d23441a…`。当年记录的「运行器侧动作解析失败」不成立，实际情况是 `ci.yml` 里 `actions/checkout` 存在两个不同的 40 位 SHA：
+   - 4 个通过的作业用 `d23441a48e516b**6c**34aea4fa41551a30e30af803`，即 `refs/tags/v6` 指向的提交（`backport fixes to releases-v6 (#2527)`）；
+   - 失败的 `browser-e2e`（原第 150 行）与 `confidentiality-output`（原第 183 行）用 `d23441a48e516b**6b**34aea4fa41551a30e30af803`，第 16 位 `c` 写成了 `b`。GitHub API 对该值返回 `422 No commit found for SHA`，说明它从未存在，与 runner 状态无关。
 
-因此 A 组中「Go 多容器交付链」与「真实浏览器关键旅程」在 CI 上仍为未关闭：前者脚本缺陷已修但尚未在 CI 上取得通过记录，后者的作业准备失败属运行器侧，需要一次作业准备成功的运行来证明。
+   同时纠正两处误判。其一，原记录称「六个 `uses:` 的 SHA 逐字节相同、不是拼写差异」，与实际文件内容不符：是 4 同 2 不同。其二，当时的「互换作业位置」实验只证明了失败跟随作业定义，而这恰好与「这两个作业定义自己写错了 SHA」完全一致，不能据此排除仓库侧原因。已在本轮把两处改回真实 SHA；`checkout` 8 处、`setup-node` 7 处、`upload-artifact` 5 处、`setup-go` 4 处、`download-artifact` 2 处、`anchore/sbom-action` 1 处共 27 个固定版本已逐个经 GitHub API 校验可解析，其余 26 个原本正确。两个作业的命令本身在本机已通过（Playwright 三引擎 8 条旅程、`tests/confidentiality-output.py` 加产物哨兵扫描 0 命中）。
+
+因此 A 组中「Go 多容器交付链」与「真实浏览器关键旅程」在 CI 上仍为未关闭：两者的失败原因都已修复，但需要一次真实运行通过才能关闭。**当前 GitHub Actions 配额已于 2026-10-29 前用尽**，本轮无法取得该记录，待配额恢复后重跑回填；在此之前不要把「作业未运行」记成「作业失败」，也不要把本地通过当作 CI 通过。
 
 ## B 组｜必须在目标环境完成
 

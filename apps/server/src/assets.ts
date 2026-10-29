@@ -8,7 +8,7 @@ import {
   link,
   statfs,
 } from 'node:fs/promises';
-import { resolve, dirname, join } from 'node:path';
+import { resolve, dirname, join, sep } from 'node:path';
 import { z } from 'zod';
 import {
   ASSET_LIMITS,
@@ -130,7 +130,9 @@ function filePath(root: string, path: string) {
   )
     throw Error('Asset path is invalid');
   const result = resolve(root, path);
-  if (!result.startsWith(root + '/')) throw Error('Asset path escapes root');
+  // 用 path.sep 而不是字面 '/'：Windows 下 resolve 产出反斜杠，写死 '/' 会把
+  // 合法路径判成越界。path 已由上面的正则限制为三段安全片段，此处只做冗余校验。
+  if (!result.startsWith(root + sep)) throw Error('Asset path escapes root');
   return result;
 }
 const digest = (value: string | Buffer) =>

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — 2026-10-29
+
+### CI 工作流死链修复与结论更正
+
+- 修正 `.github/workflows/ci.yml`：`browser-e2e` 与 `confidentiality-output` 两个作业的 `actions/checkout` 固定 SHA 第 16 位写错（`6b`→`6c`），该值在 GitHub 上不存在，导致这两个作业自 2026-09-27 起每次都在 `Set up job` 阶段失败。其余 26 个固定版本（`checkout` 8、`setup-node` 7、`upload-artifact` 5、`setup-go` 4、`download-artifact` 2、`anchore/sbom-action` 1）经 GitHub API 逐个校验可解析，未改动。
+- 更正 2026-09-27 记录中的错误归因：该失败属仓库侧拼写错误，不是「运行器侧动作解析问题」。同一记录中「六个 `uses:` 的 SHA 逐字节相同」的说法也不成立（实际 4 处正确、2 处错误），当时的互换位置实验只证明失败跟随作业定义，与「作业定义自身写错 SHA」完全一致。
+- A 组「Go 多容器交付链」与「真实浏览器关键旅程」仍未关闭：原因已修，但需一次真实运行通过才能关闭。GitHub Actions 配额已于 2026-10-29 前用尽，重跑与回填留待配额恢复；不把「作业未运行」记作「作业失败」。
+
+### Windows 本地验证链的两处可移植性修复
+
+两处缺陷只影响 Windows 本地开发，Linux 生产与 CI 行为不变，但会让本机 `npm run verify` 失真或失败。
+
+- `integrations/ai/tools/check-bundle.py`：摘要键由 `str(path.relative_to(base))` 改为 `as_posix()`。Windows 上原写法产生反斜杠键，与入库的 `digests.json` 全部不匹配，`check:ai` 误报「Skill content changed」。同时把目录遍历的排序键改为 POSIX 形式、摘要写入改为 `write_bytes`，避免本机 `--write-digests` 产生键序与 CRLF 假 diff；修复后重新生成与入库文件逐字节一致。
+- `apps/server/src/assets.ts`、`apps/server/src/local-media-routes.ts`：根目录前缀判断由字面 `'/'` 改为 `path.sep`。Windows 下 `resolve`/`realpathSync` 返回反斜杠，合法素材路径被误判为越界（`Asset path escapes root` / `LOCAL_MEDIA_INVALID`）。两处入参仍受原有正则白名单约束，校验强度不变。
+- 本机验证（Node 24.22.2）：`check:repository`、`check:private`、`check:history`、`check:ai`、`check`、`lint`、`check:themes`、`check:format`、后台构建、`check:bundles` 通过；`npm test` 497 项中 474 通过、22 失败、1 跳过，失败项逐条核对后均为 Windows 环境限制（无符号链接权限、无 POSIX 权限位、缺 ClamAV、文件锁），不是代码缺陷。
+
 ## Unreleased — 2026-09-27
 
 ### 全方面排查整改（第二批）

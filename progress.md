@@ -1,5 +1,22 @@
 # SEdgeBlog 执行进度
 
+## CI 死链修复与结论更正（2026-10-29）
+
+基线 `a0b58a2/main`，工作区干净。复核 2026-09-27 遗留的 CI 失败：根因是 `.github/workflows/ci.yml` 中 `browser-e2e` 与 `confidentiality-output` 两个作业的 `actions/checkout` 固定 SHA 第 16 位 `c` 写成 `b`（`d23441a48e516b6b34…`），该值在 GitHub 上不存在（API 返回 `422 No commit found for SHA`），而 `refs/tags/v6` 指向 `d23441a48e516b6c34…`。两个作业因此自 2026-09-27 起每次都在 `Set up job` 阶段失败，与运行器无关。已把两处改回真实 SHA；全部 27 个固定版本逐一经 GitHub API 校验可解析，其余 26 个未改动。
+
+同步更正三处错误结论：[上线验收账本](docs/release-acceptance-ledger.md#2026-09-27-首次-ci-实跑记录)、[changelog](changelog/2026-09-27-full-audit-remediation.md) 与[报告副本](docs/evidence/audit-2026-09-27-report.md) 中原记的「运行器侧动作解析失败」及「六个 `uses:` 的 SHA 逐字节相同」均与文件实际内容不符（实际 4 同 2 不同）；当时的互换位置实验只证明失败跟随作业定义，恰好与这两个作业自身写错 SHA 一致，不能据此排除仓库侧原因。2026-09-27 报告判定不成立的 P2-08（六个作业 checkout SHA 完全一致）按此改记为成立。
+
+本轮未触发 CI 运行：站长告知 GitHub Actions 配额已用尽，重跑与回填留待配额恢复。因此 A 组「Go 多容器交付链」与「真实浏览器关键旅程」仍为未关闭。
+
+补跑本地验证时又发现两处可移植性缺陷，均只影响 Windows，不影响 Linux 生产与 CI，已一并修复：
+
+- `integrations/ai/tools/check-bundle.py` 用 `str(path.relative_to(base))` 生成摘要键，在 Windows 上得到反斜杠，与入库的 `digests.json` 键全部不匹配，`check:ai` 报「Skill content changed」。改用 `as_posix()`，并把遍历排序键也换成 POSIX 形式、写入改为 `write_bytes`，避免本机重新生成摘要时产生键序与 CRLF 假 diff。修复后 `check:ai` 通过（10 个 skills、78 项操作），`--write-digests` 与入库文件字节一致。
+- `apps/server/src/assets.ts` 与 `apps/server/src/local-media-routes.ts` 用字面 `'/'` 拼接根目录做越界判断，Windows 下 `resolve`/`realpathSync` 返回反斜杠，合法素材路径被误判为「Asset path escapes root」。改用 `path.sep`；两处入参仍受原有正则白名单约束，校验强度不变。素材测试由 11 条失败转为通过。
+
+本机用 fnm 临时装 Node 24.22.2 跑 `npm run verify`（未改默认版本）：`check:repository`（1022 路径、111 份 Markdown）、`check:private`（0 违规）、`check:history`（390519 行、0 命中）、`check:ai`、`check`、`lint`（0 error，1 条既有 `vue/no-v-html` 警告）、`check:themes`（26 个 `.astro`）、`check:format`、后台构建与 `check:bundles` 均通过。`npm test` 497 项中 474 通过、22 失败、1 跳过；逐条核对后 22 条全部为 Windows 环境限制，不是代码缺陷：缺少创建符号链接的权限（站点/主题构建、安装与发布包的链接用例）、无 POSIX 权限位（0600/0604 断言）、未安装 ClamAV（附件扫描）、Windows 文件锁（`EBUSY`/`fsync` EPERM）。`npm run build -w @sedge/site` 同样因符号链接权限无法在本机完成。这些用例在 Linux CI 上由 `validate` 作业覆盖，本轮未取得新的 CI 记录。
+
+本轮未修改用户数据、云资源、发布标签或镜像。
+
 ## 全方面排查整改（2026-09-27）
 
 基线 `fad5aaf/main`。按 2026-09-27 的全方面排查报告处理 68 条 P1–P4 并关闭作者已知项遗留：51 条已修复、5 条部分修复、4 条经核实不成立、8 条本轮不处理。主要改动是内容与留言列表的服务端分页（Node/Go 同步，旧调用形状保留）、素材与媒体查询下推、Go 核心 panic recovery 与等时登录、限流与 CSRF 加固、Git 历史凭据扫描、ESLint 接入验证链，以及 Go 核心与 compose 的健康检查。逐条状态见 [报告副本与整改汇总](docs/evidence/audit-2026-09-27-report.md)，变更清单见 [changelog](changelog/2026-09-27-full-audit-remediation.md)。

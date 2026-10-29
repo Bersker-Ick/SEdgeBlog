@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { Readable } from 'node:stream';
 import { createReadStream } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { realpathSync } from 'node:fs';
 import type { Db } from './db.ts';
 import { getSession } from './auth.ts';
@@ -34,7 +34,7 @@ export function registerLocalMediaRoutes(app: Hono<any>, db: Db) {
       fail(409, 'LOCAL_MEDIA_INVALID', '素材路径无效');
     const root = assetRoot(db),
       path = join(root, file.path);
-    if (!realpathSync(path).startsWith(realpathSync(root) + '/'))
+    if (!realpathSync(path).startsWith(realpathSync(root) + sep))
       fail(409, 'LOCAL_MEDIA_INVALID', '素材路径无效');
     const actual = await digestAssetFile(path);
     requestActor(db, session);

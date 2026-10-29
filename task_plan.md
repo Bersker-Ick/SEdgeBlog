@@ -1,5 +1,16 @@
 # SEdgeBlog 当前工作计划
 
+## CI 死链修复（2026-10-29）
+
+基线 `a0b58a2`。详见[进度](progress.md)与[上线验收账本](docs/release-acceptance-ledger.md#2026-09-27-首次-ci-实跑记录)。
+
+- [x] 修正 `ci.yml` 中 `browser-e2e`、`confidentiality-output` 的 `actions/checkout` 死链 SHA（第 16 位 `b`→`c`）。
+- [x] 逐个校验全部 27 个固定版本可解析；更正三处「运行器侧问题」的错误归因，P2-08 改记为成立。
+- [x] `check-bundle.py` 摘要键与遍历顺序改为 POSIX 形式、写入改 `write_bytes`（Windows 上 `check:ai` 假失败）。
+- [x] `assets.ts`、`local-media-routes.ts` 的根目录判界改用 `path.sep`（Windows 上合法素材路径被误判越界）。
+- [ ] 配额恢复后重跑 `Validate`，把 `browser-e2e`、`confidentiality-output`、`go-production-stack` 的首次通过记录回填账本 A 组并关闭对应门槛。
+- [ ] 配额受限期间的本机记录：`npm test` 474/497 通过、22 条为 Windows 环境限制；`build -w @sedge/site` 因符号链接权限未能完成。该记录不替代 CI。
+
 ## 全方面排查整改（2026-09-26）
 
 基线 `1bf910aa`。逐项状态与证据见 [上线验收账本](docs/release-acceptance-ledger.md)。

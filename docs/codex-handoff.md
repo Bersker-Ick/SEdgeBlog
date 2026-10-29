@@ -2,6 +2,16 @@
 
 文档维护：2026-09-08。最近实现状态见下文；根计划与进度已精简，旧过程保留在 `docs/archive/`。本次核对修正 Go/Node 入口、设计状态、受管配置路径及 AI/更新开发说明，检查结果见[进度](../progress.md)。本机进程和端口为各轮记录，继续操作前必须重新核对。
 
+## CI 死链修复（2026-10-29）
+
+基线 `a0b58a2/main`，工作区干净。2026-09-27 之后 `main` 的 `Validate` 连续失败，原因不是运行器：`ci.yml` 中 `browser-e2e`（原第 150 行）与 `confidentiality-output`（原第 183 行）的 `actions/checkout` 写成了 `d23441a48e516b6b34aea4fa41551a30e30af803`，第 16 位应为 `c`；GitHub API 返回 `422 No commit found for SHA`，`refs/tags/v6` 指向 `d23441a48e516b6c34aea4fa41551a30e30af803`。两处已修，27 个固定版本全部校验可解析。
+
+此前账本、changelog 与报告副本记的「运行器侧动作解析失败」已按事实更正，互换位置实验的解读也一并纠正：它只说明失败跟随作业定义，而这两个作业定义自身就写错了 SHA。P2-08（六个作业 checkout SHA 一致）改记为成立。
+
+本轮未触发 CI：GitHub Actions 配额已用尽（站长 2026-10-29 告知）。本机用 fnm 临时安装 Node 24.22.2（未改默认版本）并 `npm ci` 后跑了部分 `verify`：仓库/私有/历史/AI 检查、`check`、`lint`、`check:themes`、`check:format`、后台构建与分包预算通过；`npm test` 497 项中 474 通过、22 失败、1 跳过，失败项逐条核对后均为 Windows 环境限制（无符号链接权限导致站点与主题构建失败、无 POSIX 权限位、缺 ClamAV、文件锁 `EBUSY`/`fsync` EPERM），不是代码缺陷；`build -w @sedge/site` 同样因符号链接权限无法在本机完成。A 组「Go 多容器交付链」「真实浏览器关键旅程」仍为未关闭，恢复配额后重跑回填；不要把「未运行」当作「失败」或「通过」。
+
+同轮修掉两处只影响 Windows 的可移植性缺陷：`integrations/ai/tools/check-bundle.py` 的摘要键改用 `as_posix()`（原写法在 Windows 生成反斜杠键，`check:ai` 误报摘要变化），`apps/server/src/assets.ts` 与 `local-media-routes.ts` 的根目录判界改用 `path.sep`（原写法把合法素材路径误判越界）。Linux 行为与入库摘要不变。本轮未改用户数据、云资源或发布标签。
+
 ## 逐级安全修复（2026-09-25）
 
 基于 `f2fba56/main` 开始处理审查报告中的高优先级问题，当前工作区包含未提交修改：H-01 恢复码会话敏感路由 step-up、H-02 Go 恢复执行 epoch fencing、H-03 更新 nonce 清理/容量与 Gateway 超时、H-04 Wrangler 依赖升级、M-01 扩展 worker lease fencing、M-02 停用更新来源隔离、M-03/M-04 anti-rollback 与 catalog 撤销刷新、M-05 updater worker 状态/锁释放竞态、M-06 Cloudflare/EdgeOne 发布身份绑定、M-07 产物/响应/分页边界、M-08 来源停用/恢复与 retry fencing、M-09 持久化分类 quarantine、M-10 来源 apply 提交窗口恢复。Node/Go 定向回归、完整 `verify`、`verify:go`、npm audit、仓库/私有检查均已通过。详细变更见[CHANGELOG](../CHANGELOG.md)，未创建提交、发布标签、镜像或生产变更。

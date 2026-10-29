@@ -45,15 +45,19 @@ for skill in manifest["skills"]:
                 target = (document.parent / link.split("#", 1)[0]).resolve()
                 assert target.is_relative_to(folder), f"Nonportable reference: {link}"
                 assert target.is_file(), f"Missing reference: {link}"
-    for path in sorted(folder.rglob("*")):
+    # Path keys and traversal order must not depend on the host separator or
+    # case folding, otherwise a Windows checkout reports every digest as changed
+    # and regenerating the file produces a spurious reordering.
+    for path in sorted(folder.rglob("*"), key=lambda p: p.as_posix()):
         if path.is_file():
             assert not path.is_symlink(), "Symlinks cannot be distributed"
-            digests[str(path.relative_to(base))] = hashlib.sha256(path.read_bytes()).hexdigest()
+            digests[path.relative_to(base).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
 actual = {p.name for p in (base / "skills").iterdir() if p.is_dir()}
 assert actual == seen, f"Skill set differs from manifest: missing={seen-actual}, unlisted={actual-seen}"
 digest_path = base / "digests.json"
 if args.write_digests:
-    digest_path.write_text(json.dumps(digests, ensure_ascii=False, indent=2) + "\n")
+    # Write bytes directly: text mode would translate LF to CRLF on Windows.
+    digest_path.write_bytes((json.dumps(digests, ensure_ascii=False, indent=2) + "\n").encode())
 else:
     assert json.loads(digest_path.read_text()) == digests, "Skill content changed; regenerate digests"
 print(f"Validated {len(seen)} portable skills and {len(operations)} catalog operations")

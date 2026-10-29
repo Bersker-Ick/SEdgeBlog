@@ -166,6 +166,8 @@ Dockerfile.core: USER 1000:1000 → EXPOSE 3000 → ENTRYPOINT，无 HEALTHCHECK
 > **本轮整改状态（2026-09-27）：部分修复**
 >
 > 首次 CI 实跑已完成并回填账本。`go-production-stack` 暴露出一处真实脚本缺陷：`tests/go-production-stack.py` 的 `bind-mount-capable` 预检发生在镜像构建之前，却用尚未构建的 `sedge-core:migration-v2` 加 `--pull=never` 做探针，干净 runner 上必然以「No such image」失败并被误判为「临时目录无法 bind mount」；已改为优先复用已存在的核心镜像，否则依次拉取 `alpine:3.20` / `busybox:1.36` / `debian:stable-slim` 探针并记录实际探针镜像，已在删除本地镜像标签的条件下单步复现验证。`browser-e2e` 与 `confidentiality-output` 的 `Set up job` 失败是运行器侧动作解析问题：六个 `uses:` 的 SHA 逐字节相同，而同一 SHA 在同一次运行的另外三个作业中正常解析，两次运行失败的作业集合也不同；仓库侧保持 SHA 锁定不改用 tag。两项在 CI 上取得通过记录前仍属未关闭，详见 [上线验收账本](../../docs/release-acceptance-ledger.md#2026-09-27-首次-ci-实跑记录)。
+>
+> **2026-10-29 更正**：上一句对 `browser-e2e` / `confidentiality-output` 的归因错误。这两个作业实际引用的是死链 SHA（`d23441a48e516b6b34aea4fa41551a30e30af803`，正确值第 16 位为 `c`），GitHub API 返回 `422 No commit found`，属仓库侧拼写错误而非运行器问题；两处已修，处置与复核见[上线验收账本](../../docs/release-acceptance-ledger.md#2026-09-27-首次-ci-实跑记录)。
 
 - **模块**：工程化/CI
 - **级别**：P1｜**分类**：确认缺陷（作者已知）｜**工作量**：中｜**来源**：FE-015

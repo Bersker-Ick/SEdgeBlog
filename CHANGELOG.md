@@ -2,6 +2,22 @@
 
 ## Unreleased — 2026-10-29
 
+### 源码扫描修复：依赖漏洞与两处标识符拼接
+
+- 按 CNB TCA 的 68 条告警分诊：10 条组件漏洞全修——`grpc` 1.75.0→1.82.1（一次消 CVE-2026-33186 与 GHSA-hrxh-6v49-42gf 两条），`otel` 全家 1.37.0/1.33.0→1.43.0 成套升（`otel`/`metric`/`trace`/`sdk`/`otlptrace`/`otlptracehttp`，`otlp` proto→1.10.0），`x/image`→0.43.0，`x/mod`→0.40.0 并从 `// indirect` 移入直接依赖块（`internal/updater` 直接 import `semver`），`chi`→5.2.4，`gorilla/websocket`→1.5.3。
+- 这些包**不是残留**：`go mod why` 显示链路是 `internal/security → ory/fosite → ory/x/otelx → otlptracehttp → grpc`，`go mod tidy` 清不掉，只能显式抬版本。
+- 连带升 `genproto`、`grpc-gateway` 2.28.0、`oauth2` 0.36.0、`auto/sdk` 1.2.1、`x/tools` 0.49.0；`go mod tidy` 顺带清掉已不在图中的 `backoff/v4`，并按新模块集合重生成 `docs/go-third-party-notices.txt` 与 `docs/go-dependency-licenses.json`（101→100 个模块）。
+- 加固两处：`security/accounts.go` 的 `changeAccount` 加了 `role`/`status` 白名单（`field` 会落进 `UPDATE ... SET` 的列名位置，占位符绑不到标识符），非法值返回 400 `INVALID_FIELD`；`notifications/service.go` 的 `finish` 不再收表名/键名形参，改成枚举 + 两条固定 SQL。
+- 其余 58 条 `GO-SQLI` 不动：逐行核对后没有一处把请求输入拼进 SQL 文本（`WHERE`/`JOIN`/`IN` 片段是字面量、值只进 `args`；`PRAGMA` 走 `quote()` 且表名来自编译进二进制的 schema model）。它们只能靠带理由忽略收敛，改代码只是把常量换个写法。
+- 未验证：本机无 Docker 与 libvips，`go vet ./...`、竞态测试与原生媒体只能在 CNB 上跑；本节结论待 `go-core` 流水线确认。
+
+### Go 1.27.3 与 Windows 数据库路径
+
+- Go 从 1.27.0 升到 1.27.3（当前最新稳定版）：`go.mod` 的 `go` 行、`.cnb.yml` 的 `go-core` 镜像、六个 Dockerfile 的 `GO_IMAGE` 同步，镜像仍按 manifest 摘要锁定（`golang:1.27.3-bookworm@sha256:d9b6a1b…`，摘要取自 Docker Hub tag 接口并用旧的 1.27.0 摘要反验口径一致）。
+- 修掉一个让 Windows 上所有数据库用例直接报 `invalid uri authority: C:%5C…` 的缺陷：`url.URL{Scheme:"file", Path:"C:\\…"}` 会输出 `file://C:%5C…`，驱动把盘符当成 URI 的 authority。新增 `database.FileURL`，把路径补成 `file:///C:/…`，`database`、`cmd/sedge`、`internal/operations` 共六处构造统一走它。
+- POSIX 侧输出完全不变（`file:///tmp/…` 与旧写法逐字节相同），因此不影响线上部署；`internal/updater/*` 里三处 `"file:"+url.PathEscape(...)` 未改，该包本身不面向 Windows 构建。
+- 本机验证：`database`、`security`、`notifications`、`content`、`interactions`、`analytics` 全部通过（此前一条都跑不到）；仍红的只剩两类——Linux 专属包在 Windows 上编译失败（`syscall.Flock`/`unix.*`/libvips），以及 `storage` 目录 `fsync`、`archiveio` 符号链接与 ZIP 大小写冲突这类 Windows 语义差异。
+
 ### 面板编排托管：1Panel 直接用 CNB 镜像
 
 - 新增 `deploy/go/compose.hosted.yml`：交给 1Panel 一类面板编排托管的部署版，与 `compose.go.yml` 只允许两处差异——删掉每个服务的 `build:`（面板执行 `up -d`，镜像缺失时会就地构建，产物不可复现），以及把 `SEDGE_CORE_IMAGE`/`SEDGE_RUNNER_IMAGE` 改成缺失即报错（否则漏配时会去找服务器上不存在的 `sedge-core:migration-v2`）。

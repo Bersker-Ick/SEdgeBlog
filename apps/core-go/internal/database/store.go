@@ -118,7 +118,7 @@ func Open(path string, options Options) (*Store, error) {
 	if info, e := os.Lstat(abs); e == nil && (!info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0) {
 		return nil, errors.New("database must be a regular file")
 	}
-	u := url.URL{Scheme: "file", Path: abs}
+	u := FileURL(abs)
 	q := u.Query()
 	q.Set("_journal_mode", "WAL")
 	q.Set("_synchronous", "FULL")
@@ -255,6 +255,19 @@ func (s *Store) initialize(ctx context.Context) error {
 }
 
 func quote(s string) string { return `"` + strings.ReplaceAll(s, `"`, `""`) + `"` }
+
+// FileURL 把本地路径编成 sqlite 驱动认可的 file: URI，所有打开数据库的入口都要
+// 走这里。路径必须以 "/" 起头：Windows 下 `url.URL{Path:"C:\\a\\b"}` 会输出
+// `file://C:%5Ca%5Cb`，驱动把 `C:` 当成 URI 的 authority 直接报
+// invalid uri authority；补成 `file:///C:/a/b` 后 authority 为空、路径是
+// `/C:/a/b`，驱动和 SQLite 在 Windows 与 POSIX 上都能正确打开。
+func FileURL(path string) url.URL {
+	p := filepath.ToSlash(path)
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	return url.URL{Scheme: "file", Path: p}
+}
 
 // checkSchema refuses unknown partial/old structures instead of running an
 // incomplete CREATE IF NOT EXISTS migration over user data. Explicit supported

@@ -79,7 +79,7 @@ flowchart LR
 | 图片 | 独立 Go + libvips 处理任务，优先验证 govips | 新任务移除 Sharp/Node；锁定编解码库，验证动图/EXIF/裁剪/AVIF/WebP；原生内存按任务容器计量 |
 | 管理与运维 | 同一 Go 二进制提供 `serve`、备份、恢复、迁移、配置校验子命令 | 恢复仍离线执行；管理端 dist 随镜像交付；不在目标服务器构建管理端 |
 
-本轮 Go 工具链由 `apps/core-go/go.mod` 锁定为 1.27.0，依赖固定在 `go.sum`，容器基础镜像固定摘要；要求具备容器感知 `GOMAXPROCS` 的行为并测试实际 CPU quota，不在此设计中猜测未来版本。Go 1.25 起已提供相关默认行为，显式设置会覆盖自动值。[Go 容器 CPU 说明](https://go.dev/blog/container-aware-gomaxprocs)
+本轮 Go 工具链由 `apps/core-go/go.mod` 锁定为 1.27.3，依赖固定在 `go.sum`，容器基础镜像固定摘要；要求具备容器感知 `GOMAXPROCS` 的行为并测试实际 CPU quota，不在此设计中猜测未来版本。Go 1.25 起已提供相关默认行为，显式设置会覆盖自动值。[Go 容器 CPU 说明](https://go.dev/blog/container-aware-gomaxprocs)
 
 候选库依据：[go-sqlite3](https://github.com/mattn/go-sqlite3)、[modernc SQLite](https://pkg.go.dev/modernc.org/sqlite)、[Go WebAuthn](https://github.com/go-webauthn/webauthn)、[OSS 官方 SDK 与 V2 入口](https://github.com/aliyun/aliyun-oss-go-sdk)、[COS SDK](https://github.com/tencentyun/cos-go-sdk-v5)、[AWS SDK Go v2](https://github.com/aws/aws-sdk-go-v2)、[net/smtp](https://pkg.go.dev/net/smtp)。这些资料确认选型路径，不代表本项目集成验收。
 

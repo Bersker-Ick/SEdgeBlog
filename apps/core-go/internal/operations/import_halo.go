@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -258,7 +257,7 @@ func ImportHalo(ctx context.Context, options ImportOptions) (report ImportReport
 			defer db.Close()
 		} else {
 			if _, e = os.Stat(path); e == nil {
-				u := url.URL{Scheme: "file", Path: path}
+				u := database.FileURL(path)
 				conn, e := sql.Open("sqlite3", u.String()+"?mode=ro&_query_only=1")
 				if e != nil {
 					return report, e

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"flag"
 	"io"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -218,7 +217,7 @@ func instanceOpen(ctx context.Context, path string, readOnly bool) (*sql.DB, err
 			return nil, errors.New("database sidecar unavailable")
 		}
 	}
-	u := url.URL{Scheme: "file", Path: path}
+	u := database.FileURL(path)
 	q := u.Query()
 	q.Set("mode", "rw")
 	q.Set("_foreign_keys", "on")

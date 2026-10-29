@@ -8,7 +8,6 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -180,7 +179,7 @@ func snapshotDatabase(ctx context.Context, source *database.Store, destination s
 	if e := writeExclusive(destination, strings.NewReader("")); e != nil {
 		return e
 	}
-	u := url.URL{Scheme: "file", Path: destination}
+	u := database.FileURL(destination)
 	q := u.Query()
 	q.Set("_busy_timeout", "100")
 	u.RawQuery = q.Encode()
@@ -198,7 +197,7 @@ func snapshotDatabase(ctx context.Context, source *database.Store, destination s
 	// A backup holds this reader for its whole lifetime. Use a bounded temporary
 	// read-only handle so a configured one-connection read pool remains available
 	// to authorization/ownership callbacks; there is still only one writer.
-	sourceURL := url.URL{Scheme: "file", Path: source.Path}
+	sourceURL := database.FileURL(source.Path)
 	sourceQuery := sourceURL.Query()
 	sourceQuery.Set("mode", "ro")
 	sourceQuery.Set("_query_only", "1")

@@ -10,7 +10,6 @@ import (
 	"flag"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -57,7 +56,7 @@ func updateCandidateCommand(command string, args []string, out io.Writer) error 
 			return errors.New("candidate has an active writer")
 		}
 	}
-	u := url.URL{Scheme: "file", Path: absolute}
+	u := database.FileURL(absolute)
 	q := u.Query()
 	q.Set("mode", "ro")
 	q.Set("_query_only", "true")

@@ -8,6 +8,8 @@
 
 ## 构建
 
+生产镜像已经由 CNB 在每次推送时构建并推到制品库，服务器可以直接拉取，不必在这里构建，见[容器镜像](container-images.md)。下面的命令用于本机、离线环境或需要自己出镜像的场合。
+
 ```sh
 docker build -f Dockerfile.core -t sedge-core:migration-v2 .
 docker build -f Dockerfile.runner -t sedge-runner:migration-v2 .

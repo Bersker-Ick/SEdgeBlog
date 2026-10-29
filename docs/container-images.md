@@ -1,0 +1,97 @@
+# 容器镜像：从 CNB 制品库拉取部署
+
+服务器只 `docker pull`，不在服务器上构建。镜像由 CNB 在每次推送到 `main` 时构建并推送到本仓库的 Docker 制品库，配置在 [`.cnb.yml`](../.cnb.yml) 的 `image-*` 流水线，实际命令在 [`tools/ci/build-image.sh`](../tools/ci/build-image.sh)。
+
+在服务器上现构建的问题不是慢，而是**产物不可复现**：构建机器的 Node/Go/DejaVu 依赖不同，出来的镜像摘要就不同，而这条路线里执行器与主题运行时都按摘要冻结（见[Go 容器运行](go-container-deployment.md)）。所以镜像统一在这里产出。
+
+## 有哪些镜像
+
+| 制品名     | 来源                  | 用途                                                               |
+| ---------- | --------------------- | ------------------------------------------------------------------ |
+| `core`     | `Dockerfile.core`     | Go 核心：HTTP、管理 API、任务调度                                  |
+| `runner`   | `Dockerfile.runner`   | 控制器：持有 docker socket，按模板起一次性执行器                   |
+| `executor` | `Dockerfile.executor` | `render` / `build` 执行器（渲染与静态站点构建）                    |
+| `media`    | `Dockerfile.media`    | 原生图片处理（libvips）与 `inspect`                                |
+| `upload`   | `Dockerfile.upload`   | 上传执行器，经 Unix 桥接写工作盘                                   |
+| `node`     | `Dockerfile`          | 兼容/回退用的 Node + tsx 核心，即[操作手册](operations.md)那条路线 |
+
+前五个就是发行工作流构建的同一套五镜像，缺一个 `compose.go.yml` 都起不来；`node` 是另一条路线，两套核心不能同时写同一个数据库。
+
+## 标签
+
+| 标签         | 何时出现         | 用途                                             |
+| ------------ | ---------------- | ------------------------------------------------ |
+| `sha-<8 位>` | 每次 `main` 推送 | **部署用这个**，能精确对应提交                   |
+| `latest`     | 每次 `main` 推送 | 最新一次构建的指针，滚动更新用                   |
+| `<tag 名>`   | 推送 `v*` 标签时 | 人工发版的版本号，镜像内 `releaseVersion` 也是它 |
+
+`latest` 只代表「最新构建」，不代表「最新通过检查」：镜像流水线与 `validate` 并行，两者互不等待。要按「这一版通过了全部检查」部署，就取 `sha-<8 位>`，并在构建历史里确认同一个 sha 的 `validate` 是绿的。
+
+非 tag 构建烧进二进制的 `releaseVersion` 是 `development`、`commit` 是完整 SHA，不伪造成 semver。这些镜像不是签名发行路径上的制品，在线更新接管只认签名发行，见[启用条件](online-update-guide.md)。
+
+## 在服务器上拉取
+
+```sh
+docker login docker.cnb.cool -u <令牌所属账号> -p <访问令牌>
+docker pull docker.cnb.cool/sorkai/sedgeblog/sedge-core:sha-1a2b3c4d
+```
+
+仓库是私有的，所以拉取也要令牌：在 CNB 的访问令牌页面建一个只勾**制品库读**的令牌给服务器用，不要复用带代码写权限的令牌。流水线里用的是平台注入的临时令牌（`cnb` + `CNB_TOKEN`），构建结束即销毁，与服务器这份无关。
+
+## 接到 Node 兼容路线上
+
+`compose.yaml` 里 `image:` 写死为 `sedgeblog:local`。用 override 文件改指向，不要改原文件：
+
+```yaml
+# compose.images.yml —— 部署目录里自备，不入库
+services:
+  core:
+    image: docker.cnb.cool/sorkai/sedgeblog/sedge-node:sha-1a2b3c4d
+    pull_policy: always
+```
+
+```sh
+docker compose -f compose.yaml -f compose.images.yml pull core
+docker compose -f compose.yaml -f compose.images.yml up -d --no-build
+```
+
+`--no-build` 是必须的：服务定义里同时有 `build:`，漏掉就会就地重建成 `sedgeblog:local`，静默丢掉刚拉的镜像。
+
+## 接到 Go 路线上
+
+核心与控制器读环境变量，按 `compose.env` 覆盖即可，无需改 YAML：
+
+```sh
+SEDGE_CORE_IMAGE=docker.cnb.cool/sorkai/sedgeblog/sedge-core:sha-1a2b3c4d
+SEDGE_RUNNER_IMAGE=docker.cnb.cool/sorkai/sedgeblog/sedge-runner:sha-1a2b3c4d
+```
+
+```sh
+docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml pull core controller
+docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml up -d --no-build
+```
+
+执行器（`executor` / `media` / `upload`）不写在这里：控制器按 `templates.json` 里的**镜像 ID** 起一次性容器。拉下来之后必须把标签换成本地 ID，否则「标签被覆盖」会连带改变已冻结任务的绑定：
+
+```sh
+docker pull docker.cnb.cool/sorkai/sedgeblog/sedge-media:sha-1a2b3c4d
+docker image inspect --format '{{.Id}}' \
+  docker.cnb.cool/sorkai/sedgeblog/sedge-media:sha-1a2b3c4d
+# → sha256:...，填进 templates.json 的 media.image
+```
+
+`media` 还要顺手更新 `SEDGE_IMAGE_PROCESSOR_VERSION`，它由镜像自己报告，不能凭标签推断：
+
+```sh
+docker run --rm --network=none \
+  docker.cnb.cool/sorkai/sedgeblog/sedge-media:sha-1a2b3c4d --version
+```
+
+其余字段（`executorDigest`、限额、任务模板）的填法见 [Go 容器运行](go-container-deployment.md) 与 `deploy/go/templates.example.json`，本页不重复。
+
+## 已知限制
+
+- **单架构**。镜像在构建节点上原生构建，探针与产物日志会打出 `architecture: linux/amd64` 或 `linux/arm64`。服务器架构不同就得换一台同架构的构建节点，或改成 buildx 多架构构建——目前没做，不要假设能跨架构拉。
+- **没有启动冒烟**。CNB 的 `docker` 服务是 rootless 边车，发布端口在任务容器里不可达（[依据](evidence/cnb-ci-2026-10-29.md)），镜像流水线只证明「构建并推送成功」。启动与 HTTP 验收仍在服务器或本机做（`node tools/docker-smoke.mjs`、`npm run test:go:stack`）。
+- **没有构建缓存**。每次都是冷构建；`npm ci` 与 `go mod download` 占了大头。要接 registry 缓存得先确认边车里的 buildx 版本支持 `image-manifest=true`（旧版导出缓存会 404，见 CNB 制品库文档），属于下一轮。
+- **`latest` 会跟着失败的提交前移**。见上文「标签」一节；部署请钉 `sha-<8 位>`。

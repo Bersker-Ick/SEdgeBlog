@@ -1,5 +1,21 @@
 # SEdgeBlog 执行进度
 
+## 镜像发布：CNB 构建、服务器只拉取（2026-10-29）
+
+基线 `7a39a51/main`。此前部署要么在服务器上 `docker build`，要么在本机出镜像再搬。问题不在于慢，而在于**产物不可复现**：构建机的 Node/Go/libvips 一换，镜像摘要就变，而 Go 路线里执行器与主题运行时都按摘要冻结（`templates.json` 存 `sha256:` ID），摘要一漂移，已冻结任务的绑定就对不上。
+
+处置：`.cnb.yml` 在 `main` 推送时并行跑六条镜像流水线，产出 `core`/`runner`/`executor`/`media`/`upload`/`node` 六个镜像推到 CNB 制品库（`docker.cnb.cool/sorkai/sedgeblog/sedge-*`）。前五个与发行工作流构建的是同一套五镜像，`node` 是兼容/回退路线。构建与推送逻辑收在 `tools/ci/build-image.sh`：登录用平台注入的 `CNB_TOKEN`（走 stdin，不进日志），标签按提交算，`--build-arg` 把 `SEDGE_RELEASE_VERSION`/`SEDGE_RELEASE_COMMIT` 烧进 `internal/version`。
+
+标签语义：`sha-<8 位>` 每个提交都有、部署用它；`latest` 跟着最新一次 `main` 构建前移；`v*` 标签构建额外推版本号。**`latest` 只表示最新构建，不表示最新通过检查**——镜像流水线与 `validate` 并行、互不等待，这条写进了 `.cnb.yml` 注释与文档，避免把「刚推上去」当成「已验证」。
+
+几处刻意不做的事：镜像流水线不打进 `pull_request`（PR 是不可信事件，临时令牌只有制品库只读权限，推送必然 401，也不该让 fork 的代码往制品库写东西）；不做启动冒烟（rootless 边车下发布端口在任务容器里不可达，已在容器冒烟里踩过）；不做多架构（只出构建节点原生架构，服务器换架构要先换节点）。三者都写进 `docs/container-images.md` 的「已知限制」，不假装覆盖。
+
+顺带补一件旧账：`.gitignore` 增加 `.workbuddy/`。上一轮 `git add -A` 把工作区记忆扫进了暂存区，靠显式路径撤回；加上忽略规则后才不会重犯。
+
+文档：新增 `docs/container-images.md`（六个镜像、标签语义、服务器登录拉取、Node 与 Go 两条路线的接法、已知限制），`docs/README.md` 索引与 `CONTRIBUTING.md` 的 CI 段落同步改为「十一条流水线」，「Go 容器运行」的构建一节加了指向。
+
+首次远程运行结果待回填。
+
 ## 依赖审计清零（2026-10-29）
 
 基线 `811cacd/main`。上一轮留下的唯一红灯是 `validate` 的 `npm audit --audit-level=high`：20 条公告（4 low、6 moderate、9 high、1 critical）。本轮清到 4 条 low，high 与 critical 归零，**阈值没有动**。

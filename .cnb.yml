@@ -16,6 +16,9 @@
 # `package.json` 的 npm 脚本里，本地 `npm run verify` 就是 validate 流水线的复现，
 # 出问题能一步一跑地定位。
 #
+# 同一个文件也负责发布镜像：main 推送后构建六个镜像推到 CNB 制品库，服务器只
+# `docker pull`，不在服务器上构建。地址、标签与拉取步骤见 docs/container-images.md。
+#
 # 平台事实（2026-10-29 用临时探针分支实测，别照抄 GitHub 版作业的假设）：
 #
 #   1. `/workspace` 和 `/` 是**两个设备**：前者是 git-clone 卷（512G），后者是
@@ -251,6 +254,88 @@ main:
             --sentinel-file .local/confidentiality/sentinels.txt
           timeout: 20m
 
+    # 以下是镜像发布，不是检查。服务器只从制品库拉取，不在服务器上构建：
+    #   <registry>/<repo>/sedge-core     Dockerfile.core      Go 核心
+    #   <registry>/<repo>/sedge-runner   Dockerfile.runner    控制器
+    #   <registry>/<repo>/sedge-executor Dockerfile.executor  render/build 执行器
+    #   <registry>/<repo>/sedge-media    Dockerfile.media     原生媒体处理
+    #   <registry>/<repo>/sedge-upload   Dockerfile.upload    上传执行器
+    #   <registry>/<repo>/sedge-node     Dockerfile           兼容/回退用的 Node 核心
+    # 前五个就是发行工作流构建的同一套五镜像，少一个都起不了 stack。
+    #
+    # 一条流水线一个镜像，是为了让构建并行、并且一个镜像坏了不挡住其他五个。
+    # 每条都要自己的 docker 边车（见文件头第 2 条：能构建、能推送，但发布端口在
+    # 任务容器里不可达，所以这里不做启动冒烟）。
+    #
+    # **latest 不等于「已验证」**：镜像流水线只看代码能不能构建，不看 validate 的
+    # 结论，两者是并行的。要按「这版通过了全部检查」部署，就用 sha-<短哈希>，
+    # 并在构建历史里确认同一个 sha 的 validate 是绿的。
+    - &image-core
+      name: image-core
+      docker:
+        image: debian:bookworm-slim
+      services:
+        - docker
+      stages:
+        - name: 构建并推送 sedge-core
+          script: bash tools/ci/build-image.sh core Dockerfile.core
+          timeout: 60m
+
+    - &image-runner
+      name: image-runner
+      docker:
+        image: debian:bookworm-slim
+      services:
+        - docker
+      stages:
+        - name: 构建并推送 sedge-runner
+          script: bash tools/ci/build-image.sh runner Dockerfile.runner
+          timeout: 60m
+
+    - &image-executor
+      name: image-executor
+      docker:
+        image: debian:bookworm-slim
+      services:
+        - docker
+      stages:
+        - name: 构建并推送 sedge-executor
+          script: bash tools/ci/build-image.sh executor Dockerfile.executor
+          timeout: 60m
+
+    - &image-media
+      name: image-media
+      docker:
+        image: debian:bookworm-slim
+      services:
+        - docker
+      stages:
+        - name: 构建并推送 sedge-media
+          script: bash tools/ci/build-image.sh media Dockerfile.media
+          timeout: 60m
+
+    - &image-upload
+      name: image-upload
+      docker:
+        image: debian:bookworm-slim
+      services:
+        - docker
+      stages:
+        - name: 构建并推送 sedge-upload
+          script: bash tools/ci/build-image.sh upload Dockerfile.upload
+          timeout: 60m
+
+    - &image-node
+      name: image-node
+      docker:
+        image: debian:bookworm-slim
+      services:
+        - docker
+      stages:
+        - name: 构建并推送 sedge-node
+          script: bash tools/ci/build-image.sh node Dockerfile
+          timeout: 60m
+
   # PR 走同一套检查。CNB 的 PR 构建跑在源分支与目标分支**预合并**后的代码上。
   # 用 YAML 锚点复用上面的定义：几份配置逐字重复容易改漏一处，而锚点在 YAML
   # 解析阶段就已展开，平台拿到的是完整配置，不依赖 CNB 自己的模板能力。
@@ -260,3 +345,17 @@ main:
     - *go-core
     - *browser-e2e
     - *confidentiality-output
+    # 镜像流水线**不**出现在这里：PR 是不可信事件，CNB_TOKEN 只有
+    # `registry-package:r`，推送必然 401；更不该让来自 fork 的代码往制品库写东西。
+
+# 打 tag 时再跑一遍镜像，额外推一个版本号标签（tag 名）。日常的 latest 与
+# sha-<短哈希> 由上面的 main.push 负责，这里只是补一个可读的版本名。
+# 用 $ 兜底是因为 tag 名不会是 main，它匹配不上上面的分支键。
+$:
+  tag_push:
+    - *image-core
+    - *image-runner
+    - *image-executor
+    - *image-media
+    - *image-upload
+    - *image-node

@@ -21,6 +21,7 @@
 | 准备服务器、检查上线条件           | [发布准备](release-readiness.md)、[上线验收账本](release-acceptance-ledger.md) |
 | 浏览器首次建号、故障维护、调整资源 | [浏览器安装与维护](browser-installation.md)                                    |
 | 手工 Go 部署、维护 Node 兼容实例   | [Go 容器运行](go-container-deployment.md)、[Node 兼容运维](operations.md)      |
+| 在服务器拉取镜像、按版本部署       | [容器镜像](container-images.md)                                                |
 | 配置隔离构建、预览、保存镜像       | [主题构建服务](theme-builder.md)                                               |
 | 配置发布目标、处理未知部署与撤回   | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
 | 配置定时任务与独立私有备份         | [日常运维配置](operations-configuration.md)                                    |
@@ -37,7 +38,7 @@
 - [真实浏览器关键旅程](browser-e2e.md)：多页面草稿隔离、二次验证返回、发布状态、PWA 离线、中文输入法与懒加载失败的引擎验收与边界。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。
 - [依赖审计清零（2026-10-29）](evidence/dependency-audit-2026-10-29.md)：20 条公告降到 4 条 low 的逐条清单、`happy-dom` 跨大版本与分包预算调整的依据、KaTeX 保留项的取舍。
-- 持续集成：日常 CI 在 CNB（[`.cnb.yml`](../.cnb.yml)），五条并行流水线覆盖 Node `verify`、Go 检查、真实浏览器旅程、产物保密扫描与兼容镜像构建；本地 `npm run verify` 就是 `validate` 流水线的复现。代码推送到 GitHub 不触发 Actions，两个 `online-update-*` 手动发行工作流仍在 GitHub。「Go 多容器交付链」与容器启动冒烟因平台 docker 能力限制只能在本机跑，依据见[本轮证据](evidence/cnb-ci-2026-10-29.md)。
+- 持续集成：日常 CI 在 CNB（[`.cnb.yml`](../.cnb.yml)），`main` 推送触发十一条并行流水线——五条检查（Node `verify`、Go 检查、真实浏览器旅程、产物保密扫描、兼容镜像构建）加六条镜像发布（`core`/`runner`/`executor`/`media`/`upload`/`node`）；本地 `npm run verify` 就是 `validate` 流水线的复现。镜像地址、标签语义与服务器拉取步骤见[容器镜像](container-images.md)。代码推送到 GitHub 不触发 Actions，两个 `online-update-*` 手动发行工作流仍在 GitHub。「Go 多容器交付链」与容器启动冒烟因平台 docker 能力限制只能在本机跑，依据见[本轮证据](evidence/cnb-ci-2026-10-29.md)。
 - 静态分析：`npm run lint` 使用根目录 `eslint.config.js`（flat config），规则集是 `typescript-eslint` 与 `eslint-plugin-vue` 的 recommended，不启用 type-aware 规则，类型错误仍由 `npm run check` 负责；已并入 `npm run verify`。`.astro` 不经过 ESLint，主题模板由 `npm run check:themes`（访客留言不得进入 `set:html`）与 `npm run theme -- check themes/<name>` 覆盖，同样在 `verify` 内。门禁是 0 error，warning 不阻断；关闭规则需在配置里写明与哪条仓库约定冲突，详见[贡献与协作指南](../CONTRIBUTING.md#静态分析)。
 - 代码格式：CI 的 `validate` 流水线执行 `npm run check:format`，目前只覆盖部署编排与 CI 配置文件（`compose*.y*ml`、`.cnb.yml`、`.github/workflows/*.yml`），并已并入 `npm run verify` 以便本地同批执行。`npm run format:audit` 是全仓库的 Prettier 检查，当前仍有约 126 个文件未格式化，因此不作为阻断门禁；扩大范围需要一次专门的格式化提交，涉及 `apps/`、`packages/`、`tests/`、`tools/`，须由集成者统一安排。`npm run audit:dependencies` 是锁定依赖树的 `npm audit --audit-level=high`，同样在 `validate` 作业中执行；2026-10-29 已把 high 与 critical 清零，剩 4 条 low 全部来自 KaTeX 0.16 链（受 `rehype-katex` 的 peer 约束），取舍与公告清单见[依赖审计证据](evidence/dependency-audit-2026-10-29.md)。
 - [Go 容器运行](go-container-deployment.md)、[Go 资源配置](go-resource-configuration.md)：构建、首次建号、配置生成、预算检查、运行与软重载。

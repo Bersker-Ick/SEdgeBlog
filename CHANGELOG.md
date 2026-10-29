@@ -2,6 +2,15 @@
 
 ## Unreleased — 2026-10-29
 
+### 镜像发布：CNB 构建并推送，服务器只拉取
+
+- `.cnb.yml` 新增六条镜像流水线（`image-core`/`image-runner`/`image-executor`/`image-media`/`image-upload`/`image-node`），`main` 推送后构建并推送到 CNB 制品库 `docker.cnb.cool/sorkai/sedgeblog/sedge-*`；`tag_push` 复用同一组锚点，额外推版本号标签。
+- 标签：`sha-<8 位>`（每个提交，部署用它）、`latest`（跟最新一次构建前移）、`<tag 名>`（仅 tag 构建）。`latest` 与 `validate` 的结论无关，要按「通过全部检查」部署就钉 sha 标签。
+- 新增 `tools/ci/build-image.sh`：`CNB_TOKEN` 经 stdin 登录、按提交算标签、把 `SEDGE_RELEASE_VERSION`/`SEDGE_RELEASE_COMMIT` 作为 build-arg 烧进 `internal/version`，并打出架构与镜像 ID。
+- 镜像流水线不进 `pull_request`：PR 是不可信事件，临时令牌只有制品库只读权限。
+- 新增 [容器镜像](docs/container-images.md)：六个镜像的地址、标签语义、服务器登录拉取、Node 与 Go 两条路线的接法（含 `templates.json` 必须存镜像 ID 而非标签），以及单架构、无启动冒烟、无构建缓存三条限制。
+- `.gitignore` 增加 `.workbuddy/`：上一轮 `git add -A` 会把工作区记忆扫进暂存区，靠显式路径才撤回。
+
 ### 依赖审计清零：high 与 critical 归零
 
 - `npm audit --audit-level=high` 从 20 条公告（4 low、6 moderate、9 high、1 critical）降到 4 条 low，**阈值未放宽**，`audit:dependencies` 仍是原来的命令。

@@ -1,5 +1,15 @@
 # SEdgeBlog 执行进度
 
+## 日常 CI 迁到 CNB（2026-10-29）
+
+基线 `f540b5c/main`。原因不是「换个平台试试」：GitHub 侧私有仓库额度已耗尽，`40828732809` 的六个作业全部未启动（注解为账单支付失败或支出上限需调整），在那之前两个作业又长期卡在写错的固定 SHA 上，这套门禁实际上很久没有产出可信结论。
+
+处置：新增 `.cnb.yml`，六条并行流水线与原六个作业一一对应（Node `verify`、核心容器 smoke、Go `verify:go`/原生媒体、Go 多容器交付链、三引擎浏览器旅程、产物保密扫描），`push`（main）与 `pull_request` 各一份，PR 复用 YAML 锚点。检查项没有重写，仍走 `package.json` 的同名脚本。删除 `.github/workflows/ci.yml`；两个 `online-update-*` 手动发行工作流留在 GitHub——只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧密钥、TUF 根与 GHCR 制品，`tools/update-release/test_updater.py` 还要读该文件。补 `tools/ci/install-node.sh` 解决「golang 镜像没有 Node」；`check:format` 纳入 `.cnb.yml`。
+
+能力差异如实记录：CNB 没有产物归档，`.local/` 下的验收报告不再随构建保存；残留断言移入 `endStages` 以保持失败也执行。GitHub Actions 若持续处于计费阻断，两个发行工作流同样跑不起来，在线更新发行为此处于不可用状态。
+
+本轮未修改用户数据、云资源、发布标签或镜像。首次远程运行结果见[证据](docs/evidence/cnb-ci-2026-10-29.md)。
+
 ## CI 死链修复与结论更正（2026-10-29）
 
 基线 `a0b58a2/main`，工作区干净。复核 2026-09-27 遗留的 CI 失败：根因是 `.github/workflows/ci.yml` 中 `browser-e2e` 与 `confidentiality-output` 两个作业的 `actions/checkout` 固定 SHA 第 16 位 `c` 写成 `b`（`d23441a48e516b6b34…`），该值在 GitHub 上不存在（API 返回 `422 No commit found for SHA`），而 `refs/tags/v6` 指向 `d23441a48e516b6c34…`。两个作业因此自 2026-09-27 起每次都在 `Set up job` 阶段失败，与运行器无关。已把两处改回真实 SHA；全部 27 个固定版本逐一经 GitHub API 校验可解析，其余 26 个未改动。

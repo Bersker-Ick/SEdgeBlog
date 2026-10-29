@@ -2,6 +2,15 @@
 
 ## Unreleased — 2026-10-29
 
+### 日常 CI 迁到 CNB
+
+- 新增 `.cnb.yml`：`push`（main）与 `pull_request` 各有六条并行流水线，与原 GitHub 作业一一对应（`validate`、`container-node-compat`、`go-core`、`go-production-stack`、`browser-e2e`、`confidentiality-output`）。检查项不变，仍是 `package.json` 的同名 npm 脚本，本地 `npm run verify` 仍是 `validate` 的复现。
+- 删除 `.github/workflows/ci.yml`：推送代码不再触发 GitHub Actions。原因是私有仓库额度耗尽，运行 `40828732809` 六个作业全部未启动（注解为账单支付失败/支出上限），门禁等于不存在。
+- 两个 `online-update-*` 手动发行工作流保留在 GitHub：只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧签名密钥、TUF 根与 GHCR 制品；`tools/update-release/test_updater.py` 也读取该文件做断言。
+- 新增 `tools/ci/install-node.sh`：在 `golang` 镜像里装 Node 24，优先 npmmirror、回落 nodejs.org，并校验 SHA-256。
+- `check:format` 覆盖范围加入 `.cnb.yml`；`docs/online-update-research.md` 中指向已删除工作流的链接改指 `.cnb.yml`。
+- 能力差异已记录：CNB 无产物归档，`.local/` 下的报告不再随构建保存；残留检查改到 `endStages` 以保持「失败也查残留」的语义。详见[本轮证据](docs/evidence/cnb-ci-2026-10-29.md)。
+
 ### CI 工作流死链修复与结论更正
 
 - 修正 `.github/workflows/ci.yml`：`browser-e2e` 与 `confidentiality-output` 两个作业的 `actions/checkout` 固定 SHA 第 16 位写错（`6b`→`6c`），该值在 GitHub 上不存在，导致这两个作业自 2026-09-27 起每次都在 `Set up job` 阶段失败。其余 26 个固定版本（`checkout` 8、`setup-node` 7、`upload-artifact` 5、`setup-go` 4、`download-artifact` 2、`anchore/sbom-action` 1）经 GitHub API 逐个校验可解析，未改动。

@@ -57,7 +57,7 @@
 | Docker、构建上下文       | `docker build -t sedgeblog:local .`、`node tools/docker-smoke.mjs`；涉及 builder 时另建 `Dockerfile.theme-builder` 并核对运行时 |
 | 发布、备份、迁移、运行时 | 受影响的隔离发布、完整恢复与重建验证；云端验证须符合当前授权和专用目标配置                                                      |
 
-`npm run verify` 包含 `check:ai` 技能依赖及摘要校验；它不等于实际客户端完成业务任务。发行工作流 `online-update-release.yml` 与 `online-update-promote.yml` 仅手动触发，与 Validate 分开；标签、GHCR、正式目录和仓库公开继续保留授权边界。
+`npm run verify` 包含 `check:ai` 技能依赖及摘要校验；它不等于实际客户端完成业务任务。发行工作流 `online-update-release.yml` 与 `online-update-promote.yml` 仅手动触发，与日常 CI 分开；标签、GHCR、正式目录和仓库公开继续保留授权边界。
 
 ## 静态分析
 
@@ -67,7 +67,7 @@
 - 关闭某条规则时，必须在 `eslint.config.js` 里写明它与本仓库哪条约定冲突，便于后续重新评估。
 - 报出的真实缺陷按最小改动修复：删除确认无用的 import 与变量、补 `v-for` 的 key、去掉多余转义。`preserve-caught-error` 要求给对外错误附 `cause` 会暴露厂商异常，因此关闭；`apps/server/src/storage-routes.ts` 的 `no-unsafe-finally` 抑制是单点、有注释的已知例外，需要改写其返回语义时应单独评审。
 
-Linux CI 配置分别运行 Node `verify`、原有核心容器 smoke，以及 Go `verify:go` 和原生媒体测试；`lint`、`check:themes` 与 `check:format` 已包含在 `verify` 中，不需要单独的 CI 步骤。工作流配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
+日常 CI 跑在 CNB（`.cnb.yml`），六个并行流水线分别覆盖 Node `verify`、核心容器 smoke、Go `verify:go` 与原生媒体测试、Go 多容器交付链、真实浏览器旅程和产物保密扫描；`lint`、`check:themes` 与 `check:format` 已包含在 `verify` 中，不需要单独的 CI 步骤。2026-10-29 起代码推送到 GitHub 不再触发任何 Actions，构建结果看仓库的构建历史。配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
 
 ## 文件和敏感信息
 

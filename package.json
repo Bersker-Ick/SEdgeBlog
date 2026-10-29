@@ -42,7 +42,7 @@
     "check:ai": "python3 integrations/ai/tools/check-bundle.py",
     "check:private:output": "tsx tools/check-private.ts --scan-output",
     "check:bundles": "node tools/check-bundle-budget.mjs",
-    "check:format": "prettier --check compose.yaml compose.go.yml compose.theme-runner.yaml \".github/workflows/*.yml\"",
+    "check:format": "prettier --check compose.yaml compose.go.yml compose.theme-runner.yaml .cnb.yml \".github/workflows/*.yml\"",
     "format:audit": "prettier --check .",
     "audit:dependencies": "npm audit --audit-level=high",
     "test:e2e": "playwright test",

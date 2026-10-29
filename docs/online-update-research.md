@@ -17,7 +17,7 @@
 | [主题契约](../packages/contracts/src/themes.ts)、[包校验](../apps/core-go/internal/themes/packages.go)、[主题服务](../apps/core-go/internal/themes/service.go) | 严格 manifest、三段版本、路径/类型/大小校验、内容摘要和同 ID/版本冲突检查 | 独立在线发行描述，不塞 updateUrl；ZIP 字节摘要与 packageDigest 分开 |
 | [主题配置指南](theme-development.md)、[主题发布接口](../apps/core-go/internal/httpapi/themes.go) | 同 theme ID 升级可迁移配置；预览发布创建冻结主题/内容的新构建 | 新增在线获取后复用领域流程；不能把下载、安装或预览称为已上线 |
 | [主题快照](../apps/core-go/internal/themes/snapshot.go)、[runtime 绑定](../apps/core-go/internal/executor/runtime_binding.go) | 快照保留旧包及固定 runtime；历史执行器绑定目前主要针对 media | 保留镜像不等于恢复可用，须核对历史各任务 kind 的路由和协议兼容 |
-| [当前 CI](../.github/workflows/ci.yml) | main/PR/手动触发验证，默认 contents:read；未提供系统 Release/镜像发布工作流 | 新增独立发行工作流和最小发布权限；提交设计不等于发布更新 |
+| [当前 CI](../.cnb.yml) | 2026-10-29 起日常验证跑在 CNB，六个流水线与原 GitHub 作业一一覆盖；PR 属不可信事件，令牌只读。GitHub 侧只剩两个手动发行工作流 | 新增独立发行工作流和最小发布权限；提交设计不等于发布更新 |
 
 ## 平台与规范核对
 

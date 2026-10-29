@@ -13,6 +13,10 @@
 - `generate-go-notices.py --check` 要求 `GOVERSION` 与 go.mod 完全一致，`golang:1.27` 浮动标签的补丁号不符，改用 `golang:1.27.0`。
 - `validate` 卡在 `npm audit --audit-level=high`：锁定树有 20 条公告（4 low、6 moderate、9 high、1 critical）。这是门禁第一次真正跑起来，不是配置错误；依赖升级另开一轮。
 
+第二轮（提交 `70928f9`）五条流水线里四条全绿：`go-core` 776s、`browser-e2e` 416s、`confidentiality-output` 130s、`container-node-compat` 148s。`validate` 只停在 `npm audit`（20 条公告），排在其后的 `check:repository`、`check:private`、`check:history`、`check:ai`、`tsc`、lint、主题 XSS、单元测试与两个构建在这两轮里都还没被跑到——审计步骤在最前面且先失败。同一时间 GitHub 侧没有产生任何运行，Validate 工作流已从列表消失，只剩两个手动发行工作流。
+
+远端按 CCUT 项目的习惯配成 `origin` 双 push（GitHub + CNB），另留一个 `cnb` 远程供单独推送。
+
 能力差异如实记录：CNB 没有产物归档，`.local/` 下的验收报告不再随构建保存。GitHub Actions 若持续处于计费阻断，两个发行工作流同样跑不起来，在线更新发行为此处于不可用状态。
 
 本轮未修改用户数据、云资源、发布标签或镜像。首次远程运行结果见[证据](docs/evidence/cnb-ci-2026-10-29.md)。

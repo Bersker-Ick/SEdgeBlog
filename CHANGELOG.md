@@ -10,7 +10,7 @@
 - 两个 `online-update-*` 手动发行工作流保留在 GitHub：只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧签名密钥、TUF 根与 GHCR 制品；`tools/update-release/test_updater.py` 也读取该文件做断言。
 - 新增 `tools/ci/install-node.sh`：在 `golang` 镜像里装 Node 24，优先 npmmirror、回落 nodejs.org，并校验 SHA-256。
 - `check:format` 覆盖范围加入 `.cnb.yml`；`docs/online-update-research.md` 中指向已删除工作流的链接改指 `.cnb.yml`。
-- 能力差异已记录：CNB 无产物归档，`.local/` 下的报告不再随构建保存；残留检查改到 `endStages` 以保持「失败也查残留」的语义。详见[本轮证据](docs/evidence/cnb-ci-2026-10-29.md)。
+- 能力差异已记录：CNB 无产物归档，`.local/` 下的报告不再随构建保存。首轮把平台差异暴露出来后已修：`TMPDIR` 跨设备、`golang:1.27.0` 精确版本、Playwright 下载源。第二轮四条流水线全绿；`validate` 仍停在 `npm audit`（20 条公告，9 high / 1 critical），依赖升级另开一轮，阈值未放宽。详见[本轮证据](docs/evidence/cnb-ci-2026-10-29.md)。
 
 ### CI 工作流死链修复与结论更正
 

@@ -69,6 +69,8 @@ docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml config 
 docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml up -d
 ```
 
+交给 1Panel 一类面板的「编排」托管时改用 [`deploy/go/compose.hosted.yml`](../deploy/go/compose.hosted.yml)：它与本文件只差「删掉 `build:`」，镜像同样来自 CNB 制品库。两种入口共用同一个项目名与卷前缀，但不要同时操作同一套容器或同一份配置目录，步骤见[容器镜像](container-images.md#用-1panel-编排托管)。
+
 核心端口只绑定宿主机回环地址，管理站通过 HTTPS 反向代理访问。核心与控制器共享 Unix socket，Docker socket 只挂载到控制器。控制器没有 HTTP 端口，它只在 `/runner-socket` 里提供 Unix socket；该 socket 在控制器取得排他状态锁并读完全部配置后才创建，因此 Compose 用 `test -S` 作为控制器的健康检查，并让核心以 `condition: service_healthy` 等待它。核心镜像自带 `HEALTHCHECK`，用一次 bash `/dev/tcp` 请求探测自身的 `/health`。控制器重启后如果核心已经启动，核心会在重连后继续工作；控制器健康检查不通过本身不会触发重启。
 
 使用 `docker compose ... stop` 正常停止。异常断电后若控制器报告 socket 已存在，先确认整个控制器服务已停止且没有其他进程持有该卷，再删除该服务遗留的 `controller.sock` 后启动；不要直接删除整个状态目录。任务记录和资源租约保存在控制器状态卷中。

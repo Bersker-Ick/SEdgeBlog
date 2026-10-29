@@ -2,6 +2,14 @@
 
 ## Unreleased — 2026-10-29
 
+### 面板编排托管：1Panel 直接用 CNB 镜像
+
+- 新增 `deploy/go/compose.hosted.yml`：交给 1Panel 一类面板编排托管的部署版，与 `compose.go.yml` 只允许两处差异——删掉每个服务的 `build:`（面板执行 `up -d`，镜像缺失时会就地构建，产物不可复现），以及把 `SEDGE_CORE_IMAGE`/`SEDGE_RUNNER_IMAGE` 改成缺失即报错（否则漏配时会去找服务器上不存在的 `sedge-core:migration-v2`）。
+- 新增 `tests/deploy-compose.test.ts` 守这条约束：剥掉 `build:` 块、只归一化那两个镜像变量后逐行比对，不一致时打出第一处差异。其余默认值（内存、端口、socket GID）故意保持严格可比——一起归一化会让「顺手改了默认值」静默通过，实测把 `384m` 改成 `512m` 会失败。
+- [容器镜像](docs/container-images.md)新增「用 1Panel 编排托管」：编排目录与项目名（决定数据卷前缀 `sedgeblog-go_`）、`.env` 必填项、配置目录与上传桥接目录的建目录与属主顺序、首次启动与建号、升级路径（执行器换 ID 要改 `templates.json` 并重启控制器），以及与面板共管同一个 Docker 时的五个注意点：镜像清理只清悬空那档、`sedge-v2-*`/`sedge-warm-*` 是在跑的任务、仓库凭据两套、在线更新不接管手工编排实例、面板备份不含数据卷。
+- [Go 容器运行](docs/go-container-deployment.md)「启动与停止」增加二选一指向，避免面板编排与命令行部署同时操作同一套容器；`check:format` 的枚举加入新文件。
+- 未验证：本机没有 Docker，`docker compose config` 未实际执行，该文件只由「与在用的上游文件逐行一致 + YAML 可解析」间接支撑；面板侧行为按 1Panel 官方文档描述，未在真机核对。
+
 ### 镜像发布：CNB 构建并推送，服务器只拉取
 
 - `.cnb.yml` 新增六条镜像流水线（`image-core`/`image-runner`/`image-executor`/`image-media`/`image-upload`/`image-node`），`main` 推送后构建并推送到 CNB 制品库 `docker.cnb.cool/sorkai/sedgeblog/sedge-*`；`tag_push` 复用同一组锚点，额外推版本号标签。

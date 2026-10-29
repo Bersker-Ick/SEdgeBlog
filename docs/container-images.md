@@ -97,6 +97,88 @@ bash tools/deploy/pull-images.sh sha-1a2b3c4d
 
 它拉取五个镜像，直接打印 `SEDGE_CORE_IMAGE` / `SEDGE_RUNNER_IMAGE`、三个执行器的 `sha256:` ID、`SEDGE_IMAGE_PROCESSOR_VERSION` 和 `sedge-executor --describe` 的 JSON。脚本只输出值，不改任何配置文件——写进哪份配置、什么时候切，仍由操作者决定。
 
+## 用 1Panel 编排托管
+
+可行，而且服务器上不需要仓库源码、不需要构建工具：镜像全部来自 CNB，编排文件用 [`deploy/go/compose.hosted.yml`](../deploy/go/compose.hosted.yml)。它是 `compose.go.yml` 删掉每个服务 `build:` 的部署版，另外把两个镜像变量从「有本地默认值」改成「缺失即报错」——否则漏配 `SEDGE_CORE_IMAGE` 时会退回去找服务器上并不存在的 `sedge-core:migration-v2`。除这两处外必须逐行一致，`tests/deploy-compose.test.ts` 守着这条约束；改了 `compose.go.yml` 要同步这个文件，只改一边会失败。
+
+编排里只有 `core` 和 `controller`：三个执行器镜像由控制器按 `templates.json` 里的镜像 ID 自己起一次性容器，不写进编排。
+
+### 编排目录
+
+「容器」→「编排」→「创建编排」：
+
+- **名称填 `sedgeblog-go`**，与文件里的 `name:` 一致。命名卷前缀由 `name:` 决定（`sedgeblog-go_core_data` 等）；目录同名可以保证面板将来若改用目录名当项目名时前缀不变——卷前缀一变，数据看起来就像丢了。
+- 内容整体粘贴 `compose.hosted.yml`，环境变量填在面板的环境变量页（即编排目录下的 `.env`）。面板没有这一页时，直接在该目录建 `.env`——Compose 默认读项目目录下的 `.env`，不必传 `--env-file`。
+- **不要**再跑[浏览器安装入口](browser-installation.md)：那套会生成自己的 `/opt/sedgeblog/compose.json` 并管理独立项目，两套不能指向同一个数据库或配置目录。
+- 面板上「重建」一类按钮对此无意义：文件里没有 `build:`，换镜像只能靠下面的拉取步骤。
+
+### `.env`
+
+从 `deploy/go/compose.env.example` 抄，下表是必须有值的项：
+
+| 变量                            | 取值                                                                |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `SEDGE_CORE_IMAGE`              | `docker.cnb.cool/sorkai/sedgeblog/sedge-core:sha-<8 位>`            |
+| `SEDGE_RUNNER_IMAGE`            | 同上，换成 `sedge-runner`                                           |
+| `SEDGE_GO_CONFIG_DIR`           | 绝对路径，如 `/opt/sedgeblog/go-config`，下文详述                   |
+| `SEDGE_UPLOAD_BRIDGE_HOST_ROOT` | 绝对路径，必须在 Docker data-root 之外，如 `/opt/sedgeblog/bridges` |
+| `SEDGE_DOCKER_GID`              | `stat -c '%g' /var/run/docker.sock` 的输出，别照抄示例里的值        |
+| `SEDGE_AUTH_ORIGINS`            | 管理站 HTTPS 地址，如 `https://admin.example.com`                   |
+| `SEDGE_AUTH_RP_ID`              | 上面那个地址的主机名，如 `admin.example.com`                        |
+| `SEDGE_IMAGE_PROCESSOR_VERSION` | `pull-images.sh` 打印的 `--- SEDGE_IMAGE_PROCESSOR_VERSION ---` 段  |
+| `SEDGE_PORT`                    | 默认 3000，只绑 `127.0.0.1`；被占用时改这里并同步改反代目标         |
+
+### 目录与权限
+
+先把两个目录建好再启动，**顺序不能反**：Docker 遇到不存在的 bind 源会以 root 建空目录，之后容器以 `1000:1000` 读写会失败。
+
+```sh
+install -d -m 700 -o 1000 -g 1000 /opt/sedgeblog/go-config /opt/sedgeblog/bridges
+```
+
+`install -d` 只把最后一级设成 `700`，`/opt/sedgeblog` 会按默认 `755` 建、属 root——容器里的 UID 1000 要靠这层 `755` 才穿得进路径。别顺手把父目录也改成 `700 root`，那样绑定挂载在启动时会直接报权限不足。
+
+配置目录里的文件按[私有配置](go-container-deployment.md#私有配置)准备，最少这几份（都 `chmod 600`、属主 `1000:1000`）：
+
+| 文件                                                      | 内容                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `resources.yaml`、`runner-tokens.json`                    | 按示例填写；两者的实例 token 必须一致                              |
+| `templates.json`                                          | 五类执行器的镜像 **ID**（`sha256:...`），标签会被覆盖，不能替代 ID |
+| `executors.json`、`core-token.txt`                        | 控制器 socket 路径与 token，`core-token.txt` 至少 32 字符          |
+| `security-keyring.json`                                   | 当前安全密钥及历史解密密钥                                         |
+| `targets.json`、`disk-slots.json`、`upload-policies.json` | 未启用时分别是 `[]`、`[]`、`{}`；空上传策略允许启动但拒绝上传      |
+
+### 首次启动
+
+```sh
+docker login docker.cnb.cool -u <令牌所属账号> -p <访问令牌>   # 只勾制品库读
+bash tools/deploy/pull-images.sh sha-<8 位>                    # 在仓库目录或只拷这一个脚本过去
+```
+
+然后在面板里启动编排。建号在核心容器里做，密码文件先放进配置目录：
+
+```sh
+docker exec sedgeblog-go-core-1 sedge setup --username=admin --password-file=/run/config/initial-password.txt
+```
+
+反代指向 `127.0.0.1:${SEDGE_PORT}`，用面板的「网站」建反向代理即可；核心只绑回环地址，不经反代不对外。
+
+### 更新
+
+```sh
+bash tools/deploy/pull-images.sh sha-<新 8 位>   # 改 .env 里那两个镜像变量
+```
+
+面板里重启编排即可切到新 `core` / `runner`。执行器不同：`templates.json` 里三个镜像 ID 变了，必须一起改并重启控制器（它只在启动时读这些文件），否则已冻结的任务仍按旧 ID 起容器。
+
+### 与面板共管同一个 Docker 时的注意点
+
+- **镜像清理只清「悬空镜像」那档。** 三个执行器镜像平时没有容器持有，被「清理所有未使用镜像」扫掉之后 `templates.json` 里的 ID 就失效，渲染与构建全部报错。
+- **`sedge-v2-*` / `sedge-warm-*` 是在跑的任务。** 这是控制器起的一次性执行器，别在面板里停止或删除它们；「清理已停止容器」一般无害。
+- **仓库凭据两套。** 面板「镜像」页的拉取用的是面板自己存的仓库配置，命令行 `docker login` 写的是 `/root/.docker/config.json`；面板编排启动时走 CLI，登录过就能拉，但面板镜像页直接拉私有镜像仍要另加仓库。
+- **在线更新不接管手工编排的实例。** 面板托管的这套属于手工 Compose，签名发行接管只认安装工具生成的实例，见[启用条件](online-update-guide.md)；日常升级就是上面那两条命令。
+- **面板备份不覆盖数据卷。** `sedgeblog-go_core_data` 在 `/var/lib/docker/volumes` 下，面板的网站/应用备份不含它；备份用[操作手册](operations.md)里的 `tools/manage.ts backup`。
+
 ## 已知限制
 
 - **单架构**。镜像在构建节点上原生构建，探针与产物日志会打出 `architecture: linux/amd64` 或 `linux/arm64`。服务器架构不同就得换一台同架构的构建节点，或改成 buildx 多架构构建——目前没做，不要假设能跨架构拉。

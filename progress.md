@@ -1,5 +1,19 @@
 # SEdgeBlog 执行进度
 
+## 面板编排托管部署：1Panel 用 CNB 镜像（2026-10-29）
+
+基线 `b4f220b/main`。目标服务器用 1Panel 管，需求是「编排交给面板托管、镜像用 CNB 构建好的」。障碍在 `compose.go.yml` 的每个服务都带 `build:`——面板编排执行的是 `up -d`，一旦镜像不在本地就会就地构建，产物不可复现，正好与上一轮镜像流水线的目的相反。
+
+处置：新增 `deploy/go/compose.hosted.yml`，与 `compose.go.yml` 只允许两处差异——删掉 `build:`，把 `SEDGE_CORE_IMAGE`/`SEDGE_RUNNER_IMAGE` 从「有本地默认值」改成缺失即报错（否则漏配时面板会去找服务器上不存在的 `sedge-core:migration-v2`，报错指向一个莫名其妙的镜像名）。其余逐行相同，`tests/deploy-compose.test.ts` 守着：剥掉 `build:` 块、只归一化那两个镜像变量后，两个文件的有效行必须完全一致，不一致时打出第一处差异的行号与两边内容。故意让装配后仍保留的其他默认值（`SEDGE_CORE_MEMORY:-384m`、`SEDGE_PORT:-3000`、`SEDGE_DOCKER_GID`）保持严格可比——把它们一起归一化会让「顺手改了个默认值」这种漂移静默通过，实测把 `384m` 改成 `512m` 现在会红。
+
+只允许那两处差异、而不是直接改上游文件，是因为 `compose.go.yml` 也是本机构建与 `tests/go-production-stack.py` 的入口，删掉 `build:` 会断掉那条线。
+
+文档：`docs/container-images.md` 新增「用 1Panel 编排托管」一节（编排目录与项目名、`.env` 必填项、配置目录与权限、首次启动与建号、升级、与面板共管同一个 Docker 时的五个注意点），`docs/go-container-deployment.md` 的「启动与停止」加了二选一指向。`check:format` 的枚举加入这个 compose 文件。
+
+本机验证：`tests/deploy-compose.test.ts` 通过且对漂移敏感（注入改动后复跑确认变红，再恢复）；`tsc --noEmit` 无错；`check:repository` 1030 路径 / 114 份文档、`check:private` 0 违规、`check:format` 通过；用 YAML 解析确认两个服务、无 `build:`、端口仍只绑 `127.0.0.1`、四个命名卷齐全。
+
+没证明的事：本机没有 Docker，`docker compose config` 没有真跑过，文件正确性只由「与已在用的上游文件逐行一致 + YAML 可解析」间接支撑；面板侧行为（编排目录是否被当作项目名、环境变量页是否确实写 `.env`、镜像清理两档的边界）来自 1Panel 官方文档与实现说明，**没有在真机上核对**，因此文档对这几处写成「面板没有环境变量页就直接建 `.env`」这类两种情形都成立的说法，没有当成已验证结论；也没有在真实服务器上拉起过这套编排。
+
 ## 镜像发布：CNB 构建、服务器只拉取（2026-10-29）
 
 基线 `7a39a51/main`。此前部署要么在服务器上 `docker build`，要么在本机出镜像再搬。问题不在于慢，而在于**产物不可复现**：构建机的 Node/Go/libvips 一换，镜像摘要就变，而 Go 路线里执行器与主题运行时都按摘要冻结（`templates.json` 存 `sha256:` ID），摘要一漂移，已冻结任务的绑定就对不上。

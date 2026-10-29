@@ -1,0 +1,133 @@
+# 交给面板（1Panel 等）编排托管的部署版本。与根目录 compose.go.yml 只允许两处差异：
+#   1. 删掉每个服务的 build: —— 服务器不构建，镜像由 CNB 构建后直接拉取；
+#   2. image 的默认值换成强制要求 —— 漏配 SEDGE_CORE_IMAGE 时直接报缺变量，
+#      不会退回去找本地并不存在的 sedge-core:migration-v2。
+# tests/deploy-compose.test.ts 校验这两处之外与 compose.go.yml 逐行一致；改上游时同步这里。
+#
+# 编排目录名请使用 sedgeblog-go（与下面的 name 一致），这样即使面板用目录名当项目名，
+# 数据卷前缀仍是 sedgeblog-go_，与命令行部署的卷对得上。步骤见 docs/container-images.md。
+name: sedgeblog-go
+services:
+  core:
+    image: ${SEDGE_CORE_IMAGE:?set the registry image reference}
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 45s
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: ${SEDGE_CORE_MEMORY:-384m}
+    cpus: '1'
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      SEDGE_DB: /data/blog.sqlite
+      SEDGE_DATA_DIR: /data
+      SEDGE_ADMIN_DIR: /app/apps/admin/dist
+      SEDGE_CODE_ROOT: /app
+      SEDGE_RESOURCES_FILE: /run/config/resources.yaml
+      SEDGE_EXECUTORS_FILE: /run/config/executors.json
+      SEDGE_TARGETS_FILE: /run/config/targets.json
+      SEDGE_SECURITY_KEYRING_FILE: /run/config/security-keyring.json
+      SEDGE_STORAGE_SECRETS_FILE: /storage-secrets/credentials.json
+      SEDGE_AUTH_ORIGINS: ${SEDGE_AUTH_ORIGINS:?set the HTTPS admin origin}
+      ALLOWED_ORIGINS: ${SEDGE_AUTH_ORIGINS:?set the HTTPS admin origin}
+      SEDGE_AUTH_RP_ID: ${SEDGE_AUTH_RP_ID:?set the admin hostname}
+      SEDGE_IMAGE_PROCESSOR_VERSION: ${SEDGE_IMAGE_PROCESSOR_VERSION:?set the frozen native media processor version}
+      SEDGE_ASSET_AVIF: ${SEDGE_ASSET_AVIF:-0}
+      SEDGE_THEME_RUNTIME_DIGEST: ${SEDGE_THEME_RUNTIME_DIGEST:-}
+      GOMEMLIMIT: ${SEDGE_GO_MEMORY_TARGET:-240MiB}
+      GOMAXPROCS: '2'
+    ports:
+      - '127.0.0.1:${SEDGE_PORT:-3000}:3000'
+    volumes:
+      - core_data:/data
+      - storage_credentials:/storage-secrets
+      - runner_socket:/runner-socket:ro
+      - type: bind
+        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}
+        target: /run/config
+        read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777
+    depends_on:
+      controller:
+        condition: service_healthy
+    logging:
+      driver: local
+      options: { max-size: 10m, max-file: '3' }
+  controller:
+    image: ${SEDGE_RUNNER_IMAGE:?set the registry image reference}
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    user: '1000:1000'
+    group_add:
+      - '${SEDGE_DOCKER_GID:?set the Docker socket group ID}'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: ${SEDGE_CONTROLLER_MEMORY:-128m}
+    cpus: '0.5'
+    environment: { GOMEMLIMIT: 72MiB, GOMAXPROCS: '1' }
+    command:
+      - --config=/run/config/resources.yaml
+      - --state-dir=/runner-state
+      - --tokens-file=/run/config/runner-tokens.json
+      - --templates-file=/run/config/templates.json
+      - --disk-slots-file=/run/config/disk-slots.json
+      - --upload-policies-file=/run/config/upload-policies.json
+      - --upload-bridge-root=/upload-bridges
+      - --upload-bridge-host-root=${SEDGE_UPLOAD_BRIDGE_HOST_ROOT:?set a dedicated Linux directory outside Docker data-root}
+      - --listen=unix:/runner-socket/controller.sock
+    volumes:
+      - runner_state:/runner-state
+      - runner_socket:/runner-socket
+      - type: bind
+        source: ${SEDGE_UPLOAD_BRIDGE_HOST_ROOT:?set a dedicated Linux directory outside Docker data-root}
+        target: /upload-bridges
+      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/resources.yaml
+        target: /run/config/resources.yaml
+        read_only: true
+      - type: bind
+        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/runner-tokens.json
+        target: /run/config/runner-tokens.json
+        read_only: true
+      - type: bind
+        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/templates.json
+        target: /run/config/templates.json
+        read_only: true
+      - type: bind
+        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/disk-slots.json
+        target: /run/config/disk-slots.json
+        read_only: true
+      - type: bind
+        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/upload-policies.json
+        target: /run/config/upload-policies.json
+        read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777
+    # The controller exposes no HTTP port; it accepts the core's protocol on a
+    # Unix socket in the shared volume. That socket is only created after the
+    # exclusive state lock is held and every config file parses, so its presence
+    # is the readiness signal the core waits for.
+    healthcheck:
+      test: ['CMD', '/bin/sh', '-c', 'test -S /runner-socket/controller.sock']
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    logging:
+      driver: local
+      options: { max-size: 10m, max-file: '3' }
+volumes:
+  core_data:
+  storage_credentials:
+  runner_state:
+  runner_socket:

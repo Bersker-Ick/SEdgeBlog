@@ -14,6 +14,10 @@
 
 本轮未修改用户数据、云资源、发布标签或镜像。逐条清单见[依赖审计证据](docs/evidence/dependency-audit-2026-10-29.md)。
 
+### 远端结果（提交 `b4ed41b`，sn `cnb-073-1k63d9dsh`）
+
+五条流水线全绿，`validate` 第一次完整跑完：`npm ci` 30s → `audit:dependencies` 通过（4 条 low 不触发）→ `verify` 108s（**497 项测试、496 通过、0 失败、1 跳过**，`tsc`、lint、主题 XSS、admin 构建、分包预算、站点构建 `8 page(s) built`）→ `check:format` 通过。`go-core` 395s、`container-node-compat` 228s、`confidentiality-output` 26s 均通过。`browser-e2e` 395s 通过但有一条 flaky：`draft-recovery.spec.ts` 的两页面并发编辑用例首次超时、`retry #1` 通过，记 23 passed / 1 flaky，不算全绿。逐阶段明细见[CNB 迁移证据](docs/evidence/cnb-ci-2026-10-29.md)。
+
 ## 日常 CI 迁到 CNB（2026-10-29）
 
 基线 `f540b5c/main`。原因不是「换个平台试试」：GitHub 侧私有仓库额度已耗尽，`40828732809` 的六个作业全部未启动（注解为账单支付失败或支出上限需调整），在那之前两个作业又长期卡在写错的固定 SHA 上，这套门禁实际上很久没有产出可信结论。

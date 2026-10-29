@@ -95,4 +95,14 @@
 
 ## 远端运行
 
-第三轮构建（提交见 `progress.md`）结果待回填。要看的正是前两轮从没跑到的那一段：`check:repository`、`check:private`、`check:history`、`check:ai`、`tsc`、lint、主题 XSS、单元测试、两个前端构建、产物预算。
+第三轮构建 `cnb-073-1k63d9dsh`（提交 `b4ed41b`）**五条流水线全绿**，`validate` 第一次完整跑完：
+
+| 项 | 结果 |
+| --- | --- |
+| `npm ci`（CNB，Linux） | 779 个包，29s |
+| `npm run audit:dependencies` | 通过，`4 low severity vulnerabilities` 不触发 `--audit-level=high` |
+| `npm run verify` | 108s：**497 项测试、496 通过、0 失败、1 跳过**；`tsc`、lint、主题 XSS、admin 构建、分包预算、站点构建全过 |
+| 站点构建（`build -w @sedge/site`） | `8 page(s) built`，astro 7.4.4 的站点构建由此证明（本机 Windows 因 `symlink` 权限跑不了） |
+| `check:format` | 通过 |
+
+`browser-e2e` 是「通过但有 flaky」：`draft-recovery.spec.ts` 的「两个页面同时编辑同一篇文章时各自保留未保存正文」首次超时、`retry #1` 通过，23 passed / 1 flaky。计为 flaky，不当全绿。逐阶段耗时见[CNB 迁移证据](cnb-ci-2026-10-29.md)的「第三轮」小节。

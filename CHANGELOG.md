@@ -11,6 +11,7 @@
 - 保留 4 条 low：全部来自 KaTeX 0.16 链。修复版本 KaTeX 0.19.1 与 `rehype-katex@7.0.1` 的 peer `katex: ^0.16.0` 冲突，且上游没有支持 0.19 的新版本；审计建议的「修复」实为把 `rehype-katex` 降到 1.2.0，会破坏现有渲染契约。公告前提是已存在原型污染，`--audit-level=high` 不因此失败。
 - `apps/admin/bundle-budget.json` 的 `*updates*` 上限从 `95000/26000` 调到 `100000/28200`：该分块主体是 contracts 生成的 zod 校验器，`zod` 4.6.7 使解包体积涨 6%，分块涨 3.0 KiB raw / 1.5 KiB gzip。note 里记了公告号与原因，`chunkSizeWarningLimit` 与其他预算未动。
 - 详见[依赖审计证据](docs/evidence/dependency-audit-2026-10-29.md)。
+- 远端结果（提交 `b4ed41b`，`cnb-073-1k63d9dsh`）：五条流水线全绿，`validate` 第一次完整跑完——497 项测试 496 通过 0 失败 1 跳过，站点构建与分包预算通过，审计只剩 4 条 low。`browser-e2e` 通过但有一条 flaky（两页面并发编辑用例重试后过），按 flaky 记录，不当全绿。
 
 ### 日常 CI 迁到 CNB
 

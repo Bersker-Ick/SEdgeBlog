@@ -1,5 +1,10 @@
-import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import {
+  randomBytes,
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+} from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { verifySync } from 'otplib';
 import { type Db, now, uid } from './db.ts';
 import { hash, type Session } from './auth.ts';
@@ -38,8 +43,7 @@ export function assertSecurityReady(db: Db) {
     );
 }
 type Ring = { active: string; keys: Record<string, string> };
-let ringCache:
-  { path: string; mtimeMs: number; size: number; ring: Ring } | undefined;
+let ringCache: { path: string; revision: string; ring: Ring } | undefined;
 function keyUnavailable(): never {
   return fail(
     503,
@@ -47,8 +51,8 @@ function keyUnavailable(): never {
     '动态口令密钥暂不可用，请使用通行密钥或联系站点所有者恢复',
   );
 }
-function readRing(path: string) {
-  const ring = JSON.parse(readFileSync(path, 'utf8')) as Ring;
+function parseRing(raw: string) {
+  const ring = JSON.parse(raw) as Ring;
   if (
     !ring.active ||
     !ring.keys ||
@@ -69,21 +73,19 @@ function keyring(): Ring {
   // 换路径立即失效，旧路径的密钥不得被新配置继续使用。
   if (ringCache && ringCache.path !== path) ringCache = undefined;
   try {
-    const stats = statSync(path);
-    if (
-      ringCache &&
-      ringCache.mtimeMs === stats.mtimeMs &&
-      ringCache.size === stats.size
-    )
+    // 修订版本按文件内容判定，不能用 mtime+size：同尺寸的密钥文件在同一时间戳
+    // 刻度内被替换时两者都可能不变，缓存会把已撤销的密钥继续用下去。
+    const raw = readFileSync(path);
+    const revision = createHash('sha256').update(raw).digest('base64');
+    if (ringCache && ringCache.revision === revision)
       return {
         active: ringCache.ring.active,
         keys: { ...ringCache.ring.keys },
       };
-    const ring = readRing(path);
+    const ring = parseRing(raw.toString('utf8'));
     ringCache = {
       path,
-      mtimeMs: stats.mtimeMs,
-      size: stats.size,
+      revision,
       ring: { active: ring.active, keys: { ...ring.keys } },
     };
     return ring;

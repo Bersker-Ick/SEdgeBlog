@@ -2,6 +2,13 @@
 
 ## Unreleased — 2026-10-29
 
+### 密钥环缓存的失效判定改为按内容
+
+- `apps/server/src/security.ts` 的 `keyring()` 原来用 `(mtimeMs, size)` 判断缓存是否过期。同尺寸的密钥文件在同一时间戳刻度内被替换时，这两个值都可能不变，缓存就会把已被撤换的旧密钥继续用于加密与解密。改用文件内容的 SHA-256 作为修订版本，判定不再依赖时间戳精度；每次调用多一次读盘与约 150 字节的哈希，在动态口令路径上可忽略。
+- 这个缺陷在 CI 上是概率性的：`tests/security.test.ts` 里 `ring('one')` → `ring('two')` 只差 `active` 的取值（`"one"`/`"two"` 同为 3 字节），文件大小完全相同。本机实测连续两次写入有 106/200 落在同一 `mtimeMs` 刻度内，所以该用例约一半概率失败——`cnb-5a1-1k63orsnk` 的 `validate` 正是红在它上面（496 pass / 1 fail）。
+- 用例改为确定性复现：先把 mtime 对齐到整毫秒再让缓存生效，替换后把 mtime 写回同一个值。旧实现在此必然命中旧缓存而失败（报错与 CI 一致：`'one' !== 'two'`），新实现必过；不改测试就只能靠时间戳精度赌运气。
+- 其余分支行为不变：文件不可读时沿用上一份有效密钥并上报一次 `security_keyring_unavailable`、换路径立即失效、无缓存时返回 `SECURITY_KEY_UNAVAILABLE`。`tests/security.test.ts` 24 条全过。
+
 ### 源码扫描修复：依赖漏洞与两处标识符拼接
 
 - 按 CNB TCA 的 68 条告警分诊：10 条组件漏洞全修——`grpc` 1.75.0→1.82.1（一次消 CVE-2026-33186 与 GHSA-hrxh-6v49-42gf 两条），`otel` 全家 1.37.0/1.33.0→1.43.0 成套升（`otel`/`metric`/`trace`/`sdk`/`otlptrace`/`otlptracehttp`，`otlp` proto→1.10.0），`x/image`→0.43.0，`x/mod`→0.40.0 并从 `// indirect` 移入直接依赖块（`internal/updater` 直接 import `semver`），`chi`→5.2.4，`gorilla/websocket`→1.5.3。

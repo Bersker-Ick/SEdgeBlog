@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  writeFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -1419,8 +1425,19 @@ test('the keyring is cached per file revision, keeps the last valid ring and rep
   console.error = (value: any) => errors.push(String(value));
   try {
     ring('one');
+    // 时间戳先对齐到整毫秒，替换后再写回同一个值：只按 mtime+size 判定修订版本
+    // 的实现会在这里必然命中旧缓存，继续使用已被替换掉的密钥。
+    const pinned = new Date(Math.floor(statSync(ringPath).mtimeMs));
+    utimesSync(ringPath, pinned, pinned);
     assert.equal(sealSecret(id, 'totp', 'cache-check').keyId, 'one');
+    const before = statSync(ringPath);
     ring('two');
+    utimesSync(ringPath, before.atime, before.mtime);
+    assert.equal(
+      statSync(ringPath).size,
+      before.size,
+      'the replacement must keep the size so the check stays meaningful',
+    );
     assert.equal(
       sealSecret(id, 'totp', 'cache-check').keyId,
       'two',

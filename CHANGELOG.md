@@ -10,6 +10,8 @@
 - 镜像流水线不进 `pull_request`：PR 是不可信事件，临时令牌只有制品库只读权限。
 - 新增 [容器镜像](docs/container-images.md)：六个镜像的地址、标签语义、服务器登录拉取、Node 与 Go 两条路线的接法（含 `templates.json` 必须存镜像 ID 而非标签），以及单架构、无启动冒烟、无构建缓存三条限制。
 - `.gitignore` 增加 `.workbuddy/`：上一轮 `git add -A` 会把工作区记忆扫进暂存区，靠显式路径才撤回。
+- 新增 `tools/deploy/pull-images.sh`：在服务器上按标签拉齐五个镜像，直接打印 `SEDGE_CORE_IMAGE`/`SEDGE_RUNNER_IMAGE`、三个执行器的 `sha256:` ID、`SEDGE_IMAGE_PROCESSOR_VERSION` 与 `sedge-executor --describe` 的 JSON；只输出值，不改配置。
+- 首次远端运行（提交 `0dea1de`，`cnb-448-1k63iqvnr`）：十一条流水线全绿，六个镜像并行构建、约 7 分钟完成，架构均为 `linux/amd64`；另取 registry 令牌从外部核对，六个仓库都返回 `latest` 与 `sha-0dea1de1` 两个标签。`tag_push` 路径、真实服务器拉取与启动冒烟尚未验证，逐条记在[镜像发布证据](docs/evidence/container-images-2026-10-29.md)。
 
 ### 依赖审计清零：high 与 critical 归零
 

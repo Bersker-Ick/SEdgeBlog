@@ -14,7 +14,13 @@
 
 文档：新增 `docs/container-images.md`（六个镜像、标签语义、服务器登录拉取、Node 与 Go 两条路线的接法、已知限制），`docs/README.md` 索引与 `CONTRIBUTING.md` 的 CI 段落同步改为「十一条流水线」，「Go 容器运行」的构建一节加了指向。
 
-首次远程运行结果待回填。
+### 首次远端结果（提交 `0dea1de`，sn `cnb-448-1k63iqvnr`）
+
+十一条流水线全部通过，六条镜像并行构建，从推送到结束约 7 分钟：`image-core` 338s / 50.2 MB、`image-runner` 135s / 55.0 MB、`image-executor` 289s / 276.0 MB、`image-media` 255s / 220.9 MB、`image-upload` 269s / 43.2 MB、`image-node` 404s / 475.5 MB，架构均为 `linux/amd64`。五条检查也全绿，`validate` 仍是 497 项测试、496 通过、0 失败、1 跳过，站点构建 8 页，分包预算通过——说明这轮只加了流水线、没有动检查项。
+
+标签不是只凭构建日志自证：另取一次 registry 令牌从外部列标签，六个仓库都能返回 `latest` 与 `sha-0dea1de1`。
+
+没有证明的事如实记下：`tag_push` 那条路径一次都没跑（只是配置解析与脚本行为），没有在第二台机器上真的 `docker pull` 过，也没有启动冒烟。详见[镜像发布证据](docs/evidence/container-images-2026-10-29.md)。
 
 ## 依赖审计清零（2026-10-29）
 

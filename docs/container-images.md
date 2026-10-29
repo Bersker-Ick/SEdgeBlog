@@ -27,7 +27,7 @@
 
 `latest` 只代表「最新构建」，不代表「最新通过检查」：镜像流水线与 `validate` 并行，两者互不等待。要按「这一版通过了全部检查」部署，就取 `sha-<8 位>`，并在构建历史里确认同一个 sha 的 `validate` 是绿的。
 
-非 tag 构建烧进二进制的 `releaseVersion` 是 `development`、`commit` 是完整 SHA，不伪造成 semver。这些镜像不是签名发行路径上的制品，在线更新接管只认签名发行，见[启用条件](online-update-guide.md)。
+非 tag 构建烧进二进制的 `releaseVersion` 是 `development`、`commit` 是完整 SHA，不伪造成 semver。tag 构建会先剥掉前导 `v`（`v1.2.3` 记成 `1.2.3`）：执行器的 `--describe` 只接受 `development` 或 `X.Y.Z` / `X.Y.Z-rc.N`，带 `v` 会被判 `EXECUTOR_RELEASE_INVALID`；tag 名不是版本号时退回 `development` 并在构建日志里告警。这些镜像不是签名发行路径上的制品，在线更新接管只认签名发行，见[启用条件](online-update-guide.md)。
 
 ## 在服务器上拉取
 
@@ -88,6 +88,14 @@ docker run --rm --network=none \
 ```
 
 其余字段（`executorDigest`、限额、任务模板）的填法见 [Go 容器运行](go-container-deployment.md) 与 `deploy/go/templates.example.json`，本页不重复。
+
+上面这些手工步骤可以用脚本一次做完（在服务器上的仓库目录里执行）：
+
+```sh
+bash tools/deploy/pull-images.sh sha-1a2b3c4d
+```
+
+它拉取五个镜像，直接打印 `SEDGE_CORE_IMAGE` / `SEDGE_RUNNER_IMAGE`、三个执行器的 `sha256:` ID、`SEDGE_IMAGE_PROCESSOR_VERSION` 和 `sedge-executor --describe` 的 JSON。脚本只输出值，不改任何配置文件——写进哪份配置、什么时候切，仍由操作者决定。
 
 ## 已知限制
 

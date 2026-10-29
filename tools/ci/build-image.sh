@@ -34,8 +34,19 @@ short_commit="${CNB_COMMIT:0:8}"
 
 if [ "${CNB_IS_TAG:-false}" = "true" ]; then
   # tag 构建：镜像里记真实版本号，标签也用 tag 名。
-  release_version="${CNB_BRANCH:?tag build without a tag name}"
-  tags=("${release_version}" "sha-${short_commit}" "latest")
+  # 版本号要过 executor 的自检（tools/executor-entry.ts 的 --describe）：
+  # 只接受 `development` 或 `X.Y.Z` / `X.Y.Z-rc.N`，带前导 `v` 会被判
+  # EXECUTOR_RELEASE_INVALID。因此先剥掉一个 `v`，不匹配就退回 development
+  # 并明确告警——宁可让镜像自称开发版，也不写一个自检会拒绝的字符串。
+  tag="${CNB_BRANCH:?tag build without a tag name}"
+  candidate="${tag#v}"
+  if [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+    release_version="$candidate"
+  else
+    release_version="development"
+    echo "warning: tag ${tag} is not a release version, embedding 'development'" >&2
+  fi
+  tags=("${tag}" "sha-${short_commit}" "latest")
 else
   release_version="development"
   tags=("sha-${short_commit}" "latest")

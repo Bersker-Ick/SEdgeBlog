@@ -67,7 +67,7 @@
 - 关闭某条规则时，必须在 `eslint.config.js` 里写明它与本仓库哪条约定冲突，便于后续重新评估。
 - 报出的真实缺陷按最小改动修复：删除确认无用的 import 与变量、补 `v-for` 的 key、去掉多余转义。`preserve-caught-error` 要求给对外错误附 `cause` 会暴露厂商异常，因此关闭；`apps/server/src/storage-routes.ts` 的 `no-unsafe-finally` 抑制是单点、有注释的已知例外，需要改写其返回语义时应单独评审。
 
-日常 CI 跑在 CNB（`.cnb.yml`），六个并行流水线分别覆盖 Node `verify`、核心容器 smoke、Go `verify:go` 与原生媒体测试、Go 多容器交付链、真实浏览器旅程和产物保密扫描；`lint`、`check:themes` 与 `check:format` 已包含在 `verify` 中，不需要单独的 CI 步骤。2026-10-29 起代码推送到 GitHub 不再触发任何 Actions，构建结果看仓库的构建历史。配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
+日常 CI 跑在 CNB（`.cnb.yml`），五条并行流水线分别覆盖 Node `verify`、Go `verify:go` 与原生媒体测试、真实浏览器旅程、产物保密扫描和兼容镜像构建；`lint`、`check:themes` 与 `check:format` 已包含在 `verify` 中，不需要单独的 CI 步骤。2026-10-29 起代码推送到 GitHub 不再触发任何 Actions，构建结果看仓库的构建历史。CNB 的 docker 是 rootless 边车，任务容器访问不到容器的发布端口，所以「Go 多容器交付链」与容器启动冒烟只能在本机跑（`npm run test:go:stack`、`node tools/docker-smoke.mjs`），不要在 CNB 上加回这两项。配置存在不代表某次远端执行已经通过。依赖 ClamAV 病毒库、ffprobe 或真实设备的本机项目不能用 CI 跳过替代。主题隔离构建与生产服务器验收分别记录，详见[发布准备](docs/release-readiness.md)。
 
 ## 文件和敏感信息
 

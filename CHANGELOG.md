@@ -4,7 +4,8 @@
 
 ### 日常 CI 迁到 CNB
 
-- 新增 `.cnb.yml`：`push`（main）与 `pull_request` 各有六条并行流水线，与原 GitHub 作业一一对应（`validate`、`container-node-compat`、`go-core`、`go-production-stack`、`browser-e2e`、`confidentiality-output`）。检查项不变，仍是 `package.json` 的同名 npm 脚本，本地 `npm run verify` 仍是 `validate` 的复现。
+- 新增 `.cnb.yml`：`push`（main）与 `pull_request` 各有五条并行流水线，覆盖 `validate`、`go-core`、`browser-e2e`、`confidentiality-output` 与兼容镜像构建。检查项不变，仍是 `package.json` 的同名 npm 脚本，本地 `npm run verify` 仍是 `validate` 的复现。
+- `go-production-stack`（Go 多容器交付链）未迁移，`container-node-compat` 只保留镜像构建：CNB 的 `services: [docker]` 是 rootless 边车，容器发布端口在任务容器里不可达（探针实测 `docker port` 给出 `127.0.0.1:32768`，`curl` 返回 000），两者都依赖「从任务容器打 HTTP 到发布端口」。它们只能在本机跑，恢复路径见证据文档。
 - 删除 `.github/workflows/ci.yml`：推送代码不再触发 GitHub Actions。原因是私有仓库额度耗尽，运行 `40828732809` 六个作业全部未启动（注解为账单支付失败/支出上限），门禁等于不存在。
 - 两个 `online-update-*` 手动发行工作流保留在 GitHub：只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧签名密钥、TUF 根与 GHCR 制品；`tools/update-release/test_updater.py` 也读取该文件做断言。
 - 新增 `tools/ci/install-node.sh`：在 `golang` 镜像里装 Node 24，优先 npmmirror、回落 nodejs.org，并校验 SHA-256。

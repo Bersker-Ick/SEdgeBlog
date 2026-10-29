@@ -16,17 +16,42 @@
 # `package.json` 的 npm 脚本里，本地 `npm run verify` 就是 validate 流水线的复现，
 # 出问题能一步一跑地定位。
 #
-# 六个流水线与原 GitHub 作业一一对应，彼此并行（同一事件下多项即并行）：
-#   validate / container-node-compat / go-core / go-production-stack /
-#   browser-e2e / confidentiality-output
+# 平台事实（2026-10-29 用临时探针分支实测，别照抄 GitHub 版作业的假设）：
 #
-# 平台差异（改的时候容易踩）：
-#   - CNB 没有 upload-artifact。报告仍写到 `.local/`，但不再归档；要看内容就
-#     看日志里的路径，或在本机复跑同一条命令。
-#   - volumes 缓存是节点级的：仓库固定分配几个节点，缓存不跨节点，命中率不保证。
-#   - 单个 Job 超过 10 分钟没有任何输出会被判为卡死并终止；慢步骤要留输出。
-#   - pull_request 属于不可信事件，CNB_TOKEN 只有只读权限。这里全是只读检查，
-#     没有 docker push / git push，符合该限制。
+#   1. `/workspace` 和 `/` 是**两个设备**：前者是 git-clone 卷（512G），后者是
+#      256G overlay。Astro 构建会把 `.astro/.prerender` 里的产物 rename 到 outDir，
+#      跨设备 rename 直接 EXDEV。所以凡是要构建站点的流水线都显式把 TMPDIR
+#      指到 `/workspace/.local/tmp`，让临时文件和产物落在同一个设备上。
+#
+#   2. `services: [docker]` 是 **rootless docker 边车**，不是宿主 socket：
+#      `docker info` 的 root 是 `/home/rootless/.local/share/docker`；容器用
+#      `-p 127.0.0.1::80` 发布后 `docker port` 显示 `127.0.0.1:32768`，但任务
+#      容器里 curl 这个地址、以及 curl 容器 IP，全部 000（端口在边车自己的
+#      网络命名空间里）。
+#      结论：**镜像能构建、能跑、能被 docker exec，但任务容器访问不到容器的
+#      发布端口**。任何「起容器再从外面打 HTTP」的验收都不能照搬到这里。
+#      `/workspace` 下的 bind 挂载是通的（实测 cat 到了文件），`/tmp` 下的不通。
+#
+#   3. CNB 没有 upload-artifact。报告仍写到 `.local/`，但不随构建归档；要看内容
+#      就看日志里的路径，或在本机复跑同一条命令。
+#
+#   4. volumes 缓存是节点级的：仓库固定分配几个节点，缓存不跨节点，命中率不保证。
+#      单个任务超过 10 分钟无输出会被判为卡死并终止。
+#
+#   5. pull_request 属于不可信事件，CNB_TOKEN 只有只读权限。这里全是只读检查。
+#
+# 与 GitHub 版的差异（能力减少，不是等价迁移）：
+#   - `go-production-stack`（Go 多容器交付链）**没有搬过来**。它整套验收的骨架
+#     是「compose 起栈 → 从任务容器打 HTTP 到发布端口 → 重启验证恢复」，正好撞上
+#     上面第 2 条。要恢复它，只有两条路：给 CNB 接一台有真实 docker socket 的
+#     构建机，或把验收脚本改成在容器网络内自证（改的是验收脚本，需单独评审）。
+#     在两者都没有之前，它只能在本机跑：`npm run test:go:stack`。
+#   - `container-node-compat` 只保留「镜像能构建」这一步。启动与 HTTP 冒烟同理
+#     不可执行，不要把它当作覆盖了启动路径。
+#
+# 未解释的红灯不是噪音：validate 现在会因依赖树里的 20 条公告（9 high、1 critical）
+# 失败，这是 `npm audit --audit-level=high` 在如实工作，不是配置错误。之前它没红过，
+# 是因为这套门禁长期没跑起来。
 
 main:
   push:
@@ -38,11 +63,14 @@ main:
           - /root/.npm:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        # 与 / 不同设备，见文件头第 1 条。
+        TMPDIR: /workspace/.local/tmp
       stages:
         # `check:history` 要走遍每一个提交找历史凭据，浅克隆下它会静默只看一层，
         # 等于把最该防的东西放过。宁可在这一步多花时间，也不要一份假绿。
-        - name: 确认 git 历史完整
+        - name: 准备临时目录并确认 git 历史完整
           script: |
+            mkdir -p "$TMPDIR"
             if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
               echo 'shallow clone: fetching the full history'
               git fetch --unshallow --tags
@@ -72,6 +100,8 @@ main:
           timeout: 10m
 
     # 兼容路径：根目录 Dockerfile 是保留给迁移回退与差分测试的 Node/tsx 核心。
+    # 这里只验证镜像能构建出来；启动与 HTTP 冒烟需要能访问发布端口的环境，
+    # 见文件头第 2 条。
     - &container-node-compat
       name: container-node-compat
       docker:
@@ -79,30 +109,37 @@ main:
       services:
         - docker
       stages:
-        - name: 构建 Node 兼容镜像并冒烟
+        - name: 构建 Node 兼容镜像（不含启动冒烟）
           script: |
+            echo '注意：本流水线只覆盖镜像构建，未覆盖启动与 HTTP 冒烟。'
+            echo '冒烟需要宿主的真实 docker socket：node tools/docker-smoke.mjs'
             docker build -t sedgeblog:local .
-            node tools/docker-smoke.mjs
+            docker image inspect sedgeblog:local --format 'image built: {{.Id}}'
           timeout: 40m
 
-    # Go 核心：镜像自带 Go 1.27（与 go.mod 的 `go 1.27.0` 对齐），Node 24 现装。
+    # Go 核心：镜像锁定到 go.mod 的准确版本——`tools/generate-go-notices.py --check`
+    # 会比对 GOVERSION 与 go.mod 的 `go` 行，用 `golang:1.27` 这种浮动补丁标签会
+    # 因为补丁号不同而失败（实测：镜像里是更新的 1.27.x）。升级 go.mod 时这里同步改。
     - &go-core
       name: go-core
       docker:
-        image: golang:1.27
+        image: golang:1.27.0
         volumes:
           - /go/pkg/mod:copy-on-write
           - /root/.cache/go-build:copy-on-write
           - /root/.npm:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        TMPDIR: /workspace/.local/tmp
         # 官方镜像默认走 proxy.golang.org，国内拉不动；GOTOOLCHAIN=local 是为了让
         # 「镜像里的 Go 版本不够」直接报错，而不是偷偷下载另一个工具链。
         GOPROXY: https://goproxy.cn,direct
         GOTOOLCHAIN: local
       stages:
-        - name: 安装 Node 24
-          script: bash tools/ci/install-node.sh 24
+        - name: 准备临时目录并安装 Node 24
+          script: |
+            mkdir -p "$TMPDIR"
+            bash tools/ci/install-node.sh 24
           timeout: 10m
         - name: 安装媒体与构建依赖
           script: |
@@ -140,56 +177,6 @@ main:
             python3 tests/installation-console-smoke.py --binary .local/installation-review/bin/sedge
           timeout: 20m
 
-    # 在干净环境里拉起真实的 go compose 栈，跑通 core/controller/executor 交接，
-    # 再重启一次验证恢复语义。它配置的东西全是合成的：不建账号、域名、Bucket
-    # 或邮箱。Docker socket 的 GID 由脚本从 daemon 自己解析，不需要调用方传。
-    - &go-production-stack
-      name: go-production-stack
-      docker:
-        image: golang:1.27
-        volumes:
-          - /go/pkg/mod:copy-on-write
-          - /root/.cache/go-build:copy-on-write
-          - /root/.npm:copy-on-write
-      services:
-        - docker
-      env:
-        ASTRO_TELEMETRY_DISABLED: '1'
-      stages:
-        - name: 安装 Node 24
-          script: bash tools/ci/install-node.sh 24
-          timeout: 10m
-        - name: 安装镜像构建与媒体依赖
-          script: |
-            apt-get update
-            apt-get install -y --no-install-recommends \
-              libvips-dev libvips42 ffmpeg python3 make g++ ca-certificates
-          timeout: 20m
-        - name: 按锁文件安装依赖
-          script: npm ci
-          timeout: 20m
-        - name: 构建后台 SPA
-          script: npm run build -w @sedge/admin
-          timeout: 20m
-        # 四个镜像各有构建预算，容器内构建任务另算，所以这里给足 1500/1200 秒；
-        # 脚本自己会在超时后清理，残留由 endStages 再验一遍。
-        - name: Go 多容器交付链验收
-          script: |
-            mkdir -p .local
-            python3 tests/go-production-stack.py \
-              --i-understand-this-is-synthetic \
-              --build-timeout 1500 \
-              --build-task-timeout 1200 \
-              --report .local/go-production-stack.json
-          timeout: 100m
-      # 失败也要查残留：留下 sedgegoacc 前缀的容器或卷会污染下一轮构建。
-      endStages:
-        - name: 确认没有留下容器、卷或网络
-          script: |
-            test -z "$(docker ps -a --filter name=sedgegoacc --format '{{.Names}}')"
-            test -z "$(docker volume ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
-            test -z "$(docker network ls --format '{{.Name}}' | grep -i sedgegoacc || true)"
-
     # DOM 测试证明不了的那几条机制用真实浏览器跑：多页面之间的会话存储继承、
     # 二次验证往返、发布状态聚合、Service Worker 安装、中文输入法合成与懒加载失败。
     # 三个引擎共用一套用例，一次只跑一个 worker。只用合成数据，不连生产实例。
@@ -203,16 +190,33 @@ main:
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
         SEDGE_E2E_ENGINES: chromium,webkit,firefox
+        TMPDIR: /workspace/.local/tmp
+        # 官方 Playwright 浏览器 CDN 在国内经常慢到超时（首发这条流水线在
+        # 「安装三个引擎」停了 30 分钟没有输出）。换成 npmmirror 的同构镜像，
+        # 路径规则是 /binaries/playwright/builds/<engine>/<rev>/<file>，实测 200。
+        PLAYWRIGHT_DOWNLOAD_HOST: https://cdn.npmmirror.com/binaries/playwright
       stages:
-        - name: 按锁文件安装依赖
-          script: npm ci
-          timeout: 20m
-        - name: 安装三个引擎及其系统依赖
+        - name: 准备临时目录并安装依赖
           script: |
+            mkdir -p "$TMPDIR"
+            npm ci
+          timeout: 20m
+        # 拆成两步是为了让「慢在 apt 还是慢在下载」一眼能看出来：
+        # 合成一个 stage 时日志只有命令回显，卡住时无法判断卡在哪一半。
+        - name: 安装浏览器的系统依赖
+          script: |
+            echo 'apt: python3（其余交给 playwright install-deps）'
             apt-get update
             apt-get install -y --no-install-recommends python3
-            npx playwright install --with-deps chromium webkit firefox
-          timeout: 40m
+            npx playwright install-deps chromium webkit firefox
+            echo 'install-deps done'
+          timeout: 30m
+        - name: 安装三个浏览器引擎
+          script: |
+            echo "download host: $PLAYWRIGHT_DOWNLOAD_HOST"
+            npx playwright install chromium webkit firefox
+            echo 'browsers installed'
+          timeout: 30m
         - name: 真实浏览器关键旅程
           script: npx playwright test
           timeout: 60m
@@ -227,9 +231,12 @@ main:
           - /root/.npm:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        TMPDIR: /workspace/.local/tmp
       stages:
-        - name: 按锁文件安装依赖
-          script: npm ci
+        - name: 准备临时目录并安装依赖
+          script: |
+            mkdir -p "$TMPDIR"
+            npm ci
           timeout: 20m
         - name: 构建含私有内容的站点
           script: python3 tests/confidentiality-output.py
@@ -241,14 +248,12 @@ main:
             --sentinel-file .local/confidentiality/sentinels.txt
           timeout: 20m
 
-  # PR 走同一套检查。CNB 的 PR 构建跑在源分支与目标分支**预合并**后的代码上，
-  # 与 push 的差别只在这一点。这里用 YAML 锚点复用上面的流水线定义：
-  # 六份配置逐字重复容易改漏一处，而锚点在 YAML 解析阶段就已展开，平台拿到的
-  # 是完整配置，不依赖 CNB 自己的模板能力。
+  # PR 走同一套检查。CNB 的 PR 构建跑在源分支与目标分支**预合并**后的代码上。
+  # 用 YAML 锚点复用上面的定义：几份配置逐字重复容易改漏一处，而锚点在 YAML
+  # 解析阶段就已展开，平台拿到的是完整配置，不依赖 CNB 自己的模板能力。
   pull_request:
     - *validate
     - *container-node-compat
     - *go-core
-    - *go-production-stack
     - *browser-e2e
     - *confidentiality-output

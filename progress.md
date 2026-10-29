@@ -4,9 +4,16 @@
 
 基线 `f540b5c/main`。原因不是「换个平台试试」：GitHub 侧私有仓库额度已耗尽，`40828732809` 的六个作业全部未启动（注解为账单支付失败或支出上限需调整），在那之前两个作业又长期卡在写错的固定 SHA 上，这套门禁实际上很久没有产出可信结论。
 
-处置：新增 `.cnb.yml`，六条并行流水线与原六个作业一一对应（Node `verify`、核心容器 smoke、Go `verify:go`/原生媒体、Go 多容器交付链、三引擎浏览器旅程、产物保密扫描），`push`（main）与 `pull_request` 各一份，PR 复用 YAML 锚点。检查项没有重写，仍走 `package.json` 的同名脚本。删除 `.github/workflows/ci.yml`；两个 `online-update-*` 手动发行工作流留在 GitHub——只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧密钥、TUF 根与 GHCR 制品，`tools/update-release/test_updater.py` 还要读该文件。补 `tools/ci/install-node.sh` 解决「golang 镜像没有 Node」；`check:format` 纳入 `.cnb.yml`。
+处置：新增 `.cnb.yml`，五条并行流水线覆盖 Node `verify`、Go 检查与原生媒体、三引擎浏览器旅程、产物保密扫描、兼容镜像构建，`push`（main）与 `pull_request` 各一份，PR 复用 YAML 锚点。检查项没有重写，仍走 `package.json` 的同名脚本。删除 `.github/workflows/ci.yml`；两个 `online-update-*` 手动发行工作流留在 GitHub——只有 `workflow_dispatch` 能触发，且依赖 GitHub 侧密钥、TUF 根与 GHCR 制品，`tools/update-release/test_updater.py` 还要读该文件。补 `tools/ci/install-node.sh` 解决「golang 镜像没有 Node」；`check:format` 纳入 `.cnb.yml`。
 
-能力差异如实记录：CNB 没有产物归档，`.local/` 下的验收报告不再随构建保存；残留断言移入 `endStages` 以保持失败也执行。GitHub Actions 若持续处于计费阻断，两个发行工作流同样跑不起来，在线更新发行为此处于不可用状态。
+首跑六个流水线全部被调度，说明配置解析正确，但有四处失败，其中三处是平台差异、一处是门禁如实报警：
+
+- `/workspace` 与 `/` 是两个设备，Astro 产物 rename 跨设备 `EXDEV`；`TMPDIR` 改指 `/workspace/.local/tmp`。
+- `services: [docker]` 是 rootless 边车，容器发布端口在任务容器里不可达（`docker port` 给 `127.0.0.1:32768`，`curl` 返回 000）。`go-production-stack` 因此不迁移，`container-node-compat` 只留镜像构建；两者都改为只在本机跑。
+- `generate-go-notices.py --check` 要求 `GOVERSION` 与 go.mod 完全一致，`golang:1.27` 浮动标签的补丁号不符，改用 `golang:1.27.0`。
+- `validate` 卡在 `npm audit --audit-level=high`：锁定树有 20 条公告（4 low、6 moderate、9 high、1 critical）。这是门禁第一次真正跑起来，不是配置错误；依赖升级另开一轮。
+
+能力差异如实记录：CNB 没有产物归档，`.local/` 下的验收报告不再随构建保存。GitHub Actions 若持续处于计费阻断，两个发行工作流同样跑不起来，在线更新发行为此处于不可用状态。
 
 本轮未修改用户数据、云资源、发布标签或镜像。首次远程运行结果见[证据](docs/evidence/cnb-ci-2026-10-29.md)。
 

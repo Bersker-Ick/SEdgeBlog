@@ -67,7 +67,16 @@ func (s *Service) ResetAfterRestore(ctx context.Context) error {
 	_, e := s.DB.Exec(ctx, "UPDATE reply_notifications SET state='cancelled',error='备份恢复后已取消旧通知',updated_at=? WHERE state IN ('queued','sending','failed','unknown')", database.Now())
 	return e
 }
-func (s *Service) finish(ctx context.Context, table, key, id string, sendErr error, clearBody bool) error {
+// finishTarget 是写完发送结果的目标队列。用枚举而不是表名/键名形参，
+// 使 finish 内只出现固定 SQL 文本，不留任意标识符通道。
+type finishTarget int
+
+const (
+	finishSecurityMail finishTarget = iota
+	finishReplyNotification
+)
+
+func (s *Service) finish(ctx context.Context, target finishTarget, id string, sendErr error) error {
 	state := "sent"
 	var message any
 	if sendErr != nil {
@@ -79,12 +88,16 @@ func (s *Service) finish(ctx context.Context, table, key, id string, sendErr err
 			message = m.Error()
 		}
 	}
-	extra := ""
-	if clearBody {
-		extra = ",body=''"
+	switch target {
+	case finishSecurityMail:
+		// 安全邮件正文含临时口令，发送结束后立即清空。
+		_, e := s.DB.Exec(ctx, "UPDATE security_mail_jobs SET state=?,updated_at=?,error=?,body='' WHERE id=? AND state='sending'", state, database.Now(), message, id)
+		return e
+	case finishReplyNotification:
+		_, e := s.DB.Exec(ctx, "UPDATE reply_notifications SET state=?,updated_at=?,error=? WHERE reply_id=? AND state='sending'", state, database.Now(), message, id)
+		return e
 	}
-	_, e := s.DB.Exec(ctx, "UPDATE "+table+" SET state=?,updated_at=?,error=?"+extra+" WHERE "+key+"=? AND state='sending'", state, database.Now(), message, id)
-	return e
+	return errors.New("unknown notification finish target")
 }
 func (s *Service) RunSecurity(ctx context.Context, owns func() bool) (bool, error) {
 	if owns == nil {
@@ -122,7 +135,7 @@ func (s *Service) RunSecurity(ctx context.Context, owns func() bool) (bool, erro
 	if !owns() {
 		return true, nil
 	}
-	return true, s.finish(ctx, "security_mail_jobs", "id", job.String("id"), sendErr, true)
+	return true, s.finish(ctx, finishSecurityMail, job.String("id"), sendErr)
 }
 func (s *Service) RunReply(ctx context.Context, owns func() bool) (bool, error) {
 	if owns == nil {
@@ -192,7 +205,7 @@ func (s *Service) RunReply(ctx context.Context, owns func() bool) (bool, error) 
 	if !owns() {
 		return true, nil
 	}
-	return true, s.finish(ctx, "reply_notifications", "reply_id", job.String("reply_id"), sendErr, false)
+	return true, s.finish(ctx, finishReplyNotification, job.String("reply_id"), sendErr)
 }
 func (s *Service) RegisterRoutes(register func(string, bool, func(*http.Request) (any, int, error))) {
 	register("GET /api/admin/moderation", true, func(r *http.Request) (any, int, error) {

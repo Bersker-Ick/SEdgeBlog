@@ -165,16 +165,6 @@
       ]
     },
     {
-      "path": "github.com/cenkalti/backoff/v4",
-      "version": "v4.3.0",
-      "files": [
-        {
-          "path": "LICENSE",
-          "sha256": "5c0476add4c38b55d0ed5ac11b85e00c38f26e1caee20dfe3ab58190103d1fbc"
-        }
-      ]
-    },
-    {
       "path": "github.com/cenkalti/backoff/v5",
       "version": "v5.0.3",
       "files": [
@@ -274,7 +264,7 @@
     },
     {
       "path": "github.com/go-chi/chi/v5",
-      "version": "v5.2.3",
+      "version": "v5.2.4",
       "files": [
         {
           "path": "LICENSE",
@@ -458,7 +448,7 @@
     },
     {
       "path": "github.com/grpc-ecosystem/grpc-gateway/v2",
-      "version": "v2.24.0",
+      "version": "v2.28.0",
       "files": [
         {
           "path": "LICENSE",
@@ -792,7 +782,7 @@
     },
     {
       "path": "go.opentelemetry.io/auto/sdk",
-      "version": "v1.1.0",
+      "version": "v1.2.1",
       "files": [
         {
           "path": "LICENSE",
@@ -852,11 +842,11 @@
     },
     {
       "path": "go.opentelemetry.io/otel",
-      "version": "v1.37.0",
+      "version": "v1.43.0",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
         }
       ]
     },
@@ -880,21 +870,21 @@
     },
     {
       "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
-      "version": "v1.33.0",
+      "version": "v1.43.0",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
         }
       ]
     },
     {
       "path": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp",
-      "version": "v1.33.0",
+      "version": "v1.43.0",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
         }
       ]
     },
@@ -910,37 +900,37 @@
     },
     {
       "path": "go.opentelemetry.io/otel/metric",
-      "version": "v1.37.0",
+      "version": "v1.43.0",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
         }
       ]
     },
     {
       "path": "go.opentelemetry.io/otel/sdk",
-      "version": "v1.37.0",
+      "version": "v1.43.0",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
         }
       ]
     },
     {
       "path": "go.opentelemetry.io/otel/trace",
-      "version": "v1.37.0",
+      "version": "v1.43.0",
       "files": [
         {
           "path": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          "sha256": "1ae07514be1d7bb33f0698f8d91fb51b8b9fe1463157ec1c72081a49b9bc6f40"
         }
       ]
     },
     {
       "path": "go.opentelemetry.io/proto/otlp",
-      "version": "v1.4.0",
+      "version": "v1.10.0",
       "files": [
         {
           "path": "LICENSE",
@@ -978,7 +968,7 @@
     },
     {
       "path": "golang.org/x/image",
-      "version": "v0.38.0",
+      "version": "v0.43.0",
       "files": [
         {
           "path": "LICENSE",
@@ -992,7 +982,7 @@
     },
     {
       "path": "golang.org/x/mod",
-      "version": "v0.38.0",
+      "version": "v0.40.0",
       "files": [
         {
           "path": "LICENSE",
@@ -1020,7 +1010,7 @@
     },
     {
       "path": "golang.org/x/oauth2",
-      "version": "v0.35.0",
+      "version": "v0.36.0",
       "files": [
         {
           "path": "LICENSE",
@@ -1100,7 +1090,7 @@
     },
     {
       "path": "google.golang.org/genproto/googleapis/api",
-      "version": "v0.0.0-20250825161204-c5933d9347a5",
+      "version": "v0.0.0-20260414002931-afd174a4e478",
       "files": [
         {
           "path": "LICENSE",
@@ -1110,7 +1100,7 @@
     },
     {
       "path": "google.golang.org/genproto/googleapis/rpc",
-      "version": "v0.0.0-20250825161204-c5933d9347a5",
+      "version": "v0.0.0-20260414002931-afd174a4e478",
       "files": [
         {
           "path": "LICENSE",
@@ -1120,7 +1110,7 @@
     },
     {
       "path": "google.golang.org/grpc",
-      "version": "v1.75.0",
+      "version": "v1.82.1",
       "files": [
         {
           "path": "AUTHORS",

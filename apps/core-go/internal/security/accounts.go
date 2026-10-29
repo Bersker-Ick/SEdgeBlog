@@ -356,6 +356,10 @@ func (s *Service) changePassword(c *call) (any, error) {
 }
 
 func (s *Service) changeAccount(c *call, field string) (any, error) {
+	// field 直接进入 UPDATE 的列名位置，占位符无法绑定标识符，因此只接受白名单枚举。
+	if field != "role" && field != "status" {
+		return nil, failure(400, "INVALID_FIELD", "不支持的状态变更字段")
+	}
 	b, err := c.body("operationId", "baseVersion", "value")
 	if err != nil {
 		return nil, err

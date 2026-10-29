@@ -6,7 +6,7 @@
 
 同步更正三处错误结论：[上线验收账本](docs/release-acceptance-ledger.md#2026-09-27-首次-ci-实跑记录)、[changelog](changelog/2026-09-27-full-audit-remediation.md) 与[报告副本](docs/evidence/audit-2026-09-27-report.md) 中原记的「运行器侧动作解析失败」及「六个 `uses:` 的 SHA 逐字节相同」均与文件实际内容不符（实际 4 同 2 不同）；当时的互换位置实验只证明失败跟随作业定义，恰好与这两个作业自身写错 SHA 一致，不能据此排除仓库侧原因。2026-09-27 报告判定不成立的 P2-08（六个作业 checkout SHA 完全一致）按此改记为成立。
 
-本轮未触发 CI 运行：站长告知 GitHub Actions 配额已用尽，重跑与回填留待配额恢复。因此 A 组「Go 多容器交付链」与「真实浏览器关键旅程」仍为未关闭。
+本轮未触发 CI 运行：推送 `6e78c98` 后运行 `40828732809` 的六个作业全部「未启动」，注释为账单支付失败或支出上限需调整（`recent account payments have failed or your spending limit needs to be increased`），属计费侧阻断而非门禁失败。因此 A 组「Go 多容器交付链」与「真实浏览器关键旅程」仍为未关闭，需先在 Billing & plans 处理后重跑回填。
 
 补跑本地验证时又发现两处可移植性缺陷，均只影响 Windows，不影响 Linux 生产与 CI，已一并修复：
 

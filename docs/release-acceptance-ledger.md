@@ -55,7 +55,7 @@
 
    同时纠正两处误判。其一，原记录称「六个 `uses:` 的 SHA 逐字节相同、不是拼写差异」，与实际文件内容不符：是 4 同 2 不同。其二，当时的「互换作业位置」实验只证明了失败跟随作业定义，而这恰好与「这两个作业定义自己写错了 SHA」完全一致，不能据此排除仓库侧原因。已在本轮把两处改回真实 SHA；`checkout` 8 处、`setup-node` 7 处、`upload-artifact` 5 处、`setup-go` 4 处、`download-artifact` 2 处、`anchore/sbom-action` 1 处共 27 个固定版本已逐个经 GitHub API 校验可解析，其余 26 个原本正确。两个作业的命令本身在本机已通过（Playwright 三引擎 8 条旅程、`tests/confidentiality-output.py` 加产物哨兵扫描 0 命中）。
 
-因此 A 组中「Go 多容器交付链」与「真实浏览器关键旅程」在 CI 上仍为未关闭：两者的失败原因都已修复，但需要一次真实运行通过才能关闭。**当前 GitHub Actions 配额已于 2026-10-29 前用尽**，本轮无法取得该记录，待配额恢复后重跑回填；在此之前不要把「作业未运行」记成「作业失败」，也不要把本地通过当作 CI 通过。
+因此 A 组中「Go 多容器交付链」与「真实浏览器关键旅程」在 CI 上仍为未关闭：两者的失败原因都已修复，但需要一次真实运行通过才能关闭。**当前 GitHub Actions 无法启动作业**：修复提交 `6e78c98` 推送后产生运行 [40828732809](https://github.com/Sorkai/SEdgeBlog/actions/runs/40828732809)，六个作业全部在 2–3 秒内以「The job was not started because recent account payments have failed or your spending limit needs to be increased」结束，没有一个作业真正执行。这类记录在运行列表里显示为失败，但性质是「未运行」，不能当作门禁失败，也不能当作通过。需先在 GitHub 的 Billing & plans 处理账单或支出上限，再重跑回填；在此之前不要把「作业未运行」记成「作业失败」，也不要把本地通过当作 CI 通过。
 
 ## B 组｜必须在目标环境完成
 

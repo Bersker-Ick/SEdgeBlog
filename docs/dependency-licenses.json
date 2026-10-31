@@ -920,6 +920,12 @@
       "location": "node_modules/@isaacs/fs-minipass"
     },
     {
+      "name": "@isaacs/nonrecursive-glob-match",
+      "version": "1.0.3",
+      "license": "BlueOak-1.0.0",
+      "location": "node_modules/@isaacs/nonrecursive-glob-match"
+    },
+    {
       "name": "@jridgewell/resolve-uri",
       "version": "3.1.2",
       "license": "MIT",
@@ -3759,7 +3765,7 @@
     },
     {
       "name": "minimatch",
-      "version": "10.2.6",
+      "version": "11.0.3",
       "license": "BlueOak-1.0.0",
       "location": "node_modules/minimatch"
     },

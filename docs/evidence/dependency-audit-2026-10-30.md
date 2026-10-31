@@ -68,6 +68,20 @@ GitHub 默认分支的 17 条 Dependabot 告警（5 high / 5 medium / 7 low）�
 2. 新增 `tools/generate-dependency-licenses.mjs` 与 `npm run check:dependency-licenses`，进 `npm run verify`。`docs/dependency-licenses.json` 此前是手工维护的，已经落后四轮升级（根 `sharp` 还写着 0.35.4、`astro` 还写着 7.3.1），现在由锁文件生成、可校验。
 3. `.cnb.yml` 的 `go-core` 增加阶段「Go 依赖漏洞（按符号可达性）」：`govulncheck@v1.9.0 ./...`。放在 Linux 镜像里跑，是因为本机 Windows 编译不了 `internal/runner`/`updatefeed`（`syscall.Flock`/`unix.*`），`govulncheck` 连类型检查都过不去。
 
+## 追加（2026-10-31）：minimatch 的 globparts DoS
+
+上表验证跑完之后，`npm audit` 的结论变了：katex 那 4 条 low 消失，同时冒出 **13 条 moderate**，根因只有一个——`minimatch < 11.0.1`（GHSA-g3hv-75wg-m249，globparts 放大导致 DoS）。13 条是 eslint 链路各节点各自复述同一条，实际只有一份 `minimatch@10.2.6`，被 `eslint@10.11.0` 与 `@typescript-eslint/typescript-estree@8.70.1` 共用。
+
+这不是本轮改动引入的：advisory 在 2026-10-29 那次审计之后才进 npm 库，所以 10-30 的证据里没有它。
+
+修法与 katex 同一思路，走 `overrides`：
+
+- eslint 最新版 `10.14.0` 的依赖范围仍是 `minimatch: ^10.2.6`，不接受 11；`npm audit fix` 给的方案是**降到 `eslint@4.0.0`**，不能照做。
+- `minimatch@11.0.3` 与 `10.2.6` 的模块形态完全一致（`type: module` + 双 CJS/ESM 导出，`engines` 同为 `18 || 20 || >=22`），所以覆盖后仍能被 eslint 的 `require` 路径加载。
+- 覆盖后 `npm run lint` 0 error（1 条既有 `v-html` warning）、三清单 `0 vulnerabilities`、许可清单 880 个包，均已实测。
+
+重启条件：等 eslint 把 `minimatch` 抬到 11 线后即可删掉这条 override。
+
 ## 验证
 
 | 项 | 结果 |

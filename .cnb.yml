@@ -167,6 +167,13 @@ main:
             python3 tools/generate-go-notices.py --check
             python3 tests/go-notices.test.py
           timeout: 10m
+        # npm 侧的门禁（audit:dependencies）看不到 Go 模块，这里按符号可达性查：
+        # govulncheck 只报真正被调用的漏洞函数，模块里存在但走不到的不会让流水线红。
+        - name: Go 依赖漏洞（按符号可达性）
+          script: |
+            cd apps/core-go
+            go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+          timeout: 20m
         - name: Go vet、竞态测试、HTTP 差分与接管演练
           script: npm run verify:go
           timeout: 60m

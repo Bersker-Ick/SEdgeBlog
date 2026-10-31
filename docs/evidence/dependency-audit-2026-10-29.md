@@ -1,5 +1,7 @@
 # 依赖审计清零（2026-10-29）
 
+> **2026-10-30 更正**：本文「保留项」把 KaTeX 判为不可升，依据是「`rehype-katex` 的 peer 声明是 `katex: ^0.16.0`」——那条约束其实是**直接依赖**，不是 peer。随后用 npm `overrides` 强制到 `katex 0.19.1` 并通过渲染验证，四条 low 已清零。另：`grpc 1.82.1` 之后 GitHub Advisory DB 又补了 `≥1.82.2`/`≥1.83.1` 两档要求，现已升到 1.85.0。详见 [Dependabot 对齐（2026-10-30）](dependency-audit-2026-10-30.md)。本文其余结论保留原样，不事后改写。
+
 ## 结论
 
 `npm audit --audit-level=high` 从 **20 条公告（4 low、6 moderate、9 high、1 critical）** 降到 **4 条 low**，high 与 critical 归零。门禁阈值没有放宽，`package.json` 里的 `audit:dependencies` 仍是原来的 `npm audit --audit-level=high`。

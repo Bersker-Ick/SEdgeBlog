@@ -15,5 +15,5 @@ COPY packages/theme-tools/src/zip.ts packages/theme-tools/src/errors.ts ./packag
 COPY tools/executor-io.ts tools/media-legacy-executor.ts ./tools/
 ENV NODE_ENV=production VIPS_CONCURRENCY=1 MALLOC_ARENA_MAX=2 SEDGE_ASSET_AVIF=1 HOME=/work TMPDIR=/tmp
 USER 1000:1000
-LABEL org.sedge.executor-protocol="v2" org.sedge.executor-kind="media-legacy" org.sedge.processor="sharp-0.35.4-vips-8.18.6-recipe-1"
+LABEL org.sedge.executor-protocol="v2" org.sedge.executor-kind="media-legacy" org.sedge.processor="sharp-0.35.5-vips-8.18.7-recipe-1"
 ENTRYPOINT ["node", "--max-old-space-size=192", "--max-semi-space-size=16", "--import", "tsx", "tools/media-legacy-executor.ts"]

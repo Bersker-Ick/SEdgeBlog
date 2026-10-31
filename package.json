@@ -32,7 +32,7 @@
     "check:history": "node tools/scan-git-history.mjs",
     "lint": "eslint .",
     "check:themes": "node tools/check-theme-xss.mjs",
-    "verify": "npm run check:repository && npm run check:private && npm run check:history && npm run check:ai && npm run check && npm run lint && npm run check:themes && npm run check:format && npm test && npm run build -w @sedge/admin && npm run check:bundles && npm run build -w @sedge/site",
+    "verify": "npm run check:repository && npm run check:private && npm run check:history && npm run check:ai && npm run check && npm run lint && npm run check:themes && npm run check:format && npm run check:dependency-licenses && npm test && npm run build -w @sedge/admin && npm run check:bundles && npm run build -w @sedge/site",
     "check:go": "cd apps/core-go && go vet ./...",
     "test:go": "cd apps/core-go && go test -race ./...",
     "test:go:native": "cd apps/core-go && go test -race -tags native ./...",
@@ -44,10 +44,11 @@
     "check:bundles": "node tools/check-bundle-budget.mjs",
     "check:format": "prettier --check compose.yaml compose.go.yml compose.theme-runner.yaml deploy/go/compose.hosted.yml .cnb.yml \".github/workflows/*.yml\"",
     "format:audit": "prettier --check .",
-    "audit:dependencies": "npm audit --audit-level=high",
+    "audit:dependencies": "npm audit --audit-level=high && cd tools/preflight && npm audit --package-lock-only --audit-level=high && cd ../media-legacy && npm audit --package-lock-only --audit-level=high",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
-    "test:go:stack": "python3 tests/go-production-stack.py --i-understand-this-is-synthetic"
+    "test:go:stack": "python3 tests/go-production-stack.py --i-understand-this-is-synthetic",
+    "check:dependency-licenses": "node tools/generate-dependency-licenses.mjs --check"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1127.0",
@@ -96,5 +97,8 @@
     "tsx": "^4.23.13",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.1"
+  },
+  "overrides": {
+    "katex": "0.19.1"
   }
 }

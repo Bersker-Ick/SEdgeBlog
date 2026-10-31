@@ -2,6 +2,15 @@
 
 ## Unreleased — 2026-10-29
 
+### 依赖告警对齐 Dependabot：14 条已修，3 条记录为不可达
+
+- GitHub 默认分支 17 条告警（5 high / 5 medium / 7 low）拆开看是 **Go 11 + npm 6**，而本机 `npm audit` 只报 4 条 low——因为它只扫根 `package-lock.json`，看不到 Go 模块，也看不到 `tools/preflight`、`tools/media-legacy` 的独立锁文件；同一条 KaTeX 链它还按 4 个节点各报一条，Dependabot 只在链头报一条。
+- Go：`grpc` 1.82.1 → **1.85.0**（一次覆盖 GHSA-2v4p/ GHSA-vp52/ GHSA-qc2q 三条；上一轮按 CNB TCA 修到 1.82.1 时，GitHub 库还没有 1.82.2 与 1.83.1 两档要求）、`otel` 全家 1.43.0 → **1.47.0**（连带 `otlp` proto 1.11.0、`grpc-gateway` 2.30.0、`x/net` 0.60.0）、`chi` 5.2.4 → **5.5.0**。
+- npm：`katex` 0.16.47 → **0.19.1**，用 npm `overrides` 强制覆盖，并同步根与 `apps/site`、`apps/admin` 三处直接依赖；`tools/media-legacy` 的 `sharp` 0.35.4 → 0.35.5、`zod` 4.5.4 → 4.6.6（`Dockerfile.media-legacy` 的 `org.sedge.processor` 标签随之改为 `sharp-0.35.5-vips-8.18.7-recipe-1`）；`tools/preflight` 的 `qs` 6.16.0 → 6.17.1。三个清单现在都是 **0 vulnerabilities**。
+- 上一轮把 KaTeX 判成「不可升」的依据有误：`rehype-katex` 对 `katex` 的约束是**直接依赖**而不是 peer，`overrides` 可以越过它。已在 [2026-10-29 证据](docs/evidence/dependency-audit-2026-10-29.md)顶部留下带日期的更正，不事后改写原文。
+- `go-jose/v3` 三条（1 high / 2 medium）**不动代码**：v3 线最新 3.0.5 就是受影响上界，公告没有 patched version，而 fosite 最新版 0.49.0（master 也一样）仍依赖 v3，跨大版本 `replace` 因 import 路径不同不可行。本项目只用 `NewOAuth2HMACStrategy` 的不透明令牌，客户端无 JWKS、`token_endpoint_auth_methods_supported: none`、全仓无 `jose.*` 调用，三条公告要求的前提（JWK 解析、JWT JSON 解析、CBC-HMAC 解密）都不在请求路径上。
+- 门禁补强（这才是 17 条长期隐身的原因）：`npm run audit:dependencies` 扩到三个锁文件；新增 `tools/generate-dependency-licenses.mjs` 与 `npm run check:dependency-licenses`（进 `npm run verify`），`docs/dependency-licenses.json` 从手工维护改为生成，838 → 879 个包；`.cnb.yml` 的 `go-core` 增加 `govulncheck@v1.9.0` 阶段（放在 Linux 镜像里跑，本机 Windows 编译不了 Linux 专属包）。
+
 ### 密钥环缓存的失效判定改为按内容
 
 - `apps/server/src/security.ts` 的 `keyring()` 原来用 `(mtimeMs, size)` 判断缓存是否过期。同尺寸的密钥文件在同一时间戳刻度内被替换时，这两个值都可能不变，缓存就会把已被撤换的旧密钥继续用于加密与解密。改用文件内容的 SHA-256 作为修订版本，判定不再依赖时间戳精度；每次调用多一次读盘与约 150 字节的哈希，在动态口令路径上可忽略。

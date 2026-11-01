@@ -4,8 +4,8 @@
 #      不会退回去找本地并不存在的 sedge-core:migration-v2。
 # tests/deploy-compose.test.ts 校验这两处之外与 compose.go.yml 逐行一致；改上游时同步这里。
 #
-# 编排目录名请使用 sedgeblog-go（与下面的 name 一致），这样即使面板用目录名当项目名，
-# 数据卷前缀仍是 sedgeblog-go_，与命令行部署的卷对得上。步骤见 docs/container-images.md。
+# 编排目录名请使用 sedgeblog-go（与下面的 name 一致）：容器名会因此是
+# sedgeblog-go-core-1，与文档里的 docker exec 与自检脚本对得上。步骤见 docs/container-images.md。
 name: sedgeblog-go
 services:
   core:

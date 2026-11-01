@@ -60,7 +60,7 @@ test('1Panel hosted compose stays a copy of compose.go.yml minus build', async (
   assert.match(
     panel,
     /^name: sedgeblog-go$/m,
-    'the hosted copy must keep the project name: volume prefixes follow it',
+    'the hosted copy must keep the project name: container and self-check names follow it',
   );
   assert.doesNotMatch(
     panel,

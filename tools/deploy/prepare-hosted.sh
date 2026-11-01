@@ -104,12 +104,25 @@ for role in core runner executor media upload; do
 done
 
 image_id() { docker image inspect --format '{{.Id}}' "$registry/sedge-$1:$tag"; }
-# 执行器容器一律按安装器的同一姿态运行：无网络、无能力、只读根、独立 /tmp。
+# 容器一律按安装器的同一姿态运行：无网络、无能力、只读根、独立 /tmp。
+# 用法：run_frozen [docker 参数...] -- <镜像 ID> <容器命令...>
+# `--` 不能省：docker run 的全部选项必须先于镜像名，选项排在镜像之后会被当成容器
+# 命令，而第一个非选项词会被当成镜像名——写成 run_frozen "$id" --version 时 docker
+# 会去找一个叫 --version 的镜像，报错很难和真实原因对上。
 run_frozen() {
-  local image="$1"
+  local -a options=()
+  while [ $# -gt 0 ] && [ "$1" != '--' ]; do
+    options+=("$1")
+    shift
+  done
+  [ "${1:-}" = '--' ] || fail 'run_frozen 用法：[docker 参数...] -- <镜像 ID> <命令...>'
+  shift
+  local image="${1:-}"
+  [ -n "$image" ] || fail 'run_frozen 缺少镜像 ID'
   shift
   docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
-    --read-only --tmpfs=/tmp:rw,nosuid,nodev,noexec,size=64m "$@" "$image"
+    --read-only --tmpfs=/tmp:rw,nosuid,nodev,noexec,size=64m \
+    ${options[@]+"${options[@]}"} "$image" "$@"
 }
 
 # 3. 三份 JSON 与非根进程共享的配置目录，都要按 1000:1000 落盘。
@@ -123,11 +136,11 @@ done
 echo "镜像 ID 已固定：$ids"
 
 # 4. 媒体处理版本由镜像自己报告，不能从标签推断（同标签不同 libvips 会给不同值）。
-processor="$(run_frozen "$id_media" --version)"
+processor="$(run_frozen -- "$id_media" --version)"
 [[ "$processor" =~ ^[A-Za-z0-9._+-]+$ ]] || fail "原生图片处理器版本无效：$processor"
 
 # 5. 主题运行时摘要同样只能问镜像本身。
-descriptor="$(run_frozen "$id_executor" --describe)"
+descriptor="$(run_frozen -- "$id_executor" --describe)"
 json_field() { printf '%s' "$1" | sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p" | head -n 1; }
 runtime_digest="$(json_field "$descriptor" runtimeDigest)"
 [[ "$runtime_digest" =~ ^[a-f0-9]{64}$ ]] || fail "执行器没有返回有效 runtimeDigest"
@@ -137,23 +150,23 @@ step "生成资源配置"
 if [ -f "$config/resources.yaml" ]; then
   echo "已存在，保留原档位：$config/resources.yaml"
 else
-  # 档位按容器内可见的额度推导，小机器上 standard 会直接判不通过。
-  if ! run_frozen "$id_core" -v "$config:/run/config" resources generate \
+  # 档位按容器内可见的额度推导，小机器上标准档会直接判不通过。
+  if ! run_frozen -v "$config:/run/config" -- "$id_core" resources generate \
     --profile "$profile" --output=/run/config/resources.yaml; then
-    fail "本机可见额度不足 $profile 档；改用 --profile compact 后重跑（先删掉 $config/resources.yaml）"
+    fail "生成 resources.yaml 失败，见上面的输出；额度不足时改用 --profile compact 重跑"
   fi
   chown 1000:1000 "$config/resources.yaml"
   chmod 600 "$config/resources.yaml"
   echo "已生成：$config/resources.yaml（profile $profile）"
 fi
 # doctor 只看本机可见额度。面板机器常被 cgroup 限制，判不过时提示换档而不是中断。
-if ! run_frozen "$id_core" -v "$config:/run/config:ro" resources doctor \
+if ! run_frozen -v "$config:/run/config:ro" -- "$id_core" resources doctor \
   --source=/run/config/resources.yaml >/dev/null 2>&1; then
   echo "警告：本机可见额度低于 $profile 档，建议改用 --profile compact 重跑（删掉 resources.yaml 后）" >&2
 fi
 
 # 7. compose 只吃单个文件，配额得回填进 .env 才和 resources.yaml 一致。
-override="$(run_frozen "$id_core" -v "$config:/run/config:ro" resources compose --source=/run/config/resources.yaml)"
+override="$(run_frozen -v "$config:/run/config:ro" -- "$id_core" resources compose --source=/run/config/resources.yaml)"
 # 截取单个 4 空格缩进的服务块：遇到下一个同级键或顶格键就收尾，不依赖键的排序。
 service_block() {
   printf '%s' "$1" | awk -v want="$2" '
@@ -180,7 +193,7 @@ controller_memory="$(to_mib "$controller_limit")"
 
 # 8. 执行器绑定要用同一份资源算出的 revision，否则核心会拒绝这些绑定。
 step "解析执行器绑定"
-checked="$(run_frozen "$id_runner" -v "$config:/run/config:ro" --check --config=/run/config/resources.yaml)"
+checked="$(run_frozen -v "$config:/run/config:ro" -- "$id_runner" --check --config=/run/config/resources.yaml)"
 revision="$(json_field "$checked" resourceRevision)"
 [[ "$revision" =~ ^[a-f0-9]{64}$ ]] || fail "控制器没有返回有效 resourceRevision"
 # 每个 kinds 对象是扁平的，所以取到最近的右花括号即为该对象的结尾。
@@ -194,13 +207,14 @@ executor_limit() {
 # 9. instanceId 只能从初始化过的数据库里读，而它是控制器令牌映射的键。
 step "准备数据库"
 if [ -f "$root/data/blog.sqlite" ]; then
-  instance_json="$(run_frozen "$id_core" -v "$root/data:/data" instance inspect --db=/data/blog.sqlite)"
+  instance_json="$(run_frozen -v "$root/data:/data" -- "$id_core" instance inspect --db=/data/blog.sqlite)"
   echo "沿用已有数据库"
 else
-  instance_json="$(run_frozen "$id_core" -v "$root/data:/data" instance init --db=/data/blog.sqlite)"
+  instance_json="$(run_frozen -v "$root/data:/data" -- "$id_core" instance init --db=/data/blog.sqlite)"
   echo "已初始化空数据库"
 fi
-chown 1000:1000 "$root/data/blog.sqlite"
+# init 会一并写下 blog.sqlite.installation.json（0600），只 chown 主库会让核心在读安装标记时被拒。
+chown -R 1000:1000 "$root/data"
 instance_id="$(json_field "$instance_json" instanceId)"
 [[ "$instance_id" =~ ^[A-Za-z0-9_-]{4,64}$ ]] || fail "数据库没有返回有效 instanceId"
 

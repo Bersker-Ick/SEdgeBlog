@@ -87,8 +87,9 @@ if [ -d "$config" ]; then
 
   # 密钥环格式错不会阻止启动，只会让两步验证在运行期返回 503，静默到用户去点它才暴露。
   if [ -f "$config/security-keyring.json" ]; then
-    key="$(sed -n 's/.*"keys":{[^}]*"\([^"]*\)":"\([^"]*\)".*/\2/p' "$config/security-keyring.json" | head -n 1)"
-    encoded="$(printf '%s' "$key" | base64 -d 2>/dev/null | wc -c)"
+    # 容忍手写时带空格；只取第一个密钥做解码长度校验（Go 侧要求每个都是 32 字节）。
+    key="$(sed -n 's/.*"keys"[[:space:]]*:[[:space:]]*{[^}]*"[^"]*"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$config/security-keyring.json" | head -n 1)"
+    encoded="$(printf '%s' "$key" | base64 -d 2>/dev/null | wc -c | tr -d ' ')"
     if [ "$encoded" = '32' ]; then
       ok "密钥环可解码为 32 字节（两步验证可用）"
     else

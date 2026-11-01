@@ -44,11 +44,18 @@ services:
     ports:
       - '127.0.0.1:${SEDGE_PORT:-3000}:3000'
     volumes:
-      - core_data:/data
-      - storage_credentials:/storage-secrets
-      - runner_socket:/runner-socket:ro
       - type: bind
-        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}
+        source: ${SEDGE_ROOT:?set the installation root}/data
+        target: /data
+      - type: bind
+        source: ${SEDGE_ROOT:?set the installation root}/credentials
+        target: /storage-secrets
+      - type: bind
+        source: ${SEDGE_ROOT:?set the installation root}/runner-socket
+        target: /runner-socket
+        read_only: true
+      - type: bind
+        source: ${SEDGE_ROOT:?set the installation root}/config
         target: /run/config
         read_only: true
     tmpfs:
@@ -82,33 +89,37 @@ services:
       - --disk-slots-file=/run/config/disk-slots.json
       - --upload-policies-file=/run/config/upload-policies.json
       - --upload-bridge-root=/upload-bridges
-      - --upload-bridge-host-root=${SEDGE_UPLOAD_BRIDGE_HOST_ROOT:?set a dedicated Linux directory outside Docker data-root}
+      - --upload-bridge-host-root=${SEDGE_ROOT:?set the installation root}/bridges
       - --listen=unix:/runner-socket/controller.sock
     volumes:
-      - runner_state:/runner-state
-      - runner_socket:/runner-socket
       - type: bind
-        source: ${SEDGE_UPLOAD_BRIDGE_HOST_ROOT:?set a dedicated Linux directory outside Docker data-root}
+        source: ${SEDGE_ROOT:?set the installation root}/runner-state
+        target: /runner-state
+      - type: bind
+        source: ${SEDGE_ROOT:?set the installation root}/runner-socket
+        target: /runner-socket
+      - type: bind
+        source: ${SEDGE_ROOT:?set the installation root}/bridges
         target: /upload-bridges
       - /var/run/docker.sock:/var/run/docker.sock
       - type: bind
-        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/resources.yaml
+        source: ${SEDGE_ROOT:?set the installation root}/config/resources.yaml
         target: /run/config/resources.yaml
         read_only: true
       - type: bind
-        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/runner-tokens.json
+        source: ${SEDGE_ROOT:?set the installation root}/config/runner-tokens.json
         target: /run/config/runner-tokens.json
         read_only: true
       - type: bind
-        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/templates.json
+        source: ${SEDGE_ROOT:?set the installation root}/config/templates.json
         target: /run/config/templates.json
         read_only: true
       - type: bind
-        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/disk-slots.json
+        source: ${SEDGE_ROOT:?set the installation root}/config/disk-slots.json
         target: /run/config/disk-slots.json
         read_only: true
       - type: bind
-        source: ${SEDGE_GO_CONFIG_DIR:?set the absolute private configuration directory}/upload-policies.json
+        source: ${SEDGE_ROOT:?set the installation root}/config/upload-policies.json
         target: /run/config/upload-policies.json
         read_only: true
     tmpfs:
@@ -126,8 +137,3 @@ services:
     logging:
       driver: local
       options: { max-size: 10m, max-file: '3' }
-volumes:
-  core_data:
-  storage_credentials:
-  runner_state:
-  runner_socket:

@@ -1,5 +1,21 @@
 # SEdgeBlog 执行进度
 
+## 面板托管减负：一条命令生成全部配置（2026-11-01）
+
+上一轮把 1Panel 托管跑通了，但操作者要手抄**九份私有配置 + 十一项环境变量**，其中 `templates.json` 的镜像 ID、`resourceRevision`、`instanceId` 都得从运行结果里反抄。用户的实际反馈是「我自己都嫌它用起来太复杂」。本轮只降低上手成本，不动内核架构：core 与 controller 仍是两个常驻容器，三个执行器仍是一次性容器。
+
+诊断先纠正一个误判：能自动化的部分 `tools/install/install.py` 的 `provision()` 早已实现（`resources generate`、`image inspect` 取 ID、`runner --check` 拿 revision、`instance init` 拿 instanceId、`bindings()` 拼 templates/executors），繁琐的真正原因是**这些能力没有对「手工 Compose + 面板」路线开放**，文档于是让人手抄。研究过程中另发现三个真问题：
+
+1. `security-keyring.json` 没有任何工具能生成。它只出现在受管安装流程里，手工路线上缺这个文件时 `config.LoadKeyring` 返回 503 `SECURITY_KEY_UNAVAILABLE`——**不报错、不阻止启动，只在用户去开两步验证时失败**。
+2. 面板只能粘一个编排文件，吃不到 `compose.resources.yml`，于是 `.env` 里写死的内存与 `resources.yaml` 的档位可能互相矛盾，而 `resourceRevision` 按后者冻结。
+3. 命名卷让「预建库」不可能：`runner-tokens.json` 需要 `instanceId` 作键，而这个 ID 只能从已初始化的库读出，命名卷在宿主上看不见。
+
+处置：`compose.go.yml` 与 `deploy/go/compose.hosted.yml` 的四个命名卷改为 `SEDGE_ROOT` 下的绑定目录，同时删掉 `SEDGE_GO_CONFIG_DIR` 与 `SEDGE_UPLOAD_BRIDGE_HOST_ROOT` 两个独立路径变量（路径全部从 `SEDGE_ROOT` 派生）。绑定目录同时解决三件事：面板备份能覆盖数据、脚本可以预建库拿 `instanceId`、与安装工具的数据布局一致。新增 `tools/deploy/prepare-hosted.sh`（只问 `--tag`/`--origin`/`--root`，其余从镜像自身推导，**已存在文件一律不覆盖**）与 `tools/deploy/verify-hosted.sh`（配置齐全度与权限、密钥环可解码、执行器镜像 ID 是否仍在本机、容器状态、core 未挂 docker socket、controller socket 已建立）。`docs/container-images.md` 的 1Panel 一节从十二步手工改为三步，`deploy/go/compose.env.example` 重写为按 `SEDGE_ROOT` 派生的说明。
+
+本机验证：`tests/deploy-compose.test.ts` 通过（两文件仍逐行一致，仅差 `build:` 与两个镜像默认值）；YAML 解析确认两个服务、无顶层 `volumes:`；单独构造假输出验证了 `resourceRevision`/`instanceId`/`runtimeDigest` 提取、每个 kind 的 `maxInputBytes`/`maxOutputBytes` 提取、`resources compose` 的 `mem_limit` 与 `GOMEMLIMIT` 回填（含服务块顺序颠倒的情形）、密钥环 base64 解码为 32 字节；`check:repository`（1035 路径、115 份文档）、`check:private`（0 违规）、`check:format`、`git diff --check` 均通过。
+
+没证明的事：本机没有 Docker，`docker compose config -q` 没有真跑过，两个脚本也没有在真实 Linux 主机上执行过——`prepare-hosted.sh` 的每个 `docker run` 参数姿态（`--network=none`、只读根、`-v` 在镜像之前）是靠与 `install.py` 逐项对照保证的，不是实测结果。`tests/go-production-stack.py` 已同步改为绑定目录（`host_dir()` 取代 `project_volume()`、`database_copy` 直接读宿主目录、预建四个目录并 `chmod 0777`、`teardown` 把容器计入「是否创建过」），但**未能本地执行**：本机的 Python 解释器无法启动（`ModuleNotFoundError: No module named 'encodings'`，`-I`、`env -i`、`PYTHONHOME` 均无效），所以这份改动只有静态审阅，需要在 Linux 主机或 CI 上跑一次 `npm run test:go:stack` 才算验证。上传工作盘仍是默认关闭（`disk-slots.json` 为 `[]`），面板宿主上开 loop 设备的风险未评估。
+
 ## 面板编排托管部署：1Panel 用 CNB 镜像（2026-10-29）
 
 基线 `b4f220b/main`。目标服务器用 1Panel 管，需求是「编排交给面板托管、镜像用 CNB 构建好的」。障碍在 `compose.go.yml` 的每个服务都带 `build:`——面板编排执行的是 `up -d`，一旦镜像不在本地就会就地构建，产物不可复现，正好与上一轮镜像流水线的目的相反。

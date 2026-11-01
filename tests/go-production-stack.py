@@ -349,8 +349,7 @@ def step_write_synthetic_config(ctx):
 def step_write_compose_env(ctx):
     origin = 'http://127.0.0.1:' + str(ctx['port'])
     values = {
-        'SEDGE_GO_CONFIG_DIR': str(ctx['config_dir']),
-        'SEDGE_UPLOAD_BRIDGE_HOST_ROOT': str(ctx['bridge_root']),
+        'SEDGE_ROOT': str(ctx['tmp_root']),
         'SEDGE_DOCKER_GID': str(ctx['docker_gid']),
         'SEDGE_AUTH_ORIGINS': origin,
         'ALLOWED_ORIGINS': origin,
@@ -404,7 +403,7 @@ def step_compose_validates(ctx):
 
 def step_first_account(ctx):
     """The first account is created through the compose service definition itself,
-    so the real volumes, uid 1000 and the read-only configuration bind are used."""
+    so the real bound directories, uid 1000 and the read-only configuration bind are used."""
     done = compose(ctx, ['run', '--rm', '--no-deps', '-T', 'core', 'setup',
                          '--username=' + SYNTHETIC_OWNER,
                          '--password-file=/run/config/initial-password.txt'], timeout=420, check=False)
@@ -579,9 +578,9 @@ def step_core_port_loopback(ctx):
             raise Failure('the core port is bound to ' + str(binding.get('HostIp')) + ' instead of loopback')
     destinations = {mount.get('Destination'): mount for mount in info.get('Mounts', [])}
     if '/runner-socket' not in destinations:
-        raise Failure('the core does not share the controller socket volume')
+        raise Failure('the core does not share the controller socket directory')
     if destinations['/runner-socket'].get('RW'):
-        raise Failure('the core can write to the controller socket volume')
+        raise Failure('the core can write to the controller socket directory')
     REPORT.passed('core-port-loopback-only',
                   '127.0.0.1:{0} -> 3000 and the controller socket is shared read-only'.format(ctx['port']))
 
@@ -599,9 +598,9 @@ def step_config_mount_readonly(ctx):
 
 
 def step_storage_secrets_volume(ctx):
-    """compose.go.yml mounts a dedicated storage-secrets volume. Prove uid 1000 can
-    write it and that it holds nothing but the synthetic placeholder."""
-    volume = project_volume(ctx, 'storage_credentials')
+    """compose.go.yml mounts a dedicated storage-secrets directory. Prove uid 1000
+    can write it and that it holds nothing but the synthetic placeholder."""
+    volume = str(host_dir(ctx, 'credentials'))
     seed = ctx['tmp_root'] / 'credentials.json'
     seed.write_text('{}\n')
     try:
@@ -620,7 +619,7 @@ def step_storage_secrets_volume(ctx):
                     + ((done.stderr or '')[-300:] or 'no output'))
         return
     REPORT.passed('storage-secrets-volume',
-                  volume + ' is a writable volume for uid 1000 and now holds only the synthetic placeholder')
+                  volume + ' is a writable directory for uid 1000 and now holds only the synthetic placeholder')
 
 
 def step_image_content_audit(ctx):
@@ -644,7 +643,7 @@ def step_image_content_audit(ctx):
 
 def step_controller_epoch_registered(ctx):
     """The core registers its execution epoch with the authenticated controller
-    during startup; the receipt must exist in the controller state volume."""
+    during startup; the receipt must exist in the controller state directory."""
     container = ctx['services']['controller']['ID']
     listing = docker(['exec', container, '/bin/sh', '-c', 'ls /runner-state/instances'],
                      timeout=180).stdout.split()
@@ -667,22 +666,10 @@ def step_controller_epoch_registered(ctx):
 # --- phase 4: durable state inspection ---------------------------------------
 
 
-def project_volume(ctx, name):
-    return ctx['project'] + '_' + name
-
-
-def extract_files(ctx, volume, files, destination, image):
-    """Copy named files out of a daemon volume so this acceptance can inspect the
-    durable state it produced, without a second image or a host path assumption.
-    Only the requested paths cross the boundary, so repeated reads stay cheap."""
-    helper = NAME_PREFIX + '-read-' + uuid.uuid4().hex
-    docker(['create', '--name', helper, '-v', volume + ':/read:ro', '--entrypoint=/bin/true', image], timeout=240)
-    try:
-        for name in files:
-            run(['docker', 'cp', helper + ':/read/' + name, str(destination) + '/'], timeout=600, check=False)
-    finally:
-        docker(['rm', '-f', helper], timeout=180, check=False)
-    return destination
+def host_dir(ctx, name):
+    """compose.go.yml 把数据、凭据、控制器状态与 socket 都绑在 SEDGE_ROOT 下。
+    绑定目录在 compose down 之后仍然存在，所以清理由本脚本删除临时根目录完成。"""
+    return ctx['tmp_root'] / name
 
 
 def database_copy(ctx, fresh=True):
@@ -694,10 +681,12 @@ def database_copy(ctx, fresh=True):
         return target / 'blog.sqlite'
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
-    extract_files(ctx, project_volume(ctx, 'core_data'),
-                  ['blog.sqlite', 'blog.sqlite-wal', 'blog.sqlite-shm'], target, CORE_IMAGE)
+    source = host_dir(ctx, 'data')
+    for name in ('blog.sqlite', 'blog.sqlite-wal', 'blog.sqlite-shm'):
+        if (source / name).exists():
+            shutil.copy2(source / name, target / name)
     if not (target / 'blog.sqlite').exists():
-        raise Failure('the core data volume holds no blog.sqlite; the stack never persisted a database')
+        raise Failure('the core data directory holds no blog.sqlite; the stack never persisted a database')
     # The copied shared-memory index may not match the copied log, so let SQLite
     # rebuild it from the write-ahead log instead of trusting a stale copy.
     (target / 'blog.sqlite-shm').unlink(missing_ok=True)
@@ -933,7 +922,7 @@ def step_static_build_publish(ctx):
     if deployments and deployments[0][0]:
         raise Failure('a release with no configured target created {0} deployment rows'.format(deployments[0][0]))
     # A "built" release already passed build.VerifyArtifact; listing the artifact
-    # additionally shows the static site really landed on the core volume.
+    # additionally shows the static site really landed in the core data directory.
     listing = docker(['exec', ctx['services']['core']['ID'], '/bin/sh', '-c',
                       'test -f /data/releases/{0}/index.html && find /data/releases/{0} -name "*.html" | wc -l'
                       .format(ctx['release_id'])], timeout=240, check=False)
@@ -1092,7 +1081,7 @@ def step_stale_lease_cannot_commit(ctx):
     probe_file.write_text(PROBE_JS)
     try:
         done = docker(['run', '--rm', '--pull=never', '--network', network, '--user=1000:1000', '--read-only',
-                       '-v', project_volume(ctx, 'runner_socket') + ':/runner-socket:ro',
+                       '-v', str(host_dir(ctx, 'runner-socket')) + ':/runner-socket:ro',
                        '-v', str(ctx['config_dir']) + ':/run/config:ro',
                        '-v', str(probe_file) + ':/probe/probe.js:ro',
                        '-v', str(request_file) + ':/probe/request.json:ro',
@@ -1210,9 +1199,12 @@ def step_permissions_rechecked(ctx):
 def teardown(ctx):
     # compose run and compose config can already create project resources, so the
     # teardown is unconditional and only reports what it actually removed.
-    existed = any(name == ctx['project'] or name.startswith(ctx['project'] + '_')
-                  for name in (docker(['volume', 'ls', '--format', '{{.Name}}'], timeout=180).stdout.split()
-                               + docker(['network', 'ls', '--format', '{{.Name}}'], timeout=180).stdout.split()))
+    # 数据目录现在是 SEDGE_ROOT 下的绑定目录，项目可能只留下容器而没有卷，所以容器也要计入。
+    project_names = (docker(['volume', 'ls', '--format', '{{.Name}}'], timeout=180).stdout.split()
+                     + docker(['network', 'ls', '--format', '{{.Name}}'], timeout=180).stdout.split()
+                     + docker(['ps', '-a', '--filter', 'label=com.docker.compose.project=' + ctx['project'],
+                               '--format', '{{.Names}}'], timeout=180).stdout.split())
+    existed = any(name == ctx['project'] or name.startswith(ctx['project'] + '_') for name in project_names)
     compose(ctx, ['down', '-v', '--remove-orphans', '--timeout', '30'], timeout=1200, check=False)
     problems = []
     containers = docker(['ps', '-a', '--filter', 'label=com.docker.compose.project=' + ctx['project'],
@@ -1246,7 +1238,7 @@ def teardown(ctx):
                       'only the temporary private configuration directory was removed')
         return
     REPORT.passed('teardown-clean',
-                  'compose down -v removed every container, volume and network of this project; the private '
+                  'compose down removed every container and network of this project; the private '
                   'configuration directory is gone and no synthetic content was ever published to a target')
 
 
@@ -1333,10 +1325,15 @@ def main():
     tmp_root.chmod(0o755)
     ctx['tmp_root'] = tmp_root
     ctx['config_dir'] = tmp_root / 'config'
-    ctx['bridge_root'] = tmp_root / 'upload-bridges'
+    ctx['bridge_root'] = tmp_root / 'bridges'
     ctx['env_file'] = tmp_root / 'compose.env'
     ctx['config_dir'].mkdir(mode=0o755)
     ctx['bridge_root'].mkdir(mode=0o777)
+    # compose.go.yml 把这几个目录绑在 SEDGE_ROOT 下，而绑定源必须事先存在：Docker 会以
+    # root 建空目录，之后容器内的 1000:1000 就写不进去了。这里按容器用户放开。
+    for name in ('data', 'credentials', 'runner-state', 'runner-socket'):
+        (tmp_root / name).mkdir(mode=0o777, exist_ok=True)
+        (tmp_root / name).chmod(0o777)
     ctx['port'] = free_port()
     ctx['token'] = synthetic_token('syn-token-', 32)
 

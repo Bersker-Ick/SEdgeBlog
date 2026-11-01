@@ -23,7 +23,9 @@ docker build -f Dockerfile.upload -t sedge-upload:migration-v2 .
 
 ## 私有配置
 
-复制 `deploy/go/compose.env.example` 到私有目录，并填写管理站 HTTPS 地址、Docker socket 的宿主机组 ID、配置目录和上传桥接目录路径。复制 `resources.example.yaml` 为该目录下的 `resources.yaml`。配置目录、数据库和凭据必须允许容器 UID/GID `1000:1000` 访问；秘密文件只对所属用户可读，目录不要向其他用户开放。
+手工部署时复制 `deploy/go/compose.env.example` 到私有目录，填写安装根目录、管理站 HTTPS 地址和 Docker socket 的宿主机组 ID；`SEDGE_ROOT` 之外不再有独立的路径变量，配置、数据、凭据、控制器状态、socket 与上传桥接都由它派生。复制 `resources.example.yaml` 为该目录下的 `resources.yaml`。配置目录、数据库和凭据必须允许容器 UID/GID `1000:1000` 访问；秘密文件只对所属用户可读，目录不要向其他用户开放。
+
+面板托管路线不用手工做这一步：`tools/deploy/prepare-hosted.sh` 会从镜像自身推导出全部九份配置。下面的说明用于理解每个文件的作用，以及需要自己出镜像或排查时对照。
 
 核心读取：
 
@@ -52,7 +54,7 @@ docker build -f Dockerfile.upload -t sedge-upload:migration-v2 .
 
 ```sh
 docker run --rm --network=none \
-  -v "$SEDGE_GO_CONFIG_DIR:/run/config:ro" \
+  -v "$SEDGE_ROOT/config:/run/config:ro" \
   sedge-runner:migration-v2 --config=/run/config/resources.yaml --check
 ```
 
@@ -60,7 +62,7 @@ docker run --rm --network=none \
 
 ## 启动与停止
 
-在 Docker daemon 所在的 Linux 主机上，预置 UID/GID `1000:1000` 可写的专用目录，例如 `/run/sedge-upload-bridges`，填写为 `SEDGE_UPLOAD_BRIDGE_HOST_ROOT`。该目录必须位于 Docker data-root 之外；不能使用 `/var/lib/docker/volumes/.../_data`，Docker 会拒绝这里的 `rprivate` 绑定。Compose 将同一目录挂载至控制器 `/upload-bridges`，执行器再使用 daemon 可见的原路径。
+在 Docker daemon 所在的 Linux 主机上，预置 UID/GID `1000:1000` 可写的专用目录。编排里这个位置固定为 `$SEDGE_ROOT/bridges`（由 `SEDGE_ROOT` 派生，不再有独立变量），它必须位于 Docker data-root 之外；不能使用 `/var/lib/docker/volumes/.../_data`，Docker 会拒绝这里的 `rprivate` 绑定。Compose 将同一目录挂载至控制器 `/upload-bridges`，执行器再使用 daemon 可见的原路径。
 
 Docker Desktop 的 daemon 位于 Linux 虚拟机中，桥接目录也必须在该 Linux 环境内准备；macOS 文件共享中的 Unix socket 不能代替此目录。具体步骤见 [上传执行器说明](go-runner-uploads.md)。
 
@@ -69,7 +71,7 @@ docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml config 
 docker compose --env-file .local/deploy-go/compose.env -f compose.go.yml up -d
 ```
 
-交给 1Panel 一类面板的「编排」托管时改用 [`deploy/go/compose.hosted.yml`](../deploy/go/compose.hosted.yml)：它与本文件只差「删掉 `build:`」，镜像同样来自 CNB 制品库。两种入口共用同一个项目名与卷前缀，但不要同时操作同一套容器或同一份配置目录，步骤见[容器镜像](container-images.md#用-1panel-编排托管)。
+交给 1Panel 一类面板的「编排」托管时改用 [`deploy/go/compose.hosted.yml`](../deploy/go/compose.hosted.yml)：它与本文件只差「删掉 `build:`」，镜像同样来自 CNB 制品库。配置由 `tools/deploy/prepare-hosted.sh` 一次生成，启动后 `tools/deploy/verify-hosted.sh` 自检；两种入口共用同一个项目名与数据布局，但不要同时操作同一套容器或同一份配置目录，步骤见[容器镜像](container-images.md#用-1panel-编排托管)。
 
 核心端口只绑定宿主机回环地址，管理站通过 HTTPS 反向代理访问。核心与控制器共享 Unix socket，Docker socket 只挂载到控制器。控制器没有 HTTP 端口，它只在 `/runner-socket` 里提供 Unix socket；该 socket 在控制器取得排他状态锁并读完全部配置后才创建，因此 Compose 用 `test -S` 作为控制器的健康检查，并让核心以 `condition: service_healthy` 等待它。核心镜像自带 `HEALTHCHECK`，用一次 bash `/dev/tcp` 请求探测自身的 `/health`。控制器重启后如果核心已经启动，核心会在重连后继续工作；控制器健康检查不通过本身不会触发重启。
 

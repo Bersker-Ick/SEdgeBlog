@@ -9,6 +9,9 @@
 # 执行器，写标签会在标签被覆盖时改变已冻结任务的绑定。这里把 ID 直接算出来，
 # 省掉手抄 `docker image inspect` 的环节，也避免抄错。
 #
+# 只用面板托管、想要一步到位时用 prepare-hosted.sh：它拉同样的五个镜像，并把
+# 下面打印的这些值直接写成配置。本脚本保留为只拉取、只打印的对照工具。
+#
 # 拉取需要先登录私有制品库（令牌只需制品库读权限）：
 #   docker login docker.cnb.cool -u <令牌所属账号> -p <访问令牌>
 set -euo pipefail
@@ -53,3 +56,4 @@ docker run --rm --network=none "${registry}/sedge-executor:${tag}" --describe
 
 echo
 echo '其余字段（executorDigest、限额、任务模板）的填法见 docs/go-container-deployment.md。'
+echo '要把这些值直接写成配置，改用：sudo bash tools/deploy/prepare-hosted.sh --tag '"$tag"' --origin <管理站地址>'

@@ -118,14 +118,14 @@ sudo bash tools/deploy/prepare-hosted.sh --tag sha-<8 位> --origin https://admi
 #    内容粘贴 /opt/sedgeblog/compose.hosted.yml，环境变量按上一步打印的内容填。
 
 # 3. 启动之前先建号
-docker compose --env-file /opt/sedgeblog/.env -f /opt/sedgeblog/compose.hosted.yml run --rm --no-deps core \
+docker compose --env-file /opt/sedgeblog/.env -f /opt/sedgeblog/compose.hosted.yml run --rm --no-deps -T core \
   setup --username=admin --password-file=/run/config/initial-password.txt
 
 # 4. 启动编排后自检
 sudo bash tools/deploy/verify-hosted.sh --root /opt/sedgeblog
 ```
 
-第 3 步必须早于第 4 步，顺序不能反：`sedge serve` 在整个进程生命周期持 `blog.sqlite.core.lock`（`LOCK_EX`），核心起来之后任何 `sedge setup`——包括 `docker exec` 进 core 容器执行——都会被拒（`another core or CLI owns this database`）。用 `compose run` 而不是手搓 `docker run`，是因为它按服务定义继承环境变量与 `/data`、`/run/config` 挂载；`sedge setup` 之前会走 `config.Load`，漏掉 `SEDGE_AUTH_ORIGINS` 这类变量时报的是配置错误，不是缺参数，很难对上原因。`prepare-hosted.sh` 已把编排文件放到 `/opt/sedgeblog/compose.hosted.yml`，并生成 32 字符随机密码到 `config/initial-password.txt`（`0600`、`1000:1000`），建号成功后删掉。已有管理员时这一步报 `administrator already exists`，属预期。
+第 3 步必须早于第 4 步，顺序不能反：`sedge serve` 在整个进程生命周期持 `blog.sqlite.core.lock`（`LOCK_EX`），核心起来之后任何 `sedge setup`——包括 `docker exec` 进 core 容器执行——都会被拒（`another core or CLI owns this database`）。用 `compose run` 而不是手搓 `docker run`，是因为它按服务定义继承环境变量与 `/data`、`/run/config` 挂载；`sedge setup` 之前会走 `config.Load`，漏掉 `SEDGE_AUTH_ORIGINS` 这类变量时报的是配置错误，不是缺参数，很难对上原因。`-T` 表示不申请 TTY：`compose run` 默认按终端自动判断，在面板的一次性任务、`cron` 或脚本里执行时会报 `the input device is not a TTY`，而 `setup` 不接受交互输入。`prepare-hosted.sh` 已把编排文件放到 `/opt/sedgeblog/compose.hosted.yml`，并生成 32 字符随机密码到 `config/initial-password.txt`（`0600`、`1000:1000`），建号成功后删掉。已有管理员时这一步报 `administrator already exists`，属预期。
 
 第 1 步做的正是原先要手抄的那些：拉五个镜像、把三个执行器的 `sha256` ID 填进 `templates.json`、用 `--describe` 读主题运行时摘要、用 `--version` 读 libvips 版本、`resources generate` 出资源档并把 `mem_limit` 回填进 `.env`、`runner --check` 拿 `resourceRevision`、在 `$SEDGE_ROOT/data` 上 `instance init` 或 `instance inspect` 取 `instanceId`、生成九份配置、建目录设 `1000:1000`、算 `SEDGE_DOCKER_GID`。它对**已存在的文件一律不动**，所以重跑只补缺失项，不会冲掉在跑实例的配置。
 

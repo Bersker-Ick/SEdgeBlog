@@ -414,9 +414,11 @@ $(cat "$env_file")
 3. **启动之前**先建号。核心在 serve 期间独占数据库写锁，编排起来之后 setup 会被拒
    （another core or CLI owns this database），所以这一步不能放到启动之后：
 
-   docker compose --env-file $env_file -f $root/compose.hosted.yml run --rm --no-deps core \\
+   docker compose --env-file $env_file -f $root/compose.hosted.yml run --rm --no-deps -T core \\
      setup --username=admin --password-file=/run/config/initial-password.txt
 
+   -T 是关掉 TTY 申请：compose run 默认按终端自动判断，在面板的一次性任务、cron 或
+   脚本里执行时会报 the input device is not a TTY，而 setup 不需要交互。
    密码在 $password_file（0600、属主 1000:1000），成功后删掉。已有管理员时这一步会报
    administrator already exists，属预期，跳过即可。
 

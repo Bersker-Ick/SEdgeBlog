@@ -2,14 +2,14 @@
 
 ## 复核托管流程：修掉两个会直接卡死的顺序错误（2026-11-02）
 
-对象是 `c1f43cb`（面板托管绑定目录）与 `8dc6750`（`run_frozen` 参数顺序）两个提交。上一轮记录写着「本机没有 Docker」「Python 解释器无法启动」，这次先纠正：本机有 Linux Docker daemon 29.8.2 / Compose v5.6 与 Python 3.15，所以下面多数结论是实测，不是静态审阅。
+对象是 `c1f43cb`（面板托管绑定目录）与 `8dc6750`（`run_frozen` 参数顺序）两个提交。上一轮记录写着「本机没有 Docker」「Python 解释器无法启动」，这次先纠正：那说的是开发机（Windows）；换到 Linux 验证机上，Docker 是 29.8.2、Compose 是 v5.6、Python 是 3.15，所以下面多数结论是实测，不是静态审阅。本节凡称「本机」均指这台 Linux 验证机，与开发机区分。
 
 两个阻断级问题，都是锁造成的：
 
 1. **实例运行中重跑 `prepare-hosted.sh` 必失败。** `sedge serve` 在进程整个生命周期持 `blog.sqlite.core.lock`（`LOCK_EX`），而脚本第 9 步用 `instance inspect` 读 `instanceId`，对同一文件用 `LOCK_NB`。用真实二进制实测：持锁时任何子命令都被拒（`another core or CLI owns this database`）。后果是文档的「更新」一节（先跑 prepare 换 tag，再改 `.env` 重启）根本走不到改 `.env`。
 2. **「先启动再建号」建不了号。** `sedge setup` 同样要拿这把锁，实测报同一个错。`docs/container-images.md` 原第 3 步的 `docker exec sedgeblog-go-core-1 sedge setup …` 因此永远失败。
 
-处置：第 9 步只在 `runner-tokens.json` 还不存在时才读 `instanceId`——这个 ID 唯一的用途就是该文件的键，文件在就无需再读，运行中重跑因此成立；建号改成启动前用 `compose run --rm --no-deps core setup`。用 `compose run` 而不是手搓 `docker run`，是因为 `setup` 之前会走 `config.Load`，漏掉 `SEDGE_AUTH_ORIGINS` 一类变量时报的是配置错误而非缺参数。为此 `prepare` 现在把 `compose.hosted.yml` 放到 `$SEDGE_ROOT`（面板粘贴与建号共用同一份），并生成 32 字符随机密码到 `config/initial-password.txt`（`sedge setup` 要求 14–2048 字符，让人自己想密码是链上唯一没有校验的一步）。
+处置：第 9 步只在 `runner-tokens.json` 还不存在时才读 `instanceId`——这个 ID 唯一的用途就是该文件的键，文件在就无需再读，运行中重跑因此成立；建号改成启动前用 `compose run --rm --no-deps -T core setup`。用 `compose run` 而不是手搓 `docker run`，是因为 `setup` 之前会走 `config.Load`，漏掉 `SEDGE_AUTH_ORIGINS` 一类变量时报的是配置错误而非缺参数。为此 `prepare` 现在把 `compose.hosted.yml` 放到 `$SEDGE_ROOT`（面板粘贴与建号共用同一份），并生成 32 字符随机密码到 `config/initial-password.txt`（`sedge setup` 要求 14–2048 字符，让人自己想密码是链上唯一没有校验的一步）。
 
 顺带修掉四处会让问题延后暴露的地方：
 
@@ -22,7 +22,9 @@
 
 实测：`docker compose config -q` 对脚本生成的 `.env` 与手写等价 `.env` 均 exit 0；用替身 docker 在 Linux 容器里把 `prepare` 端到端跑过两遍（`--version` 单行、`--describe` 的 64 位 `runtimeDigest`、`resources compose` 的 4 空格缩进解析出 `384m / 128m / 240MiB`、九个文件 `0600` `1000:1000`、`instanceId` 成为令牌键、密码 32 字符），第二遍输出全部是「已存在，保留/未改动/保留原档位」；`verify-hosted.sh` 在无容器时按预期报缺少 core/controller；`tests/deploy-compose.test.ts` 通过；`shellcheck -S warning` 只剩 `printf -v` 动态赋值导致的 `SC2154` 误报（改动前就有）。
 
-没证明的事：`npm run test:go:stack` 只跑到 phase 3——core 与 runner 镜像构建完，`Dockerfile.media` 卡在 `apt-get install libvips-dev`（每包 8–40 秒，39 分钟未下完），因此 compose up 之后的中断恢复、陈旧租约两段仍未在本机执行；这是本机对 Debian 源的限速，不是脚本问题。`prepare` / `verify` 也仍未在真实 Linux 主机上跑过，两个脚本的真机结论以首次部署为准。
+没证明的事：`npm run test:go:stack` 只跑到 phase 3——core 与 runner 镜像构建完，`Dockerfile.media` 卡在 `apt-get install libvips-dev`（每包 8–40 秒，39 分钟未下完），因此 compose up 之后的中断恢复、陈旧租约两段仍未在验证机上执行；这是验证机到 Debian 源的带宽限制，不是脚本问题。`prepare` / `verify` 也只在替身 `docker` 下跑过，没有对真实 daemon 执行过，两个脚本的真机结论以首次部署为准。
+
+补正（同日）：建号命令补 `-T`（`compose run` 默认申请 TTY，在面板一次性任务、`cron` 或脚本里执行会报 `the input device is not a TTY`，而 `setup` 不需要交互），`prepare` 的完成提示、`docs/container-images.md`、`CHANGELOG` 三处同步；本节原先用「本机」同时指开发机（Windows）与验证机，已分别写明，避免后来者以为 `test:go:stack` 能在开发机上跑。
 
 ## 面板托管减负：一条命令生成全部配置（2026-11-01）
 

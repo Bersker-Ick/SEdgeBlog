@@ -2,7 +2,7 @@
 
 ## 复核托管流程：修掉两个会直接卡死的顺序错误（2026-11-02）
 
-对象是 `c1f43cb`（面板托管绑定目录）与 `8dc6750`（`run_frozen` 参数顺序）两个提交。上一轮记录写着「本机没有 Docker」「Python 解释器无法启动」，这次先纠正：那说的是开发机（Windows）；换到 Linux 验证机上，Docker 是 29.8.2、Compose 是 v5.6、Python 是 3.15，所以下面多数结论是实测，不是静态审阅。本节凡称「本机」均指这台 Linux 验证机，与开发机区分。
+对象是 `c1f43cb`（面板托管绑定目录）与 `8dc6750`（`run_frozen` 参数顺序）两个提交。上一轮记录写着「本机没有 Docker」「Python 解释器无法启动」，这次先纠正：那是开发机（Windows）；验证机是一台装了 Docker 的 Mac Mini（macOS + Docker Desktop，Docker 29.8.2 / Compose v5.6 / Python 3.15），所以下面多数结论是实测，不是静态审阅。本节凡称「本机」均指这台 Mac Mini，与开发机区分。
 
 两个阻断级问题，都是锁造成的：
 
@@ -20,11 +20,16 @@
 
 文档：`docs/container-images.md` 的 1Panel 一节从三步改为四步（建号独立成步并写明为什么必须在启动前），新增「从命名卷迁移」一节（先把旧卷拷到 `/opt/sedgeblog/data` 并 `chown`，再删旧 `.env`，**然后**才跑 prepare），数据目录表补 `.env`、`compose.hosted.yml`、`initial-password.txt`；`docs/go-container-deployment.md` 的建号段补上同一前提。
 
-实测：`docker compose config -q` 对脚本生成的 `.env` 与手写等价 `.env` 均 exit 0；用替身 docker 在 Linux 容器里把 `prepare` 端到端跑过两遍（`--version` 单行、`--describe` 的 64 位 `runtimeDigest`、`resources compose` 的 4 空格缩进解析出 `384m / 128m / 240MiB`、九个文件 `0600` `1000:1000`、`instanceId` 成为令牌键、密码 32 字符），第二遍输出全部是「已存在，保留/未改动/保留原档位」；`verify-hosted.sh` 在无容器时按预期报缺少 core/controller；`tests/deploy-compose.test.ts` 通过；`shellcheck -S warning` 只剩 `printf -v` 动态赋值导致的 `SC2154` 误报（改动前就有）。
+实测：`docker compose config -q` 对脚本生成的 `.env` 与手写等价 `.env` 均 exit 0（在 Mac 的 Docker Desktop 上跑）；用替身 docker 在 Linux 容器里把 `prepare` 端到端跑过两遍（`--version` 单行、`--describe` 的 64 位 `runtimeDigest`、`resources compose` 的 4 空格缩进解析出 `384m / 128m / 240MiB`、九个文件 `0600` `1000:1000`、`instanceId` 成为令牌键、密码 32 字符），第二遍输出全部是「已存在，保留/未改动/保留原档位」；`verify-hosted.sh` 在无容器时按预期报缺少 core/controller；`tests/deploy-compose.test.ts` 通过；`shellcheck -S warning` 只剩 `printf -v` 动态赋值导致的 `SC2154` 误报（改动前就有）。
 
-没证明的事：`npm run test:go:stack` 只跑到 phase 3——core 与 runner 镜像构建完，`Dockerfile.media` 卡在 `apt-get install libvips-dev`（每包 8–40 秒，39 分钟未下完），因此 compose up 之后的中断恢复、陈旧租约两段仍未在验证机上执行；这是验证机到 Debian 源的带宽限制，不是脚本问题。`prepare` / `verify` 也只在替身 `docker` 下跑过，没有对真实 daemon 执行过，两个脚本的真机结论以首次部署为准。
+这些结论要按层分开看，因为验证机是 macOS 而不是部署用的 Linux 服务器：
 
-补正（同日）：建号命令补 `-T`（`compose run` 默认申请 TTY，在面板一次性任务、`cron` 或脚本里执行会报 `the input device is not a TTY`，而 `setup` 不需要交互），`prepare` 的完成提示、`docs/container-images.md`、`CHANGELOG` 三处同步；本节原先用「本机」同时指开发机（Windows）与验证机，已分别写明，避免后来者以为 `test:go:stack` 能在开发机上跑。
+- **容器内的行为可以直接搬。** 锁竞争（`LOCK_EX` / `LOCK_NB`）、`config.Load` 的报错、`instance init` 写下的安装标记，都发生在容器的 Linux 内核里，与宿主是 macOS 还是 Linux 无关。
+- **宿主层的结论不能搬。** 目录属主 `1000:1000`、`stat -c '%g' /var/run/docker.sock` 推出的 `SEDGE_DOCKER_GID`、`chmod 0600` 的实际生效，在 Docker Desktop 上走的是 VM 里的文件共享（virtiofs/gRPC-FUSE），uid/gid 是被映射的；Linux 服务器上这些是真权限位。也就是说「容器内 UID 1000 能写宿主目录」这一条仍未被真实 Linux 证明。
+
+没证明的事：`npm run test:go:stack` 只跑到 phase 3——core 与 runner 镜像构建完，`Dockerfile.media` 卡在 `apt-get install libvips-dev`（每包 8–40 秒，39 分钟未下完），因此 compose up 之后的中断恢复、陈旧租约两段仍未执行；这是验证环境里 `apt-get` 的下载速度，不是脚本问题。若这台 Mac Mini 是 Apple Silicon，本地构建的是 `linux/arm64` 镜像而 CNB 产出的是 `linux/amd64`，跨架构的通过结果也不能直接当作生产的通过结果。`prepare` / `verify` 也只在替身 `docker` 下跑过，没有对真实 daemon 执行过，两个脚本的真机结论以首次部署为准。
+
+补正（同日两次）：建号命令补 `-T`（`compose run` 默认申请 TTY，在面板一次性任务、`cron` 或脚本里执行会报 `the input device is not a TTY`，而 `setup` 不需要交互），`prepare` 的完成提示、`docs/container-images.md`、`CHANGELOG` 三处同步；本节原先用「本机」同时指开发机（Windows）与验证机，已分别写明。**第一版补正把验证机写成了「Linux 验证机」，是错的——实际是装了 Docker 的 Mac Mini（macOS）**，判断依据只看到 `uname` 没写、就按「Docker daemon 29.8.2 跑得起来」推成了 Linux。两台脚本都依赖 GNU coreutils（`stat -c`、`date -d`、`install -o/-g`），在 macOS 上只会停在 `stat` 上报一句对不上原因的错误，因此两个脚本现在都在前置检查里要求 `uname -s = Linux` 并给出明确提示。
 
 ## 面板托管减负：一条命令生成全部配置（2026-11-01）
 

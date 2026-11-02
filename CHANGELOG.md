@@ -10,6 +10,7 @@
 - 两处新增的「差一点就静默」检查：`templates.json` 的镜像 ID 与新拉取的 tag 不一致时打警告（仍不覆盖，但不再让人以为升级已生效）；`data/blog.sqlite.installation.json` 的 `instanceId` 与 `runner-tokens.json` 的键不一致时直接失败——「先 prepare 再拷旧库」的后果是控制器按 `X-Sedge-Instance` 把每次执行器调用判成 401，只在渲染或构建时暴露。
 - `verify-hosted.sh` 补三处：密钥环解析先去掉换行（手写多行 JSON 原来误报「不是 32 字节」）；`SEDGE_CORE_MEMORY` 必须带单位（纯数字会被 compose 当成字节数，与 `resources.yaml` 档位静默不符）；`controller.sock` 的 mtime 与控制器启动时间比较（`compose down` 不删 socket 文件，残留会让「已建立」假通过）。
 - `tests/go-production-stack.py` 的 `teardown` 去掉 `down -v`：数据目录改成绑定目录后没有命名卷可删。
+- 两个部署脚本加平台守卫：它们只用 GNU coreutils（`stat -c`、`date -d`、`install -o/-g`）并依赖「宿主 `${SEDGE_ROOT}` 上的 `1000:1000` 就是容器里的 `1000:1000`」，在 macOS 的 BSD 工具上会停在 `stat` 或 `install` 上报一句对不上原因的错误。现在 `uname -s` 不是 Linux 时直接说明平台不符。验证机（Mac Mini + Docker Desktop）与部署主机（Linux）不是同一类系统，这一条把两者的差别挡在入口处。
 - 文档：`docs/container-images.md` 的托管流程改为四步并新增「从命名卷迁移」一节（拷贝旧卷 → 删旧 `.env` → 再跑 prepare，顺序反了会拿到一个能启动但执行器全 401 的实例）；`docs/go-container-deployment.md` 的建号段补上「必须在启动前」的前提。
 
 ## Unreleased — 2026-10-29

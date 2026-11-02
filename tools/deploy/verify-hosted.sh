@@ -22,6 +22,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# 权限与属主的判定用 GNU 的 stat -c、socket 新鲜度用 date -d，macOS 的 BSD 工具没有这些
+# 写法；与其在第一个 stat 上报一句看不懂的错，不如在这里说清楚。
+if [ "$(uname -s)" != 'Linux' ]; then
+  echo "verify-hosted.sh 面向 Linux 部署主机（依赖 GNU coreutils 与 1000:1000 的 uid 语义）；当前是 $(uname -s)。" >&2
+  exit 1
+fi
+
 config="$root/config"
 failures=0
 ok() { printf '  [ok]   %s\n' "$*"; }

@@ -86,6 +86,11 @@ config="$root/config"
 
 # 0. 前置条件：容器内进程以 1000:1000 运行，目录要由 root 建好并交给它。
 step "检查环境"
+# 脚本用的是 GNU coreutils 与 Linux 的 uid 语义：stat -c、date -d、install -o/-g，以及
+# 「宿主上的 1000:1000 就是容器里的 1000:1000」。macOS 的 BSD 工具没有这些写法，
+# 会停在 stat 或 install 上，报错还看不出是平台问题，所以先拦住。
+[ "$(uname -s)" = 'Linux' ] ||
+  fail "本脚本面向 Linux 部署主机（依赖 GNU coreutils 与 1000:1000 的 uid 语义）；当前是 $(uname -s)，请在 Linux 主机或 Linux 容器里执行"
 [ "$(id -u)" -eq 0 ] || fail "请用 root 运行（sudo）；目录要建成 1000:1000 并收紧到 0600"
 command -v docker >/dev/null 2>&1 || fail "缺少 docker 命令"
 [ -S /var/run/docker.sock ] || fail "/var/run/docker.sock 不存在或不是 socket；请在本机 daemon 上执行"

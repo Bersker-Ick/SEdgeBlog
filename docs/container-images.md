@@ -108,21 +108,28 @@ bash tools/deploy/pull-images.sh sha-1a2b3c4d
 
 编排里只有 `core` 和 `controller`：三个执行器镜像由控制器按 `templates.json` 里的镜像 ID 自己起一次性容器，不写进编排。
 
-### 三步
+### 四步
 
 ```sh
 # 1. 拉镜像、推导配置、写 .env 与目录权限（需要 root，幂等）
 sudo bash tools/deploy/prepare-hosted.sh --tag sha-<8 位> --origin https://admin.example.com
 
 # 2. 面板「容器 → 编排 → 创建编排」：名称填 sedgeblog-go，
-#    内容粘贴 deploy/go/compose.hosted.yml，环境变量按上一步打印的内容填。
+#    内容粘贴 /opt/sedgeblog/compose.hosted.yml，环境变量按上一步打印的内容填。
 
-# 3. 启动编排后建号，再跑自检
-docker exec sedgeblog-go-core-1 sedge setup --username=admin --password-file=/run/config/initial-password.txt
+# 3. 启动之前先建号
+docker compose --env-file /opt/sedgeblog/.env -f /opt/sedgeblog/compose.hosted.yml run --rm --no-deps core \
+  setup --username=admin --password-file=/run/config/initial-password.txt
+
+# 4. 启动编排后自检
 sudo bash tools/deploy/verify-hosted.sh --root /opt/sedgeblog
 ```
 
-第 1 步做的正是原先要手抄的那些：拉五个镜像、把三个执行器的 `sha256` ID 填进 `templates.json`、用 `--describe` 读主题运行时摘要、用 `--version` 读 libvips 版本、`resources generate` 出资源档并把 `mem_limit` 回填进 `.env`、`runner --check` 拿 `resourceRevision`、在临时库上 `instance init` 取 `instanceId`、生成九份配置、建目录设 `1000:1000`、算 `SEDGE_DOCKER_GID`。它对**已存在的文件一律不动**，所以重跑只补缺失项，不会冲掉在跑实例的配置。
+第 3 步必须早于第 4 步，顺序不能反：`sedge serve` 在整个进程生命周期持 `blog.sqlite.core.lock`（`LOCK_EX`），核心起来之后任何 `sedge setup`——包括 `docker exec` 进 core 容器执行——都会被拒（`another core or CLI owns this database`）。用 `compose run` 而不是手搓 `docker run`，是因为它按服务定义继承环境变量与 `/data`、`/run/config` 挂载；`sedge setup` 之前会走 `config.Load`，漏掉 `SEDGE_AUTH_ORIGINS` 这类变量时报的是配置错误，不是缺参数，很难对上原因。`prepare-hosted.sh` 已把编排文件放到 `/opt/sedgeblog/compose.hosted.yml`，并生成 32 字符随机密码到 `config/initial-password.txt`（`0600`、`1000:1000`），建号成功后删掉。已有管理员时这一步报 `administrator already exists`，属预期。
+
+第 1 步做的正是原先要手抄的那些：拉五个镜像、把三个执行器的 `sha256` ID 填进 `templates.json`、用 `--describe` 读主题运行时摘要、用 `--version` 读 libvips 版本、`resources generate` 出资源档并把 `mem_limit` 回填进 `.env`、`runner --check` 拿 `resourceRevision`、在 `$SEDGE_ROOT/data` 上 `instance init` 或 `instance inspect` 取 `instanceId`、生成九份配置、建目录设 `1000:1000`、算 `SEDGE_DOCKER_GID`。它对**已存在的文件一律不动**，所以重跑只补缺失项，不会冲掉在跑实例的配置。
+
+`instanceId` 那条有个例外值得知道：实例已经在跑时，第 9 步会跳过读取。因为读它要用 `instance inspect`，而它和核心抢同一把写锁；`runner-tokens.json` 已经存在时 `instanceId` 也没有别的用途，所以「改 `.env` → 重跑 `prepare`」在运行中能正常完成，这正是升级流程依赖的行为。
 
 人只需要给三件事：`--tag`、`--origin`、`--root`。字段清单与含义见 [`deploy/go/compose.env.example`](../deploy/go/compose.env.example)。
 
@@ -140,6 +147,8 @@ sudo bash tools/deploy/verify-hosted.sh --root /opt/sedgeblog
 | `$SEDGE_ROOT/runner-state` | 控制器状态与资源租约                    |
 | `$SEDGE_ROOT/runner-socket` | 核心与控制器之间的 Unix socket          |
 | `$SEDGE_ROOT/bridges`     | 上传执行器的写盘桥接，必须在 Docker data-root 之外 |
+| `$SEDGE_ROOT/.env`        | 编排的环境变量，`0600`                   |
+| `$SEDGE_ROOT/compose.hosted.yml` | 编排文件副本，面板粘贴与 `compose run` 建号都用它 |
 
 目录要**先建好再启动**，顺序不能反：Docker 遇到不存在的绑定源会以 root 建空目录，之后容器以 `1000:1000` 读写会失败。`prepare-hosted.sh` 已按这个顺序建好，`verify-hosted.sh` 会检查属主。手建时注意 `install -d` 只把最后一级设成 `700`，`$SEDGE_ROOT` 本身要留 `755`——容器里的 UID 1000 靠这层才穿得进路径，把父目录改成 `700 root` 会让绑定挂载在启动时直接报权限不足。
 - 面板上「重建」一类按钮对此无意义：文件里没有 `build:`，换镜像只能靠下面的拉取步骤。
@@ -156,6 +165,7 @@ sudo bash tools/deploy/verify-hosted.sh --root /opt/sedgeblog
 | `executors.json`、`core-token.txt`                                                                  | 控制器 socket、token 路径与每类执行器的摘要限额；`core-token.txt` 至少 32 字符 |
 | `security-keyring.json`                                                                             | 两步验证密钥；缺失时核心仍启动，但 TOTP 登录返回 503                        |
 | `targets.json`、`disk-slots.json`、`upload-policies.json`                                           | 未启用时分别是 `[]`、`[]`、`{}`；空上传策略允许启动但拒绝上传               |
+| `initial-password.txt`                                                                              | 建号用的一次性密码（32 字符随机值）；`sedge setup` 成功后删除               |
 
 `security-keyring.json` 以前没有任何工具能生成：手工路线上不自己拼一份 32 字节 base64，两步验证就会在运行期静默失败（`SECURITY_KEY_UNAVAILABLE` 返回 503，并不阻止启动，只在用户去开它时才暴露）。`prepare-hosted.sh` 现在生成它，`verify-hosted.sh` 会验证它能解码为 32 字节。
 
@@ -169,7 +179,22 @@ sudo bash tools/deploy/verify-hosted.sh --root /opt/sedgeblog
 sudo bash tools/deploy/prepare-hosted.sh --tag sha-<新 8 位> --origin <同一地址>
 ```
 
-它拉新镜像并补上缺失的文件，但**不覆盖已存在的 `.env`**：两个镜像变量要手改，然后在面板里重启编排。执行器不同——`templates.json` 里三个镜像 ID 变了，必须一起改并重启控制器（它只在启动时读这些文件），否则已冻结的任务仍按旧 ID 起容器。改完跑一次 `verify-hosted.sh`。
+实例运行中可以重跑：核心持着数据库写锁，但 `runner-tokens.json` 已存在时脚本不再去读 `instanceId`，所以不会被「another core or CLI owns this database」挡住。
+
+它拉新镜像并补上缺失的文件，但**不覆盖已存在的 `.env`**：两个镜像变量要手改，然后在面板里重启编排。执行器不同——`templates.json` 里三个镜像 ID 必须一起改并重启控制器（它只在启动时读这些文件），否则已冻结的任务仍按旧 ID 起容器。脚本发现模板里的 ID 与新拉取的镜像不一致时会打一条警告，但它不改文件。改完跑一次 `verify-hosted.sh`。
+
+### 从命名卷迁移
+
+如果这套实例早先用命名卷跑过（`docker volume ls | grep core_data`，名字通常是 `<项目名>_core_data`），新编排不会再挂它。顺序必须是这样，反过来会得到一个「能启动、但渲染和构建全 401」的实例：
+
+1. 停容器，确认旧卷还在，用一次性容器把它整卷拷到宿主目录：`docker run --rm -v <旧卷名>:/from:ro -v /opt/sedgeblog/data:/to alpine cp -a /from/. /to/`，然后 `chown -R 1000:1000 /opt/sedgeblog/data`（否则 `prepare` 的 `instance inspect` 连读都读不到）。
+2. 删掉 `/opt/sedgeblog/.env`（旧版只有 `SEDGE_GO_CONFIG_DIR`，没有 `SEDGE_ROOT`；`prepare` 不覆盖已存在的 `.env`，留着会直接报 `required variable SEDGE_ROOT is missing`）。
+3. **现在**才跑 `prepare-hosted.sh`——它用拷来的**旧库**读 `instanceId`，`runner-tokens.json` 的键因此和旧库的 `ops_settings.instance_id` 对得上。
+4. 建号（旧库已有管理员时跳过）→ 启动 → `verify-hosted.sh`。
+
+反过来先跑 `prepare`（用新建的空库拿到一个新的 `instanceId`）再拷旧库，控制器会按 `X-Sedge-Instance` 把每一次执行器调用判成 401，而错误只在真正渲染或构建时出现。脚本在 `data/blog.sqlite.installation.json` 存在时会比对两边的 `instanceId`，对不上直接失败——但迁移过来的库通常没有这个标记文件，所以别指望它兜底。
+
+拷贝时不要连 `-wal` / `-shm` 一起带到旧主库旁边：那次运行如果是异常结束的，残留日志会和旧主库混成不一致的状态。需要带走就把三个文件一起拷，且只在该库没有任何进程打开时进行。
 
 ### 与面板共管同一个 Docker 时的纪律
 

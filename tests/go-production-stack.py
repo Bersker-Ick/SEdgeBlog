@@ -1205,7 +1205,9 @@ def teardown(ctx):
                      + docker(['ps', '-a', '--filter', 'label=com.docker.compose.project=' + ctx['project'],
                                '--format', '{{.Names}}'], timeout=180).stdout.split())
     existed = any(name == ctx['project'] or name.startswith(ctx['project'] + '_') for name in project_names)
-    compose(ctx, ['down', '-v', '--remove-orphans', '--timeout', '30'], timeout=1200, check=False)
+    # 不带 -v：数据目录现在是宿主绑定目录，没有命名卷可删，`-v` 只会在别的项目残留卷
+    # 与本次同名时造成误删的错觉。
+    compose(ctx, ['down', '--remove-orphans', '--timeout', '30'], timeout=1200, check=False)
     problems = []
     containers = docker(['ps', '-a', '--filter', 'label=com.docker.compose.project=' + ctx['project'],
                          '--format', '{{.Names}}'], timeout=180).stdout.split()

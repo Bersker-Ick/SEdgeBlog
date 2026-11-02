@@ -11,6 +11,13 @@
 # 幂等：已存在的文件一律不覆盖（与安装器同一语义），重跑只补缺失项，不会冲掉在跑实例
 # 的配置。要换版本请改 .env 里的两个镜像变量并重跑 pull-images.sh，不要删配置重来。
 #
+# 实例运行中也能重跑：第 9 步只在 runner-tokens.json 还不存在时才去读 instanceId，因为
+# 核心在 serve 期间一直持着 blog.sqlite.core.lock（LOCK_EX），那时任何 instance 子命令
+# 都会被拒（another core or CLI owns this database）。instanceId 的唯一用途就是这个文件。
+#
+# 建号必须在**启动编排之前**做：sedge setup 也要拿同一把锁，核心起来之后用 docker exec
+# 建号必然失败。完成提示里给出的 compose run 命令就是为此准备的。
+#
 # 需要 root：目录必须建成 1000:1000 并收紧到 0600，否则容器内的非 root 进程读写不到。
 set -euo pipefail
 
@@ -205,18 +212,29 @@ executor_limit() {
 }
 
 # 9. instanceId 只能从初始化过的数据库里读，而它是控制器令牌映射的键。
+#    但核心运行期间独占数据库写锁，这里再 inspect 必然失败；而 runner-tokens.json 一旦
+#    存在，instanceId 就没有别的用途了——跳过读取才能让「改 .env → 重跑本脚本」在实例
+#    运行中完成。反过来，这个文件缺失时必须读到，否则控制器拿不到任何令牌。
 step "准备数据库"
+instance_id=''
 if [ -f "$root/data/blog.sqlite" ]; then
-  instance_json="$(run_frozen -v "$root/data:/data" -- "$id_core" instance inspect --db=/data/blog.sqlite)"
-  echo "沿用已有数据库"
+  if [ -e "$config/runner-tokens.json" ]; then
+    echo "沿用已有数据库（runner-tokens.json 已存在，跳过 instanceId 读取）"
+  else
+    instance_json="$(run_frozen -v "$root/data:/data" -- "$id_core" instance inspect --db=/data/blog.sqlite)"
+    instance_id="$(json_field "$instance_json" instanceId)"
+    echo "沿用已有数据库"
+  fi
 else
   instance_json="$(run_frozen -v "$root/data:/data" -- "$id_core" instance init --db=/data/blog.sqlite)"
+  instance_id="$(json_field "$instance_json" instanceId)"
   echo "已初始化空数据库"
 fi
 # init 会一并写下 blog.sqlite.installation.json（0600），只 chown 主库会让核心在读安装标记时被拒。
 chown -R 1000:1000 "$root/data"
-instance_id="$(json_field "$instance_json" instanceId)"
-[[ "$instance_id" =~ ^[A-Za-z0-9_-]{4,64}$ ]] || fail "数据库没有返回有效 instanceId"
+if [ -n "$instance_id" ]; then
+  [[ "$instance_id" =~ ^[A-Za-z0-9_-]{4,64}$ ]] || fail "数据库没有返回有效 instanceId"
+fi
 
 # 10. 核心与控制器共用这个 token；至少 32 字符，控制器按 0600 socket 校验。
 write_once() {
@@ -242,8 +260,21 @@ fi
 token="$(cat "$config/core-token.txt")"
 [[ "$token" =~ ^[A-Za-z0-9_-]{32,}$ ]] || fail "$config/core-token.txt 内容无效（至少 32 字符）"
 
+if [ ! -e "$config/runner-tokens.json" ]; then
+  [ -n "$instance_id" ] || fail "没有读到 instanceId，无法生成 runner-tokens.json"
+fi
 write_once "$config/runner-tokens.json" "{\"$instance_id\":\"$token\"}
 "
+# 迁移最常见的错序：先用新建的空库跑过一遍本脚本，再把旧库拷进 data。两边 instanceId
+# 不同时控制器按 X-Sedge-Instance 一律 401，只在渲染和构建时才暴露。安装标记不用开库、
+# 不占锁，所以能读到就顺手比一次——这是唯一能在启动前发现该错序的检查点。
+marker="$root/data/blog.sqlite.installation.json"
+if [ -f "$marker" ]; then
+  marker_id="$(json_field "$(tr -d '\n' <"$marker")" instanceId)"
+  if [ -n "$marker_id" ] && ! grep -q "\"$marker_id\"" "$config/runner-tokens.json"; then
+    fail "数据库属于实例 $marker_id，而 $config/runner-tokens.json 里没有它的键：配置与数据不是同一实例。恢复旧库时请先删掉该文件再重跑本脚本"
+  fi
+fi
 write_once "$config/targets.json" "[]
 "
 write_once "$config/upload-policies.json" "{}
@@ -266,6 +297,19 @@ EOF
 )"
 write_once "$config/templates.json" "$templates
 "
+# 换标签重跑时 templates.json 必须保留旧的镜像 ID（它按摘要冻结在跑任务的绑定），代价是
+# 升级不会自动生效。不覆盖是对的，但静默保留会让「跑过 prepare 就以为升好了」——这里明说。
+if [ -e "$config/templates.json" ]; then
+  stale=''
+  for pair in "build/render=$id_executor" "media/inspect=$id_media" "upload=$id_upload"; do
+    kind="${pair%%=*}"
+    want="${pair#*=}"
+    grep -q "$want" "$config/templates.json" || stale="$stale $kind"
+  done
+  if [ -n "$stale" ]; then
+    echo "警告：templates.json 里的执行器仍指向旧镜像——$stale（本次拉取的是 $tag）。模板按镜像 ID 冻结，升级要手改这三处并重启控制器，否则新任务仍用旧镜像。" >&2
+  fi
+fi
 
 bindings=''
 for kind in build render media inspect upload; do
@@ -327,24 +371,58 @@ EOF
   echo "已生成：$env_file"
 fi
 
+# 13. 编排文件落到根目录：面板那边要粘贴内容，更重要的是建号要用它——`compose run`
+#     继承服务定义的环境变量与挂载，手搓 docker run 会漏掉 config.Load 要求的
+#     SEDGE_AUTH_ORIGINS 一类变量，报错指向配置而不是缺参数。
+step "放置编排文件"
+compose_src="$(cd -- "$(dirname -- "$0")/../.." 2>/dev/null && pwd)/deploy/go/compose.hosted.yml"
+if [ -f "$compose_src" ]; then
+  if [ -e "$root/compose.hosted.yml" ]; then
+    echo "已存在，未改动：$root/compose.hosted.yml"
+  else
+    install -m 644 "$compose_src" "$root/compose.hosted.yml"
+    echo "已就绪：$root/compose.hosted.yml"
+  fi
+else
+  echo "警告：找不到 $compose_src，跳过编排文件复制（请手动放置，否则下面的建号命令用不了）" >&2
+fi
+
+# 14. 建号用的一次性密码。sedge setup 要求 14–2048 字符，这里直接给 32 字符随机值：
+#     让人自己想密码是这条链上唯一没有校验的一步，短于 14 字符时容器只报一句
+#     initial password must have 14 to 2048 characters。
+step "准备建号密码"
+password_file="$config/initial-password.txt"
+if [ -e "$password_file" ]; then
+  echo "已存在，保留：$password_file"
+else
+  head -c 24 /dev/urandom | base64 | tr -d '\n=' >"$password_file"
+  chown 1000:1000 "$password_file"
+  chmod 600 "$password_file"
+  echo "已生成：$password_file（建号成功后请删除）"
+fi
+
 cat <<EOF
 
-==> 完成。接下来在面板里做三件事
+==> 完成。接下来四件事
 
-1. 新建编排，名称填 sedgeblog-go，内容粘贴 deploy/go/compose.hosted.yml。
+1. 面板「容器 → 编排 → 创建编排」，名称填 sedgeblog-go，内容粘贴 $root/compose.hosted.yml。
+
 2. 把下面这份环境变量填到面板的环境变量页（与 $env_file 内容一致）：
 
 $(cat "$env_file")
 
-3. 启动编排，然后建号：
+3. **启动之前**先建号。核心在 serve 期间独占数据库写锁，编排起来之后 setup 会被拒
+   （another core or CLI owns this database），所以这一步不能放到启动之后：
 
-   docker exec sedgeblog-go-core-1 sedge setup --username=admin --password-file=/run/config/initial-password.txt
+   docker compose --env-file $env_file -f $root/compose.hosted.yml run --rm --no-deps core \\
+     setup --username=admin --password-file=/run/config/initial-password.txt
 
-   密码文件先写进 $config/initial-password.txt（0600、属主 1000:1000），成功后删掉。
+   密码在 $password_file（0600、属主 1000:1000），成功后删掉。已有管理员时这一步会报
+   administrator already exists，属预期，跳过即可。
 
-反代指向 127.0.0.1:$port。启动后跑自检：
+4. 在面板里启动编排，反代指向 127.0.0.1:$port，然后自检：
 
-  sudo bash tools/deploy/verify-hosted.sh --root $root
+   sudo bash tools/deploy/verify-hosted.sh --root $root
 
 面板上的三条纪律：不要清理「未使用镜像」（执行器镜像没有常驻容器持有）、不要停止
 sedge-v2-* / sedge-warm-* 容器（那是正在跑的任务）、备份用 tools/manage.ts 而不是面板备份。

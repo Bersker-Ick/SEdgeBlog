@@ -48,7 +48,7 @@ docker build -f Dockerfile.upload -t sedge-upload:migration-v2 .
 
 `executors.example.json`、`templates.example.json` 展示单项格式，替换占位值后按实际启用的执行器扩展。`render/build` 使用 `Dockerfile.executor` 镜像；`media/inspect` 使用原生媒体镜像；`upload` 使用上传镜像。控制器不读取核心安全密钥、存储凭据或部署目标。上传通道与工作盘配置见 [上传执行器说明](go-runner-uploads.md)。工作盘在控制器内的路径要通过本地 Compose override 显式挂载，`hostPath` 则填写 Docker daemon 看到的同一文件系统路径。
 
-核心首次建号使用 `sedge setup --username=ADMIN --password-file=/run/config/initial-password.txt`。密码文件通过只读挂载提供，成功后移除。已有管理员的数据库会拒绝重复初始化。控制器 token 映射使用数据库 `ops_settings.instance_id`；读取停止状态的数据副本，避免直接复制活动 SQLite 文件。
+核心首次建号使用 `sedge setup --username=ADMIN --password-file=/run/config/initial-password.txt`。密码文件通过只读挂载提供，成功后移除。已有管理员的数据库会拒绝重复初始化。这个命令必须在**核心启动之前**执行：`serve` 全程持 `blog.sqlite.core.lock`（`LOCK_EX`），核心起来之后 `setup` 会被拒（`another core or CLI owns this database`）。控制器 token 映射使用数据库 `ops_settings.instance_id`；读取停止状态的数据副本，避免直接复制活动 SQLite 文件。
 
 取得资源修订：
 

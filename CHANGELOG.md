@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — 2026-11-02
+
+### 修掉面板托管流程里两个由数据库锁造成的死结
+
+- **运行中重跑 `prepare-hosted.sh` 不再失败。** `sedge serve` 全程持 `blog.sqlite.core.lock`（`LOCK_EX`），而脚本第 9 步 `instance inspect` 对同一文件用 `LOCK_NB`；实测持锁时任何子命令都被拒（`another core or CLI owns this database`），导致文档的「改 tag → 重跑 prepare → 改 .env 重启」走不到第二步。现在 `runner-tokens.json` 已存在时跳过 `instanceId` 读取——该 ID 唯一的用途就是这个文件。
+- **建号改到启动之前。** `sedge setup` 也要拿同一把锁，文档原来让 `docker exec` 进 core 容器建号，核心一起来就必然失败。改为 `docker compose … run --rm --no-deps core setup`：它按服务定义继承环境变量与挂载，而 `setup` 在写库前会走 `config.Load`，手搓 `docker run` 漏掉 `SEDGE_AUTH_ORIGINS` 时报的是配置错误而不是缺参数。
+- `prepare` 把 `deploy/go/compose.hosted.yml` 复制到 `$SEDGE_ROOT`（面板粘贴与建号共用），并生成 32 字符随机密码到 `config/initial-password.txt`——`sedge setup` 要求 14–2048 字符，这是链上唯一没有校验的一步。
+- 两处新增的「差一点就静默」检查：`templates.json` 的镜像 ID 与新拉取的 tag 不一致时打警告（仍不覆盖，但不再让人以为升级已生效）；`data/blog.sqlite.installation.json` 的 `instanceId` 与 `runner-tokens.json` 的键不一致时直接失败——「先 prepare 再拷旧库」的后果是控制器按 `X-Sedge-Instance` 把每次执行器调用判成 401，只在渲染或构建时暴露。
+- `verify-hosted.sh` 补三处：密钥环解析先去掉换行（手写多行 JSON 原来误报「不是 32 字节」）；`SEDGE_CORE_MEMORY` 必须带单位（纯数字会被 compose 当成字节数，与 `resources.yaml` 档位静默不符）；`controller.sock` 的 mtime 与控制器启动时间比较（`compose down` 不删 socket 文件，残留会让「已建立」假通过）。
+- `tests/go-production-stack.py` 的 `teardown` 去掉 `down -v`：数据目录改成绑定目录后没有命名卷可删。
+- 文档：`docs/container-images.md` 的托管流程改为四步并新增「从命名卷迁移」一节（拷贝旧卷 → 删旧 `.env` → 再跑 prepare，顺序反了会拿到一个能启动但执行器全 401 的实例）；`docs/go-container-deployment.md` 的建号段补上「必须在启动前」的前提。
+
 ## Unreleased — 2026-10-29
 
 ### 依赖告警对齐 Dependabot：14 条已修，3 条记录为不可达

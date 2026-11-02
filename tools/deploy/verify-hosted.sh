@@ -45,6 +45,15 @@ if [ -f "$env_file" ]; then
     # 面板可能把变量存在自己的环境变量页而不是文件里，缺失只提示，由后面的实际检查兜底。
     grep -q "^$name=" "$env_file" || warn "$env_file 缺少 $name（若已在面板环境变量页填写可忽略）"
   done
+  # 内存必须带单位：写成字节数也「能跑」，但与 resources.yaml 的档位和 resourceRevision
+  # 对不上——档位改了这里没改是很典型的手改事故，值得单独判一次。
+  core_memory="$(sed -n 's/^SEDGE_CORE_MEMORY=//p' "$env_file" | head -n 1)"
+  if [ -n "$core_memory" ]; then
+    case "$core_memory" in
+      *[kKmMgG]) ok "SEDGE_CORE_MEMORY=$core_memory" ;;
+      *) bad "SEDGE_CORE_MEMORY=$core_memory 没有单位，compose 会当成字节数（应为 384m 这类 MiB 值）" ;;
+    esac
+  fi
 else
   warn "$env_file 不存在（面板可能把变量存在自己的环境变量页里）"
 fi
@@ -87,8 +96,10 @@ if [ -d "$config" ]; then
 
   # 密钥环格式错不会阻止启动，只会让两步验证在运行期返回 503，静默到用户去点它才暴露。
   if [ -f "$config/security-keyring.json" ]; then
-    # 容忍手写时带空格；只取第一个密钥做解码长度校验（Go 侧要求每个都是 32 字节）。
-    key="$(sed -n 's/.*"keys"[[:space:]]*:[[:space:]]*{[^}]*"[^"]*"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$config/security-keyring.json" | head -n 1)"
+    # 容忍手写时带空格与换行；只取第一个密钥做解码长度校验（Go 侧要求每个都是 32 字节）。
+    key="$(tr -d '\r\n' <"$config/security-keyring.json" \
+      | sed -n 's/.*"keys"[[:space:]]*:[[:space:]]*{[^}]*"[^"]*"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+      | head -n 1)"
     encoded="$(printf '%s' "$key" | base64 -d 2>/dev/null | wc -c | tr -d ' ')"
     if [ "$encoded" = '32' ]; then
       ok "密钥环可解码为 32 字节（两步验证可用）"
@@ -137,8 +148,18 @@ else
   state="$(docker inspect --format '{{.State.Status}}' "$controller_id")"
   [ "$state" = 'running' ] && ok "controller $state" || bad "controller 状态是 $state"
   # socket 在控制器取得排他状态锁并读完全部配置后才创建，所以它就是就绪信号。
-  if [ -S "$root/runner-socket/controller.sock" ]; then
-    ok "控制器 socket 已建立"
+  # 但 compose down 不会删掉这个文件，控制器若在本次启动里因配置校验失败而没建新 socket，
+  # 残留的旧文件会让「已建立」假通过。比一次 mtime 与容器启动时间才靠得住。
+  sock="$root/runner-socket/controller.sock"
+  if [ -S "$sock" ]; then
+    sock_mtime="$(stat -c '%Y' "$sock" 2>/dev/null || echo 0)"
+    started="$(docker inspect --format '{{.State.StartedAt}}' "$controller_id" 2>/dev/null || true)"
+    started_epoch="$(date -d "$started" +%s 2>/dev/null || echo 0)"
+    if [ "$started_epoch" -gt 0 ] && [ "$sock_mtime" -lt $((started_epoch - 5)) ]; then
+      bad "控制器 socket 早于本次启动（$(date -d "@$sock_mtime" '+%F %T')），是上次遗留的文件，不能当作就绪"
+    else
+      ok "控制器 socket 已建立"
+    fi
   else
     bad "控制器 socket 未建立：配置未通过校验时它不会创建 socket，先看 controller 日志"
   fi

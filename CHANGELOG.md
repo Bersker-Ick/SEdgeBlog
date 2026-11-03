@@ -11,6 +11,7 @@
 - `verify-hosted.sh` 补三处：密钥环解析先去掉换行（手写多行 JSON 原来误报「不是 32 字节」）；`SEDGE_CORE_MEMORY` 必须带单位（纯数字会被 compose 当成字节数，与 `resources.yaml` 档位静默不符）；`controller.sock` 的 mtime 与控制器启动时间比较（`compose down` 不删 socket 文件，残留会让「已建立」假通过）。
 - `tests/go-production-stack.py` 的 `teardown` 去掉 `down -v`：数据目录改成绑定目录后没有命名卷可删。
 - 两个部署脚本加平台守卫：它们只用 GNU coreutils（`stat -c`、`date -d`、`install -o/-g`）并依赖「宿主 `${SEDGE_ROOT}` 上的 `1000:1000` 就是容器里的 `1000:1000`」，在 macOS 的 BSD 工具上会停在 `stat` 或 `install` 上报一句对不上原因的错误。现在 `uname -s` 不是 Linux 时直接说明平台不符。验证机（Mac Mini + Docker Desktop）与部署主机（Linux）不是同一类系统，这一条把两者的差别挡在入口处。
+- **修掉一个按文档走必然起不来的配置**：`prepare` 原来把 `disk-slots.json` 写成 `[]`，同时照常注册 `upload` 执行器；而上传执行器在 `resources.yaml` 里声明了 disk pool，控制器启动时会为每个「有模板且用 disk pool」的 kind 找一个容量与 inode 都够的槽位，找不到就以 `executor upload: no verified disk slot fits its byte and inode ceilings` 退出，`core` 因 `service_healthy` 不满足而根本不会启动。现在槽位为空时不注册 `upload` 模板（上传接口不可用，而不是整栈起不来）；发现旧模板里还留着 `upload` 时直接报错并给出两条出路，不让它以崩溃形式暴露。安装器路线不受影响——它会预建 `upload.ext4` 并登记真实槽位。
 - 文档：`docs/container-images.md` 的托管流程改为四步并新增「从命名卷迁移」一节（拷贝旧卷 → 删旧 `.env` → 再跑 prepare，顺序反了会拿到一个能启动但执行器全 401 的实例）；`docs/go-container-deployment.md` 的建号段补上「必须在启动前」的前提。
 
 ## Unreleased — 2026-10-29

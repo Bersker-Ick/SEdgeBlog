@@ -43,8 +43,10 @@ docker build -f Dockerfile.upload -t sedge-upload:migration-v2 .
 | --- | --- |
 | `runner-tokens.json` | `{ "实际 instance_id": "本实例 token" }` |
 | `templates.json` | `build/render/media/inspect/upload` 的固定镜像与执行器摘要 |
-| `disk-slots.json` | 已预置并限制容量和 inode 的上传工作盘列表 |
+| `disk-slots.json` | 已预置并限制容量和 inode 的上传工作盘列表；为空时不要注册 `upload` 模板 |
 | `upload-policies.json` | 按实例授权的对象存储精确主机与端口列表 |
+
+`disk-slots.json` 与 `upload` 模板必须同时成立或同时不成立：`resources.yaml` 里上传执行器声明了 disk pool，控制器启动时会为每个「有模板且用 disk pool」的 kind 找一个容量与 inode 都够的槽位，找不到就以 `executor upload: no verified disk slot fits its byte and inode ceilings` 退出。`prepare-hosted.sh` 因此在槽位为空时不写 `upload` 模板，并在发现旧模板里还留着 `upload` 时直接报错而不是让它启动失败。
 
 `executors.example.json`、`templates.example.json` 展示单项格式，替换占位值后按实际启用的执行器扩展。`render/build` 使用 `Dockerfile.executor` 镜像；`media/inspect` 使用原生媒体镜像；`upload` 使用上传镜像。控制器不读取核心安全密钥、存储凭据或部署目标。上传通道与工作盘配置见 [上传执行器说明](go-runner-uploads.md)。工作盘在控制器内的路径要通过本地 Compose override 显式挂载，`hostPath` 则填写 Docker daemon 看到的同一文件系统路径。
 

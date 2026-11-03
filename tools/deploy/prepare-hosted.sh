@@ -287,37 +287,63 @@ write_once "$config/upload-policies.json" "{}
 write_once "$config/disk-slots.json" "[]
 "
 
-# 上传工作盘默认不启用：面板宿主上开 loop 设备风险高，需要时按文档单独准备。
+# 上传执行器在 resources.yaml 里声明了 diskPool，只要 templates.json 里还有 upload，
+# 控制器就要求 disk-slots.json 至少登记一个通过校验、容量与 inode 都够的槽位；空数组会让
+# 它启动即退出（executor upload: no verified disk slot fits its byte and inode ceilings）。
+# 面板宿主上开 loop 设备风险高，所以默认不启用：没有槽位就不注册这个 kind，而不是留一个
+# 必然启动失败的组合。
+slots_enabled=0
+if [ "$(tr -d ' \n' <"$config/disk-slots.json")" != '[]' ]; then
+  slots_enabled=1
+fi
+kinds='build render media inspect'
+if [ "$slots_enabled" = 1 ]; then
+  kinds="$kinds upload"
+else
+  echo "未配置上传工作盘：本次不注册 upload 执行器（要启用请先按文档准备槽位并写入 $config/disk-slots.json）"
+fi
 
 # 同一执行器镜像服务多个 kind，模板按镜像 ID 冻结，改标签不会改变已冻结任务的绑定。
-templates="$(cat <<EOF
-{
-  "build": {"image": "$id_executor", "executorDigest": "${id_executor#sha256:}", "network": "none"},
-  "render": {"image": "$id_executor", "executorDigest": "${id_executor#sha256:}", "network": "none"},
-  "media": {"image": "$id_media", "executorDigest": "${id_media#sha256:}", "network": "none"},
-  "inspect": {"image": "$id_media", "executorDigest": "${id_media#sha256:}", "network": "none"},
-  "upload": {"image": "$id_upload", "executorDigest": "${id_upload#sha256:}", "network": "none"}
-}
-EOF
-)"
+templates="{
+  \"build\": {\"image\": \"$id_executor\", \"executorDigest\": \"${id_executor#sha256:}\", \"network\": \"none\"},
+  \"render\": {\"image\": \"$id_executor\", \"executorDigest\": \"${id_executor#sha256:}\", \"network\": \"none\"},
+  \"media\": {\"image\": \"$id_media\", \"executorDigest\": \"${id_media#sha256:}\", \"network\": \"none\"},
+  \"inspect\": {\"image\": \"$id_media\", \"executorDigest\": \"${id_media#sha256:}\", \"network\": \"none\"}"
+if [ "$slots_enabled" = 1 ]; then
+  templates="$templates,
+  \"upload\": {\"image\": \"$id_upload\", \"executorDigest\": \"${id_upload#sha256:}\", \"network\": \"none\"}"
+fi
+templates="$templates
+}"
 write_once "$config/templates.json" "$templates
 "
 # 换标签重跑时 templates.json 必须保留旧的镜像 ID（它按摘要冻结在跑任务的绑定），代价是
 # 升级不会自动生效。不覆盖是对的，但静默保留会让「跑过 prepare 就以为升好了」——这里明说。
 if [ -e "$config/templates.json" ]; then
   stale=''
-  for pair in "build/render=$id_executor" "media/inspect=$id_media" "upload=$id_upload"; do
+  pairs="build/render=$id_executor media/inspect=$id_media"
+  if [ "$slots_enabled" = 1 ]; then
+    pairs="$pairs upload=$id_upload"
+  fi
+  for pair in $pairs; do
     kind="${pair%%=*}"
     want="${pair#*=}"
     grep -q "$want" "$config/templates.json" || stale="$stale $kind"
   done
   if [ -n "$stale" ]; then
-    echo "警告：templates.json 里的执行器仍指向旧镜像——$stale（本次拉取的是 $tag）。模板按镜像 ID 冻结，升级要手改这三处并重启控制器，否则新任务仍用旧镜像。" >&2
+    echo "警告：templates.json 里的执行器仍指向旧镜像——$stale（本次拉取的是 $tag）。模板按镜像 ID 冻结，升级要手改这几处并重启控制器，否则新任务仍用旧镜像。" >&2
+  fi
+  # 反向的一种脏状态：模板里留着 upload 但槽位是空的，控制器会直接拒绝启动。文件是
+  # 只写一次的，脚本不会替你删，只能把原因和两条出路说清楚。
+  if [ "$slots_enabled" = 0 ] && grep -q '"upload"' "$config/templates.json"; then
+    fail "$config/templates.json 里注册了 upload 执行器，但 $config/disk-slots.json 是空的：控制器启动时会报
+       executor upload: no verified disk slot fits its byte and inode ceilings
+       两条出路：配置上传工作盘并把槽位写进 disk-slots.json；或者从 templates.json、executors.json 里删掉 upload 后重启控制器"
   fi
 fi
 
 bindings=''
-for kind in build render media inspect upload; do
+for kind in $kinds; do
   case "$kind" in
     build | render) digest="${id_executor#sha256:}" ;;
     media | inspect) digest="${id_media#sha256:}" ;;

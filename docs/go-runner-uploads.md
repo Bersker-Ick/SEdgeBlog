@@ -8,6 +8,9 @@
 
 上传默认限制为 256 MiB 内存、15 分钟执行时间、601 MiB 输入、2 MiB 输出和 1 GiB 磁盘工作区。为 `upload` disk pool 预先配置经过控制器校验的独立限额文件系统，并通过 `--disk-slots-file` 提供。容器退出并完成清理后才释放工作区和资源占用；清理失败时继续保留预算。
 
+磁盘槽位与 `upload` 模板必须同时存在：控制器启动时为每个「有模板且声明 disk pool」的 kind 找一个容量与 inode 都够的槽位，找不到就退出（`executor upload: no verified disk slot fits its byte and inode ceilings`）。面板托管路线默认不启用上传——`tools/deploy/prepare-hosted.sh` 在 `disk-slots.json` 为空时不注册该模板，上传接口因此不可用而不是拖垮整个控制器。要启用就按上面准备限额文件系统，并把槽位写进 `disk-slots.json` 后重跑 `prepare`（它只补缺失文件，已有文件不动，因此需要手动补上 `templates.json` 的 `upload` 项或删掉该文件重跑）。
+
+
 ## 目标地址
 
 `--upload-policies-file` 接收 JSON 对象，每个键是供核心引用的策略名称：

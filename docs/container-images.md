@@ -32,11 +32,22 @@
 ## 在服务器上拉取
 
 ```sh
-docker login docker.cnb.cool -u <令牌所属账号> -p <访问令牌>
+# prepare-hosted.sh 以 root 运行，凭据必须落在 root 的 HOME 下，否则它拉镜像时仍是匿名
+sudo docker login docker.cnb.cool -u <令牌所属账号> -p <访问令牌>
 docker pull docker.cnb.cool/sorkai/sedgeblog/sedge-core:sha-1a2b3c4d
 ```
 
 仓库是私有的，所以拉取也要令牌：在 CNB 的访问令牌页面建一个只勾**制品库读**的令牌给服务器用，不要复用带代码写权限的令牌。流水线里用的是平台注入的临时令牌（`cnb` + `CNB_TOKEN`），构建结束即销毁，与服务器这份无关。
+
+**`docker login` 可能报 `unauthorized`，但凭据本身是对的。** CNB 的令牌端点在请求里没有 `scope` 时返回空响应体，而 `docker login` 的 `/v2/` 探测恰好不带 `scope`；`docker pull` 一定带，所以同一份令牌能拉取、不能登录。遇到这种情形直接写凭据文件，效果完全相同：
+
+```sh
+sudo install -d -m 700 /root/.docker
+printf '{"auths":{"docker.cnb.cool":{"auth":"%s"}}}' \
+  "$(printf '%s:%s' <令牌所属账号> <访问令牌> | base64 -w0)" | sudo tee /root/.docker/config.json >/dev/null
+sudo chmod 600 /root/.docker/config.json
+```
+
 
 ## 接到 Node 兼容路线上
 
@@ -164,7 +175,7 @@ sudo bash tools/deploy/verify-hosted.sh --root /opt/sedgeblog
 | `templates.json`                                                                                    | 五类执行器的镜像 **ID**（`sha256:...`）；标签会被覆盖，不能替代 ID          |
 | `executors.json`、`core-token.txt`                                                                  | 控制器 socket、token 路径与每类执行器的摘要限额；`core-token.txt` 至少 32 字符 |
 | `security-keyring.json`                                                                             | 两步验证密钥；缺失时核心仍启动，但 TOTP 登录返回 503                        |
-| `targets.json`、`disk-slots.json`、`upload-policies.json`                                           | 未启用时分别是 `[]`、`[]`、`{}`；空上传策略允许启动但拒绝上传               |
+| `targets.json`、`disk-slots.json`、`upload-policies.json`                                           | 未启用时分别是 `[]`、`[]`、`{}`。`disk-slots.json` 为空时 prepare 不注册 `upload` 执行器——上传执行器声明了 disk pool，注册了却没有可用槽位会让控制器启动即退出 |
 | `initial-password.txt`                                                                              | 建号用的一次性密码（32 字符随机值）；`sedge setup` 成功后删除               |
 
 `security-keyring.json` 以前没有任何工具能生成：手工路线上不自己拼一份 32 字节 base64，两步验证就会在运行期静默失败（`SECURITY_KEY_UNAVAILABLE` 返回 503，并不阻止启动，只在用户去开它时才暴露）。`prepare-hosted.sh` 现在生成它，`verify-hosted.sh` 会验证它能解码为 32 字节。

@@ -80,8 +80,12 @@ if [ -d "$config" ]; then
   [ "$mode" = '700' ] && ok "config 权限 700" || bad "config 权限是 $mode，应收紧到 700"
 fi
 # 父目录必须是 755：UID 1000 要靠这一层穿进路径，改成 700 root 会直接挂载失败。
-parent_mode="$(stat -c '%a' "$root" 2>/dev/null)"
-[ "$parent_mode" = '755' ] || warn "$root 权限是 $parent_mode，容器需要 755 才能穿过这一层"
+if [ -d "$root" ]; then
+  parent_mode="$(stat -c '%a' "$root" 2>/dev/null)"
+  [ "$parent_mode" = '755' ] || warn "$root 权限是 $parent_mode，容器需要 755 才能穿过这一层"
+else
+  bad "缺少根目录 $root：prepare-hosted.sh 还没有在这里跑过"
+fi
 
 section "私有配置"
 if [ -d "$config" ]; then

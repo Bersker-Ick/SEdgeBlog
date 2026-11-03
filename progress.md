@@ -1,5 +1,26 @@
 # SEdgeBlog 执行进度
 
+## 首次 Linux 真机彩排：整套编排跑起来了，并修掉一个必然起不来的配置（2026-11-03）
+
+环境：WSL2 Ubuntu 26.04.1（x86_64，内核 6.18.54.1-microsoft-standard-WSL2），Docker 29.9.2 / Compose v5.7.0，仓库复制到 ext4 的 `~/SEdgeBlog`（不放 `/mnt/c`，那里 `chown` 静默无效）。镜像用 CNB 上已有的 `sha-ec3e3727`，不本地构建，因此绕开 `Dockerfile.media` 的 `apt-get` 长尾。
+
+跑通的顺序：`prepare-hosted.sh` → 启动前 `compose run … -T core setup`（"管理员已创建"）→ `compose up -d` → controller healthy → `/health` 返回 `{"status":"ok"}`、`/admin/` 返回 200、监听只在 `127.0.0.1:3999` → `verify-hosted.sh` 全项通过（exit 0）。
+
+真机才拿得到的数字与事实：
+
+- `stat -c '%g' /var/run/docker.sock` = **986**，与示例里的 1000 不同——照抄示例会让控制器进不了 socket 组。
+- 六个目录 `1000:1000 700`、十份配置 `1000:1000 600`、`blog.sqlite` 与安装标记 `1000:1000`，`stat -c` 读回的值与 `chown` 语义一致（这一层正是 Docker Desktop 上被 virtiofs 映射掉、证明不了的）。
+- 密钥环解码 32 字节且保留 `=` 填充；`instanceId` 57f93d62-… 与 `runner-tokens.json` 的键一致；`core-token` 64 字符、初始密码 32 字符。
+- `docker compose config -q` 通过；`mem_limit` 384/128 MiB、`GOMEMLIMIT` 240MiB/72MiB 与 `resources.yaml` 档位一致。
+
+**修掉的阻断**：`prepare` 把 `disk-slots.json` 写成 `[]` 却照常注册 `upload` 执行器，控制器因此启动即退出（`executor upload: no verified disk slot fits its byte and inode ceilings`），`core` 因 `service_healthy` 不满足而不启动——按文档操作必然卡在这里。现在槽位为空就不注册 `upload` 模板，并在旧模板仍含 `upload` 时直接报错。`docs/container-images.md`、`docs/go-container-deployment.md`、`docs/go-runner-uploads.md` 同步更正了「空 `disk-slots.json` 允许启动」这句错的表述。
+
+**另外两处**：`docker login docker.cnb.cool` 会报 `unauthorized`——CNB 的令牌端点在请求不带 `scope` 时返回空响应体，而 `docker login` 的探测恰好不带；`docker pull` 一定带，所以同一份令牌能拉不能登。已在文档里给出等效的写 `config.json` 做法。`prepare` 以 root 运行，凭据必须落在 `/root/.docker`，这是 `sudo` 换 HOME 带来的第二个坑。
+
+**方法上的教训**：在 Git Bash 里用 `wsl.exe … -c 'cmd; echo $?'` 测退出码不可信——`$?` 会被宿主机提前展开，一度让我把「8 项失败却 exit 0」当成脚本 bug。改为一律取 `wsl.exe` 自身的退出码。
+
+没做的：`npm run test:go:stack`（要本地构建五个镜像，`Dockerfile.media` 的 `apt-get` 仍慢）；上传执行器未启用，因此上传链路未这次验证；1Panel 面板侧（反代、面板镜像仓库、备份）仍未碰。
+
 ## 复核托管流程：修掉两个会直接卡死的顺序错误（2026-11-02）
 
 对象是 `c1f43cb`（面板托管绑定目录）与 `8dc6750`（`run_frozen` 参数顺序）两个提交。上一轮记录写着「本机没有 Docker」「Python 解释器无法启动」，这次先纠正：那是开发机（Windows）；验证机是一台装了 Docker 的 Mac Mini（macOS + Docker Desktop，Docker 29.8.2 / Compose v5.6 / Python 3.15），所以下面多数结论是实测，不是静态审阅。本节凡称「本机」均指这台 Mac Mini，与开发机区分。

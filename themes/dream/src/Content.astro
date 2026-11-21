@@ -4,6 +4,7 @@ import {
   Collection,
   CategoryTree,
   ContentExtras,
+  normalizeShareChannels,
   Interactions,
   Pagination,
   Search,
@@ -17,6 +18,7 @@ import { calendarDateKey } from './dates';
 const { page } = Astro.props as { page: ThemePageModel };
 const content = page.content;
 const articleOptions = object(page.options.article);
+const shareChannels = normalizeShareChannels(articleOptions.shareChannels);
 const author =
   page.site.authors?.find((a) => a.id === content?.features?.authorId)?.name ||
   page.site.author;
@@ -41,7 +43,7 @@ const archiveYears = [
       <article class="article" data-pagefind-body>
         <header class="article-header">
           <>
-            <div class="eyebrow">
+            <div class="eyebrow" data-pagefind-ignore>
               {content.kind === 'post'
                 ? content.categories.map((c) => (
                     <a href={taxonomyPath('categories', c)}>{c}</a>
@@ -49,7 +51,8 @@ const archiveYears = [
                 : '随笔之外'}
             </div>
             <h1 data-pagefind-meta="title">{content.title}</h1>
-            <p class="post-meta">
+            <span data-pagefind-meta={`type:${content.kind}`} hidden />
+            <p class="post-meta" data-pagefind-ignore>
               <>
                 {articleOptions.showAuthor !== false && <span>{author}</span>}
                 {articleOptions.showDate !== false && (
@@ -59,6 +62,11 @@ const archiveYears = [
                 )}
                 {articleOptions.showReadingTime !== false && (
                   <span>{page.readingMinutes} 分钟阅读</span>
+                )}
+                {articleOptions.showCommentCount !== false && (
+                  <span data-comment-count>
+                    {content.snapshot.comments.length} 条评论
+                  </span>
                 )}
               </>
             </p>
@@ -85,7 +93,7 @@ const archiveYears = [
             </ol>
           </details>
         )}
-        <ContentExtras page={page} />
+        <ContentExtras page={page} shareChannels={shareChannels} />
         <Prose html={page.bodyHtml} />
         <footer class="article-footer" data-pagefind-ignore>
           {content.tags.length > 0 && (

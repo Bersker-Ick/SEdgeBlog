@@ -1,5 +1,11 @@
 ---
-import { Subscription, ColorModeToggle, Navigation } from '@sedge/theme-sdk';
+import {
+  Subscription,
+  ColorModeToggle,
+  Navigation,
+  Breadcrumb,
+  taxonomyPath,
+} from '@sedge/theme-sdk';
 import type { ThemePageModel } from '@sedge/theme-sdk';
 import Sidebar from './Sidebar.astro';
 import { object, color, safeUrl as resolveUrl, text, number } from './options';
@@ -59,6 +65,50 @@ const validStartDate =
   /^\d{4}-\d{2}-\d{2}$/.test(startDate) &&
   Number.isFinite(Date.parse(startDate)) &&
   new Date(startDate).toISOString().slice(0, 10) === startDate;
+const crumbs = (() => {
+  if (page.kind === 'home' || page.kind === 'notFound') return [];
+  const items: { label: string; href?: string }[] = [
+    { label: '首页', href: '/' },
+  ];
+  const firstCategory = page.content?.categories?.[0];
+  if (page.kind === 'article' && firstCategory) {
+    items.push({
+      label: firstCategory,
+      href: taxonomyPath('categories', firstCategory),
+    });
+  }
+  if (page.kind === 'archive') items.push({ label: '归档' });
+  if (page.kind === 'taxonomy') {
+    items.push({
+      label: page.taxonomy === 'tags' ? '标签' : '分类',
+      href: page.taxonomy === 'tags' ? '/tags' : '/categories',
+    });
+  }
+  items.push({ label: page.title });
+  return items;
+})();
+const showBreadcrumb = article.breadcrumb !== false;
+const adminUrl = safeUrl(page.site.adminUrl);
+const FOOTER_STATS = ['posts', 'comments', 'views', 'likes'] as const;
+type FooterStat = (typeof FOOTER_STATS)[number];
+const FOOTER_STAT_LABELS: Record<FooterStat, string> = {
+  posts: '文章',
+  comments: '留言',
+  views: '阅读',
+  likes: '喜欢',
+};
+const footerStats: FooterStat[] = Array.isArray(footer.stats)
+  ? footer.stats.filter((item): item is FooterStat =>
+      FOOTER_STATS.includes(item as FooterStat),
+    )
+  : [];
+const siteStats = page.aggregates?.stats;
+const footerStatValues: Record<FooterStat, number> = {
+  posts: siteStats?.posts ?? 0,
+  comments: siteStats?.comments ?? 0,
+  views: siteStats?.views ?? 0,
+  likes: siteStats?.likes ?? 0,
+};
 ---
 
 <div
@@ -103,7 +153,31 @@ const validStartDate =
             ><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"
             ></path></svg
           ><span>搜索</span></a
-        ><ColorModeToggle />
+        >{
+          adminUrl && (
+            <a
+              class="dream-admin-link"
+              href={adminUrl}
+              rel="noopener"
+              aria-label="登录管理后台"
+              title="登录管理后台"
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="8.5" r="3.6" />
+                <path d="M4.8 20.2a7.4 7.4 0 0 1 14.4 0" />
+              </svg>
+              <span>登录</span>
+            </a>
+          )
+        }<ColorModeToggle />
       </div>
       <details class="dream-mobile-navigation" data-mobile-navigation>
         <summary aria-label="打开导航菜单"
@@ -189,6 +263,13 @@ const validStartDate =
   }
   <div class="dream-columns">
     <main id="main" class="dream-center" tabindex="-1">
+      {
+        showBreadcrumb && crumbs.length > 1 && (
+          <div class="dream-crumbs">
+            <Breadcrumb items={crumbs} siteUrl={page.site.siteUrl} />
+          </div>
+        )
+      }
       {
         page.kind === 'home' &&
           text(announcement.text) &&
@@ -298,8 +379,32 @@ const validStartDate =
         }{text(footer.copyright) && <p>{text(footer.copyright)}</p>}{
           validStartDate && (
             <p>
-              始于{' '}
-              <time datetime={startDate}>{startDate.replaceAll('-', '.')}</time>
+              {footer.startDateStyle === 'uptime' ? (
+                <span data-uptime data-start={startDate}>
+                  始于{' '}
+                  <time datetime={startDate}>
+                    {startDate.replaceAll('-', '.')}
+                  </time>
+                </span>
+              ) : (
+                <>
+                  始于{' '}
+                  <time datetime={startDate}>
+                    {startDate.replaceAll('-', '.')}
+                  </time>
+                </>
+              )}
+            </p>
+          )
+        }
+        {
+          footerStats.length > 0 && (
+            <p class="dream-footer-stats">
+              {footerStats.map((item) => (
+                <span>
+                  {FOOTER_STAT_LABELS[item]} {footerStatValues[item]}
+                </span>
+              ))}
             </p>
           )
         }

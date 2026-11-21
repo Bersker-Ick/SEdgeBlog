@@ -121,7 +121,8 @@
     "source": "v=>{if(!v)return true;if(!isPublicHttpUrl(v))return false;const url=new URL(v);return!url.search&&!url.hash}",
     "sha256": "3a1b6900dbc6c310907ab5f37b0fc77ed95cb5cc07e21ea8a5b44b61c90df5c1",
     "locations": [
-      "SiteSettingsSchema.out.apiUrl.inner"
+      "SiteSettingsSchema.out.apiUrl.inner",
+      "SiteSettingsSchema.out.adminUrl.inner"
     ]
   },
   "navigation-url:0ea78da4751a": {

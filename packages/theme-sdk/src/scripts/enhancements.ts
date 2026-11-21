@@ -1,4 +1,5 @@
 import { registerPageMount } from './lifecycle';
+import { searchStatus, toSearchResult } from '../search-results';
 registerPageMount((signal) => {
   const cleanups: (() => void)[] = [];
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -310,28 +311,28 @@ registerPageMount((signal) => {
         );
         if (current !== request || signal.aborted) return;
         list.replaceChildren();
-        for (const entry of entries) {
+        const items = entries
+          .map((entry) => toSearchResult(entry, location.origin))
+          .filter((item) => item !== null);
+        for (const item of items) {
           const li = document.createElement('li'),
             heading = document.createElement('h2'),
             link = document.createElement('a'),
             excerpt = document.createElement('p');
-          const destination = new URL(entry.url, location.origin);
-          if (destination.origin !== location.origin) continue;
-          link.href = destination.pathname + destination.hash;
-          link.textContent = entry.meta.title || entry.url;
+          link.href = item.href;
+          link.textContent = item.title;
           heading.append(link);
-          // Pagefind highlights are generated HTML; parse to text to avoid HTML injection in the result surface.
-          const parsed = new DOMParser().parseFromString(
-            entry.excerpt ?? '',
-            'text/html',
-          );
-          excerpt.textContent = parsed.body.textContent;
+          if (item.type) {
+            const badge = document.createElement('span');
+            badge.className = 'search-type';
+            badge.textContent = item.type;
+            li.append(badge);
+          }
+          excerpt.textContent = item.excerpt;
           li.append(heading, excerpt);
           list.append(li);
         }
-        status.textContent = entries.length
-          ? `找到 ${results.results.length} 篇文章${results.results.length > 30 ? '，显示前 30 篇' : ''}。`
-          : '没有找到相关内容，试试更短的关键词。';
+        status.textContent = searchStatus(results.results.length, items.length);
       } catch {
         if (current === request && !signal.aborted)
           status.textContent = '搜索暂时不可用，请重试，或到归档按时间浏览。';

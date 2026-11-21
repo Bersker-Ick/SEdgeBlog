@@ -1,7 +1,12 @@
 ---
-import ShareCode from './ShareCode.astro';
+import ShareBar from './ShareBar.astro';
+import type { ShareChannel } from '../share-links';
+import { displayDate } from '../utils';
 import type { ThemePageModel } from '../../../contracts/src/index';
-const { page } = Astro.props as { page: ThemePageModel };
+const { page, shareChannels } = Astro.props as {
+  page: ThemePageModel;
+  shareChannels?: ShareChannel[];
+};
 const content = page.content!;
 const features = content.features;
 const author = page.site.authors?.find((a) => a.id === features?.authorId);
@@ -114,4 +119,16 @@ const author = page.site.authors?.find((a) => a.id === features?.authorId);
   ) : null
 }
 
-{features?.share !== false && <ShareCode url={page.canonical} />}
+{
+  features?.share !== false && (
+    <ShareBar
+      url={page.canonical}
+      title={content.title}
+      channels={shareChannels}
+      site={page.site.title}
+      cover={content.cover}
+      date={displayDate(content.publishedAt)}
+      description={features?.summary || page.site.description}
+    />
+  )
+}

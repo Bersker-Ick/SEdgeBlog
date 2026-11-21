@@ -2140,6 +2140,11 @@
               "type": "string",
               "maxLength": 2000
             },
+            "adminUrl": {
+              "default": "",
+              "type": "string",
+              "maxLength": 2000
+            },
             "accent": {
               "default": "#236957",
               "type": "string",

@@ -1,5 +1,63 @@
 # SEdgeBlog 执行进度
 
+## 旧站体验补齐·批次 4：搜索覆盖瞬间与评论表情（2026-11-22）
+
+**B1 的前提在 spike 里被推翻了。** 我原以为 `/moments` 一页多条目只能整页命中，实际上每条瞬间本来就有独立页面（`/moments/<slug>`）、各自带 `data-pagefind-body`，早已被索引。真正的问题是列表页把同样的正文又索引了一遍，一次查询返回两条，其中一条的摘要还是整页拼接的。
+
+修法因此变成“去重”而不是“加索引”：集合列表页的条目统一 `data-pagefind-ignore`，正文交给详情页；订阅（feeds）条目没有详情页，保持随列表页索引。分条锚点也验证可行（给标题加 `id` 后 Pagefind 会生成 `/moments#moment-a` 这样的 `sub_results`），但既然有详情页就不再用它，免得同一内容有两个入口。
+
+类型标注踩了一个坑：最初把中文「瞬间」写进 `data-pagefind-meta="type"`，前端按 kind 查表映射，结果徽标全空——meta 里是中文，表里键是英文。改成 meta 存机器值（`moment`/`post`/`moments`）、前端映射中文；同时把元素文字改成内联形式 `type:moment`，否则那个英文词会混进正文摘录（实拍时看到“换了新的显示器. moment 测试作者…”）。
+
+中文分词实测：整词与词前缀命中（`许可证`、`许可`），词中片段不命中（`可证`）。这是 Pagefind 的分词粒度，不是配置问题；它换来的是纯静态索引，核心停机时搜索仍然可用。
+
+**B2 评论表情**：24 个 Unicode 表情，插入到光标处（有选区时替换选区），超出 5000 字上限时整段放弃而不是截断。Esc 收起并把焦点还给“表情”按钮，点击面板外也收起；document 级监听在元素被移除后自行解绑，避免局部导航反复挂载时越积越多。
+
+验证：`npx tsc --noEmit`、`npm run lint`（0 error）、`npm run check:themes`（29 个 `.astro`）、`npm run theme -- check themes/dream`（26 页）、`tests/dream-search.test.ts`（真实构建 + 索引页数断言）、`tests/theme-search.test.ts` 5 项、`tests/theme-comments.test.ts` 5 项、`tests/theme-sdk.test.ts` 10 项、`tests/theme-site.test.ts` 2 项、`tests/dream-site.test.ts` 6 项、`tests/theme-share.test.ts` 6 项、`tests/extensions-contracts.test.ts` 8 项，共 43 项全过。仓库检查 1050 路径 / 116 文档，私有 0 违规。
+
+**浏览器实拍**（Edge + Playwright，临时构建一份带瞬间的站点）：搜「显示器」只返回一条 `/moments/display/`，徽标「瞬间」，摘要干净；搜「ESP32」返回文章、徽标「文章」；表情面板展开、插入 😀、插入后自动收起、Esc 收起并回焦，控制台零错误。这次实拍直接抓出了上面两个 meta 问题，纯单测发现不了。
+
+实拍还顺带修了两处既有缺陷：其一，文章摘录里混着“测试作者 / 1 分钟阅读 / 0 条评论”这类页面元信息，给 `.eyebrow` 与 `.post-meta` 加 `data-pagefind-ignore` 后才干净，三个主题同步；其二，`shared.css` 的全局输入框规则把 `checkbox`/`radio` 也设成 `width:100%; min-height:44px`，勾选框被撑成整行色块且与文字分行——改为只作用于文本输入，并给勾选框标签加 `.checkbox-field` 行内对齐。
+
+## 旧站体验补齐·批次 3：分享海报与登录入口（2026-11-22）
+
+本批是第一次改到 `packages/contracts`，因此连带再生了 Go 侧契约。
+
+**A7 分享海报**：新增 `theme-sdk` 的 `share-poster.ts`，纯 Canvas 绘制 1080×1440 图片，含封面、标题、摘要、站点名、日期、二维码与短地址。没有引入 html2canvas 之类的截图库——那类库要遍历样式、还原字体，产物不稳且体积大；这里直接按坐标画，可控且只多 7 KB。
+
+两处细节值得记：其一，封面按 `crossorigin="anonymous"` 加载，取不到或画布被污染时重绘无封面版，`renderPoster` 返回 `withCover` 让状态行如实说明，绝不让一张跨域图把按钮搞挂。其二，中文折行加了行首禁则——逗号、句号、右括号不许落到行首，宁可让上一行轻微溢出；这是实拍时发现摘要第二行以“，”开头才补的。二维码复用构建期生成的 SVG（提到 360px 再栅格化到 200px），避免客户端再打包一个二维码库。
+
+**A10 登录入口**：`SiteSettings` 新增 `adminUrl`（可空，HTTP(S)、无查询参数与片段）。Go 侧站点设置本就是 `json.RawMessage` + Zod schema 校验，所以只需再生 `schema.generated.json` 与 `agent-catalog.generated.json`，没有手写 Go 结构体。后台“站点地址与互动服务”加输入框，旧实例加载时补空串。Dream 在导航右侧渲染“登录”（手机只留图标），`rel="noopener"`，地址为空则不显示。
+
+顺手修了一处隐患：海报主色原本打算用站点 accent，但 Dream 的主题主色是 `page.options.accent`（默认 `#087f9c`），与站点 accent 无关。改成运行时读 `--theme-accent`，依次回退 `--accent` 与品牌青，第三方主题也能拿到正确颜色。
+
+验证：`npx tsc --noEmit`、`npm run lint`（0 error）、`npm run check:themes`（29 个 `.astro`）、`npm run theme -- check themes/dream`（26 页）、Go `internal/contracts` 测试、`tests/theme-share.test.ts` 6 项（新增海报尺寸、文件名清理、短地址、折行与禁则）、`tests/dream-site.test.ts` 6 项（新增海报按钮数据、二维码内联、登录入口 href 与 rel）、`tests/theme-site.test.ts` + `tests/theme-sdk.test.ts` 12 项、`tests/core.test.ts` 16 项全过。仓库检查 1045 路径 / 116 文档，私有内容 0 违规。
+
+**海报用真实浏览器实拍过**：用 esbuild 打包 `share-poster.ts`，在 Edge（Playwright `channel: 'msedge'`）里画含封面与无封面两版，导出 PNG 逐项核对标题折行、标点、二维码清晰度与底部署名对齐。产物留在 `.local/analysis/poster-with-cover.png`、`poster-no-cover.png` 与 `poster-preview.png`。
+
+## 旧站体验补齐·批次 2：分享渠道、页脚统计与建站天数（2026-11-22）
+
+在同一基线上继续 A6、A8、A9。
+
+**分享**：新增 `theme-sdk` 的 `ShareBar.astro` 与 `share-links.ts`。渠道为 QQ、QQ空间、微博、微信（展开二维码）、复制链接；外链全部走固定模板并重新编码 URL 与标题，`noopener noreferrer nofollow` 齐全；微信没有分享地址，因此只给二维码；复制按钮用 `navigator.clipboard`，失败时把地址回显到状态行让读者手动复制。`ContentExtras` 增加可选 `shareChannels`，Dream 从主题配置传入，未配置时五渠道全开。原有的 `ShareCode`（纯二维码）保留在 SDK 里，第三方主题仍可用。
+
+**页脚统计**：`footer.stats` 可选文章/留言/阅读/喜欢四项，数字取 `page.aggregates.stats`（构建期快照，与 A8 的决定一致），带 `tabular-nums`。
+
+**建站天数**：`footer.startDateStyle` 选 `uptime` 时输出 `<span data-uptime data-start>`，静态 HTML 仍是“始于 2020.01.02”的 `<time>`（禁用 JS 时可用），`reading.ts` 挂载后改成“已运行 N 天 N 时 N 分”，按分钟刷新并在卸载时清理定时器。
+
+验证：`npx tsc --noEmit`、`npm run lint`（0 error）、`npm run check:themes`（29 个 `.astro`）、`npm run theme -- check themes/dream`、`tests/theme-share.test.ts` 3 项、`tests/dream-site.test.ts` 6 项（新增分享渠道数量、微信不出现、页脚统计与 uptime 占位断言）、`tests/theme-site.test.ts` + `tests/theme-sdk.test.ts` 12 项全过。
+
+## 旧站体验补齐·批次 1：列表与详情元信息、面包屑（2026-11-22）
+
+基线 `791d82d`，方案见[旧站体验补齐方案](docs/parity-upgrade-plan.md)。本轮做 A1（列表四项元信息）、A2（详情评论数）、A3（热度）、A4（面包屑）。
+
+**热度公式是反解出来的，不是猜的。** 抓现站首页 10 张卡片的 `(访问, 评论, 赞, 热度)` 做拟合，得到 `heat = views / 10 + likes * 2 + comments * 3 + 24`，10 组样本逐位命中（1296/0/11 → 175.6，2495/1/6 → 288.5，931/0/0 → 117.1）。公式与基础分放在 `packages/theme-sdk/src/heat.ts`，样本写成表驱动测试，改常量会立刻红。
+
+**两处原判断被推翻。** 其一，现站没有“上一篇/下一篇”，文章页那个 `post-navigation` 块是**相关推荐**（两篇），主题配置里也没有对应开关；而新站 Dream 早已渲染 `page.previous/next`，所以 A5 不是补齐项，反向是新站多给的能力，本轮只补测试不写新代码。其二，现站的“热度”是服务端模板算好的，页面里没有前端计算逻辑，只能靠样本反解。
+
+改动：新增 `theme-sdk` 的 `Metrics.astro`、`Breadcrumb.astro`、`heat.ts`、`metrics.ts`；Dream 的列表卡与文章页接入，`Layout` 输出三层面包屑（含 `BreadcrumbList` JSON-LD）；`settings.schema.json` 增加 `list.showMetrics`、`list.metrics`、`article.showCommentCount`、`article.breadcrumb`，全部给默认值，旧配置不受影响。
+
+验证：`npm run check`、`npm run lint`（0 error）、`npm run check:themes`（28 个 `.astro`）、`npm run theme -- check themes/dream`、`tests/theme-metrics.test.ts` 3 项、`tests/dream-site.test.ts` 6 项（含新增的元信息四项与面包屑三层断言）全过。未做：浏览器实拍对照、主题版本号升级（等 A/B 全量完成统一升到 1.2.0 并同步文档）。
+
 ## 首次 Linux 真机彩排：整套编排跑起来了，并修掉一个必然起不来的配置（2026-11-03）
 
 环境：WSL2 Ubuntu 26.04.1（x86_64，内核 6.18.54.1-microsoft-standard-WSL2），Docker 29.9.2 / Compose v5.7.0，仓库复制到 ext4 的 `~/SEdgeBlog`（不放 `/mnt/c`，那里 `chown` 静默无效）。镜像用 CNB 上已有的 `sha-ec3e3727`，不本地构建，因此绕开 `Dockerfile.media` 的 `apt-get` 长尾。

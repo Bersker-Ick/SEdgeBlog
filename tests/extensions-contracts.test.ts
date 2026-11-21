@@ -198,6 +198,25 @@ test('递归schema和快照在解析前限制深度与大小，旧标量配置�
 });
 test('菜单、分类与内容扩展拒绝不可用结构，旧站配置保持兼容', () => {
   assert.equal(SiteSettingsSchema.safeParse({}).success, true);
+  // 管理后台地址是可选项：缺省为空，填了就必须是不带查询参数的 HTTP(S) 地址。
+  assert.equal(SiteSettingsSchema.parse({}).adminUrl, '');
+  assert.equal(
+    SiteSettingsSchema.parse({ adminUrl: 'https://admin.example.com' })
+      .adminUrl,
+    'https://admin.example.com',
+  );
+  for (const bad of [
+    'javascript:alert(1)',
+    'https://admin.example.com/?token=1',
+    'https://admin.example.com/#/login',
+    'https://user:pass@admin.example.com',
+  ]) {
+    assert.equal(
+      SiteSettingsSchema.safeParse({ adminUrl: bad }).success,
+      false,
+      `应拒绝 ${bad}`,
+    );
+  }
   let menu: any = { label: '菜单', href: '/' };
   for (let i = 0; i < 4; i++)
     menu = { label: '父级', href: '/', children: [menu] };

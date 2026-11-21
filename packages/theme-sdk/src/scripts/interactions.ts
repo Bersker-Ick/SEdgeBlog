@@ -4,6 +4,7 @@ import type {
   OperationReceipt,
 } from '../../../contracts/src/index';
 import type { z } from 'zod';
+import { insertAtCursor } from '../emoji';
 type CommentInput = z.infer<typeof CommentInputSchema>;
 type LikeRequest = { operationId: string; liked: boolean; sequence: number };
 class RequestError extends Error {
@@ -308,6 +309,63 @@ async function initialize(root: HTMLElement) {
   });
   if (form) {
     form.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = false;
+    const emojiToggle = form.querySelector<HTMLButtonElement>(
+      '[data-emoji-toggle]',
+    );
+    const emojiPicker = form.querySelector<HTMLElement>('[data-emoji-picker]');
+    const bodyField = form.querySelector<HTMLTextAreaElement>('textarea');
+    if (emojiToggle && emojiPicker && bodyField) {
+      const closeEmoji = (returnFocus: boolean) => {
+        emojiPicker.hidden = true;
+        emojiToggle.setAttribute('aria-expanded', 'false');
+        if (returnFocus) emojiToggle.focus();
+      };
+      emojiToggle.addEventListener('click', () => {
+        const opening = emojiPicker.hidden;
+        emojiPicker.hidden = !opening;
+        emojiToggle.setAttribute('aria-expanded', String(opening));
+        if (opening) emojiPicker.querySelector('button')?.focus();
+      });
+      emojiPicker.addEventListener('click', (event) => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+          '[data-emoji]',
+        );
+        if (!button?.dataset.emoji) return;
+        if (!insertAtCursor(bodyField, button.dataset.emoji)) {
+          status!.textContent = '留言已达到字数上限，无法再插入表情。';
+          return;
+        }
+        closeEmoji(false);
+        bodyField.focus();
+        // 走一遍 input 事件，让草稿保存与提交按钮状态都按既有逻辑更新。
+        bodyField.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      emojiPicker.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        closeEmoji(true);
+      });
+      bodyField.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !emojiPicker.hidden) {
+          event.preventDefault();
+          closeEmoji(true);
+        }
+      });
+      // 点击面板与开关以外的区域收起。监听挂在 document 上，元素被移除后
+      // 自行解绑，避免局部导航反复初始化时越积越多。
+      const onDocumentClick = (event: MouseEvent) => {
+        if (!emojiPicker.isConnected) {
+          document.removeEventListener('click', onDocumentClick);
+          return;
+        }
+        if (emojiPicker.hidden) return;
+        const target = event.target as Node;
+        if (emojiPicker.contains(target) || emojiToggle.contains(target))
+          return;
+        closeEmoji(false);
+      };
+      document.addEventListener('click', onDocumentClick);
+    }
     const draft = parse<Partial<CommentInput>>(read(`${prefix}:draft`));
     if (draft) fill(draft);
     pending = parse<CommentInput>(read(`${prefix}:pending`));

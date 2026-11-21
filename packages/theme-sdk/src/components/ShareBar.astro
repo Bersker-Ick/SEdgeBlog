@@ -1,0 +1,268 @@
+---
+import QRCode from 'qrcode';
+import {
+  normalizeShareChannels,
+  shareHref,
+  SHARE_LABELS,
+  type ShareChannel,
+} from '../share-links';
+
+interface Props {
+  url: string;
+  title: string;
+  channels?: ShareChannel[];
+  /** 站点名，用于海报落款。 */
+  site?: string;
+  /** 文章封面，用作海报头图；跨域取不到时自动降级。 */
+  cover?: string;
+  /** 发布日期，已格式化。 */
+  date?: string;
+  description?: string;
+  /** 海报主色；不传时运行时读取主题的 --theme-accent。 */
+  accent?: string;
+  /** 是否提供“生成海报”，默认提供。 */
+  poster?: boolean;
+}
+
+const {
+  url,
+  title,
+  channels,
+  site = '',
+  cover,
+  date,
+  description,
+  accent,
+  poster = true,
+} = Astro.props as Props;
+const items = normalizeShareChannels(channels);
+const svg = await QRCode.toString(url, {
+  type: 'svg',
+  margin: 2,
+  // 按海报尺寸生成，缩小显示时才不会糊；页面里的微信二维码用 CSS 缩到 132px。
+  width: 360,
+  errorCorrectionLevel: 'M',
+});
+const hasWechat = items.includes('wechat');
+const hasLink = items.includes('link');
+---
+
+<section class="sdk-share" data-pagefind-ignore aria-label="分享本文">
+  <h2>分享</h2>
+  <ul>
+    {
+      items.map((channel) => {
+        const href = shareHref(channel, url, title);
+        if (!href) return null;
+        return (
+          <li>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              data-share-channel={channel}
+            >
+              {SHARE_LABELS[channel]}
+            </a>
+          </li>
+        );
+      })
+    }
+    {
+      hasWechat && (
+        <li>
+          <details class="sdk-share-wechat">
+            <summary>{SHARE_LABELS.wechat}</summary>
+            <div class="sdk-share-qr" set:html={svg} />
+            <p>用微信扫描二维码打开本页。</p>
+          </details>
+        </li>
+      )
+    }
+    {
+      hasLink && (
+        <li>
+          <button type="button" data-share-copy>
+            复制链接
+          </button>
+        </li>
+      )
+    }
+    {
+      poster && (
+        <li>
+          <button
+            type="button"
+            data-share-poster
+            data-poster-title={title}
+            data-poster-site={site}
+            data-poster-url={url}
+            data-poster-date={date}
+            data-poster-description={description}
+            data-poster-cover={cover}
+            data-poster-accent={accent}
+          >
+            生成海报
+          </button>
+        </li>
+      )
+    }
+  </ul>
+  {
+    poster && (
+      <template data-share-poster-qr set:html={svg} aria-hidden="true" />
+    )
+  }
+  <p
+    class="sdk-share-status"
+    data-share-status
+    role="status"
+    aria-live="polite"
+  >
+  </p>
+</section>
+
+<script>
+  import { posterBlob, posterFilename, renderPoster } from '../share-poster';
+
+  const buttons =
+    document.querySelectorAll<HTMLButtonElement>('[data-share-copy]');
+  for (const button of buttons) {
+    button.addEventListener('click', async () => {
+      const section = button.closest('.sdk-share');
+      const status = section?.querySelector<HTMLElement>('[data-share-status]');
+      const url = location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        if (status) status.textContent = '链接已复制';
+      } catch {
+        if (status) status.textContent = `复制失败，请手动复制：${url}`;
+      }
+    });
+  }
+
+  const posterButtons = document.querySelectorAll<HTMLButtonElement>(
+    '[data-share-poster]',
+  );
+
+  /** 读主题主色：先 --theme-accent，再 --accent，最后回落到品牌青。 */
+  function accentColor(element: Element): string {
+    const styles = getComputedStyle(element);
+    for (const name of ['--theme-accent', '--accent']) {
+      const value = styles.getPropertyValue(name).trim();
+      if (/^#[0-9a-f]{3,8}$/i.test(value) || /^rgba?\(/i.test(value)) {
+        return value;
+      }
+    }
+    return '#236957';
+  }
+
+  for (const button of posterButtons) {
+    button.addEventListener('click', async () => {
+      const section = button.closest('.sdk-share');
+      const status = section?.querySelector<HTMLElement>('[data-share-status]');
+      const template = section?.querySelector<HTMLTemplateElement>(
+        '[data-share-poster-qr]',
+      );
+      const data = button.dataset;
+      button.disabled = true;
+      if (status) status.textContent = '正在生成海报…';
+      try {
+        const canvas = document.createElement('canvas');
+        const { withCover } = await renderPoster(canvas, {
+          title: data.posterTitle || document.title,
+          site: data.posterSite || location.host,
+          url: data.posterUrl || location.href,
+          accent: data.posterAccent || accentColor(button),
+          date: data.posterDate,
+          description: data.posterDescription,
+          cover: data.posterCover,
+          qrSvg: template?.innerHTML.trim() || '',
+        });
+        const blob = await posterBlob(canvas);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = posterFilename(
+          data.posterSite || '',
+          data.posterTitle || document.title,
+        );
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        if (status) {
+          status.textContent = withCover
+            ? '海报已生成，含封面图。'
+            : '海报已生成。';
+        }
+      } catch {
+        if (status) status.textContent = '海报生成失败，请改用复制链接。';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .sdk-share {
+    margin: 1.5rem 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line, #e2e8ec);
+    border-radius: 0.6rem;
+    background: var(--surface, #fff);
+    font-size: 0.85rem;
+  }
+  .sdk-share h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted, #63717e);
+    letter-spacing: 0.04em;
+  }
+  .sdk-share ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sdk-share a,
+  .sdk-share button,
+  .sdk-share summary {
+    display: inline-block;
+    padding: 0.28rem 0.7rem;
+    border: 1px solid var(--line, #e2e8ec);
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+  }
+  .sdk-share a:hover,
+  .sdk-share button:hover,
+  .sdk-share summary:hover {
+    border-color: var(--accent, #236957);
+    color: var(--accent, #236957);
+  }
+  .sdk-share button[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .sdk-share-wechat[open] .sdk-share-qr {
+    margin-top: 0.6rem;
+  }
+  .sdk-share-qr svg {
+    width: 132px;
+    height: 132px;
+    display: block;
+  }
+  .sdk-share p {
+    margin: 0.35rem 0 0;
+    color: var(--muted, #63717e);
+  }
+  .sdk-share-status:empty {
+    display: none;
+  }
+</style>

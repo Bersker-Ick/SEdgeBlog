@@ -146,6 +146,25 @@ registerPageMount((signal) => {
       play();
     sync();
   }
+  const uptime = root.querySelector<HTMLElement>('[data-uptime]');
+  if (uptime?.dataset.start) {
+    const start = Date.parse(`${uptime.dataset.start}T00:00:00`);
+    if (Number.isFinite(start)) {
+      const render = () => {
+        const diff = Date.now() - start;
+        if (diff < 0) return;
+        const days = Math.floor(diff / 86_400_000);
+        const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+        const minutes = Math.floor((diff % 3_600_000) / 60_000);
+        uptime.textContent = `已运行 ${days} 天 ${hours} 时 ${minutes} 分`;
+      };
+      render();
+      const timer = window.setInterval(render, 60_000);
+      signal.addEventListener('abort', () => clearInterval(timer), {
+        once: true,
+      });
+    }
+  }
   return () => {
     cancelAnimationFrame(frame);
   };

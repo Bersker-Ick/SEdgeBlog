@@ -117,6 +117,7 @@ test(
               author: '合成作者',
               siteUrl: 'https://new-blog.example.invalid',
               apiUrl: '',
+              adminUrl: 'https://admin.example.invalid/console',
               pageSize: 5,
               footer: '记录每一次新的发现',
               navigation: [
@@ -166,7 +167,10 @@ test(
                   police: '测试公安备案',
                   policeUrl: 'https://beian.example.invalid/record',
                   startDate: '2020-01-02',
+                  startDateStyle: 'uptime',
+                  stats: ['posts', 'views'],
                 },
+                article: { shareChannels: ['qq', 'weibo', 'link'] },
               }),
             },
           };
@@ -227,6 +231,82 @@ test(
               );
             assert.equal(article.querySelectorAll('.mobile-toc').length, 1);
             assert.equal(home.querySelectorAll('h1').length, 1);
+            // 列表卡的四项元信息与旧站一致：访问 / 评论 / 赞 / 热度
+            const cards = home.querySelectorAll('.dream-post .post-meta');
+            assert.equal(cards.length, 3);
+            for (const card of cards)
+              assert.equal(card.querySelectorAll('.sdk-metric').length, 4);
+            const snapshotOf = (post: { snapshot?: unknown }) =>
+              post.snapshot as {
+                views: number;
+                likes: number;
+                comments: unknown[];
+              };
+            const expectedHeat = new Set(
+              [mainPost, related, unrelated].map((post) => {
+                const snapshot = snapshotOf(post);
+                return `${(
+                  Math.round(
+                    (snapshot.views / 10 +
+                      snapshot.likes * 2 +
+                      snapshot.comments.length * 3 +
+                      24) *
+                      10,
+                  ) / 10
+                ).toFixed(1)}℃`;
+              }),
+            );
+            const renderedHeat = home.querySelectorAll(
+              '.sdk-metric-heat .sdk-metric-value',
+            );
+            assert.equal(renderedHeat.length, 3);
+            for (const node of renderedHeat)
+              assert(expectedHeat.has(node.textContent!), node.textContent!);
+            // 文章页：面包屑三层、元信息含评论数
+            assert.equal(
+              article.querySelectorAll('.sdk-breadcrumb li').length,
+              3,
+            );
+            assert.match(
+              article.querySelector('.article-header .post-meta')!.textContent!,
+              /条评论/,
+            );
+            // 分享渠道：两个外链渠道 + 复制链接按钮，未配置的渠道不出现
+            assert.equal(article.querySelectorAll('.sdk-share a').length, 2);
+            assert(article.querySelector('[data-share-copy]'));
+            assert.equal(
+              article.querySelectorAll('.sdk-share-wechat').length,
+              0,
+            );
+            // 海报：按钮携带标题与站点，二维码在构建期内联，运行时无需再请求
+            const posterButton = article.querySelector('[data-share-poster]')!;
+            assert.equal(
+              posterButton.getAttribute('data-poster-title'),
+              mainPost.title,
+            );
+            assert.equal(
+              posterButton.getAttribute('data-poster-site'),
+              '迁移阅读日志',
+            );
+            assert.match(
+              article.querySelector('template[data-share-poster-qr]')!
+                .innerHTML,
+              /<svg/,
+            );
+            // 登录入口：地址来自站点设置，仅在有值时出现
+            const adminLink = home.querySelector('.dream-admin-link')!;
+            assert.equal(
+              adminLink.getAttribute('href'),
+              'https://admin.example.invalid/console',
+            );
+            assert.equal(adminLink.getAttribute('rel'), 'noopener');
+            assert.match(adminLink.getAttribute('aria-label')!, /登录/);
+            // 页脚：构建期统计与“已运行”占位（脚本禁用时显示起始日期）
+            const footerStats = home.querySelector('.dream-footer-stats');
+            assert(footerStats);
+            assert.match(footerStats.textContent!, /文章 3/);
+            assert.match(footerStats.textContent!, /阅读 \d+/);
+            assert(home.querySelector('[data-uptime]'));
             assert.equal(article.querySelectorAll('h1').length, 1);
             assert.equal(
               article.querySelector('h1')!.textContent,

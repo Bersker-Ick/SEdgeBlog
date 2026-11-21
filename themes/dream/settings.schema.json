@@ -340,6 +340,26 @@
           "type": "boolean",
           "title": "显示阅读全文链接",
           "default": true
+        },
+        "showMetrics": {
+          "type": "boolean",
+          "title": "显示阅读、评论、喜欢与热度",
+          "description": "数字取自发布包快照，发布时更新。",
+          "default": true
+        },
+        "metrics": {
+          "type": "array",
+          "title": "元信息顺序",
+          "default": ["views", "comments", "likes", "heat"],
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "title": "项目",
+            "default": "views",
+            "enum": ["views", "comments", "likes", "heat"],
+            "x-enumLabels": ["阅读量", "评论数", "点赞数", "热度"],
+            "x-ui": "select"
+          }
         }
       },
       "x-group": "文章列表"
@@ -395,6 +415,20 @@
           "title": "显示作者与许可声明",
           "default": true
         },
+        "shareChannels": {
+          "type": "array",
+          "title": "分享渠道",
+          "default": ["qq", "qzone", "weibo", "wechat", "link"],
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "title": "渠道",
+            "default": "qq",
+            "enum": ["qq", "qzone", "weibo", "wechat", "link"],
+            "x-enumLabels": ["QQ", "QQ空间", "微博", "微信", "复制链接"],
+            "x-ui": "select"
+          }
+        },
         "showRelated": {
           "type": "boolean",
           "title": "显示相关阅读",
@@ -403,6 +437,16 @@
         "readingProgress": {
           "type": "boolean",
           "title": "显示阅读进度",
+          "default": true
+        },
+        "showCommentCount": {
+          "type": "boolean",
+          "title": "显示评论数",
+          "default": true
+        },
+        "breadcrumb": {
+          "type": "boolean",
+          "title": "显示面包屑",
           "default": true
         }
       },
@@ -450,6 +494,29 @@
           "default": "",
           "maxLength": 10,
           "description": "填写 YYYY-MM-DD，例如 2020-01-01；留空不显示。"
+        },
+        "startDateStyle": {
+          "type": "string",
+          "title": "建站时间显示方式",
+          "default": "date",
+          "enum": ["date", "uptime"],
+          "x-enumLabels": ["只显示起始日期", "显示已运行天数"],
+          "x-ui": "select"
+        },
+        "stats": {
+          "type": "array",
+          "title": "页脚站点统计",
+          "default": [],
+          "maxItems": 4,
+          "description": "数字来自发布包快照，发布时更新。",
+          "items": {
+            "type": "string",
+            "title": "项目",
+            "default": "posts",
+            "enum": ["posts", "comments", "views", "likes"],
+            "x-enumLabels": ["文章数", "留言数", "阅读总数", "喜欢总数"],
+            "x-ui": "select"
+          }
         }
       },
       "x-group": "页脚"

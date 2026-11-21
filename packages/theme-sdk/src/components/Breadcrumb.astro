@@ -1,0 +1,94 @@
+---
+interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: Crumb[];
+  /** 用于 BreadcrumbList 的绝对地址前缀；为空时不输出 JSON-LD。 */
+  siteUrl?: string;
+  label?: string;
+}
+
+const { items, siteUrl, label = '面包屑导航' } = Astro.props as Props;
+const crumbs = items.filter((item) => item && item.label);
+const structured =
+  siteUrl && crumbs.length > 1
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.label,
+          ...(item.href ? { item: new URL(item.href, siteUrl).href } : {}),
+        })),
+      }
+    : null;
+---
+
+{
+  crumbs.length > 1 && (
+    <nav class="sdk-breadcrumb" aria-label={label}>
+      <ol>
+        {crumbs.map((item, index) => {
+          const current = index === crumbs.length - 1;
+          return (
+            <li>
+              {item.href && !current ? (
+                <a href={item.href}>{item.label}</a>
+              ) : (
+                <span aria-current={current ? 'page' : undefined}>
+                  {item.label}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  )
+}
+{
+  structured && (
+    <script type="application/ld+json" set:html={JSON.stringify(structured)} />
+  )
+}
+
+<style>
+  .sdk-breadcrumb {
+    font-size: 0.8rem;
+    color: var(--muted, #63717e);
+  }
+  .sdk-breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sdk-breadcrumb li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+  .sdk-breadcrumb li + li::before {
+    content: '/';
+    margin: 0 0.3rem;
+    opacity: 0.5;
+  }
+  .sdk-breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .sdk-breadcrumb a:hover {
+    color: var(--accent, #236957);
+    text-decoration: underline;
+  }
+  .sdk-breadcrumb [aria-current='page'] {
+    color: var(--ink, #23313c);
+  }
+</style>

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { insertAtCursor } from '../packages/theme-sdk/src/emoji.ts';
 import { openDb } from '../apps/server/src/db.ts';
 import { saveContent, queueRelease } from '../apps/server/src/content.ts';
 import { createApp } from '../apps/server/src/app.ts';
@@ -125,6 +126,11 @@ async function controller(
   });
   return runInNewContext(code + '\ninitialize;', {
     exports: {},
+    // 转译成 CommonJS 后，脚本会 require 纯函数依赖；只放行已知模块。
+    require: (id: string) => {
+      if (id === '../emoji') return { insertAtCursor };
+      throw Error(`unexpected require: ${id}`);
+    },
     document: {
       querySelectorAll() {
         return lifecycle?.roots ?? [];

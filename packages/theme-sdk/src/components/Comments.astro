@@ -1,5 +1,6 @@
 ---
 import { displayDate } from '../utils';
+import { COMMENT_EMOJIS } from '../emoji';
 import type { ThemeInteractionSubject } from '../../../contracts/src/index';
 const { subject } = Astro.props as { subject: ThemeInteractionSubject };
 const { content, apiUrl, readOnly } = subject;
@@ -132,7 +133,10 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
           请留空
           <input name="honeypot" tabindex="-1" autocomplete="off" />
         </label>
-        <label><input type="checkbox" name="notifyReplies" /> 有博主回复时，允许邮件通知我</label>
+        <label class="checkbox-field">
+          <input type="checkbox" name="notifyReplies" />{' '}
+          有博主回复时，允许邮件通知我
+        </label>
         <label>
           留言
           <textarea
@@ -143,6 +147,35 @@ const isWebsite = (value: string) => /^https?:\/\//.test(value);
             placeholder="分享经验，或留下一个问题。"
           />
         </label>
+        <div class="emoji-row">
+          <button
+            type="button"
+            class="text-button"
+            data-emoji-toggle
+            aria-expanded="false"
+            aria-controls={`comment-emojis-${content.id}`}
+          >
+            表情
+          </button>
+          <div
+            class="emoji-picker"
+            id={`comment-emojis-${content.id}`}
+            data-emoji-picker
+            role="group"
+            aria-label="选择表情"
+            hidden
+          >
+            {COMMENT_EMOJIS.map((emoji) => (
+              <button
+                type="button"
+                data-emoji={emoji}
+                aria-label={`插入 ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
         <input type="hidden" name="parentId" value="" />
         <div class="submit-row">
           <>

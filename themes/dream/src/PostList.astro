@@ -1,5 +1,11 @@
 ---
-import { displayDate, taxonomyPath } from '@sedge/theme-sdk';
+import {
+  Metrics,
+  normalizeMetrics,
+  displayDate,
+  taxonomyPath,
+  type MetricKey,
+} from '@sedge/theme-sdk';
 import type { PublicContent, ThemePageModel } from '@sedge/theme-sdk';
 import { object, text } from './options';
 const { posts, options } = Astro.props as {
@@ -8,6 +14,8 @@ const { posts, options } = Astro.props as {
 };
 const settings = object(options.list);
 const defaultPosition = text(settings.thumbnail, 'alternate');
+const metrics: MetricKey[] = normalizeMetrics(settings.metrics);
+const showMetrics = settings.showMetrics !== false && metrics.length > 0;
 function position(post: PublicContent, index: number) {
   const preference = post.features?.thumbnail;
   const value =
@@ -58,6 +66,7 @@ function position(post: PublicContent, index: number) {
                 {post.categories[0]}
               </a>
             )}
+            {showMetrics && <Metrics content={post} items={metrics} />}
           </div>
           <h2>
             <a href={post.path}>{post.title}</a>

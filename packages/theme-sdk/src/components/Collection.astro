@@ -29,11 +29,14 @@ const momentBodies = new Map(
 const groups = [
   ...new Set(page.items.map((c) => c.features?.link?.group || '朋友')),
 ];
+// 搜索结果的类型标记用机器值（moments/photos/…），中文名由前端统一映射。
+const collectionKind = page.collection ?? 'page';
 ---
 
 <section class="sdk-collection" data-pagefind-body>
   <header class="page-heading">
     <h1 data-pagefind-meta="title">{page.title}</h1>
+    <span data-pagefind-meta={`type:${collectionKind}`} hidden></span>
   </header>
   {page.bodyHtml && <Prose html={page.bodyHtml} />}
   {
@@ -46,7 +49,7 @@ const groups = [
               {page.items
                 .filter((c) => (c.features?.link?.group || '朋友') === group)
                 .map((c) => (
-                  <li>
+                  <li data-pagefind-ignore>
                     {c.features?.link?.logo && (
                       <img
                         src={c.features.link.logo}
@@ -101,7 +104,7 @@ const groups = [
         ]}
       >
         {page.items.map((c) => (
-          <li>
+          <li data-pagefind-ignore>
             {(c.cover || c.features?.photos[0]?.url) && (
               <a href={c.path} aria-label={`查看${c.title}`}>
                 <img

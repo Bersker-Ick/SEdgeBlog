@@ -7,6 +7,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { insertAtCursor } from '../packages/theme-sdk/src/emoji.ts';
 const exec = promisify(execFile);
 
 test('preview interaction initialization performs no network or storage access', async () => {
@@ -27,6 +28,11 @@ test('preview interaction initialization performs no network or storage access',
   };
   runInNewContext(code, {
     exports: {},
+    // 转译后的脚本会把模块导入变成 require；这里只放行已知的纯函数依赖。
+    require: (id: string) => {
+      if (id === '../emoji') return { insertAtCursor };
+      throw Error(`unexpected require: ${id}`);
+    },
     document: {
       querySelectorAll() {
         initialized++;

@@ -46,6 +46,7 @@ async function load() {
     settings.value!.authors ??= [];
     settings.value!.categoryDefinitions ??= [];
     settings.value!.locale ??= 'zh-CN';
+    settings.value!.adminUrl ??= '';
     settings.value!.enhancements ??= {
       navigation: false,
       pwa: false,
@@ -375,6 +376,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
           ><label class="full-width"
             >互动服务地址<input v-model="settings.apiUrl" type="url" /><small
               >读者留言与点赞使用的地址。留空时使用公开站点的同源地址。</small
+            ></label
+          ><label class="full-width"
+            >管理后台地址<input v-model="settings.adminUrl" type="url" /><small
+              >公开站导航右侧“登录”入口指向的地址，例如
+              https://admin.example.com。留空则不显示该入口。</small
             ></label
           >
         </div>

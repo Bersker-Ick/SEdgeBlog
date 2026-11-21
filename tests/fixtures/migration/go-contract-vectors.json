@@ -7012,6 +7012,7 @@
         "author": "Sorkai",
         "siteUrl": "http://localhost:4321",
         "apiUrl": "http://localhost:3000",
+        "adminUrl": "",
         "accent": "#236957",
         "avatar": "",
         "navigation": [
@@ -7033,7 +7034,7 @@
       }
     },
     "success": true,
-    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"baseDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"settings\":{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}}"
+    "outputJSON": "{\"operationId\":\"10000000-0000-4000-8000-000000000001\",\"baseDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"settings\":{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}}"
   },
   {
     "name": "AgentSettingsPlanSchema",
@@ -7141,6 +7142,7 @@
         "author": "Sorkai",
         "siteUrl": "http://localhost:4321",
         "apiUrl": "http://localhost:3000",
+        "adminUrl": "",
         "accent": "#236957",
         "avatar": "",
         "navigation": [
@@ -7182,6 +7184,7 @@
         "author": "Sorkai",
         "siteUrl": "http://localhost:4321",
         "apiUrl": "http://localhost:3000",
+        "adminUrl": "",
         "accent": "#236957",
         "avatar": "",
         "navigation": [
@@ -7225,6 +7228,7 @@
         "author": "Sorkai",
         "siteUrl": "http://localhost:4321",
         "apiUrl": "http://localhost:3000",
+        "adminUrl": "",
         "accent": "#236957",
         "avatar": "",
         "navigation": [
@@ -7267,6 +7271,7 @@
         "author": "Sorkai",
         "siteUrl": "http://localhost:4321",
         "apiUrl": "http://localhost:3000",
+        "adminUrl": "",
         "accent": "#236957",
         "avatar": "",
         "navigation": [
@@ -7310,6 +7315,7 @@
         "author": "Sorkai",
         "siteUrl": "http://localhost:4321",
         "apiUrl": "http://localhost:3000",
+        "adminUrl": "",
         "accent": "#236957",
         "avatar": "",
         "navigation": [
@@ -24409,6 +24415,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24429,7 +24436,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24488,7 +24495,7 @@
     "id": "wrong-shape-4",
     "input": {},
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24512,6 +24519,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24533,7 +24541,7 @@
       "unexpected": true
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24543,6 +24551,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24563,7 +24572,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24574,6 +24583,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24612,6 +24622,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24632,7 +24643,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24643,6 +24654,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24681,6 +24693,7 @@
       "description": "记录技术，分享探索。",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24701,7 +24714,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24712,6 +24725,7 @@
       "author": null,
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24750,6 +24764,7 @@
       "description": "记录技术，分享探索。",
       "author": "Sorkai",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24770,7 +24785,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24781,6 +24796,7 @@
       "author": "Sorkai",
       "siteUrl": null,
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24819,6 +24835,7 @@
       "description": "记录技术，分享探索。",
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24839,7 +24856,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24850,6 +24867,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": null,
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -24882,13 +24900,14 @@
   },
   {
     "name": "SiteSettingsSchema",
-    "id": "missing-accent",
+    "id": "missing-adminUrl",
     "input": {
       "title": "Sorkai",
       "description": "记录技术，分享探索。",
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "accent": "#236957",
       "avatar": "",
       "navigation": [
         {
@@ -24908,7 +24927,78 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+  },
+  {
+    "name": "SiteSettingsSchema",
+    "id": "null-adminUrl",
+    "input": {
+      "title": "Sorkai",
+      "description": "记录技术，分享探索。",
+      "author": "Sorkai",
+      "siteUrl": "http://localhost:4321",
+      "apiUrl": "http://localhost:3000",
+      "adminUrl": null,
+      "accent": "#236957",
+      "avatar": "",
+      "navigation": [
+        {
+          "label": "文章",
+          "href": "/"
+        },
+        {
+          "label": "归档",
+          "href": "/archives"
+        },
+        {
+          "label": "留言",
+          "href": "/ly"
+        }
+      ],
+      "footer": "记录与分享",
+      "pageSize": 10
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "adminUrl"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "SiteSettingsSchema",
+    "id": "missing-accent",
+    "input": {
+      "title": "Sorkai",
+      "description": "记录技术，分享探索。",
+      "author": "Sorkai",
+      "siteUrl": "http://localhost:4321",
+      "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
+      "avatar": "",
+      "navigation": [
+        {
+          "label": "文章",
+          "href": "/"
+        },
+        {
+          "label": "归档",
+          "href": "/archives"
+        },
+        {
+          "label": "留言",
+          "href": "/ly"
+        }
+      ],
+      "footer": "记录与分享",
+      "pageSize": 10
+    },
+    "success": true,
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24919,6 +25009,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": null,
       "avatar": "",
       "navigation": [
@@ -24958,6 +25049,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "navigation": [
         {
@@ -24977,7 +25069,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -24988,6 +25080,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": null,
       "navigation": [
@@ -25027,13 +25120,14 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "footer": "记录与分享",
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -25044,6 +25138,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": null,
@@ -25070,6 +25165,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -25089,7 +25185,7 @@
       "pageSize": 10
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -25100,6 +25196,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -25139,6 +25236,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [
@@ -25158,7 +25256,7 @@
       "footer": "记录与分享"
     },
     "success": true,
-    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
+    "outputJSON": "{\"title\":\"Sorkai\",\"description\":\"记录技术，分享探索。\",\"author\":\"Sorkai\",\"siteUrl\":\"http://localhost:4321\",\"apiUrl\":\"http://localhost:3000\",\"adminUrl\":\"\",\"accent\":\"#236957\",\"avatar\":\"\",\"navigation\":[{\"label\":\"文章\",\"href\":\"/\"},{\"label\":\"归档\",\"href\":\"/archives\"},{\"label\":\"留言\",\"href\":\"/ly\"}],\"footer\":\"记录与分享\",\"pageSize\":10}"
   },
   {
     "name": "SiteSettingsSchema",
@@ -25169,6 +25267,7 @@
       "author": "Sorkai",
       "siteUrl": "http://localhost:4321",
       "apiUrl": "http://localhost:3000",
+      "adminUrl": "",
       "accent": "#236957",
       "avatar": "",
       "navigation": [

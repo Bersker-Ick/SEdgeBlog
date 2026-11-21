@@ -36,7 +36,7 @@ const archiveYears = [
       <article class="article" data-pagefind-body>
         <header class="article-header">
           <>
-            <div class="eyebrow">
+            <div class="eyebrow" data-pagefind-ignore>
               {content.kind === 'post'
                 ? content.categories.map((c) => (
                     <a href={taxonomyPath('categories', c)}>{c}</a>
@@ -44,7 +44,8 @@ const archiveYears = [
                 : '随笔之外'}
             </div>
             <h1 data-pagefind-meta="title">{content.title}</h1>
-            <p class="post-meta">
+            <span data-pagefind-meta={`type:${content.kind}`} hidden />
+            <p class="post-meta" data-pagefind-ignore>
               <>
                 <span>
                   {page.site.authors?.find(

@@ -156,6 +156,16 @@ const siteSettingsObject = z.object({
       return !url.search && !url.hash;
     }, '请输入不含账号密码、查询参数或片段的 HTTP(S) API 地址')
     .default('http://localhost:3000'),
+  adminUrl: z
+    .string()
+    .max(2000)
+    .refine((v) => {
+      if (!v) return true;
+      if (!isPublicHttpUrl(v)) return false;
+      const url = new URL(v);
+      return !url.search && !url.hash;
+    }, '请输入不含账号密码、查询参数或片段的 HTTP(S) 管理后台地址')
+    .default(''),
   accent: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -511,16 +521,30 @@ export function collectionDefinitions(
       });
     });
 }
-export type { ExecutionRequest, ExecutionState, ExecutorOutputHeader, ExecutorInputManifest } from './execution.ts';
+export type {
+  ExecutionRequest,
+  ExecutionState,
+  ExecutorOutputHeader,
+  ExecutorInputManifest,
+} from './execution.ts';
 export const PreviewInputSchema = z.object({
   format: z.enum(['markdown', 'html']),
   body: z.string().max(2_000_000),
 });
 
-export const ReviewSubmitInputSchema = z.object({ operationId: z.uuid(), revision: z.number().int().positive() }).strict();
-export const ReviewCancelInputSchema = z.object({ operationId: z.uuid(), baseVersion: z.number().int().positive() }).strict();
-export const ReviewDecisionInputSchema = ReviewCancelInputSchema.extend({ decision: z.enum(['approved', 'changes_requested']), note: z.string().trim().max(5000) }).strict();
-export const ReviewCommentInputSchema = ReviewCancelInputSchema.extend({ body: z.string().trim().min(1).max(5000) }).strict();
+export const ReviewSubmitInputSchema = z
+  .object({ operationId: z.uuid(), revision: z.number().int().positive() })
+  .strict();
+export const ReviewCancelInputSchema = z
+  .object({ operationId: z.uuid(), baseVersion: z.number().int().positive() })
+  .strict();
+export const ReviewDecisionInputSchema = ReviewCancelInputSchema.extend({
+  decision: z.enum(['approved', 'changes_requested']),
+  note: z.string().trim().max(5000),
+}).strict();
+export const ReviewCommentInputSchema = ReviewCancelInputSchema.extend({
+  body: z.string().trim().min(1).max(5000),
+}).strict();
 
 export * from './theme-requests.ts';
 

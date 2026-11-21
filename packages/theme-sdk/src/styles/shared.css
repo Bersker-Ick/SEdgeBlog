@@ -86,7 +86,7 @@
     outline: 3px solid var(--accent);
     outline-offset: 4px;
   }
-  input,
+  input:not([type='checkbox']):not([type='radio']),
   textarea {
     width: 100%;
     min-height: 44px;
@@ -95,6 +95,15 @@
     border-radius: 5px;
     background: var(--surface);
     color: var(--ink);
+  }
+  /* 勾选框与单选框不参与文本输入框的尺寸规则，否则会被撑成整行色块。 */
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    margin-right: 0.4rem;
+    accent-color: var(--accent);
   }
   textarea {
     resize: vertical;
@@ -513,6 +522,47 @@
   height: 1px;
   overflow: hidden;
 }
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+}
+.emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0.6rem;
+}
+.emoji-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+.emoji-picker[hidden] {
+  display: none;
+}
+.emoji-picker button {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: none;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.emoji-picker button:hover,
+.emoji-picker button:focus-visible {
+  border-color: var(--accent);
+  background: var(--soft);
+}
 .submit-row {
   display: flex;
   align-items: center;
@@ -554,6 +604,16 @@
 .search-results li {
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
+}
+.search-results .search-type {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
 }
 .search-results h2 {
   font-size: 1.35rem;

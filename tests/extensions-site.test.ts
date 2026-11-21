@@ -215,7 +215,8 @@ test('扩展静态构建：三主题集合、模板容器、分页、搜索与�
       );
       assert.match(page, /合成作者/);
       assert.match(page, /公开摘要/);
-      assert.match(page, /qr-image/);
+      // 分享区默认给微信二维码，二维码由构建期生成、随页面一起发出。
+      assert.match(page, /sdk-share-qr/);
       assert.match(page, /hreflang="en"/);
       const feed = await readFile(
         join(out, 'friends/page/2/index.html'),

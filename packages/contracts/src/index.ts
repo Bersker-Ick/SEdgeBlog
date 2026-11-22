@@ -264,6 +264,10 @@ export interface PublicComment {
   body: string;
   createdAt: string;
   isAdmin: boolean;
+  // 预留给第三方登录：服务端在完成 OAuth 后写入 (provider, subject)，
+  // 匿名评论不带这两个键。客户端提交评论时无法设置，见 docs/api-contract.md。
+  provider?: string;
+  subject?: string;
 }
 export interface Snapshot {
   comments: PublicComment[];

@@ -27,6 +27,10 @@ const publicCommentFields = [
   'body',
   'createdAt',
   'isAdmin',
+  // Reserved for third-party sign-in. Empty today; forwarded so a future core
+  // that populates them does not get silently stripped at build time.
+  'provider',
+  'subject',
 ] as const;
 // The snapshot is produced by the core and already contains approved comments
 // only. The static build does not take that on trust: a comment carrying a

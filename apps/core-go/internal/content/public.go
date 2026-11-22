@@ -58,6 +58,13 @@ type PublicComment struct {
 	Body      string `json:"body"`
 	CreatedAt string `json:"createdAt"`
 	IsAdmin   bool   `json:"isAdmin"`
+	// Provider and Subject are reserved for third-party sign-in: the pair
+	// (provider, subject) will identify a signed-in author, and anonymous
+	// comments stay empty. No request may set them today — only a future server
+	// side OAuth exchange writes them — so omitempty keeps current payloads
+	// byte-identical and the site's field allowlist already forwards them.
+	Provider string `json:"provider,omitempty"`
+	Subject  string `json:"subject,omitempty"`
 }
 type Snapshot struct {
 	Comments    []PublicComment `json:"comments"`
@@ -81,7 +88,16 @@ func (s *Service) PublicComments(ctx context.Context, id string) ([]PublicCommen
 		if approved[r.String("parent_id")] {
 			parent = r.String("parent_id")
 		}
-		out = append(out, PublicComment{r.String("id"), r.String("subject_id"), parent, r.String("name"), r.String("website"), r.String("body"), r.String("created_at"), r.Bool("is_admin")})
+		out = append(out, PublicComment{
+			ID:        r.String("id"),
+			SubjectID: r.String("subject_id"),
+			ParentID:  parent,
+			Name:      r.String("name"),
+			Website:   r.String("website"),
+			Body:      r.String("body"),
+			CreatedAt: r.String("created_at"),
+			IsAdmin:   r.Bool("is_admin"),
+		})
 	}
 	return out, nil
 }
@@ -120,7 +136,16 @@ FROM comments c WHERE c.subject_id=? AND c.status='approved'`+where+` ORDER BY c
 		if r["visible_parent"] != nil {
 			parent = r.String("visible_parent")
 		}
-		page.Comments = append(page.Comments, PublicComment{r.String("id"), r.String("subject_id"), parent, r.String("name"), r.String("website"), r.String("body"), r.String("created_at"), r.Bool("is_admin")})
+		page.Comments = append(page.Comments, PublicComment{
+			ID:        r.String("id"),
+			SubjectID: r.String("subject_id"),
+			ParentID:  parent,
+			Name:      r.String("name"),
+			Website:   r.String("website"),
+			Body:      r.String("body"),
+			CreatedAt: r.String("created_at"),
+			IsAdmin:   r.Bool("is_admin"),
+		})
 	}
 	return page, nil
 }

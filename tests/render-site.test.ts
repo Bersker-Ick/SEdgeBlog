@@ -57,11 +57,31 @@ test('静态构建只保留公开留言字段，待审核内容与联系方式�
       createdAt: '2026-01-01T00:00:00.000Z',
       isAdmin: false,
     },
+    {
+      id: 'e',
+      subjectId: 's',
+      parentId: null,
+      name: '登录读者',
+      website: '',
+      body: '来自第三方账号',
+      provider: 'github',
+      subject: '42',
+      email: 'signed@example.invalid',
+      status: 'approved',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      isAdmin: false,
+    },
   ] as never);
   assert.deepEqual(
     comments.map((c) => c.id),
-    ['a', 'd'],
+    ['a', 'd', 'e'],
   );
+  // Reserved identity is forwarded when present, so a future core that writes it
+  // is not silently stripped; an anonymous comment still carries neither key.
+  assert.equal(comments[2]!.provider, 'github');
+  assert.equal(comments[2]!.subject, '42');
+  assert.equal(comments[0]!.provider, undefined);
+  assert.equal('provider' in comments[0]!, false);
   assert.equal(JSON.stringify(comments).includes('example.invalid'), false);
   assert.equal(JSON.stringify(comments).includes('private-actor-key'), false);
   // A reply whose parent was dropped must not point at a hidden comment.

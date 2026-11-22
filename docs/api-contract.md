@@ -58,6 +58,8 @@ Go 专有的[安装维护流程](installation-console-design.md)、[机器操作
 
 POST `/api/public/subjects/:id/comments` 发送 `CommentInput`；首次201，重试同载荷200，异载荷409。发送和重试需要保留同一 operationId 与字段。PUT `/api/public/subjects/:id/like` 发送 `LikeInput` → `{likes,liked,sequence}`。POST `/api/public/subjects/:id/view` `{}` → `{views}`，同主体同日仅一次。访客失败保留本地草稿、相同操作身份，不声明保存成功。邮箱、主体令牌、IP 不进入快照；公开评论 body 为纯文本。
 
+`PublicComment` 预留了可选的 `provider` / `subject`，用于将来的第三方登录：这一对值由服务端在完成 OAuth 后写入，匿名评论不带这两个键。客户端在 `CommentInput` 里提交同名字段会被契约丢弃，不能借此声明身份；`/api/public/*` 目前也不会返回它们。站点构建把这两个字段列入白名单，将来核心写入后不会被构建期投影静默裁掉。存储列与写入路径随登录功能一起加，本轮不加。
+
 ## 发布包与构建
 
 新发布使用 `ContentBundle.schemaVersion=2`，其 `theme` 固定 `id/version/packageDigest/themeApiVersion/settingsSchemaVersion/configRevision/options/runtimeDigest`。预览包另有 `preview:true`，正式发布时移除；原 v1 JSON 与既有摘要不改写。

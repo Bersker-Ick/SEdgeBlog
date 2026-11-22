@@ -35,6 +35,7 @@
 - [在线更新集成验收](evidence/online-update-2026-09-08.md)：实际系统回滚/升级、主题配置预览、来源和 AI 流程。
 - [宿主更新器验证](evidence/online-update-host-2026-09-08.md)：缓存、恢复状态机和故障测试的证据分层。
 - [AI 操作接口与 skills 设计](ai-operations-design.md)、[调研依据](ai-operations-research.md)：原始设计与调研；当前操作方式见 [AI 操作指南](ai-operations-guide.md)，接口约定见[实施契约](ai-operations-implementation-contract.md)。
+- [联系表单设计草案](contact-form-design.md)：`form` 内容类型与 `form_submissions` 的数据模型、接口、反滥用和保留期；未实现，本轮只预留契约字段。
 - [上线验收账本](release-acceptance-ledger.md)：每条上线门槛绑定候选版本、环境与可打开的证据；历史记录只当线索。
 - [真实浏览器关键旅程](browser-e2e.md)：多页面草稿隔离、二次验证返回、发布状态、PWA 离线、中文输入法与懒加载失败的引擎验收与边界。
 - [贡献与协作指南](../CONTRIBUTING.md)：目录归属、开发命令、验证矩阵与交付方式。

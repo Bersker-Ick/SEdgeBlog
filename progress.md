@@ -1,5 +1,24 @@
 # SEdgeBlog 执行进度
 
+## 旧站体验补齐·批次 7：B3/B6 预留（2026-11-23）
+
+计划里这两项本来就是"只预留、不实现"。做的时候把"预留"落成了可以验证的东西，而不是两个空字段。
+
+**评论身份字段。** `PublicComment` 加了可选 `provider` / `subject`，Go 用 `omitempty` 序列化——匿名评论的载荷与现在逐字节相同，前端不需要判断"这个字段是不是空"。站点构建里有一层评论字段白名单（`publicCommentFields`），用来挡住审核状态、邮箱之类不该公开的列；这两个字段一并加进去了。不加的话，将来核心真写了 provider，构建期会把它悄悄裁掉，而且没有任何报错——这种"预留了但用不上"最费时间。
+
+**能不能被伪造。** 客户端在 `CommentInput` 里塞 `provider: "github"` 会怎样？实测是契约接受、静默丢弃（zod 默认剥未知键）。测试把这条行为固定下来：要么拒绝、要么丢弃，但公开载荷里绝不能出现 `github`。这条断言比"字段存在"重要得多——身份字段一旦可被客户端声明，等于给全站评论发了一张任意身份的通行证。
+
+**没有加存储列。** 想加来着，查了一下发现 `schema.sql`、`seeds.json`、`schema-model.json` 都是从 `tests/fixtures/migration/node-baseline/` 同步过来的结构基线，`checkSchema` 会逐列比对。为了两个暂时没人写的字段去动迁移基线，收益远小于风险，也超出"本轮不实现"的边界。所以 Go 侧永远返回空、Node 侧不发，等 OAuth 真做的时候连列带写入路径一起加。这个决定写进了 `docs/api-contract.md`。
+
+**联系表单草案**（`docs/contact-form-design.md`）。按"独立内容类型 `form` + `form_submissions` 表"写，但把几个容易反悔的点定死了：
+
+- 提交记录必存 `form_revision`。修订不可变，存了它才能还原"提交时表单长什么样"；只存 payload，博主改一次字段，历史提交就变成一堆没有标签的键值。
+- 不存 IP，与评论一致只存访客令牌哈希。
+- 提交永远不进 `ContentBundle`——表单页是公开内容，提交是私信，这两件事在任何快照、搜索索引、导出接口里都不该相遇。
+- 通知走队列（镜像 `reply_notifications`），HTTP 响应不等 SMTP。
+
+验证：`go test ./internal/content ./internal/interactions`、`npm test`、`tsc`、lint、`check:repository`（1070 路径 / 117 文档）、`check:private`、`check:format`。
+
 ## 旧站体验补齐·批次 6：迁移适配（2026-11-23）
 
 这一批不搬数据，只把搬迁要用的三件工具补齐。

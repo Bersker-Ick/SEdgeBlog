@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -128,5 +129,39 @@ func TestSpamIsHiddenButSubmissionReceiptDoesNotExposeRule(t *testing.T) {
 	row, e := s.DB.One(ctx, "SELECT status FROM comments WHERE id=?", receipt["commentId"])
 	if e != nil || row.String("status") != "hidden" {
 		t.Fatal("spam was not hidden")
+	}
+}
+
+// The reserved (provider, subject) pair must come from a server-side OAuth
+// exchange, never from the request body. Either the contract rejects the extra
+// keys or it drops them; both are acceptable, silently storing them is not.
+func TestCommentCannotClaimThirdPartyIdentity(t *testing.T) {
+	s, id, actor := fixture(t)
+	ctx := context.Background()
+	raw := map[string]any{
+		"operationId": database.MustID(),
+		"name":        "Reader",
+		"email":       "reader@example.com",
+		"body":        "hello",
+		"provider":    "github",
+		"subject":     "42",
+	}
+	_, _, e := s.AddComment(ctx, id, actor, raw)
+	comments, readErr := s.Content.PublicComments(ctx, id)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	encoded, _ := json.Marshal(comments)
+	if strings.Contains(string(encoded), "github") {
+		t.Fatalf("client supplied identity reached the public payload: %s", encoded)
+	}
+	if e != nil {
+		var failure *apierr.Error
+		if !errors.As(e, &failure) {
+			t.Fatalf("unexpected error shape: %v", e)
+		}
+		t.Logf("rejected by the contract: %v", e)
+	} else {
+		t.Logf("accepted and dropped the extra keys")
 	}
 }

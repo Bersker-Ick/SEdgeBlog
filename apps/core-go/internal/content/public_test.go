@@ -2,6 +2,7 @@ package content
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -294,5 +295,25 @@ func TestCommentPageWalksALargeSubjectInBoundedPages(t *testing.T) {
 	snapshot, e := s.Snapshot(context.Background(), id)
 	if e != nil || len(snapshot.Comments) != 500 {
 		t.Fatalf("snapshot read is not complete: %d %v", len(snapshot.Comments), e)
+	}
+}
+
+// provider/subject are reserved for third-party sign-in. Until that exists they
+// must not appear at all: an anonymous comment that suddenly carried
+// "provider":"github" would be a spoofed identity in every built page.
+func TestPublicCommentOmitsReservedIdentity(t *testing.T) {
+	s := fixture(t)
+	ctx := context.Background()
+	id := subject(t, s, "/identity", []string{"c1"})
+	comments, e := s.PublicComments(ctx, id)
+	if e != nil {
+		t.Fatalf("%#v", e)
+	}
+	encoded, e := json.Marshal(comments)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if strings.Contains(string(encoded), "provider") || strings.Contains(string(encoded), "subject\":") {
+		t.Fatalf("reserved identity leaked into the public payload: %s", encoded)
 	}
 }

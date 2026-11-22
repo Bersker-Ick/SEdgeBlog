@@ -109,5 +109,8 @@ func (a *App) searchPushWorker(ctx context.Context, owner string, owns func() bo
 	if a.SearchPush == nil {
 		return false, nil
 	}
-	return a.SearchPush.RunOne(ctx, owner, owns)
+	if worked, err := a.SearchPush.RunOne(ctx, owner, owns); worked || err != nil {
+		return worked, err
+	}
+	return a.SearchPush.Reconcile(ctx)
 }

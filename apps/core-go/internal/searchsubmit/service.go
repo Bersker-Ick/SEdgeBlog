@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
@@ -23,6 +24,11 @@ type Service struct {
 	Endpoints map[Engine]string
 	// Client overrides the HTTP client in tests only.
 	Client func(Engine, Settings) (*http.Client, error)
+	// Reconcile state is per process: a restart may re-inspect a release whose
+	// delta turned out empty, which is cheap and self-correcting.
+	reconcileMu   sync.Mutex
+	lastReconcile time.Time
+	reconciled    map[string]bool
 }
 
 // endpoint returns the URL and the hosts Send may talk to. Production values
@@ -168,6 +174,77 @@ func (s *Service) Enqueue(ctx context.Context, releaseID string) error {
 		}
 		return nil
 	})
+}
+
+// Reconcile catches releases that finished deploying but never got a queue row.
+// The enqueue hook runs after the deployment transaction commits, so a crash in
+// that window would otherwise lose the push for good.
+//
+// Bounded on purpose: a short window, a few releases per pass, once per
+// interval. Turning the feature on must not replay months of history at the
+// search engines, and an idle daemon must not re-parse large bundles every
+// second.
+const (
+	reconcileInterval = 5 * time.Minute
+	reconcileWindow   = 7 * 24 * time.Hour
+	reconcileLimit    = 5
+	reconcileMemory   = 200
+)
+
+func (s *Service) Reconcile(ctx context.Context) (bool, error) {
+	now := s.now()
+	s.reconcileMu.Lock()
+	if !s.lastReconcile.IsZero() && now.Sub(s.lastReconcile) < reconcileInterval {
+		s.reconcileMu.Unlock()
+		return false, nil
+	}
+	s.lastReconcile = now
+	s.reconcileMu.Unlock()
+
+	settings, _, err := s.LoadSettings(ctx)
+	if err != nil || !settings.Enabled {
+		return false, err
+	}
+	rows, err := s.DB.Query(ctx, `SELECT r.id FROM releases r
+WHERE r.created_at>=?
+  AND EXISTS (SELECT 1 FROM deployments d WHERE d.release_id=r.id)
+  AND NOT EXISTS (SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state<>'succeeded')
+  AND NOT EXISTS (SELECT 1 FROM search_submissions s WHERE s.release_id=r.id)
+ORDER BY r.generation LIMIT ?`, now.Add(-reconcileWindow).UTC().Format("2006-01-02T15:04:05.000Z"), reconcileLimit)
+	if err != nil {
+		return false, err
+	}
+	worked := false
+	for _, row := range rows {
+		id := row.String("id")
+		if s.seen(id) {
+			continue
+		}
+		if err := s.Enqueue(ctx, id); err != nil {
+			return worked, err
+		}
+		s.remember(id)
+		worked = true
+	}
+	return worked, nil
+}
+
+func (s *Service) seen(id string) bool {
+	s.reconcileMu.Lock()
+	defer s.reconcileMu.Unlock()
+	return s.reconciled[id]
+}
+
+// remember keeps a bounded set of releases already inspected. A release whose
+// delta was empty produces no row on purpose, so without this it would be
+// re-parsed on every pass.
+func (s *Service) remember(id string) {
+	s.reconcileMu.Lock()
+	defer s.reconcileMu.Unlock()
+	if s.reconciled == nil || len(s.reconciled) >= reconcileMemory {
+		s.reconciled = map[string]bool{}
+	}
+	s.reconciled[id] = true
 }
 
 // RunOne sends at most one due submission. It returns true when it did work, so

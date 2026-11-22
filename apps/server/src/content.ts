@@ -278,6 +278,11 @@ export function publicComments(db: Db, id: string): PublicComment[] {
   }));
 }
 export function snapshot(db: Db, id: string): Snapshot {
+  // Legacy totals live in their own table so a rebuild never double counts and
+  // the Go core computes the same numbers on the same database.
+  const legacy = db
+    .prepare('SELECT views,likes FROM legacy_stats WHERE subject_id=?')
+    .get(id) as { views: number; likes: number } | undefined;
   return {
     comments: publicComments(db, id),
     likes: Number(
@@ -287,14 +292,14 @@ export function snapshot(db: Db, id: string): Snapshot {
             'SELECT count(*) n FROM reactions WHERE subject_id=? AND liked=1',
           )
           .get(id) as { n: number }
-      ).n,
+      ).n + (legacy?.likes || 0),
     ),
     views: Number(
       (
         db
           .prepare('SELECT count(*) n FROM views WHERE subject_id=?')
           .get(id) as { n: number }
-      ).n,
+      ).n + (legacy?.views || 0),
     ),
     generatedAt: now(),
   };

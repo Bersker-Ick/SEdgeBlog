@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-const LatestGoSchema = 14
+const LatestGoSchema = 15
 
 // Go-owned metadata is additive. The existing Node schema and historical
 // revision/hash fields remain untouched so a controlled rollback retains writes.
@@ -210,6 +210,23 @@ CREATE INDEX IF NOT EXISTS search_submissions_due ON search_submissions(state,ne
 				return e
 			}
 			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(14,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 15 {
+			// Legacy counters are a baseline, not an event log: the old site only
+			// exported totals, so they are added to the counted rows at read time.
+			// Keeping them apart means a rebuild never double counts and
+			// `content import-stats --clear` restores the pre-migration numbers.
+			if _, e = s.Exec(ctx, `CREATE TABLE IF NOT EXISTS legacy_stats(
+ subject_id TEXT PRIMARY KEY,
+ views INTEGER NOT NULL DEFAULT 0 CHECK(views>=0),
+ likes INTEGER NOT NULL DEFAULT 0 CHECK(likes>=0),
+ updated_at TEXT NOT NULL);`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(15,?)", Now()); e != nil {
 				return e
 			}
 		}

@@ -11,6 +11,7 @@ import {
   revisionOf,
   type ContentRow,
 } from '../apps/server/src/content.ts';
+import { ensureExtensions } from '../apps/server/src/extensions.ts';
 
 // Exported articles are data, including during a dry run. gray-matter's default
 // JavaScript engine evaluates frontmatter with the importing process's access.
@@ -46,8 +47,61 @@ interface InventoryRecord {
   filename: string;
   sha256: string;
   format: 'markdown' | 'html';
+  // Normalised by tools/preflight/inventory.mjs; missing means "post".
+  kind?: string;
   metadata?: { legacyId?: string; title?: string; permalink?: string };
   publicMatch?: { title?: string; route?: string; publishedAt?: string } | null;
+}
+
+// Kept in step with apps/core-go/internal/operations/import_halo.go and with the
+// table in docs/migration.md. Both importers must agree on the mapping or a
+// dry run would describe a different import than --apply performs.
+const KIND_ALIASES: Record<string, ContentInput['kind']> = {
+  post: 'post',
+  posts: 'post',
+  article: 'post',
+  singlepage: 'page',
+  'single-page': 'page',
+  page: 'page',
+  pages: 'page',
+  link: 'link',
+  links: 'link',
+  moment: 'moment',
+  moments: 'moment',
+  journal: 'moment',
+};
+
+function normalizeKind(raw: string | undefined): {
+  kind?: ContentInput['kind'];
+  error?: string;
+} {
+  const value = String(raw ?? '')
+    .trim()
+    .toLowerCase();
+  if (!value) return { kind: 'post' };
+  if (!Object.hasOwn(KIND_ALIASES, value)) return { error: 'UNKNOWN_CONTENT_KIND' };
+  return { kind: KIND_ALIASES[value] };
+}
+
+// A friend link without a URL cannot become valid content, so it fails its own
+// record rather than silently importing as a plain post.
+function featuresFor(
+  kind: ContentInput['kind'],
+  meta: Record<string, unknown>,
+): { features?: Record<string, unknown>; error?: string } {
+  if (kind !== 'link') return {};
+  const url = [meta.url, meta.link].find(
+    (value): value is string =>
+      typeof value === 'string' && value.trim().length > 0,
+  );
+  if (!url) return { error: 'MISSING_LINK_URL' };
+  const link: Record<string, unknown> = { url: url.trim() };
+  if (typeof meta.logo === 'string' && /^https?:\/\//.test(meta.logo))
+    link.logo = meta.logo;
+  const features: Record<string, unknown> = { link };
+  if (typeof meta.description === 'string' && meta.description)
+    features.summary = meta.description.slice(0, 2000);
+  return { features };
 }
 const asList = (value: unknown) =>
   Array.isArray(value)
@@ -119,40 +173,60 @@ export async function importHalo(
     if (keys.has(key))
       throw new Error('Duplicate source identity: ' + record.filename);
     keys.add(key);
-    const input = ContentInputSchema.parse({
-      title: String(
-        record.publicMatch?.title ||
-          record.metadata?.title ||
-          basename(record.filename).replace(/\.(md|html)$/, ''),
-      ),
-      path:
-        record.publicMatch?.route ||
-        record.metadata?.permalink ||
-        '/drafts/' + digest.slice(0, 16),
-      kind: 'post',
-      format: record.format,
-      body,
-      excerpt: '',
-      tags: asList(meta.tags),
-      categories: asList(meta.categories),
-      cover: typeof meta.cover === 'string' ? meta.cover : '',
-      publishedAt: record.publicMatch?.publishedAt
-        ? new Date(record.publicMatch.publishedAt).toISOString()
-        : null,
-      commentEnabled: true,
-      license: 'CC BY-NC-SA 4.0',
-    });
-    if (paths.has(input.path))
-      throw new Error('Duplicate target path: ' + record.filename);
-    paths.add(input.path);
-    prepared.push({ record, bytes, digest, key, input });
+    const normalized = normalizeKind(record.kind);
+    const features = normalized.kind
+      ? featuresFor(normalized.kind, meta)
+      : { error: undefined };
+    let input: ContentInput | null = null;
+    let failure = normalized.error || features.error;
+    if (!failure) {
+      try {
+        input = ContentInputSchema.parse({
+          title: String(
+            record.publicMatch?.title ||
+              record.metadata?.title ||
+              basename(record.filename).replace(/\.(md|html)$/, ''),
+          ),
+          path:
+            record.publicMatch?.route ||
+            record.metadata?.permalink ||
+            '/drafts/' + digest.slice(0, 16),
+          kind: normalized.kind,
+          ...(features.features ? { features: features.features } : {}),
+          format: record.format,
+          body,
+          excerpt: '',
+          tags: asList(meta.tags),
+          categories: asList(meta.categories),
+          cover: typeof meta.cover === 'string' ? meta.cover : '',
+          publishedAt: record.publicMatch?.publishedAt
+            ? new Date(record.publicMatch.publishedAt).toISOString()
+            : null,
+          commentEnabled: true,
+          license: 'CC BY-NC-SA 4.0',
+        });
+      } catch {
+        failure = 'INVALID_CONTENT';
+      }
+    }
+    if (input) {
+      if (paths.has(input.path))
+        throw new Error('Duplicate target path: ' + record.filename);
+      paths.add(input.path);
+    }
+    prepared.push({ record, bytes, digest, key, input, failure });
   }
   const dbPath = resolve(
     options.dbPath || process.env.SEDGE_DB || '.local/data/blog.sqlite',
   );
   let db: Db | null = null;
   try {
-    if (apply) db = openDb(dbPath);
+    if (apply) {
+      db = openDb(dbPath);
+      // Link and moment content is gated by its extension. Seed the registry the
+      // same way the app does, otherwise a fresh database rejects those kinds.
+      ensureExtensions(db);
+    }
     else {
       try {
         await stat(dbPath);
@@ -163,6 +237,15 @@ export async function importHalo(
     }
     for (const item of prepared) {
       const { record, bytes, digest, key, input } = item;
+      if (!input) {
+        report.records.push({
+          filename: record.filename,
+          status: 'failed',
+          reason: item.failure || 'INVALID_CONTENT',
+        });
+        report.blocked = true;
+        continue;
+      }
       const evaluate = (): ImportRecord => {
         const existing = db
           ?.prepare('SELECT * FROM contents WHERE source_key=?')

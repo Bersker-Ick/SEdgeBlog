@@ -17,6 +17,21 @@ npm run validate-fixtures
 
 `validate-fixtures` 检查合成评论的测试标志、ID、父子关系、对象归属和用例结构。它仅校验 fixture 结构；核心评论 API 的事务与故障行为由仓库根 `npm test` 中的隔离回归覆盖。
 
+## 旧媒体复核
+
+清单里的引用地址会随时间失效。复核工具只读探测，不下载、不上传、不改站点。在仓库根目录执行（脚本只用 Node 内置模块，不需要先装本目录依赖）：
+
+```sh
+npm run media:recheck                       # 读 .local/preflight/import-inventory.json
+npm run media:recheck -- --urls urls.txt    # 或用一份地址清单（每行一个，或 JSON 数组）
+```
+
+不发送 Referer，并发 6，先 Range 取前 64 KiB；Range 失败再发一次普通 GET——2026-09-05 那轮审计的经验是部分图床对 Range 返回异常状态，直接换普通请求更接近浏览器行为。超时 15 秒。
+
+每条地址给一个建议：`keep`（可用）、`replace`（404/410/424，需找回原件或换地址）、`restore-or-replace`（403/451，先确认控制权与授权）、`update-url`（3xx，跟随永久跳转改地址）、`retry-later`（5xx/429/超时）。建议只是分拣，方案由人定。
+
+输出一份 markdown 汇总到标准输出，明细写到 `.local/preflight/media-recheck-<日期>.json`（`0600`）。报告含原始地址，不能进仓库。
+
 ## OSS 测试
 
 本地测试需要用户提供的 RTF，默认路径为 `资料/补充/图片对象存储配置.rtf`。可用 `SEDGEBLOG_OSS_CONFIG_RTF` 指定其他本地路径。读取使用 macOS `textutil`，应用正式部署不依赖这个工具。

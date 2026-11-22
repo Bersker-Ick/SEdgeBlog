@@ -81,6 +81,7 @@ export function openDb(
   CREATE TABLE IF NOT EXISTS release_summaries(release_id TEXT PRIMARY KEY REFERENCES releases(id),theme TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS release_content_refs(release_id TEXT NOT NULL REFERENCES releases(id),content_id TEXT NOT NULL,PRIMARY KEY(release_id,content_id));
   CREATE INDEX IF NOT EXISTS release_content_refs_content ON release_content_refs(content_id);
+  CREATE TABLE IF NOT EXISTS legacy_stats(subject_id TEXT PRIMARY KEY,views INTEGER NOT NULL DEFAULT 0 CHECK(views>=0),likes INTEGER NOT NULL DEFAULT 0 CHECK(likes>=0),updated_at TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS release_comment_refs(release_id TEXT NOT NULL REFERENCES releases(id),comment_id TEXT NOT NULL,PRIMARY KEY(release_id,comment_id));
   CREATE INDEX IF NOT EXISTS release_comment_refs_comment ON release_comment_refs(comment_id);
   `);

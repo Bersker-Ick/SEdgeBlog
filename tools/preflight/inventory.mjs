@@ -26,6 +26,20 @@ function walk(node, visitor) {
   if (node.content) walk(node.content, visitor);
 }
 
+// Halo exports carry the content type either in frontmatter (`type`/`kind`) or
+// as `data-content-type` markers in the body. Anything unrecognised is kept
+// verbatim so the importer fails that record instead of importing it as a post.
+const KIND_ALIASES = {
+  post: 'post', posts: 'post', article: 'post',
+  singlepage: 'page', 'single-page': 'page', page: 'page', pages: 'page',
+  link: 'link', links: 'link',
+  moment: 'moment', moments: 'moment', journal: 'moment',
+};
+const classify = raw => {
+  const value = String(raw).trim().toLowerCase();
+  return { kind: KIND_ALIASES[value] ?? value, known: Object.hasOwn(KIND_ALIASES, value) };
+};
+
 const records = [];
 for (const filename of files) {
   const bytes = await readFile(path.join(input, filename));
@@ -57,6 +71,7 @@ for (const filename of files) {
         categories: parsed.data.categories ?? null,
         tags: parsed.data.tags ?? null,
         publicationState: parsed.data.status ?? null,
+        type: parsed.data.type ?? parsed.data.kind ?? null,
       };
       if (Object.hasOwn(parsed.data, 'auther')) record.warnings.push('export-field-auther');
     } catch {
@@ -80,6 +95,25 @@ for (const filename of files) {
     for (const match of content.matchAll(/!\[[^\]]*\]\((https?:\/\/[^\s]+?)(?:\s+"[^"]*")?\)/g)) mediaUrls.add(match[1]);
   }
   record.mediaUrls = [...mediaUrls];
+  record.kind = 'post';
+  record.kindSource = 'default';
+  const declared = record.metadata?.type;
+  if (typeof declared === 'string' && declared.trim()) {
+    const { kind, known } = classify(declared);
+    record.kind = kind;
+    record.kindSource = 'frontmatter';
+    if (!known) record.warnings.push('unknown-content-kind');
+  } else {
+    const markers = Object.keys(record.contentTypes);
+    if (markers.length === 1) {
+      const { kind, known } = classify(markers[0]);
+      record.kind = kind;
+      record.kindSource = 'body';
+      if (!known) record.warnings.push('unknown-content-kind');
+    } else if (markers.length > 1) {
+      record.warnings.push('ambiguous-content-kind');
+    }
+  }
   record.publicationState = 'unconfirmed';
   records.push(record);
 }
@@ -144,6 +178,8 @@ const summary = {
   dateDifferences: records.filter(r => r.warnings.some(w => w.startsWith('export-date-differs'))).length,
   uniqueMediaReferences: uniqueMedia.length,
   mediaHosts: hosts,
+  kinds: records.reduce((counts, r) => ((counts[r.kind] = (counts[r.kind] || 0) + 1), counts), {}),
+  unknownContentKinds: records.filter(r => r.warnings.includes('unknown-content-kind')).length,
 };
 await writeFile(path.join(out, 'import-inventory.json'), JSON.stringify({ generatedAt: new Date().toISOString(), source: path.relative(root, input), summary, records }, null, 2) + '\n', { mode: 0o600 });
 console.log(JSON.stringify(summary, null, 2));

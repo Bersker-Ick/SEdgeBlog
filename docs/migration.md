@@ -19,6 +19,8 @@
 
 逐项 URL、引用文件、跳转、状态及读取量只保存在本机私有报告中；最新索引为 `.local/migration/media-audit-latest.json`。不要将这些报告、原始导出或含密钥配置加入仓库或公开站点。
 
+2026-09 的结论不能当现状用。复核用 `npm run media:recheck`（见[开发准备工具](../tools/preflight/README.md)）：只读探测、不发送 Referer、先 Range 后普通 GET，输出每条地址的状态与建议动作（`keep` / `replace` / `restore-or-replace` / `update-url` / `retry-later`）。它不下载完整文件、不上传、不改站点，建议只是分拣，替换方案仍由博主决定。
+
 ## 导入与差量更新
 
 先生成与当前原稿相匹配的清单，再对目标数据库执行预演。不要通过手工更改清单摘要来跳过原稿变更检查。
@@ -54,6 +56,42 @@ SEDGE_DB=.local/data/blog.sqlite npm run import:halo -- \
 完整来源集合会先经过摘要、格式、来源身份和目标路径检查，然后才打开可写数据库；后续每条保存及来源记录在同一个事务中提交。意外失败时，以逐条报告为准，不把同批其他条目的成功当作整批成功。
 
 日期优先采用已核对的公开发布时间，原导出日期和原文件仍保留在私有证据中。缺少公开证据的内容不推定为已发表。旧 HTML 不强制转 Markdown；样式净化和不支持元素的提示保留在迁移详情，避免静默丢失格式。
+
+### 内容类型
+
+清单里每条内容带 `kind`：`post`、`singlepage`（→ 独立页面）、`links`（→ 友链）、`moments`（→ 瞬间）。判定顺序是 frontmatter 的 `type`/`kind`、正文里的 `data-content-type` 标记，都没有则按文章处理。取值无法识别时该条报 `UNKNOWN_CONTENT_KIND`；缺网址的友链报 `MISSING_LINK_URL`。两者都只影响这一条，整批仍会写报告并在 `blocked` 置真。
+
+友链与瞬间受扩展开关控制。导入前先在后台启用对应扩展，否则这两类逐条报 `PLUGIN_DISABLED`；文章与独立页面不受影响。启用后重跑同一份清单即可补齐，已导入的条目会显示 `unchanged`。
+
+## 历史计数
+
+旧站只导出了汇总数字（全站 11,972 阅读 / 62 赞），没有逐条浏览记录。这些数字单独存进 `legacy_stats`，读取时与真实计数相加：重建与恢复备份不会重复计入，也不需要伪造浏览行为。
+
+先写一份映射文件，`subjects[].id` 是新系统的内容 UUID：
+
+```json
+{ "source": "halo-2026-09", "subjects": [{ "id": "…", "views": 1190, "likes": 12 }] }
+```
+
+默认预演，只读现有数据库，数据库不存在时直接报错而不是新建：
+
+```sh
+sedge content import-stats --file .local/migration/legacy-stats.json
+```
+
+核对报告后写入。同一份文件重复执行结果相同：
+
+```sh
+sedge content import-stats --file .local/migration/legacy-stats.json --apply
+```
+
+撤销用 `--clear`，预演会打印将删除的行数；`--clear --apply --file` 表示整表替换：
+
+```sh
+sedge content import-stats --clear --apply
+```
+
+文件按严格 JSON 解析：出现未知字段（例如把 `views` 写成 `view`）直接拒绝，避免把真实数字覆盖成 0；负数、重复 id、超过 10 亿的计数同样拒绝。内容库里不存在的 id 记为 `unknown-subject` 并跳过，其余照常写入；一条都没写进去时命令返回非零。明细在 `.local/migration/import-stats-report.json`（`0600`）。
 
 ## 切换顺序
 

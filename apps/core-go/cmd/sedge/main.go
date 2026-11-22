@@ -67,6 +67,16 @@ func run() error {
 	if command == "console-token" {
 		return consoleTokenCommand(args, os.Stdout)
 	}
+	subcommand := ""
+	if command == "content" {
+		if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+			return errors.New("content 需要一个子命令")
+		}
+		subcommand, args = args[0], args[1:]
+		if subcommand != "import-stats" {
+			return errors.New("unknown content subcommand")
+		}
+	}
 	maintenance := command == "maintenance-serve"
 	loader := config.Load
 	if maintenance {
@@ -87,16 +97,25 @@ func run() error {
 	destination := flags.String("destination", "", "new isolated restore destination")
 	assetsSource := flags.String("assets-source", "", "matching assets for database-only restore")
 	inventory := flags.String("inventory", "", "verified Halo inventory JSON")
-	apply := flags.Bool("apply", false, "apply Halo import as drafts")
-	report := flags.String("report", ".local/migration/import-report.json", "private import report")
+	apply := flags.Bool("apply", false, "write instead of a dry run (Halo drafts or legacy counters)")
+	report := flags.String("report", "", "private import report")
 	output := flags.String("output", "", "new export JSON file")
+	statsFile := flags.String("file", "", "legacy counter JSON")
+	clearStats := flags.Bool("clear", false, "remove the stored legacy counters")
 	if e = flags.Parse(args); e != nil {
 		return e
 	}
 	if flags.NArg() != 0 {
 		return errors.New("unexpected arguments")
 	}
-	if command != "serve" && !maintenance && command != "setup" && command != "backup" && command != "backup-run" && command != "restore" && command != "export" && command != "import-halo" {
+	if *report == "" {
+		if command == "content" {
+			*report = ".local/migration/import-stats-report.json"
+		} else {
+			*report = ".local/migration/import-report.json"
+		}
+	}
+	if command != "serve" && !maintenance && command != "setup" && command != "backup" && command != "backup-run" && command != "restore" && command != "export" && command != "import-halo" && command != "content" {
 		return errors.New("unknown command")
 	}
 	if e = c.SetPaths(*dbPath, *dataDir); e != nil {
@@ -173,6 +192,15 @@ func run() error {
 			return errors.New("import inventory or source validation failed")
 		}
 		return printImport(r)
+	}
+	if command == "content" {
+		r, e := operations.ImportStats(context.Background(), operations.StatsOptions{
+			FilePath: *statsFile, DBPath: absolute, ReportPath: *report, Apply: *apply, Clear: *clearStats,
+		})
+		if e != nil {
+			return e
+		}
+		return printStats(r)
 	}
 	db, e := database.Open(absolute, database.Options{ExistingOnly: c.HTTP.Updates.Caller != nil, NoMigrate: c.HTTP.Updates.Caller != nil, ReadConnections: c.Resources.Database.ReadConnections, CacheKiB: int(c.Resources.Database.CachePerConnection) / 1024, BusyTimeout: time.Duration(c.Resources.Database.BusyTimeout)})
 	if e != nil {
@@ -343,6 +371,23 @@ func run() error {
 			server.Close()
 			return errors.New("HTTP shutdown deadline exceeded")
 		}
+	}
+	return nil
+}
+
+func printStats(report operations.StatsReport) error {
+	counts := map[string]int{}
+	for _, record := range report.Records {
+		counts[record.Status]++
+	}
+	if e := json.NewEncoder(os.Stdout).Encode(map[string]any{
+		"mode": report.Mode, "subjects": report.Totals.Subjects, "views": report.Totals.Views,
+		"likes": report.Totals.Likes, "written": report.Totals.Written, "cleared": report.Cleared, "counts": counts,
+	}); e != nil {
+		return e
+	}
+	if report.Mode == "applied" && report.Totals.Written == 0 && report.Cleared == 0 {
+		return errors.New("没有写入任何计数；核对内容 id 后重试")
 	}
 	return nil
 }

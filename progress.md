@@ -1,5 +1,25 @@
 # SEdgeBlog 执行进度
 
+## 旧站体验补齐·批次 6：迁移适配（2026-11-23）
+
+这一批不搬数据，只把搬迁要用的三件工具补齐。
+
+**导入器有两份实现，这是个隐患。** 文档里一直写的是 `npm run import:halo`（TypeScript），Go 侧还有一个 `sedge import-halo`。原先两份都把 `kind` 写死成 `post`，也就是说不管走哪条路，独立页面、友链、瞬间都会被导成文章。这次两边都改，但判定逻辑上移到清单——`tools/preflight/inventory.mjs` 输出每条内容的 `kind`（frontmatter 的 `type`/`kind`，其次正文 `data-content-type` 标记，都没有才按文章处理），两个导入器只负责同一张映射表。把「猜类型」的代码只留一处，两边就不可能给出不同答案。
+
+**友链和瞬间会被扩展开关挡住，这是对的行为。** 第一次跑测试时四条记录里有两条报 `PLUGIN_DISABLED`，我一开始以为是 bug，查下来是 `content.Save` 在插件未启用时拒绝保存。没有改成「跳过检查」——静默降级会让人以为导入成功，而集合页永远空着。改成如实报错、文档写明先启用扩展，重跑同一份清单就能补齐，已导入的显示 `unchanged`。
+
+**历史计数不造假数据。** 旧站只导出汇总（11,972 阅读 / 62 赞），没有逐条浏览记录。如果把它们写成 `views` 表的行，重建或恢复备份会把它们再算一遍。所以单独存 `legacy_stats`，读取时相加；Go 的 `content.Snapshot` 与 Node 的 `snapshot()` 都改，回退到兼容核心时数字也不会突然归零。撤销路径是 `--clear`，`--clear --file --apply` 等于整表替换。
+
+`import-stats` 默认 dry-run，按严格 JSON 解析。这一条是刻意设计的：如果用宽松解析，把 `views` 写成 `view` 会被当成 0 写入，等于静默清空真实数字。未知字段、负数、重复 id、超过 10 亿的计数一律拒绝。
+
+**媒体复核只给建议，不动地址。** `tools/preflight/media-recheck.mjs` 沿用 9 月那轮的方式（无 Referer、并发 6、Range 失败再普通 GET），输出 `url → status → 建议动作`。9 月的 72 个死链有一部分已经恢复，必须重测才能定方案，工具不自动替换。
+
+顺带把上一轮说的对账扫描补上了：入队发生在部署事务提交之后，进程在间隙里退出就会漏推。核心每 5 分钟扫一次最近 7 天内「全部目标成功、没有推送记录」的发布补入队，每轮 5 条，同一条不重复处理。窗口收窄是刻意的——刚启用推送时不该把几个月前的历史地址一次性倒给搜索引擎。
+
+测试过程中还发现一个真实缺陷：`tools/import-halo.ts` 用 `openDb` 打开库后没有调用 `ensureExtensions`，在全新数据库上插件表是空的，友链与瞬间会全部 `PLUGIN_DISABLED`。已在导入器里补上（幂等播种），测试也覆盖了「未启用 → 报错 → 启用后重跑成功」这条路径。
+
+验证：新增 Go 单测 15 项（对账 7、快照基线 2、计数导入 6）、TS 单测 2 项（四类导入、未知类型与缺网址）；`go test ./internal/content ./internal/operations ./internal/searchsubmit ./internal/releaseworker ./internal/database` 全过；`npm test` 全量见提交说明。命令行端到端跑过 dry-run / apply / clear 三条路径，表内容与报告一致。
+
 ## 旧站体验补齐·批次 5：搜索推送（2026-11-23）
 
 三条通道一起做：百度、必应（IndexNow）、Google。都走标准库 HTTP，不引第三方 SDK。

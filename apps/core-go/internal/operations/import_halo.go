@@ -42,14 +42,70 @@ type ImportReport struct {
 }
 type inventoryRecord struct {
 	Filename, SHA256, Format string
-	Metadata                 *struct{ LegacyID, Title, Permalink string }
-	PublicMatch              *struct{ Title, Route, PublishedAt string }
+	// Kind is the normalised inventory kind; empty means the exporter carried no
+	// signal and the record is treated as a post.
+	Kind        string
+	Metadata    *struct{ LegacyID, Title, Permalink string }
+	PublicMatch *struct{ Title, Route, PublishedAt string }
 }
 type preparedImport struct {
 	record      inventoryRecord
 	bytes       []byte
 	digest, key string
 	input       Object
+	// err carries a per-record problem found before the database is opened, so
+	// one bad link URL does not abort the whole batch.
+	err error
+}
+
+// importError surfaces a stable reason code in the private report.
+type importError struct{ code string }
+
+func (e importError) Error() string     { return e.code }
+func (e importError) ErrorCode() string { return e.code }
+
+// contentKind maps the inventory's content type onto the four kinds the
+// migration supports. Unknown values are rejected rather than imported as posts.
+func contentKind(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "post", "posts", "article":
+		return "post", nil
+	case "singlepage", "single-page", "page", "pages":
+		return "page", nil
+	case "link", "links":
+		return "link", nil
+	case "moment", "moments", "journal":
+		return "moment", nil
+	}
+	return "", importError{"UNKNOWN_CONTENT_KIND"}
+}
+
+// contentFeatures fills what each kind requires. A friend link without a URL
+// fails its own record: silently importing it as a plain post would lose it.
+func contentFeatures(kind string, meta map[string]any) (Object, error) {
+	if kind != "link" {
+		return nil, nil
+	}
+	url, _ := meta["url"].(string)
+	if url == "" {
+		url, _ = meta["link"].(string)
+	}
+	if strings.TrimSpace(url) == "" {
+		return nil, importError{"MISSING_LINK_URL"}
+	}
+	link := Object{{Name: "url", Value: strings.TrimSpace(url)}}
+	if logo, _ := meta["logo"].(string); strings.HasPrefix(logo, "http://") || strings.HasPrefix(logo, "https://") {
+		link = append(link, cryptox.Field{Name: "logo", Value: logo})
+	}
+	features := Object{{Name: "link", Value: link}}
+	if summary, _ := meta["description"].(string); summary != "" {
+		runes := []rune(summary)
+		if len(runes) > 2000 {
+			summary = string(runes[:2000])
+		}
+		features = append(features, cryptox.Field{Name: "summary", Value: summary})
+	}
+	return features, nil
 }
 
 var brokenTitle = regexp.MustCompile(`(?m)^title:\s*([^'"\r\n].*:\s*)$`)
@@ -209,15 +265,30 @@ func ImportHalo(ctx context.Context, options ImportOptions) (report ImportReport
 		}
 		keys[key] = true
 		cover, _ := meta["cover"].(string)
-		input, e := contracts.ParseObject("ContentInputSchema", map[string]any{"title": title, "path": path, "kind": "post", "format": record.Format, "body": body, "excerpt": "", "tags": listValue(meta["tags"]), "categories": listValue(meta["categories"]), "cover": cover, "publishedAt": published, "commentEnabled": true, "license": "CC BY-NC-SA 4.0"})
+		kind, e := contentKind(record.Kind)
 		if e != nil {
-			return report, e
+			prepared = append(prepared, preparedImport{record: record, bytes: bytes, digest: digest, key: key, err: e})
+			continue
+		}
+		features, e := contentFeatures(kind, meta)
+		if e != nil {
+			prepared = append(prepared, preparedImport{record: record, bytes: bytes, digest: digest, key: key, err: e})
+			continue
+		}
+		payload := map[string]any{"title": title, "path": path, "kind": kind, "format": record.Format, "body": body, "excerpt": "", "tags": listValue(meta["tags"]), "categories": listValue(meta["categories"]), "cover": cover, "publishedAt": published, "commentEnabled": true, "license": "CC BY-NC-SA 4.0"}
+		if features != nil {
+			payload["features"] = features
+		}
+		input, e := contracts.ParseObject("ContentInputSchema", payload)
+		if e != nil {
+			prepared = append(prepared, preparedImport{record: record, bytes: bytes, digest: digest, key: key, err: importError{"INVALID_CONTENT"}})
+			continue
 		}
 		if paths[str(input, "path")] {
 			return report, errors.New("duplicate target path")
 		}
 		paths[str(input, "path")] = true
-		prepared = append(prepared, preparedImport{record, bytes, digest, key, input})
+		prepared = append(prepared, preparedImport{record: record, bytes: bytes, digest: digest, key: key, input: input})
 	}
 	// Source errors above deliberately do not produce a partial import report.
 	reportPath := options.ReportPath
@@ -275,6 +346,9 @@ func ImportHalo(ctx context.Context, options ImportOptions) (report ImportReport
 	for _, item := range prepared {
 		evaluate := func(ctx context.Context) (ImportRecord, error) {
 			row := ImportRecord{Filename: item.record.Filename, ObservedPublic: item.record.PublicMatch != nil, Path: str(item.input, "path")}
+			if item.err != nil {
+				return row, item.err
+			}
 			var existing database.Row
 			var e error
 			if db != nil {

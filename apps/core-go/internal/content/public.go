@@ -163,7 +163,17 @@ func (s *Service) Snapshot(ctx context.Context, id string) (*Snapshot, error) {
 	if e != nil {
 		return nil, e
 	}
-	return &Snapshot{comments, likes.Int("n"), views.Int("n"), database.Now()}, nil
+	// The old site only exported totals, so the baseline is stored apart and
+	// added here. It survives rebuilds and can be cleared with import-stats.
+	legacy, e := s.DB.One(ctx, "SELECT views,likes FROM legacy_stats WHERE subject_id=?", id)
+	if e != nil {
+		return nil, e
+	}
+	baseViews, baseLikes := int64(0), int64(0)
+	if legacy != nil {
+		baseViews, baseLikes = legacy.Int("views"), legacy.Int("likes")
+	}
+	return &Snapshot{comments, likes.Int("n") + baseLikes, views.Int("n") + baseViews, database.Now()}, nil
 }
 func (s *Service) PublicSubject(ctx context.Context, id string) (map[string]any, error) {
 	row, e := s.Row(ctx, id)

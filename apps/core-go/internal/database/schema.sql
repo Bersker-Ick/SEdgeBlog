@@ -15,6 +15,7 @@ CREATE INDEX comments_subject ON comments(subject_id,status,created_at,id);
 CREATE TABLE operations(actor TEXT NOT NULL,operation_id TEXT NOT NULL,request_hash TEXT NOT NULL,result TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(actor,operation_id));
 CREATE TABLE reactions(subject_id TEXT NOT NULL REFERENCES contents(id),actor TEXT NOT NULL,liked INTEGER NOT NULL,sequence INTEGER NOT NULL,PRIMARY KEY(subject_id,actor));
 CREATE TABLE views(subject_id TEXT NOT NULL REFERENCES contents(id),actor TEXT NOT NULL,day TEXT NOT NULL,PRIMARY KEY(subject_id,actor,day));
+CREATE TABLE legacy_stats(subject_id TEXT PRIMARY KEY,views INTEGER NOT NULL DEFAULT 0 CHECK(views>=0),likes INTEGER NOT NULL DEFAULT 0 CHECK(likes>=0),updated_at TEXT NOT NULL);
 CREATE TABLE media(id TEXT PRIMARY KEY,object_key TEXT NOT NULL UNIQUE,url TEXT NOT NULL,original_url TEXT NOT NULL,name TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,sha256 TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE releases(id TEXT PRIMARY KEY,generation INTEGER NOT NULL UNIQUE,bundle TEXT NOT NULL,created_at TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',error TEXT,revoked INTEGER NOT NULL DEFAULT 0,artifact_dir TEXT,targets TEXT NOT NULL);
 CREATE TABLE jobs(id TEXT PRIMARY KEY,release_id TEXT NOT NULL UNIQUE REFERENCES releases(id),state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,lease_owner TEXT,lease_until INTEGER,next_attempt INTEGER NOT NULL DEFAULT 0,error TEXT);

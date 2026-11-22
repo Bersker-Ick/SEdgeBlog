@@ -2,6 +2,17 @@
 
 ## 2026-11-23
 
+### 迁移适配（C 组）
+
+- 导入器支持四类内容：清单（`tools/preflight/inventory.mjs`）输出每条记录的 `kind`，Go 的 `sedge import-halo` 与 `tools/import-halo.ts` 同步按 `singlepage → page`、`links → link`、`moments → moment` 映射。未知类型与缺网址的友链逐条失败（`UNKNOWN_CONTENT_KIND` / `MISSING_LINK_URL`），不整批中止，也不降级成文章。友链与瞬间仍需先启用对应扩展，否则如实报 `PLUGIN_DISABLED`。顺带修掉 `tools/import-halo.ts` 未调用 `ensureExtensions` 导致新库上一律失败的问题。
+- 历史计数：迁移 v15 新增 `legacy_stats`，Go `content.Snapshot` 与 Node `snapshot()` 都把基线加到计数上。新增 `sedge content import-stats --file`（默认 dry-run，`--apply` 写入，`--clear` 撤销，`--clear --file --apply` 整表替换），严格 JSON：未知字段、负数、重复 id、超限一律拒绝；不存在的 subject 记 `unknown-subject` 并跳过。
+- 旧媒体复核：`npm run media:recheck` 只读探测清单里的媒体地址，无 Referer、并发 6、先 Range 后普通 GET，输出 `url → status → 建议动作` 的 markdown 表与 `.local/preflight/media-recheck-<日期>.json` 明细。
+- 搜索推送补对账扫描：每 5 分钟找最近 7 天内「全部目标成功、没有推送记录」的发布补入队，每轮 5 条，覆盖「部署提交后进程退出」的漏推窗口。
+
+验证：`go test ./internal/content ./internal/operations ./internal/searchsubmit ./internal/releaseworker ./internal/database`、`npm test`、`npx tsc --noEmit`、`npm run lint`、`check:themes`、`check:repository`、`check:private`。本机仍缺 `pkg-config`/libvips，`imageprocess` 与 `govulncheck` 以 CI 为准。真实 Halo 导出未在本机可用，四类内容用合成清单验证，实际导入仍需按 `docs/migration.md` 先预演。
+
+## 2026-11-23
+
 ### Go 1.27.4
 
 - Go 从 1.27.3 升到 1.27.4（修复 `GO-2026-6859`：`net/http` 的 MaxBytesReader 头竞态可致 HTTP/1 服务崩溃）。`go.mod`、`.cnb.yml` 的 `go-core` 镜像、六个 Dockerfile 的 `GO_IMAGE` 同步，镜像按 manifest 摘要锁定（`golang:1.27.4-bookworm@sha256:4fa7c96…`，摘要取自 `docker buildx imagetools inspect`）。`docs/go-dependency-licenses.json` 由 `tools/generate-go-notices.py` 重新生成，除 `goVersion` 外无差异。

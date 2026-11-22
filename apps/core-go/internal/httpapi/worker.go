@@ -30,6 +30,9 @@ func (a *App) Run(ctx context.Context) {
 			return a.Operations.RunOne(c, owner, owns)
 		},
 		func(c context.Context, owner string, owns func() bool) (bool, error) {
+			return a.searchPushWorker(c, owner, owns)
+		},
+		func(c context.Context, owner string, owns func() bool) (bool, error) {
 			return a.Notifications.RunSecurity(c, owns)
 		},
 		func(c context.Context, owner string, owns func() bool) (bool, error) {

@@ -1,5 +1,21 @@
 # SEdgeBlog 执行进度
 
+## 旧站体验补齐·批次 5：搜索推送（2026-11-23）
+
+三条通道一起做：百度、必应（IndexNow）、Google。都走标准库 HTTP，不引第三方 SDK。
+
+**触发点是"全部目标成功"而不是"构建完成"。** 放在 `recordDeploymentResult` 里判断该 release 的所有 deployment 是否都 `succeeded`；`superseded` 不算成功，有失败目标就一直不推。回调是 best-effort：推送出错不会把已经成功的发布改成失败，搜索推送再重要也不该反过来影响上线。
+
+**Google 每次只提交最新的 5 条。** 官方口径 Indexing API 只保证招聘与直播类页面，普通文章可能返回 200 却不进索引，配额约 200 条/天。逐条调用意味着一次发布能产生上百个请求，既拖住共享 worker 租约又毫无意义。所以它默认关闭，启用时必须在后台确认这条限制，批量上限写死在代码里并在界面说明。
+
+**凭据只从文件读。** `$SEDGE_ROOT/credentials/search` 下的三个文件，不进 settings、不进数据库、不进日志；`CredentialStatus` 只回答"有没有"。测试里专门断言返回值里不含令牌内容。Google 服务账号的 `token_uri` 被强制校验为 `https://oauth2.googleapis.com/token`，防止被改成任意地址外带 JWT。
+
+**两处防御值得记。** 其一，所有请求的 endpoint 都要过主机白名单：生产传死表里的域名，测试注入自己的回环地址，任何别的 host 直接判永久失败。其二，IndexNow 的 429 被单独拎出来当瞬时失败——它落在 4xx 区间，按"4xx 不重试"会被误判成永久错误。
+
+联调时还发现一个此前不知道的回归：批次 4 改了三个主题的 `Content.astro`，`apps/core-go/internal/themes/testdata/builtin-digests.json` 里的摘要没跟着更新，`go test ./internal/themes` 直接红。用 Node 侧 `inspectThemeDirectory` 与 Go 侧各算一遍，三个值完全一致后才改的 JSON——这样这条测试仍然守着"两边算法相同"，而不是变成自己验自己。
+
+验证：`go test ./internal/...`（除 `imageprocess` 因本机缺 `pkg-config`/vips 无法编译，CI 有该依赖）、`npx vue-tsc`、`npm run build -w @sedge/admin`、`npm run check:bundles`。新增单测 20 项：JWT 公钥验签与过期、三通道请求体、4xx 与 429 的分类、Google 批量上限、白名单拒绝、URL 收集与截断、幂等入队、退避重试、跳过未配置凭据、重试重置、设置修订冲突、主题摘要一致性。App 级 401 断言也加了新路由。
+
 ## 旧站体验补齐·批次 4：搜索覆盖瞬间与评论表情（2026-11-22）
 
 **B1 的前提在 spike 里被推翻了。** 我原以为 `/moments` 一页多条目只能整页命中，实际上每条瞬间本来就有独立页面（`/moments/<slug>`）、各自带 `data-pagefind-body`，早已被索引。真正的问题是列表页把同样的正文又索引了一遍，一次查询返回两条，其中一条的摘要还是整页拼接的。

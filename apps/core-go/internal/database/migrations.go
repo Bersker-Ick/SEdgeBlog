@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-const LatestGoSchema = 13
+const LatestGoSchema = 14
 
 // Go-owned metadata is additive. The existing Node schema and historical
 // revision/hash fields remain untouched so a controlled rollback retains writes.
@@ -191,6 +191,25 @@ CREATE INDEX IF NOT EXISTS release_comment_refs_comment ON release_comment_refs(
 				return e
 			}
 			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(13,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 14 {
+			// Search push keeps its own queue: one row per (release, engine), so a
+			// retried deploy cannot submit twice. The settings row holds only
+			// non-secret values; tokens live under credentials/search.
+			if _, e = s.Exec(ctx, `CREATE TABLE IF NOT EXISTS search_push_settings(id INTEGER PRIMARY KEY CHECK(id=1),value TEXT NOT NULL,revision INTEGER NOT NULL,updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS search_submissions(
+ id TEXT PRIMARY KEY,release_id TEXT NOT NULL REFERENCES releases(id),engine TEXT NOT NULL,
+ urls TEXT NOT NULL,truncated INTEGER NOT NULL DEFAULT 0,state TEXT NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0,next_attempt INTEGER NOT NULL DEFAULT 0,
+ status_code INTEGER,submitted INTEGER,message TEXT,
+ created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(release_id,engine));
+CREATE INDEX IF NOT EXISTS search_submissions_due ON search_submissions(state,next_attempt);`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(14,?)", Now()); e != nil {
 				return e
 			}
 		}

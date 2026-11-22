@@ -161,6 +161,7 @@ func (a *App) registerServices() error {
 	a.registerComments()
 	a.registerCapacity()
 	a.registerReleaseWorker(dataDir)
+	a.registerSearchPush(dataDir)
 	a.registerThemes()
 	a.registerOperations(dataDir, themeRoot, assetOptions)
 	adminDir := a.options.AdminDir

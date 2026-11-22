@@ -31,6 +31,9 @@ type Service struct {
 	Preflight       func(context.Context, cryptox.OrderedObject, []providers.Target) error
 	// Build overrides are confined to isolated integration fixtures; production uses Builder.
 	Build func(context.Context, cryptox.OrderedObject, string) (*build.Artifact, error)
+	// AfterReleaseSucceeded fires when every target of a release has deployed.
+	// It is best-effort: a failure here never changes the deployment result.
+	AfterReleaseSucceeded func(context.Context, string) error
 }
 
 func (s *Service) RunOne(ctx context.Context, owner string, owns func() bool) (bool, error) {

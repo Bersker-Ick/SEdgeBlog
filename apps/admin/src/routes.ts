@@ -4,6 +4,7 @@ const Editor = () => import('./views/Editor.vue');
 const Comments = () => import('./views/Comments.vue');
 const Media = () => import('./views/Media.vue');
 const Settings = () => import('./views/Settings.vue');
+const SearchPush = () => import('./views/SearchPush.vue');
 const Themes = () => import('./views/Themes.vue');
 const Releases = () => import('./views/Releases.vue');
 const Backups = () => import('./views/Backups.vue');
@@ -49,6 +50,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/comments', component: Comments },
   { path: '/media', component: Media },
   { path: '/settings', component: Settings },
+  { path: '/settings/search-push', component: SearchPush },
   { path: '/storage', component: () => import('./views/Storage.vue') },
   { path: '/themes', component: Themes },
   { path: '/releases', component: Releases },

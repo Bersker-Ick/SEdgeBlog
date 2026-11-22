@@ -20,7 +20,7 @@ func TestIntegratedRoutesRequireAuthentication(t *testing.T) {
 		t.Fatal(e)
 	}
 
-	for _, path := range []string{"/api/admin/plugins", "/api/admin/subscribers", "/api/admin/analytics/settings"} {
+	for _, path := range []string{"/api/admin/plugins", "/api/admin/subscribers", "/api/admin/analytics/settings", "/api/admin/search-push"} {
 		r := httptest.NewRequest(http.MethodGet, path, nil)
 		w := httptest.NewRecorder()
 		app.Handler().ServeHTTP(w, r)

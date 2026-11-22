@@ -33,6 +33,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/publishing"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/releaseworker"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/rendering"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/searchsubmit"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/storage"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/themes"
@@ -79,6 +80,7 @@ type App struct {
 	metrics            requestMetrics
 	Capacity           *capacity.Service
 	ReleaseWorker      *releaseworker.Service
+	SearchPush         *searchsubmit.Service
 	Writing            *writing.Service
 	DB                 *database.Store
 	Security           *security.Service

@@ -24,6 +24,7 @@
 | 在服务器拉取镜像、按版本部署       | [容器镜像](container-images.md)                                                |
 | 配置隔离构建、预览、保存镜像       | [主题构建服务](theme-builder.md)                                               |
 | 配置发布目标、处理未知部署与撤回   | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
+| 发布后推送搜索引擎、配置推送凭据   | [静态发布与恢复 · 搜索推送](deployment.md#搜索推送)                            |
 | 配置定时任务与独立私有备份         | [日常运维配置](operations-configuration.md)                                    |
 | 导入旧文章、核对媒体、安排切换     | [迁移步骤](migration.md)、[输入记录](input-validation.md)                      |
 

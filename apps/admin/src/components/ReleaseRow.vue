@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { dateText, session } from '../api';
 import ReleaseCapacity from './ReleaseCapacity.vue';
+import ReleaseSearchPush from './ReleaseSearchPush.vue';
 import {
   deploymentLabels,
   releaseStatus,
@@ -131,5 +132,6 @@ const refreshKey = computed(
       </p>
       <pre v-if="task.error">{{ task.error }}</pre>
     </div>
+    <ReleaseSearchPush :release-id="item.id" />
   </details>
 </template>

@@ -276,8 +276,8 @@ func (s *Service) identityError(ctx context.Context, id string) error {
 }
 
 func (s *Service) recordDeploymentResult(ctx context.Context, id, releaseID string, result providers.Result) error {
-	return s.DB.Tx(ctx, func(ctx context.Context) error {
-		state := result.State
+	state := result.State
+	err := s.DB.Tx(ctx, func(ctx context.Context) error {
 		var message any
 		if s.checkReleaseScan(ctx, releaseID) != nil {
 			if state == "succeeded" {
@@ -288,4 +288,26 @@ func (s *Service) recordDeploymentResult(ctx context.Context, id, releaseID stri
 		_, e := s.DB.Exec(ctx, "UPDATE deployments SET state=?,provider_id=?,url=?,error=?,lease_owner=NULL WHERE id=?", state, result.DeploymentID, result.URL, message, id)
 		return e
 	})
+	if err != nil || state != "succeeded" || s.AfterReleaseSucceeded == nil {
+		return err
+	}
+	// Notify search engines once the whole release landed. The callback is
+	// idempotent per (release, engine) and swallows its own errors, so a push
+	// problem cannot turn a successful deploy into a failure.
+	if deployed, e := s.releaseDeployed(ctx, releaseID); e == nil && deployed {
+		_ = s.AfterReleaseSucceeded(ctx, releaseID)
+	}
+	return nil
+}
+
+// releaseDeployed reports whether every deployment of the release succeeded.
+// Superseded rows are not success: a newer release replaced them.
+func (s *Service) releaseDeployed(ctx context.Context, releaseID string) (bool, error) {
+	row, err := s.DB.One(ctx, `SELECT COUNT(*) total, COALESCE(SUM(CASE WHEN state='succeeded' THEN 1 ELSE 0 END),0) ok
+FROM deployments WHERE release_id=?`, releaseID)
+	if err != nil || row == nil {
+		return false, err
+	}
+	total := row.Int("total")
+	return total > 0 && row.Int("ok") == total, nil
 }

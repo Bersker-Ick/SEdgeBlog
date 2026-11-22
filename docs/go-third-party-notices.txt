@@ -14335,7 +14335,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: LICENSE
 ==============================================================================
 
@@ -14368,7 +14368,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: PATENTS
 ==============================================================================
 
@@ -14396,7 +14396,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/crypto/internal/boring/LICENSE
 ==============================================================================
 
@@ -14604,7 +14604,7 @@ Some files from Intel carry the following license:
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/crypto/LICENSE
 ==============================================================================
 
@@ -14637,7 +14637,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/crypto/PATENTS
 ==============================================================================
 
@@ -14665,7 +14665,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/net/LICENSE
 ==============================================================================
 
@@ -14698,7 +14698,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/net/PATENTS
 ==============================================================================
 
@@ -14726,7 +14726,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/sys/LICENSE
 ==============================================================================
 
@@ -14759,7 +14759,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/sys/PATENTS
 ==============================================================================
 
@@ -14787,7 +14787,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/text/LICENSE
 ==============================================================================
 
@@ -14820,7 +14820,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Go standard library go1.27.3
+Go standard library go1.27.4
 Source: src/vendor/golang.org/x/text/PATENTS
 ==============================================================================
 

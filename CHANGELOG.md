@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-23
+
+### Go 1.27.4
+
+- Go 从 1.27.3 升到 1.27.4（修复 `GO-2026-6859`：`net/http` 的 MaxBytesReader 头竞态可致 HTTP/1 服务崩溃）。`go.mod`、`.cnb.yml` 的 `go-core` 镜像、六个 Dockerfile 的 `GO_IMAGE` 同步，镜像按 manifest 摘要锁定（`golang:1.27.4-bookworm@sha256:4fa7c96…`，摘要取自 `docker buildx imagetools inspect`）。`docs/go-dependency-licenses.json` 由 `tools/generate-go-notices.py` 重新生成，除 `goVersion` 外无差异。
+- 起因是搜索推送让 `go-core` 首次跑通「下载 Go 模块」，漏洞扫描这一阶段才第一次真正执行；此前流水线在前面阶段就失败，这一关一直是 skipped。也就是说漏洞不是本次引入，而是门禁此前没跑到。
+
 ## Unreleased — 2026-11-02
 
 ### 修掉面板托管流程里两个由数据库锁造成的死结

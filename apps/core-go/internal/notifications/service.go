@@ -67,6 +67,7 @@ func (s *Service) ResetAfterRestore(ctx context.Context) error {
 	_, e := s.DB.Exec(ctx, "UPDATE reply_notifications SET state='cancelled',error='备份恢复后已取消旧通知',updated_at=? WHERE state IN ('queued','sending','failed','unknown')", database.Now())
 	return e
 }
+
 // finishTarget 是写完发送结果的目标队列。用枚举而不是表名/键名形参，
 // 使 finish 内只出现固定 SQL 文本，不留任意标识符通道。
 type finishTarget int

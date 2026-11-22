@@ -1,6 +1,6 @@
 module github.com/Sorkai/SEdgeBlog/apps/core-go
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/aliyun/alibabacloud-oss-go-sdk-v2 v1.6.0

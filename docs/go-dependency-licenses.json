@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "moduleFile": "apps/core-go/go.mod",
   "scope": "local-build-and-test-package-graph-including-native",
-  "goVersion": "go1.27.3",
+  "goVersion": "go1.27.4",
   "modules": [
     {
       "path": "github.com/aliyun/alibabacloud-oss-go-sdk-v2",

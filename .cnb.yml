@@ -129,7 +129,7 @@ main:
     - &go-core
       name: go-core
       docker:
-        image: golang:1.27.3
+        image: golang:1.27.4
         volumes:
           - /go/pkg/mod:copy-on-write
           - /root/.cache/go-build:copy-on-write

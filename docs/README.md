@@ -54,6 +54,7 @@
 - [在线更新实施契约](online-update-implementation-contract.md)、[AI 操作实施契约](ai-operations-implementation-contract.md)：当前接口、授权与运行时约束。
 - [共享契约](api-contract.md)、[主题](theme-implementation-contract.md)、[写作与维护](writing-operations-contract.md)、[进阶能力](advanced-implementation-contract.md)、[多存储](multi-storage-implementation-contract.md)、[Dream 升级](dream-upgrade-contract.md)。
 - [旧站体验补齐方案](parity-upgrade-plan.md)：替换现站前的差距清单与分批验收；A/B/C 三组均已落地，B3/B6 只做契约预留与设计草案。
+- [工具链与依赖升级方案](toolchain-upgrade-plan.md)：Go 版本核对结论（已是最新）、npm 与 Go 依赖的分级升级清单、每批的验证口径；批次 A（安全补丁）已完成。
 - [开源复用](open-source-reuse.md)、[第三方声明](../THIRD_PARTY_NOTICES.md)与[锁定依赖许可清单](dependency-licenses.json)。
 
 ## 交接与历史

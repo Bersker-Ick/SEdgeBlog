@@ -1,5 +1,21 @@
 # SEdgeBlog 执行进度
 
+## 安全依赖升级（2026-11-23）
+
+方案见[工具链与依赖升级方案](docs/toolchain-upgrade-plan.md)，本轮只做批次 A。
+
+**Go 这条线不需要动。** 官方最高稳定版就是 1.27.4，与本机工具链、`go.mod`、六个 Dockerfile 摘要、`.cnb.yml` 的镜像一致，`generate-go-notices.py --check` 也通过。再改任何一处只会让三处声明失去一致性。
+
+**真正要修的是依赖。** hono 4.13.14 落在 GHSA-h7mg-cq63-vhpq（CVE-2026-126358）影响区间 `<=4.13.15`：RegExpRouter 在带编码行终止符（`%0A`/`%0D`/`%E2%80%A8`/`%E2%80%A9`）的路径上跳过通配中间件，`app.use('/api/*')` 上的鉴权对这类请求不生效。升到 4.13.20，`@hono/node-server` 升到 2.1.11。用 4.13.14 做过对照：4 个路径中间件全部被跳过，4.13.20 全部生效。回归测试落在 `tests/hono-wildcard-middleware.test.ts`，断言真实 `createApp` 在这四种路径上仍输出第一层中间件的响应头且未认证不返回 200——这条在旧版上会红。
+
+升完 hono 后 audit 才显出被遮住的两条：astro ≤7.4.6 的动态标签名属性注入（GHSA-mh32-jxcr-mh9f）与 fast-xml-parser ≤5.11.2 的二次方 CPU 消耗（GHSA-474x-hrwr-fgx4），分别升到 7.4.13 与 5.12.1。`npm audit` 从 4 条到 0。
+
+**顺手修掉一处会误导人的注释**：`.cnb.yml` 原文写「剩 4 条 low 全出自 KaTeX 0.16 那条链」，实际那 4 条来自 hono，KaTeX 早已被 `overrides` 顶到 0.19.1。数字巧合对上、内容相反，会让人以为「修不了」而放过真正的洞。
+
+**本机环境补齐**：Node 22.23.3 → 24.22.3（`engines` 要求 ≥24.16 <25），装 pkg-config 与 libvips 8.18.7，`go vet ./...` 首次在本机通过。libarchive 是 keg-only，需要 `PKG_CONFIG_PATH=/opt/homebrew/opt/libarchive/lib/pkgconfig`，否则 govips 的 `pkg-config --cflags vips` 会断在 `libarchive`。
+
+验证：523 项单测（522 通过、1 跳过、0 失败）、chromium e2e 8 项（7 通过、1 次重试后通过）、`audit` 0 条、admin 构建与分包预算、站点构建、仓库/私有/历史/格式/许可清单全部通过。`govulncheck` 与 `test:go:native` 仍以 CI 为准。
+
 ## 文档全量对齐（2026-11-23）
 
 批次 1–7 之后把文档按代码核了一遍，19 份有改动。

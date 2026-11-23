@@ -2,6 +2,16 @@
 
 ## 2026-11-23
 
+### 安全依赖：Hono 通配中间件、Astro 标签注入、XML 解析 DoS
+
+- **hono 4.13.14 → 4.13.20**（`@hono/node-server` 2.1.5 → 2.1.11）。4.13.15 及之前受 GHSA-h7mg-cq63-vhpq / CVE-2026-126358 影响：RegExpRouter（默认 SmartRouter 会选它）在带编码行终止符（`%0A`、`%0D`、`%E2%80%A8`、`%E2%80%A9`）的路径上跳过通配中间件，`app.use('/api/*')` 上的鉴权与响应头对该请求不生效。用 4.13.14 对照复现：4 个路径中间件全部被跳过；4.13.20 全部生效。新增 `tests/hono-wildcard-middleware.test.ts`，用真实 `createApp` 断言这四种路径仍带 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`，且未认证不返回 200。这条测试在 4.13.14 上会失败，不是永远绿的摆设。
+- **astro 7.4.4 → 7.4.13**：修 GHSA-mh32-jxcr-mh9f（动态标签名属性注入 XSS）与 GHSA-r3h5-4585-7x3w（`@astrojs/node` 图片端点可读输出目录的大小写变体兄弟目录）。这两条此前被 hono 的 4 条遮住，升完 hono 后才在 audit 里显出来。
+- **fast-xml-parser 5.11.1 → 5.12.1**：修 GHSA-474x-hrwr-fgx4（未闭合 stop-node 标签导致二次方 CPU 消耗）。
+- `.cnb.yml` 文件头的审计注释按当前公告重写。原文写「剩 4 条 low 全出自 KaTeX 0.16 那条链」，实际那 4 条来自 hono，KaTeX 早已由 `overrides` 升到 0.19.1——数字巧合对上、内容相反，会让人误判成「修不了」而放过真正的洞。现在记录为当前 0 条，并保留「阈值不动、不红也要逐条核对」的说明。
+- `docs/dependency-licenses.json` 按新依赖树重新生成（909 个包）。
+
+验证：`npm audit` 0 条；`npm run check`、`lint`、`test`（523 项，522 通过 + 1 跳过）、`check:ai`、`check:repository`、`check:private`、`check:format`、`check:dependency-licenses`、admin 构建与分包预算、`build -w @sedge/site`；`npx playwright test --project=chromium` 7 通过 + 1 次重试后通过（`draft-recovery` 的保存等待超时，属既有时序 flaky，不是本轮引入）。本机补装 Node 24.22.3、pkg-config 与 libvips 8.18.7 后，`go vet ./...` 首次在本机跑通；`govulncheck` 与 `test:go:native` 仍以 CI 为准。
+
 ### 文档对齐，`import-stats` 不再为空路径建库
 
 - 按当前代码核对 19 份文档：修正 `theme-system-design.md` 里从未存在的 `SiteHead` 并补全组件清单、`go-core-migration-design.md` 的 Go 版本、`input-validation.md` 与 parity 方案里读起来像现状的旧表述。

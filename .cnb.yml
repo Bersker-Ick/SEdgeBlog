@@ -53,11 +53,17 @@
 #     不可执行，不要把它当作覆盖了启动路径。
 #
 # 审计门禁的来龙去脉：这套门禁长期没真跑起来，2026-10-29 首跑就红在 20 条公告上
-# （9 high、1 critical）。同日完成依赖升级，high/critical 已清零，`audit:dependencies`
-# 现在是绿的。剩 4 条 low 全出自 KaTeX 0.16 那条链（katex → rehype-katex /
-# remark-math），而 `rehype-katex@7.0.1` 的 peer 是 `katex: ^0.16.0`，要修就得等它
-# 发布支持 KaTeX 0.19 的版本；`--audit-level=high` 不会因 low 失败，所以没有放宽阈值。
-# 阈值本身不要动：真红的时候要看清公告，不是改门槛。
+# （9 high、1 critical）。同日完成依赖升级，high/critical 已清零。
+#
+# 2026-11-23 复核：当时剩下的 4 条（1 low、3 moderate）全部来自 hono <=4.13.15，
+# 其中 GHSA-h7mg-cq63-vhpq 会让 RegExpRouter 跳过通配路径上的中间件，正打在
+# `app.use('/api/*')` 的鉴权上，已随 hono 4.13.20 清零。同一轮又报出 astro <=7.4.6
+# 的动态标签名属性注入（GHSA-mh32-jxcr-mh9f）与 fast-xml-parser <=5.11.2 的二次方
+# CPU 消耗（GHSA-474x-hrwr-fgx4），分别升到 7.4.13 与 5.12.1。当前 `npm audit` 0 条。
+# 此前记的「4 条 low 出自 KaTeX 0.16」已由 overrides 升到 0.19.1 解决。
+#
+# `--audit-level=high` 不会因 low/moderate 失败，所以上面那类洞不会让流水线变红。
+# 阈值本身不要动：真红的时候要看清公告，不是改门槛；不红的时候也要按公告逐条核对。
 
 main:
   push:

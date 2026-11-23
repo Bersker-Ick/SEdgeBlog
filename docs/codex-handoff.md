@@ -2,6 +2,14 @@
 
 文档维护：2026-11-23。最近实现状态见下文（按时间倒序）；根计划与进度已精简，旧过程保留在 `docs/archive/`。检查结果见[进度](../progress.md)。本机进程和端口为各轮记录，继续操作前必须重新核对。
 
+## 安全依赖升级（2026-11-23）
+
+基线 `c4da6a1/main`。Go 无需改动——1.27.4 已是官方最高稳定版，与本机工具链、`go.mod`、六个 Dockerfile 摘要一致。实际修的是 npm 依赖：hono 4.13.14 → 4.13.20（CVE-2026-126358，RegExpRouter 在编码行终止符路径上跳过通配中间件，直指 `/api/*` 鉴权）、`@hono/node-server` → 2.1.11、astro 7.4.4 → 7.4.13（GHSA-mh32-jxcr-mh9f 标签名属性注入）、fast-xml-parser → 5.12.1。`npm audit` 从 4 条到 0。新增 `tests/hono-wildcard-middleware.test.ts`，在 4.13.14 上会红。
+
+`.cnb.yml` 的审计注释已按当前公告重写：原文把 4 条 hono 公告记成了 KaTeX 的 4 条 low，数字对上但内容相反。
+
+本机补装 Node 24.22.3、pkg-config 与 libvips 8.18.7，`go vet ./...` 可本地跑；`govulncheck` 与 `test:go:native` 仍以 CI 为准。分阶段方案与未执行的 B–E 批次见[工具链升级方案](toolchain-upgrade-plan.md)。
+
 ## 旧站体验补齐（2026-11-23）
 
 基线 `a41da5d/main`，四个提交推送至 GitHub 与 CNB，CI 11 条流水线全绿。方案与缺口清单见[旧站体验补齐方案](parity-upgrade-plan.md)，逐批说明见[进度](../progress.md)。

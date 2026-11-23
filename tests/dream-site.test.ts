@@ -37,7 +37,8 @@ test(
   async (t) => {
     // Do not inherit a repository-local TMPDIR: this catches Astro's external
     // component client-script resolution, not just a same-tree source build.
-    const systemTemporary = process.platform === 'win32' ? tmpdir() : '/tmp';
+    // 同 dream-search：走 TMPDIR，避免在 CI 上把构建产物放到另一个设备。
+    const systemTemporary = tmpdir();
     const directory = await realpath(
       await mkdtemp(join(systemTemporary, 'sedge-dream-site-')),
     );
@@ -454,12 +455,7 @@ test(
   { timeout: 120_000 },
   async () => {
     const directory = await realpath(
-      await mkdtemp(
-        join(
-          process.platform === 'win32' ? tmpdir() : '/tmp',
-          'sedge-dream-pack-',
-        ),
-      ),
+      await mkdtemp(join(tmpdir(), 'sedge-dream-pack-')),
     );
     try {
       const project = join(directory, 'dream');

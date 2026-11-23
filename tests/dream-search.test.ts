@@ -24,7 +24,10 @@ test(
   'Dream 站点：瞬间单独成页并被索引，列表页条目不重复计入',
   { timeout: 150_000 },
   async () => {
-    const systemTemporary = process.platform === 'win32' ? tmpdir() : '/tmp';
+    // 用 TMPDIR 而不是硬编码 /tmp：CI 的 /workspace 与 / 是两个设备，站点构建
+    // 会把 .astro 里的产物 rename 到 outDir，跨设备直接 EXDEV。CI 已把 TMPDIR
+    // 指到 /workspace/.local/tmp，走 tmpdir() 才能落在同一个设备上。
+    const systemTemporary = tmpdir();
     const directory = await realpath(
       await mkdtemp(join(systemTemporary, 'sedge-dream-search-')),
     );
@@ -155,9 +158,13 @@ test(
         '每个表情按钮都要有可读名称',
       );
 
-      const entry = JSON.parse(
-        await readFile(join(output, 'pagefind/pagefind-entry.json'), 'utf8'),
+      const entryPath = join(output, 'pagefind/pagefind-entry.json');
+      const entryText = await readFile(entryPath, 'utf8');
+      assert(
+        entryText.length > 0,
+        `Pagefind 索引元数据为空：${entryPath}；产物可能被截断，或临时目录落在与工作区不同的设备上`,
       );
+      const entry = JSON.parse(entryText);
       assert.equal(
         entry.languages['zh-cn'].page_count,
         3,

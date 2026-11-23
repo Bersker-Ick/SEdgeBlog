@@ -8,7 +8,7 @@
 
 `.cnb.yml` 的审计注释已按当前公告重写：原文把 4 条 hono 公告记成了 KaTeX 的 4 条 low，数字对上但内容相反。
 
-本机补装 Node 24.22.3、pkg-config 与 libvips 8.18.7，`go vet ./...` 可本地跑；`govulncheck` 与 `test:go:native` 仍以 CI 为准。分阶段方案与未执行的 B–E 批次见[工具链升级方案](toolchain-upgrade-plan.md)。
+本机补装 Node 24.22.3、pkg-config 与 libvips 8.18.7，`go vet ./...` 与 `govulncheck` 可本地跑（后者 0 条符号可达，`go-jose/v3` 三条属于导入但不可达）；`test:go:native` 仍缺 ffmpeg，以 CI 为准。分阶段方案与未执行的 B–E 批次见[工具链升级方案](toolchain-upgrade-plan.md)。
 
 ## 旧站体验补齐（2026-11-23）
 

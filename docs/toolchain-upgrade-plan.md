@@ -10,7 +10,7 @@
 | B Go 依赖 | 待做 | |
 | C npm 低风险补丁 | 待做 | |
 | D npm 行为变化项 | 待做 | |
-| E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐；CONTRIBUTING 与 parity 状态待改 |
+| E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐、parity 状态已改、go-jose 论证已复核；`CONTRIBUTING.md` 的环境前提待写 |
 
 ## 0. 先回答「Go 升到最新」
 
@@ -96,9 +96,9 @@
 
 ### P3 环境与文档一致性
 
-1. **本机 Node 是 v22.23.3，`engines` 要求 `>=24.16.0 <25`。** 每次本地验证都得先切版本，这是「跑不起来」的头号原因，但一直只写在交接文档里。
-2. **本机缺 `pkg-config` 与 `libvips`**，导致 `go vet ./...`、`go test ./...` 的 `imageprocess` 包、`govulncheck` 三样都跑不了，只能等 CI。这是环境债，不是代码债。
-3. `docs/parity-upgrade-plan.md` 第 3 行仍写「状态：待评审」，而同文件第 187–193 行已经不是待评审了。
+1. **本机 Node 是 v22.23.3，`engines` 要求 `>=24.16.0 <25`。** 每次本地验证都得先切版本，这是「跑不起来」的头号原因，但一直只写在交接文档里。**已补装 24.22.3**，并用它跑完本轮全部前端验证。
+2. **本机曾缺 `pkg-config` 与 `libvips`**：`go vet ./...`、`imageprocess` 测试、`govulncheck` 三样当时都跑不了。**2026-11-23 已补**（libvips 8.18.7，CI 是 8.14，govips 2.20 同时支持两者），现在 `go build ./...`、`go test ./internal/...`、`govulncheck` 均可本机跑通，只剩 `test:go:native` 需要 ffmpeg。注意 libarchive 是 keg-only，`PKG_CONFIG_PATH` 要带上它，否则 `pkg-config --cflags vips` 会断。
+3. `docs/parity-upgrade-plan.md` 第 3 行仍写「状态：待评审」，而同文件第 187–193 行已经不是待评审了。**已改为已实施。**
 4. `.cnb.yml` 的 `golang:1.27.4` 没有像六个 Dockerfile 那样锁 digest。注释解释了原因（生成脚本要比对版本），属于可接受的取舍，但要在方案里记一笔，免得下次又当成遗漏。
 
 ## 2. 分批执行
@@ -168,12 +168,12 @@ git diff --stat docs/go-dependency-licenses.json docs/go-third-party-notices.txt
 
 | 项 | 本机 | CI |
 | --- | --- | --- |
-| `go build ./...` | ✗ 缺 libvips | ✓ |
-| `go test ./internal/...`（除 imageprocess） | ✓ | ✓ |
-| `test:go:native`（govips 2.20 + libvips 8.14） | ✗ | ✓ 关键 |
-| `govulncheck` 符号级 | ✗ | ✓ 关键 |
+| `go build ./...` | ✓ 补装 libvips 后已通 | ✓ |
+| `go test ./internal/...` | ✓ 含 `imageprocess` | ✓ |
+| `test:go:native`（govips 2.20 + libvips 8.14） | ✗ 缺 ffmpeg | ✓ 关键 |
+| `govulncheck` 符号级 | ✓ 已跑，0 条可达 | ✓ 关键 |
 | `test_updater.py` / `check_updater.py`（sigstore） | ✓ | — |
-| `npm run verify:go` | 部分 | ✓ |
+| `npm run verify:go` | ✓ | ✓ |
 
 口径：**本地绿不算数，这一批以 go-core + container 两条流水线为准**。`imageprocess` 与 `govulncheck` 的结论只能从 CI 取。
 

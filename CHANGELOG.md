@@ -10,7 +10,7 @@
 - `.cnb.yml` 文件头的审计注释按当前公告重写。原文写「剩 4 条 low 全出自 KaTeX 0.16 那条链」，实际那 4 条来自 hono，KaTeX 早已由 `overrides` 升到 0.19.1——数字巧合对上、内容相反，会让人误判成「修不了」而放过真正的洞。现在记录为当前 0 条，并保留「阈值不动、不红也要逐条核对」的说明。
 - `docs/dependency-licenses.json` 按新依赖树重新生成（909 个包）。
 
-验证：`npm audit` 0 条；`npm run check`、`lint`、`test`（523 项，522 通过 + 1 跳过）、`check:ai`、`check:repository`、`check:private`、`check:format`、`check:dependency-licenses`、admin 构建与分包预算、`build -w @sedge/site`；`npx playwright test --project=chromium` 7 通过 + 1 次重试后通过（`draft-recovery` 的保存等待超时，属既有时序 flaky，不是本轮引入）。本机补装 Node 24.22.3、pkg-config 与 libvips 8.18.7 后，`go vet ./...` 首次在本机跑通；`govulncheck` 与 `test:go:native` 仍以 CI 为准。
+验证：`npm audit` 0 条；`npm run check`、`lint`、`test`（523 项，522 通过 + 1 跳过）、`check:ai`、`check:repository`、`check:private`、`check:format`、`check:dependency-licenses`、admin 构建与分包预算、`build -w @sedge/site`；`npx playwright test --project=chromium` 7 通过 + 1 次重试后通过（`draft-recovery` 的保存等待超时，属既有时序 flaky，不是本轮引入）。本机补装 Node 24.22.3、pkg-config 与 libvips 8.18.7 后，`go vet ./...` 与 `govulncheck` 首次在本机跑通：后者报 **0 条符号可达**，`go-jose/v3` 的三条落在「导入但不可达」，与[依赖告警对齐证据](docs/evidence/dependency-audit-2026-10-30.md)的论证一致。`test:go:native` 仍缺 ffmpeg，以 CI 为准。
 
 ### 文档对齐，`import-stats` 不再为空路径建库
 

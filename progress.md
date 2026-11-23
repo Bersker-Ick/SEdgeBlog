@@ -12,9 +12,9 @@
 
 **顺手修掉一处会误导人的注释**：`.cnb.yml` 原文写「剩 4 条 low 全出自 KaTeX 0.16 那条链」，实际那 4 条来自 hono，KaTeX 早已被 `overrides` 顶到 0.19.1。数字巧合对上、内容相反，会让人以为「修不了」而放过真正的洞。
 
-**本机环境补齐**：Node 22.23.3 → 24.22.3（`engines` 要求 ≥24.16 <25），装 pkg-config 与 libvips 8.18.7，`go vet ./...` 首次在本机通过。libarchive 是 keg-only，需要 `PKG_CONFIG_PATH=/opt/homebrew/opt/libarchive/lib/pkgconfig`，否则 govips 的 `pkg-config --cflags vips` 会断在 `libarchive`。
+**本机环境补齐**：Node 22.23.3 → 24.22.3（`engines` 要求 ≥24.16 <25），装 pkg-config 与 libvips 8.18.7，`go vet ./...` 与 `govulncheck` 首次在本机通过。后者报 0 条符号可达，`go-jose/v3` 的三条落在「导入但不可达」，与 10 月那轮的论证一致。libarchive 是 keg-only，需要 `PKG_CONFIG_PATH=/opt/homebrew/opt/libarchive/lib/pkgconfig`，否则 govips 的 `pkg-config --cflags vips` 会断在 `libarchive`。
 
-验证：523 项单测（522 通过、1 跳过、0 失败）、chromium e2e 8 项（7 通过、1 次重试后通过）、`audit` 0 条、admin 构建与分包预算、站点构建、仓库/私有/历史/格式/许可清单全部通过。`govulncheck` 与 `test:go:native` 仍以 CI 为准。
+验证：523 项单测（522 通过、1 跳过、0 失败）、chromium e2e 8 项（7 通过、1 次重试后通过）、`audit` 0 条、admin 构建与分包预算、站点构建、仓库/私有/历史/格式/许可清单全部通过。`test:go:native` 仍缺 ffmpeg，以 CI 为准。
 
 ## 文档全量对齐（2026-11-23）
 

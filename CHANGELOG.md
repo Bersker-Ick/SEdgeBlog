@@ -28,6 +28,13 @@
 
 **一个必须说清的边界**：本机 libvips 是 8.18.7，CI 是 8.14。govips 2.20 里 8.15+ 的接口是按 `VIPS_VERSION` 条件编译的，本机通过不代表 8.14 下的裁剪分支也通过。所以这一批最终以 `go-core` 流水线为准，不以本机结果替代。
 
+**CI 抓出两个本机发现不了的问题**（本机全绿不等于 CI 绿，这一批正好证明了这点）：
+
+- **许可清单是平台相关的。** `go-core` 报 102 → 103，多的是 `klauspost/cpuid/v2`——它只在 amd64 上被导入，arm64 Mac 生成时静默漏掉，于是本地 `--check` 通过、CI 必红。`selected_modules()` 改为固定 `GOOS=linux GOARCH=amd64`（CI 的构建平台）并用 `-e` 容忍交叉编译缺 sysroot；`--check` 失败时同时输出差异摘要（模块数、增删的 `path@version`、文件清单变化），不再只有一句「产物已过期」。
+- **站点构建测试硬编码 `/tmp`。** `.cnb.yml` 早已写明 `/workspace` 与 `/` 是两个设备、构建产物跨设备 rename 会 EXDEV，要求 TMPDIR 指向 `/workspace/.local/tmp`；而 `dream-search` 与 `dream-site` 恰好写死了 `/tmp`，产物落在另一设备。改用 `tmpdir()`，并把「临时目录必须在仓库外」的断言放宽到允许已被 Git 与 Docker 忽略的 `.local/`——CI 的 TMPDIR 正指向那里。
+
+相关提交：`180ad48`（依赖升级）、`35441f8`（差异摘要）、`7316ea5`（平台对齐）、`c823d3e`（测试签名）、`84a8ba8` 与 `933d692`（TMPDIR 与断言）。最终 `933d692` 的 11 条流水线全绿，`validate` 1m49s、`go-core` 9m07s。
+
 ### 查询 CI：`npm run ci:status`
 
 - 新增 `tools/ci/cnb-status.mjs` 与[docs/ci-cnb-status.md](docs/ci-cnb-status.md)。脚本读 `~/.cnb/token`，过期时用 `refresh_token` 自动续期并写回同一份文件，再查 `/{repo}/-/build/logs` 与 `/build/status/{sn}`，按流水线输出状态、耗时与失败阶段；退出码 `0/1/2/3` 分别表示全绿、有失败、未结束、查询出错。

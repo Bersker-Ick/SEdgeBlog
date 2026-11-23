@@ -97,18 +97,29 @@ async function refreshAuth(store, auth) {
   return next;
 }
 
-async function token() {
+async function token(force = false) {
   const { store, auth } = readAuth();
   const now = Math.floor(Date.now() / 1000);
   // 留 60 秒余量，避免请求发到一半过期
-  if (auth.expires_at && now < auth.expires_at - 60) return auth.access_token;
+  if (!force && auth.expires_at && now < auth.expires_at - 60) return auth.access_token;
   return (await refreshAuth(store, auth)).access_token;
 }
 
-async function api(path, bearer) {
-  const res = await fetch(`${API}${path}`, {
-    headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
-  });
+// 缓存 token 并在 401 时强制换一次。`--watch` 会跨越 expiry 边界，只在启动时
+// 取一次 token 的话，跑到一半就会 401 退出——那是这个工具最初的 bug。
+let bearer = null;
+
+async function api(path) {
+  if (!bearer) bearer = await token();
+  const send = () =>
+    fetch(`${API}${path}`, {
+      headers: { authorization: `Bearer ${bearer}`, accept: 'application/json' },
+    });
+  let res = await send();
+  if (res.status === 401) {
+    bearer = await token(true);
+    res = await send();
+  }
   if (res.status === 401) fail('token 被拒（401），执行 cnb login 重新授权');
   if (!res.ok) fail(`接口 ${path} 返回 HTTP ${res.status}`);
   return res.json();
@@ -140,11 +151,11 @@ const isBad = (s) => ['error', 'failure', 'cancel', 'cancelled'].includes(s);
 const colour = (s) =>
   !process.stdout.isTTY ? String(s) : isBad(s) ? `\x1b[31m${s}\x1b[0m` : s === 'success' ? `\x1b[32m${s}\x1b[0m` : `\x1b[33m${s}\x1b[0m`;
 
-async function latestBuild(bearer, slug) {
+async function latestBuild(slug) {
   const wantSn = value('--sn');
   const wantSha = value('--sha');
   const query = new URLSearchParams({ targetRef: 'main', page_size: '50' });
-  const list = await api(`/${slug}/-/build/logs?${query}`, bearer);
+  const list = await api(`/${slug}/-/build/logs?${query}`);
   const rows = list?.data || [];
   // sha 在接口侧要求完整 40 位，这里按前缀在本地匹配，短 SHA 也能用
   const row = rows.find(
@@ -166,8 +177,8 @@ async function latestBuild(bearer, slug) {
   };
 }
 
-async function report(build, bearer, slug) {
-  const detail = await api(`/${slug}/-/build/status/${build.sn}`, bearer);
+async function report(build, slug) {
+  const detail = await api(`/${slug}/-/build/status/${build.sn}`);
   const pipelines = Object.values(detail?.pipelinesStatus || {});
   if (flag('--json')) {
     console.log(JSON.stringify({ build, detail }, null, 2));
@@ -204,18 +215,17 @@ async function report(build, bearer, slug) {
 
 async function main() {
   const slug = repoSlug();
-  const bearer = await token();
-  const build = await latestBuild(bearer, slug);
+  const build = await latestBuild(slug);
 
-  let pipelines = await report(build, bearer, slug);
+  let pipelines = await report(build, slug);
   const allDone = () => pipelines.length > 0 && pipelines.every((p) => isDone(p.status));
 
   if (flag('--watch')) {
     const interval = Number(value('--interval', '30')) * 1000;
     while (!allDone()) {
       await new Promise((r) => setTimeout(r, interval));
-      const build2 = await latestBuild(bearer, slug);
-      pipelines = await report({ ...build, ...build2 }, bearer, slug);
+      const build2 = await latestBuild(slug);
+      pipelines = await report({ ...build, ...build2 }, slug);
     }
   }
 

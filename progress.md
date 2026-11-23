@@ -14,6 +14,15 @@
 
 **最终以 `go-core` 流水线为准**：本机 libvips 8.18.7、CI 8.14，govips 里 8.15+ 的接口走条件编译，本机通过不代表裁剪分支也通过。
 
+**CI 抓出两个本机发现不了的问题，都已修**：
+
+1. **许可清单平台相关**：`go-core` 报 102 → 103，多的是 `klauspost/cpuid/v2`（只在 amd64 被导入）。arm64 Mac 生成时静默漏掉，本地 `--check` 通过、CI 必红。改为固定 `GOOS=linux GOARCH=amd64` 解析 + `-e`，并给 `--check` 加差异摘要——这次定位就是靠它打印出「新增 cpuid」。
+2. **测试硬编码 `/tmp`**：CI 的 `/workspace` 与 `/` 是两个设备，产物跨设备 rename 会 EXDEV（`.cnb.yml` 头部早有记录）。`dream-search` 与 `dream-site` 改用 `tmpdir()`，「临时目录在仓库外」的断言放宽到允许 `.local/`（已被忽略，CI 的 TMPDIR 正指向那里）。
+
+最终 `933d692` 的 11 条流水线全绿：`validate` 1m49s、`go-core` 9m07s（含 govulncheck 与 native 测试）、其余 9 条通过。
+
+顺带修了 `ci:status` 的一个缺陷：`--watch` 只在启动时取一次 token，跨过 24 小时有效期就 401 退出；现在 401 时会强制刷新并重试一次。
+
 ## 安全依赖升级（2026-11-23）
 
 方案见[工具链与依赖升级方案](docs/toolchain-upgrade-plan.md)，本轮只做批次 A。

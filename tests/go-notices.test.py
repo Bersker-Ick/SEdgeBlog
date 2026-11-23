@@ -31,7 +31,13 @@ class GoNoticesTests(unittest.TestCase):
         packages = [{"Module": {"Path": "local", "Main": True}}, {"Module": {"Path": "example.test/native", "Version": "v1.0.0"}}, {"Module": {"Path": "example.test/test-only", "Version": "v2.0.0"}}, {"Module": {"Path": "example.test/native", "Version": "v1.0.0"}}, {}]
         with patch.object(notices, "go", return_value="\n".join(json.dumps(p) for p in packages)) as read:
             selected = notices.selected_modules()
-        read.assert_called_once_with("list", "-deps", "-test", "-tags", "native", "-json", "./...")
+        # The module graph must be resolved for CI's linux/amd64, not the host:
+        # `klauspost/cpuid` is imported only on amd64, so an arm64 host silently
+        # produced a 102-module artifact that always failed `--check` on CI.
+        read.assert_called_once_with(
+            "list", "-deps", "-test", "-tags", "native", "-e", "-json", "./...",
+            env_extra={"GOOS": "linux", "GOARCH": "amd64", "CGO_ENABLED": "1"},
+        )
         self.assertEqual([m["Path"] for m in selected], ["example.test/native", "example.test/test-only"])
 
     def test_nested_notices_are_kept_without_binary_copyright_fixtures(self):

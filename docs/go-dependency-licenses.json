@@ -481,6 +481,16 @@
       ]
     },
     {
+      "path": "github.com/klauspost/cpuid/v2",
+      "version": "v2.0.14",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "5d966570d7a442d4e969892860a914e542c97f262c873baee8f0aa48e1f40212"
+        }
+      ]
+    },
+    {
       "path": "github.com/mattn/go-sqlite3",
       "version": "v1.14.53",
       "files": [

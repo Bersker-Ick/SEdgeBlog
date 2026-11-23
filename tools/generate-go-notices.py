@@ -26,7 +26,7 @@ class NoticeError(Exception):
     pass
 
 
-def go(*arguments: str) -> str:
+def go(*arguments: str, env_extra: dict | None = None) -> str:
     environment = {
         **os.environ,
         "GOPROXY": "off",
@@ -40,6 +40,8 @@ def go(*arguments: str) -> str:
         "GOWORK": "off",
         "GOFLAGS": "-mod=readonly",
     }
+    if env_extra:
+        environment.update(env_extra)
     result = subprocess.run(
         ["go", *arguments], cwd=MODULE, env=environment,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
@@ -53,7 +55,17 @@ def selected_modules() -> list[dict]:
     # Fosite's historic module graph also lists tools/tests of its dependencies
     # which are never built here. Resolve every local package and test, including
     # the native executors, and preserve notices for the modules actually used.
-    remaining = go("list", "-deps", "-test", "-tags", "native", "-json", "./...")
+    #
+    # Resolve against linux/amd64, the platform CI builds on, instead of the
+    # host. `klauspost/cpuid` is imported only on amd64, so generating on an
+    # arm64 Mac silently dropped it and `--check` failed on CI with a module
+    # count of 102 vs 103. `-e` keeps going when cgo cross-compilation has no
+    # sysroot; missing C headers only affect package compilation, not the module
+    # graph we read here. Revisit this if CI ever moves off amd64.
+    remaining = go(
+        "list", "-deps", "-test", "-tags", "native", "-e", "-json", "./...",
+        env_extra={"GOOS": "linux", "GOARCH": "amd64", "CGO_ENABLED": "1"},
+    )
     decoder = json.JSONDecoder()
     result = {}
     while remaining.strip():

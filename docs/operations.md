@@ -39,6 +39,8 @@ chmod 640 .local/deploy/server.env .local/deploy/targets.json .local/deploy/secu
 
 不要将密钥文件加入 Git，也不要把包含密钥的配置内容贴进日志。多存储加密凭据保存在独立 `storage_credentials` 卷的 `/storage-secrets/credentials.json`，不在 `/data` 或完整备份中；与认证密钥环一起单独安全保管，恢复后按[存储指南](storage-operations.md)重新核对策略。
 
+搜索推送凭据（`baidu.token`、`indexnow.key`、`google-service-account.json`）放在数据目录的上一级 `credentials/search`（容器内 `/credentials/search`），同样不在 `/data` 与完整备份里。换主机恢复后这几条通道会显示「未配置」，需要重新放置文件；后台只读文件是否存在，改完不必重启。
+
 如需上传音视频或 PDF，另按[素材处理配置](asset-operations.md)准备 ClamAV 病毒库并只读挂载到 `/var/lib/clamav`。镜像包含扫描命令，但默认 Compose 不提供病毒库；仅安装命令不能完成附件扫描。生产素材域的响应头也需按该指南检查。
 
 ## 构建、初始化与启动
@@ -90,7 +92,7 @@ docker compose exec core node --import tsx tools/manage.ts backup
 docker compose exec core node --import tsx tools/manage.ts backup --full
 ```
 
-完整包包含一致性 SQLite、本系统登记的素材原件与派生文件、旧版媒体登记所需文件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取必需文件失败或摘要不符会使完整备份失败。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。自动备份可按保留数量清理其自身创建且摘要一致的归档；手动备份、旧发布产物和异地副本不随此策略删除。按[日常维护与私有异地备份](operations-configuration.md)配置保留量与磁盘告警，避免磁盘耗尽。
+完整包包含一致性 SQLite、本系统登记的素材原件与派生文件、旧版媒体登记所需文件、最近 5 个已构建发布包、所有已登记主题及 ZIP 原件、主题配置修订、当前构建源码与依赖锁文件、所需环境摘要及校验清单；旧文章外部媒体保持原地址，不会自动抓取或重新上传。读取必需文件失败或摘要不符会使完整备份失败。备份位于 `/data/backups/`，`.sqlite` 和 `.tar.gz` 都有配套 `.json` 摘要。将备份及配套摘要一起复制到另一故障域；同一个数据卷中的备份不能覆盖磁盘损坏风险。不要直接复制正在写入的 `blog.sqlite` 主文件。备份时同时记录对应的 Git 提交并保留独立秘密文件；归档不包含云密钥，也不包含 `/credentials` 下的搜索推送令牌与服务账号。上线时将完整备份纳入每日调度和关键变更前操作，定期在隔离目录恢复验证。自动备份可按保留数量清理其自身创建且摘要一致的归档；手动备份、旧发布产物和异地副本不随此策略删除。按[日常维护与私有异地备份](operations-configuration.md)配置保留量与磁盘告警，避免磁盘耗尽。
 
 ```sh
 docker compose cp core:/data/backups .local/backups

@@ -192,6 +192,22 @@ func TestImportStatsRequiresSomethingToDo(t *testing.T) {
 
 // Dry run must not create a database: that is the one guarantee operators rely
 // on when they point it at a path that does not exist yet.
+// A wrong --db must fail loudly in both modes: creating an empty database and
+// reporting "written 0" would look like the counts were imported.
+func TestImportStatsApplyNeedsAnExistingDatabase(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "stats.json")
+	writeStats(t, file, map[string]any{"id": "00000000-0000-4000-8000-000000000000", "views": 1})
+	path := filepath.Join(root, "absent.sqlite")
+	_, err := ImportStats(context.Background(), StatsOptions{FilePath: file, DBPath: path, ReportPath: filepath.Join(root, "r.json"), Apply: true})
+	if err == nil {
+		t.Fatal("apply accepted a missing database")
+	}
+	if _, e := os.Stat(path); !os.IsNotExist(e) {
+		t.Fatal("apply created the database")
+	}
+}
+
 func TestImportStatsDryRunNeedsAnExistingDatabase(t *testing.T) {
 	root := t.TempDir()
 	file := filepath.Join(root, "stats.json")

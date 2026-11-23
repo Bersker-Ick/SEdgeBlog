@@ -97,7 +97,7 @@ my-theme/
 新增 `@sedge/theme-sdk`，对外提供三类能力：
 
 - **只读页面模型与类型**：站点信息、已选内容、路由链接、分页、分类标签、正文 HTML 和公开互动快照。主题不导入服务器模块或读取数据库。
-- **Astro 组件**：`SiteHead`、`Prose`、`Comments`、`LikeButton`、`Search`、`Pagination`、`ColorModeToggle` 等，提供插槽、CSS 变量和文档化的样式入口。
+- **Astro 组件**：`Prose`、`PostList`、`Interactions`、`LikeButton`、`Comments`、`Search`、`Pagination`、`ColorModeToggle`、`Navigation`、`Collection`、`Aggregates`、`ContentExtras`、`Subscription`、`MusicPlayer`、`SafeLink`、`CategoryTree`、`ShareBar`、`ShareCode`、`Metrics`、`Breadcrumb`、`Enhancements`，提供插槽、CSS 变量和文档化的样式入口。`<head>`、meta 与 JSON-LD 由宿主生成，因此没有 `SiteHead`：主题只输出可见结构，不在模板里拼这些标签。
 - **浏览器控制器**：搜索、颜色模式和可靠互动的状态及操作接口。默认互动组件复用控制器；首版先稳定默认组件的插槽和样式接口，自定义互动视图的完整公共控制器 API 后续单独版本化。
 
 主题入口静态导出 `Layout` 与九个页面模板：`Home`、`Article`、`Page`、`Listing`、`Archive`、`Taxonomy`、`Search`、`Guestbook`、`NotFound`。所有槽位必须可解析；起步模板可明确引用 SDK 提供的默认模板，作者只替换需要的部分。缺失模板在检查阶段报告，不到发布时静默替换页面。

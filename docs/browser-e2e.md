@@ -51,6 +51,8 @@ npx playwright test tests/browser/specs/draft-recovery.spec.ts
 | 懒加载失败（T15）                     | `specs/editor-chunk-failure.spec.ts` | 让 `VisualEditor.vue`/`CodeEditor.vue` 的真实模块请求失败，页面给出明确错误、回到源码视图、仍可保存，应用级“页面无法打开”提示保持关闭                                                              |
 | 真实登录与会话                        | `specs/session.spec.ts`              | 登录表单、侧栏与 `/api/admin/session` 的 owner 身份                                                                                                                                                |
 
+2026-11-22 的搜索与留言表情、分享海报改用临时构建加 Chromium 实拍验证（临时站点、打开控制台记录错误），尚未并入这里的 Playwright 套件：搜索断言的是「一次查询只返回一条集合详情、类型徽标正确、摘要不含页面元信息」，表情断言的是「展开、插入到光标、插入后收起、Esc 收起并回焦」。分享海报验证的是 1080×1440 尺寸、含封面与无封面两版、中文标点行首禁则。后台「搜索推送」页只有构建与类型检查，没有浏览器实拍，详见[发布准备](release-readiness.md#4-上线前尚需闭合的事项)。
+
 ## 明确实现的环境适配
 
 以下三处是对无头环境的显式适配，不是跳过：每处都保留了要证明的行为，并在运行输出或断言里可见。

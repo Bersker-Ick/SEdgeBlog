@@ -1,5 +1,20 @@
 # SEdgeBlog 当前工作计划
 
+## 旧站体验补齐（2026-11-23）
+
+基线 `a41da5d`，四个提交已推送，CI 11 条流水线全绿。逐条方案见[旧站体验补齐方案](docs/parity-upgrade-plan.md)，实施记录见[进度](progress.md)。
+
+- [x] 批次 1–3：元信息、热度、面包屑、上下篇、四渠道分享与海报、页脚汇总与建站天数、`adminUrl` 登录入口。
+- [x] 批次 4：搜索覆盖瞬间/相册/友链并标注类型；评论表情。
+- [x] 批次 5：搜索推送（百度、IndexNow、Google）＋发布对账扫描；凭据在 `/credentials/search`，不进备份。
+- [x] 批次 6：导入器支持四类内容；`legacy_stats` 与 `sedge content import-stats`；`npm run media:recheck`。
+- [x] 批次 7：评论身份字段预留、联系表单设计草案。
+- [ ] 真实数据导入与域名切换：需要单独授权，工具已就绪但未执行。
+- [ ] 第三方登录 OAuth 与联系表单实现：目前只有契约字段与草案。
+- [ ] 搜索推送三通道各跑一次真实请求：需要站长提供凭据，当前只有单测与主机白名单校验。
+
+CI 配额问题已随本轮推送解除：`validate`、`go-core`、五类镜像与 `browser-e2e` 均实际执行并通过。
+
 ## CI 死链修复（2026-10-29）
 
 基线 `a0b58a2`。详见[进度](progress.md)与[上线验收账本](docs/release-acceptance-ledger.md#2026-09-27-首次-ci-实跑记录)。
@@ -10,6 +25,8 @@
 - [x] `assets.ts`、`local-media-routes.ts` 的根目录判界改用 `path.sep`（Windows 上合法素材路径被误判越界）。
 - [ ] 配额恢复后重跑 `Validate`，把 `browser-e2e`、`confidentiality-output`、`go-production-stack` 的首次通过记录回填账本 A 组并关闭对应门槛。
 - [ ] 配额受限期间的本机记录：`npm test` 474/497 通过、22 条为 Windows 环境限制；`build -w @sedge/site` 因符号链接权限未能完成。该记录不替代 CI。
+
+> 2026-11-23 补记：CI 配额已恢复，`Validate`、`go-core`、五类镜像与 `browser-e2e` 在随后几轮推送中实际执行并通过（最近四次推送均 11/11）。账本 A 组的回填仍按[上线验收账本](docs/release-acceptance-ledger.md)逐条核对，不以本条代替。
 
 ## 全方面排查整改（2026-09-26）
 

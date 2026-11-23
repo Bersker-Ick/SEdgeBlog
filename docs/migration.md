@@ -73,7 +73,7 @@ SEDGE_DB=.local/data/blog.sqlite npm run import:halo -- \
 { "source": "halo-2026-09", "subjects": [{ "id": "…", "views": 1190, "likes": 12 }] }
 ```
 
-默认预演，只读现有数据库，数据库不存在时直接报错而不是新建：
+默认预演，只读现有数据库。预演与写入都要求库已存在——`--db` 写错时不会新建空库，而是直接报错：
 
 ```sh
 sedge content import-stats --file .local/migration/legacy-stats.json

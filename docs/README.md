@@ -50,10 +50,10 @@
 - [Go 上传执行器](go-runner-uploads.md)：上传出口、任务凭据、Unix 桥接与有界工作盘。
 - [项目代理约定](../AGENTS.md)：授权、协作边界及不可破坏的规则。
 - [变更记录](../CHANGELOG.md)：当前未发布修复、验证结果与后续整改。
-- [界面设计规则](../DESIGN.md)、[主题开发](theme-development.md)、[主题 SDK](../packages/theme-sdk/README.md)。
+- [界面设计规则](../DESIGN.md)、[主题开发](theme-development.md)、[主题 SDK](../packages/theme-sdk/README.md)：界面约定与模板导出契约；指标、面包屑、分享与海报、搜索、表情等组件与辅助函数见 SDK 说明。
 - [在线更新实施契约](online-update-implementation-contract.md)、[AI 操作实施契约](ai-operations-implementation-contract.md)：当前接口、授权与运行时约束。
 - [共享契约](api-contract.md)、[主题](theme-implementation-contract.md)、[写作与维护](writing-operations-contract.md)、[进阶能力](advanced-implementation-contract.md)、[多存储](multi-storage-implementation-contract.md)、[Dream 升级](dream-upgrade-contract.md)。
-- [旧站体验补齐方案](parity-upgrade-plan.md)：替换现站前的差距清单、分批实施顺序、契约变更与验收方式。
+- [旧站体验补齐方案](parity-upgrade-plan.md)：替换现站前的差距清单与分批验收；A/B/C 三组均已落地，B3/B6 只做契约预留与设计草案。
 - [开源复用](open-source-reuse.md)、[第三方声明](../THIRD_PARTY_NOTICES.md)与[锁定依赖许可清单](dependency-licenses.json)。
 
 ## 交接与历史

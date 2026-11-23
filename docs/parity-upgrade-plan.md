@@ -143,7 +143,7 @@ Node 兼容核心不实现推送（方案本就只要求 Go）。回退到 Node 
 | 适配项 | 做法 | 为什么现在做 |
 | --- | --- | --- |
 | C2 历史计数 | 新表 `legacy_stats(subject_id, views, likes)`；`Snapshot` = 计数器 + 基线；提供 `sedge content import-stats --file` 命令（默认 dry-run） | 迁移时 11,972 阅读 / 62 赞要一次写入，且要可重跑、可撤销 |
-| C1 导入器扩展 | `tools/import-halo.ts` 目前只处理 `kind: 'post'`；补 `singlepages`（→ 页面）、`links`（→ 友链）、`moments`（→ 瞬间），沿用“先草稿、再选修订”的规则 | 新站开发完成后要能一把导完，而不是再改一轮工具 |
+| C1 导入器扩展 | 原实现（Go 与 TS 两版）只处理 `kind: 'post'`；补 `singlepages`（→ 页面）、`links`（→ 友链）、`moments`（→ 瞬间），沿用“先草稿、再选修订”的规则 | 新站开发完成后要能一把导完，而不是再改一轮工具 |
 | C4 媒体复核 | 复用 `tools/preflight` 的探测逻辑，输出 `url → status → 建议动作` 的映射表，只读探测 | 9 月的 72 个死链已经部分恢复，必须重测才能定方案 |
 
 **实现时的四处调整（2026-11-23）**：

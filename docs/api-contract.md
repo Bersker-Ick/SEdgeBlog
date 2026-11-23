@@ -14,6 +14,7 @@ Go 专有的[安装维护流程](installation-console-design.md)、[机器操作
 - POST `/api/admin/publish` `{selections:[{id,revision}],targets?:string[]}` → `{releaseId,generation}` 202。空 selections 只刷新既有选定修订与设置、互动。未配置云目标时只构建产物，不显示已上线。
 - POST `/api/admin/contents/:id/withdraw` `{}` → `{releaseId,generation}`。撤回使包含该内容的历史包禁止回滚，并生成清理发布。
 - GET `/api/admin/releases` → `ReleaseSummary[]`（含冻结 `theme`，旧发布为 `null`）；POST `/api/admin/releases/:id/retry` `{}`，POST `/api/admin/releases/:id/rollback` `{}`。结果未知的目标必须先核对，不能盲重试。
+- 搜索推送：GET `/api/admin/search-push` → `{settings, revision, credentials, limits}`；`credentials` 只回答每个通道的凭据文件是否存在，不返回令牌内容；`limits` 给出单次 URL 上限、重试次数、Google 批量与凭据目录。PUT 同路径 `{settings, revision}`，修订冲突返回 409。GET `/api/admin/releases/:id/search-push` → 该次发布逐通道的结果；POST `/api/admin/releases/:id/search-push/retry` `{engine?}` 只把失败或跳过的通道改回排队，不在请求内发网络请求。
 - GET/PUT `/api/admin/settings` → `SiteSettings`。
 - GET `/api/admin/comments?status=pending|approved|hidden` → 评论数组（含 email/status 仅管理）；PATCH `/api/admin/comments/:id` `{status}`；POST `/api/admin/comments/:id/reply` `{body,operationId}` → 新评论（保留同操作重试；兼容旧客户端省略 operationId 时不承诺重试去重）。
 - GET `/api/admin/media` → `{id,url,originalUrl,name,mime,size,createdAt}[]`；POST 同路径 multipart `file` → 新媒体（真实 OSS）；不配置时503。

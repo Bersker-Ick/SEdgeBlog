@@ -170,6 +170,11 @@ func ImportStats(ctx context.Context, options StatsOptions) (report StatsReport,
 		if err != nil {
 			return report, err
 		}
+		// Both modes require an existing database. Creating one from a typo in
+		// --db would look like success while the real counts stayed behind.
+		if _, e := os.Stat(path); e != nil {
+			return report, errors.New("数据库不存在，无法核对计数归属")
+		}
 		if options.Apply {
 			db, err = database.Open(path, database.Options{})
 			if err != nil {
@@ -177,9 +182,6 @@ func ImportStats(ctx context.Context, options StatsOptions) (report StatsReport,
 			}
 			defer db.Close()
 		} else {
-			if _, e := os.Stat(path); e != nil {
-				return report, errors.New("数据库不存在，无法核对计数归属")
-			}
 			url := database.FileURL(path)
 			conn, e := sql.Open("sqlite3", url.String()+"?mode=ro&_query_only=1")
 			if e != nil {

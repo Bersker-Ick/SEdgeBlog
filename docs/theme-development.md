@@ -55,7 +55,9 @@ export { default as Article, default as Page } from './Content.astro';
 // 其余页面按起步项目的完整导出保留或替换。
 ```
 
-正文使用 SDK 的 `Prose`；文章、分页与分类链接使用 `page` 提供的数据。无需复制后台或数据库代码。页面字段、默认组件、CSS token 和独立互动组件用法见 [SDK 开发说明](../packages/theme-sdk/README.md)。
+正文使用 SDK 的 `Prose`；文章、分页与分类链接使用 `page` 提供的数据。元信息行、面包屑、分享区与分享海报也不是主题必须自己实现的部分：`Metrics`、`Breadcrumb`、`ShareBar` 已经覆盖阅读/评论/喜欢/热度、结构化面包屑、四渠道分享与 1080×1440 海报，主题只负责排布和样式覆盖。热度公式与旧站一致，别在主题里另算一份。
+
+无需复制后台或数据库代码。页面字段、默认组件、CSS token、搜索与表情辅助函数和独立互动组件用法见 [SDK 开发说明](../packages/theme-sdk/README.md)。
 
 图片、字体等静态资源放在 `public/`，通过 `page.assetBase` 访问。发布路径为 `/_themes/<packageDigest>/`。浏览器 JavaScript 和 CSS 放在 `src/` 中由 Astro 编译。主题包不提供自定义 Astro/Vite 配置、服务端插件或安装钩子。
 

@@ -160,6 +160,45 @@ def generate() -> tuple[bytes, bytes, int]:
     return b"".join(fragments), (json.dumps(index, indent=2, ensure_ascii=False) + "\n").encode(), len(modules)
 
 
+def explain_mismatch(committed: bytes, name: str, generated: bytes) -> str:
+    """Summarise why a committed artifact differs, without dumping license text.
+
+    The check used to say only "stale", which is useless when the local platform
+    and CI resolve slightly different module sets or file lists. Print the shape
+    of the difference instead: added/removed modules, per-module file-count
+    changes, and byte lengths as a last resort.
+    """
+    if name != INDEX_NAME:
+        return f"{name}：{len(committed)} → {len(generated)} 字节"
+    try:
+        old = json.loads(committed)
+        new = json.loads(generated)
+    except ValueError:
+        return f"{name}：无法解析比较（{len(committed)} → {len(generated)} 字节）"
+    old_modules = {(m.get("path"), m.get("version")): m for m in old.get("modules", [])}
+    new_modules = {(m.get("path"), m.get("version")): m for m in new.get("modules", [])}
+    lines = [f"{name}：模块 {len(old_modules)} → {len(new_modules)}"]
+    added = sorted(set(new_modules) - set(old_modules))
+    removed = sorted(set(old_modules) - set(new_modules))
+    if added:
+        lines.append("  新增：" + ", ".join(f"{p}@{v}" for p, v in added[:8]))
+    if removed:
+        lines.append("  删除：" + ", ".join(f"{p}@{v}" for p, v in removed[:8]))
+    changed = []
+    for key in sorted(set(old_modules) & set(new_modules)):
+        old_files = [f.get("path") for f in old_modules[key].get("files", [])]
+        new_files = [f.get("path") for f in new_modules[key].get("files", [])]
+        if old_files != new_files:
+            only_new = sorted(set(new_files) - set(old_files))[:3]
+            only_old = sorted(set(old_files) - set(new_files))[:3]
+            changed.append(f"{key[0]}@{key[1]}" + (f" 多 {only_new}" if only_new else "") + (f" 少 {only_old}" if only_old else ""))
+    if changed:
+        lines.append("  文件清单变化：" + "; ".join(changed[:6]))
+    if not (added or removed or changed):
+        lines.append("  模块与文件清单一致，差异在许可正文或 Go 标准库部分")
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="只核对已提交产物，不写文件")
@@ -169,7 +208,20 @@ def main() -> int:
         text, manifest, count = generate()
         outputs = ((TEXT_NAME, text), (INDEX_NAME, manifest))
         if args.check:
-            if any(not (args.output_dir / name).is_file() or (args.output_dir / name).read_bytes() != data for name, data in outputs):
+            stale = [
+                (name, data)
+                for name, data in outputs
+                if not (args.output_dir / name).is_file()
+                or (args.output_dir / name).read_bytes() != data
+            ]
+            if stale:
+                for name, data in stale:
+                    committed = (
+                        (args.output_dir / name).read_bytes()
+                        if (args.output_dir / name).is_file()
+                        else b""
+                    )
+                    print(explain_mismatch(committed, name, data), file=sys.stderr)
                 raise NoticeError("Go 第三方许可产物已过期；请重新运行本工具并审核差异。")
         else:
             args.output_dir.mkdir(parents=True, exist_ok=True)

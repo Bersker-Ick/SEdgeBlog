@@ -2,6 +2,12 @@
 
 ## 2026-11-23
 
+### 查询 CI：`npm run ci:status`
+
+- 新增 `tools/ci/cnb-status.mjs` 与[docs/ci-cnb-status.md](docs/ci-cnb-status.md)。脚本读 `~/.cnb/token`，过期时用 `refresh_token` 自动续期并写回同一份文件，再查 `/{repo}/-/build/logs` 与 `/build/status/{sn}`，按流水线输出状态、耗时与失败阶段；退出码 `0/1/2/3` 分别表示全绿、有失败、未结束、查询出错。
+- 之前「有时能读、有时读不到」的根因是 `access_token` 只有一天有效期：`cnb` CLI 会自动刷新，手写 `curl` 不会。网页路径也不是 `/-/build`，且未登录的浏览器看私有仓库只会得到「页面不存在或暂无访问权限」——两件事叠在一起，看起来像是接口不稳定。
+- 实测：`3ab7daf` 的 11 条流水线全绿，`go-core` 6m42s（含 `govulncheck` 与原生媒体测试）；`30312f5` 的 go-core 排队期间其余 10 条已成功。
+
 ### 安全依赖：Hono 通配中间件、Astro 标签注入、XML 解析 DoS
 
 - **hono 4.13.14 → 4.13.20**（`@hono/node-server` 2.1.5 → 2.1.11）。4.13.15 及之前受 GHSA-h7mg-cq63-vhpq / CVE-2026-126358 影响：RegExpRouter（默认 SmartRouter 会选它）在带编码行终止符（`%0A`、`%0D`、`%E2%80%A8`、`%E2%80%A9`）的路径上跳过通配中间件，`app.use('/api/*')` 上的鉴权与响应头对该请求不生效。用 4.13.14 对照复现：4 个路径中间件全部被跳过；4.13.20 全部生效。新增 `tests/hono-wildcard-middleware.test.ts`，用真实 `createApp` 断言这四种路径仍带 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`，且未认证不返回 200。这条测试在 4.13.14 上会失败，不是永远绿的摆设。

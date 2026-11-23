@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile, rm, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, relative, isAbsolute } from 'node:path';
+import { join, resolve, relative, isAbsolute, sep } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Window } from 'happy-dom';
@@ -32,7 +32,15 @@ test(
       await mkdtemp(join(systemTemporary, 'sedge-dream-search-')),
     );
     const relativeToRepo = relative(resolve('.'), directory);
-    assert(relativeToRepo.startsWith('..') || isAbsolute(relativeToRepo));
+    // CI 把 TMPDIR 指到 <repo>/.local/tmp，让构建产物与 Astro 的工作目录落在
+    // 同一设备（/workspace 与 / 是两个设备，跨设备 rename 会 EXDEV）。.local/
+    // 已在 .gitignore 与 .dockerignore 里，产物不会被当成仓库内容，因此允许。
+    const inPrivateLocal =
+      relativeToRepo === '.local' || relativeToRepo.startsWith(`.local${sep}`);
+    assert(
+      relativeToRepo.startsWith('..') || isAbsolute(relativeToRepo) || inPrivateLocal,
+      '临时目录要在仓库外，或位于已被忽略的 .local/ 下',
+    );
     try {
       const original = JSON.parse(
         await readFile('tests/fixtures/content/bundle.json', 'utf8'),

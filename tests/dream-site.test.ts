@@ -11,7 +11,7 @@ import {
   readdir,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, relative, isAbsolute } from 'node:path';
+import { join, resolve, relative, isAbsolute, sep } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Window } from 'happy-dom';
@@ -43,7 +43,14 @@ test(
       await mkdtemp(join(systemTemporary, 'sedge-dream-site-')),
     );
     const relativeToRepo = relative(resolve('.'), directory);
-    assert(relativeToRepo.startsWith('..') || isAbsolute(relativeToRepo));
+    // 同 dream-search：CI 的 TMPDIR 在 <repo>/.local/tmp，产物要和工作目录
+    // 同设备，而 .local/ 已被 Git 与 Docker 忽略，允许作为构建临时区。
+    const inPrivateLocal =
+      relativeToRepo === '.local' || relativeToRepo.startsWith(`.local${sep}`);
+    assert(
+      relativeToRepo.startsWith('..') || isAbsolute(relativeToRepo) || inPrivateLocal,
+      '临时目录要在仓库外，或位于已被忽略的 .local/ 下',
+    );
     try {
       const themeDirectory = join(directory, 'external-theme');
       await cp(resolve('themes/dream'), themeDirectory, { recursive: true });

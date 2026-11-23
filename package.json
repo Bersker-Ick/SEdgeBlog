@@ -45,6 +45,7 @@
     "check:format": "prettier --check compose.yaml compose.go.yml compose.theme-runner.yaml deploy/go/compose.hosted.yml .cnb.yml \".github/workflows/*.yml\"",
     "format:audit": "prettier --check .",
     "audit:dependencies": "npm audit --audit-level=high && cd tools/preflight && npm audit --package-lock-only --audit-level=high && cd ../media-legacy && npm audit --package-lock-only --audit-level=high",
+    "ci:status": "node tools/ci/cnb-status.mjs",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:go:stack": "python3 tests/go-production-stack.py --i-understand-this-is-synthetic",

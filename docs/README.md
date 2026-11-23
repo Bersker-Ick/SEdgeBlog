@@ -26,6 +26,7 @@
 | 配置发布目标、处理未知部署与撤回   | [静态发布与恢复](deployment.md)、[容量与媒体交付](multi-storage-publishing.md) |
 | 发布后推送搜索引擎、配置推送凭据   | [静态发布与恢复 · 搜索推送](deployment.md#搜索推送)                            |
 | 配置定时任务与独立私有备份         | [日常运维配置](operations-configuration.md)                                    |
+| 查看 CI 流水线状态、排查失败阶段   | [查询 CNB 的 CI 状态](ci-cnb-status.md)                                        |
 | 导入旧文章、核对媒体、安排切换     | [迁移步骤](migration.md)、[输入记录](input-validation.md)                      |
 
 ## 开发与协作

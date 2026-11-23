@@ -2,6 +2,15 @@
 
 ## 2026-11-23
 
+### 文档对齐，`import-stats` 不再为空路径建库
+
+- 按当前代码核对 19 份文档：修正 `theme-system-design.md` 里从未存在的 `SiteHead` 并补全组件清单、`go-core-migration-design.md` 的 Go 版本、`input-validation.md` 与 parity 方案里读起来像现状的旧表述。
+- 补齐缺失说明：SDK 文档新增分享/热度/面包屑与搜索、表情辅助函数；接口契约补四个搜索推送端点；根 README 补搜索推送与读者侧能力；写作文档补 `adminUrl` 登录入口与留言表情。
+- 运维边界写清：搜索推送凭据在数据目录上一级 `credentials/search`，不在 `/data` 与完整备份中，换主机恢复后需重新放置。
+- `sedge content import-stats` 的 `--apply` 此前会为写错的 `--db` 新建空库，再以「写入 0 条」失败；现在两种模式都要求库已存在，并补测试。缺库时报错而不是留下一个空数据库。
+
+验证：`check:repository`、`check:private`、`check:format`、`go test ./internal/operations`、`go vet`，命令行复验 apply 与缺库两条路径。
+
 ### 预留扩展点（B3/B6）
 
 - 评论契约预留第三方登录身份：`PublicComment` 增加可选 `provider` / `subject`（Go 用 `omitempty`，匿名评论载荷与原先逐字节相同）。站点构建的评论字段白名单同步放行，避免将来核心写入后被投影裁掉。

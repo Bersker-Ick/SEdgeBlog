@@ -2,6 +2,32 @@
 
 ## 2026-11-23
 
+### Go 依赖升级（批次 B）
+
+直接依赖 18 项升到当前版本，Go 工具链仍是 1.27.4 不动。
+
+- **媒体与存储**：`govips` 2.18.0 → 2.20.0（要求 libvips ≥ 8.10，CI 的 bookworm 8.14 与本机 8.18.7 都满足）、`mattn/go-sqlite3` 1.14.52 → 1.14.53、`aliyun-oss` 1.6.0 → 1.6.1、`cos-go-sdk-v5` 0.7.75 → 0.7.77。
+- **更新与签名**：`sigstore` 1.10.6 → 1.11.4。这条把 `go-jose/v4` 4.1.9 带进了依赖树；`fosite` 仍在用 `go-jose/v3`，所以 v3 不会因为这次升级消失，但将来 fosite 迁移到 v4 时可以直接删掉。
+- **云与协议**：`aws-sdk-go-v2` 1.46.0 → 1.48.0、`credentials` → 1.21.3、`service/s3` → 1.116.0、`fxamacker/cbor/v2` → 2.10.0、`modelcontextprotocol/go-sdk` 1.7.0 → 1.8.0。
+- **加密与工具链**：`x/crypto` 0.59.0、`x/net` 0.63.0、`x/sys` 0.50.0、`x/text` 0.44.0、`x/image` 0.48.0、`x/mod` 0.43.0、`blake3` 1.5.3、`go-webauthn` 0.18.2。
+- **间接依赖的连带变化**：`ory/x` 0.0.665 → 0.0.729 让 `gobuffalo/pop/v6` 换成了 `ory/pop/v6` 6.3.1；`go-containerregistry` 0.21.9 → 0.22.1；`grpc-gateway` 2.31；otel 系列整组前移。`go.mod` 从 118 行到 130 行，`go.sum` 804 行。
+- `docs/go-dependency-licenses.json` 与 `go-third-party-notices.txt` 重新生成：模块数 101 → 102（多出的就是 `go-jose/v4`）。
+
+**没有升级的**：`chi`、`jsonschema-go`、`uuid`、`fosite`、`go-tuf/v2`、`yaml.v3`——它们已经是各自的最新版本。
+
+验证（本机，已补装 libvips 8.18.7 与 ffmpeg 9.0.2）：
+
+| 项 | 结果 |
+| --- | --- |
+| `go build ./...` / `go vet ./...` | 通过 |
+| `go test -race ./...` | 通过 |
+| `npm run test:go:native`（govips 2.20） | 通过 |
+| `govulncheck ./...` | **0 条符号可达** |
+| `npm run verify:go` | 通过：全量竞态测试 + HTTP 差分 36 例 + 接管演练 3 阶段 |
+| `tools/update-release/test_updater.py` | 4 项通过 |
+
+**一个必须说清的边界**：本机 libvips 是 8.18.7，CI 是 8.14。govips 2.20 里 8.15+ 的接口是按 `VIPS_VERSION` 条件编译的，本机通过不代表 8.14 下的裁剪分支也通过。所以这一批最终以 `go-core` 流水线为准，不以本机结果替代。
+
 ### 查询 CI：`npm run ci:status`
 
 - 新增 `tools/ci/cnb-status.mjs` 与[docs/ci-cnb-status.md](docs/ci-cnb-status.md)。脚本读 `~/.cnb/token`，过期时用 `refresh_token` 自动续期并写回同一份文件，再查 `/{repo}/-/build/logs` 与 `/build/status/{sn}`，按流水线输出状态、耗时与失败阶段；退出码 `0/1/2/3` 分别表示全绿、有失败、未结束、查询出错。

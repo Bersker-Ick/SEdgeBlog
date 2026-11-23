@@ -2,6 +2,12 @@
 
 文档维护：2026-11-23。最近实现状态见下文（按时间倒序）；根计划与进度已精简，旧过程保留在 `docs/archive/`。检查结果见[进度](../progress.md)。本机进程和端口为各轮记录，继续操作前必须重新核对。
 
+## Go 依赖升级（2026-11-23）
+
+基线 `c58d6ca/main`。Go 工具链保持 1.27.4，只升依赖：18 项直接依赖到当前版本，`govips` 2.20、`sigstore` 1.11.4、`aws-sdk-go-v2` 1.48（`credentials` 1.21.3、`s3` 1.116）、`mcp go-sdk` 1.8、`cbor` 2.10、`blake3` 1.5.3，以及六个 `x/*`。`go get -u=patch` 实际按 major 升级，连带把 `gobuffalo/pop/v6` 换成了 `ory/pop/v6`；`sigstore` 1.11.4 引入 `go-jose/v4` 4.1.9，但 `fosite` 仍依赖 v3。
+
+本机验证：`go build`/`vet`/`test -race`、`test:go:native`（新装 ffmpeg 9.0.2）、`govulncheck`（0 条可达）、`verify:go`（HTTP 差分 36 例、接管演练 3 阶段）、`test_updater.py` 全通过。**最终以 `go-core` 为准**：本机 libvips 8.18.7 与 CI 的 8.14 走不同条件编译分支。许可清单 101 → 102 个模块。
+
 ## 安全依赖升级（2026-11-23）
 
 基线 `c4da6a1/main`。Go 无需改动——1.27.4 已是官方最高稳定版，与本机工具链、`go.mod`、六个 Dockerfile 摘要一致。实际修的是 npm 依赖：hono 4.13.14 → 4.13.20（CVE-2026-126358，RegExpRouter 在编码行终止符路径上跳过通配中间件，直指 `/api/*` 鉴权）、`@hono/node-server` → 2.1.11、astro 7.4.4 → 7.4.13（GHSA-mh32-jxcr-mh9f 标签名属性注入）、fast-xml-parser → 5.12.1。`npm audit` 从 4 条到 0。新增 `tests/hono-wildcard-middleware.test.ts`，在 4.13.14 上会红。

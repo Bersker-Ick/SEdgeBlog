@@ -1,5 +1,19 @@
 # SEdgeBlog 执行进度
 
+## Go 依赖升级（2026-11-23，批次 B）
+
+方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。Go 工具链不动，只升依赖。
+
+直接依赖 18 项：`govips` 2.18.0 → 2.20.0、`sigstore` 1.10.6 → 1.11.4、`aws-sdk-go-v2` 1.46.0 → 1.48.0（含 `credentials` 1.21.3、`s3` 1.116.0）、`mcp go-sdk` 1.7.0 → 1.8.0、`cbor` 2.10.0、`blake3` 1.5.3、`webauthn` 0.18.2、`sqlite3` 1.14.53、`aliyun-oss` 1.6.1、`cos` 0.7.77，以及 `x/crypto` 0.59、`x/net` 0.63、`x/sys` 0.50、`x/text` 0.44、`x/image` 0.48、`x/mod` 0.43。
+
+**`go get -u=patch` 不等于「只动补丁号」**：Go 把 v0/v1 里的 minor 当兼容升级，所以 `aws-sdk` 直接从 1.46 到 1.48，`ory/x` 0.0.665 → 0.0.729 把 `gobuffalo/pop/v6` 换成了 `ory/pop/v6` 6.3.1。这也是为什么没有用 `go get -u ./...`——那会把 `cloud.google.com/go` 从 v0.110 抬到 v0.123，diff 不可审。
+
+`sigstore` 1.11.4 把 `go-jose/v4` 4.1.9 带进依赖树；`fosite` 仍用 v3，所以 v3 不会消失，但将来 fosite 迁到 v4 时可以直接删。许可清单 101 → 102 个模块。
+
+验证：`go build`/`go vet`/`go test -race` 全部通过；`npm run test:go:native` 通过（本机新装 ffmpeg 9.0.2，之前跑不了）；`govulncheck` 0 条符号可达；`npm run verify:go` 通过（HTTP 差分 36 例、接管演练 3 阶段）；`test_updater.py` 4 项通过。
+
+**最终以 `go-core` 流水线为准**：本机 libvips 8.18.7、CI 8.14，govips 里 8.15+ 的接口走条件编译，本机通过不代表裁剪分支也通过。
+
 ## 安全依赖升级（2026-11-23）
 
 方案见[工具链与依赖升级方案](docs/toolchain-upgrade-plan.md)，本轮只做批次 A。

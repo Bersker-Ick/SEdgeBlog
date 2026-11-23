@@ -7,7 +7,7 @@
 | 批次 | 状态 | 说明 |
 | --- | --- | --- |
 | A 安全补丁 | ✅ 2026-11-23 | 范围从 hono 扩到 astro 与 fast-xml-parser——升完 hono 后 audit 才显出这两条，见 P0-1 |
-| B Go 依赖 | 待做 | |
+| B Go 依赖 | ✅ 2026-11-23 | 直接依赖 18 项；`-u=patch` 实际按 major 升级，连带换掉 `gobuffalo/pop` |
 | C npm 低风险补丁 | 待做 | |
 | D npm 行为变化项 | 待做 | |
 | E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐、parity 状态已改、go-jose 论证已复核；`CONTRIBUTING.md` 的环境前提待写 |
@@ -138,44 +138,45 @@ npm audit                                        # 0 vulnerabilities
 
 回归重点（`/api/*` 鉴权、`/api/admin/*` 权限、预览服务器 `app.use('*')`）由新增测试 + security 单测 + step-up e2e 三处覆盖。
 
-### 批次 B：Go 依赖（1 天）
+### 批次 B：Go 依赖 ✅ 2026-11-23
+
+实际执行：
 
 ```sh
 cd apps/core-go
-go get -u=patch ./...                     # 先只吃补丁
-go get github.com/davidbyttow/govips/v2@v2.20.0 \
-       github.com/sigstore/sigstore@v1.11.4 \
-       github.com/modelcontextprotocol/go-sdk@v1.8.0 \
-       github.com/aws/aws-sdk-go-v2@v1.48.0 \
-       github.com/aws/aws-sdk-go-v2/credentials@v1.21.3 \
+go get -u=patch ./...                     # 直接依赖升到各自 major 内最新
+go get github.com/aws/aws-sdk-go-v2/credentials@v1.21.3 \
        github.com/aws/aws-sdk-go-v2/service/s3@v1.116.0 \
+       github.com/davidbyttow/govips/v2@v2.20.0 \
        github.com/fxamacker/cbor/v2@v2.10.0 \
-       golang.org/x/image@v0.48.0 \
+       github.com/modelcontextprotocol/go-sdk@v1.8.0 \
+       github.com/sigstore/sigstore@v1.11.4 \
+       golang.org/x/crypto@v0.59.0 golang.org/x/image@v0.48.0 \
+       golang.org/x/mod@v0.43.0 golang.org/x/net@v0.63.0 \
+       golang.org/x/sys@v0.50.0 golang.org/x/text@v0.44.0 \
        lukechampine.com/blake3@v1.5.3
 go mod tidy
+python3 tools/generate-go-notices.py      # 101 → 102 个模块
 ```
 
-**不要用 `go get -u ./...`**：它会把 200 多个间接依赖一起抬上去，`cloud.google.com/go` 那条链会从 v0.110 跳到 v0.123，diff 不可审。
+**`-u=patch` 的真实语义是「升到同一 major 内最新」**，不是「只动补丁号」。所以 `aws-sdk-go-v2` 从 1.46 直接到了 1.48，`ory/x` 从 0.0.665 到 0.0.729，连带把 `gobuffalo/pop/v6` 换成了 `ory/pop/v6`。这不是意外，是 Go 把 v0/v1 里的 minor 当兼容升级处理。真正被这条排除的只有跨 major（比如 fosite 没有 v2、go-tuf 没有 v3）。
 
-升级后必须重新生成许可清单，否则 go-core 流水线的 `--check` 直接红：
+不推荐 `go get -u ./...` 的理由仍然成立：它会把 `cloud.google.com/go` 那条链从 v0.110 抬到 v0.123，diff 不可审。
 
-```sh
-python3 tools/generate-go-notices.py
-git diff --stat docs/go-dependency-licenses.json docs/go-third-party-notices.txt
-```
+验证结果：
 
-验证（本机能跑的 + 只能 CI 跑的，要分清）：
+| 项 | 结果 |
+| --- | --- |
+| `go build ./...`、`go vet ./...` | 通过 |
+| `go test -race ./...` | 通过 |
+| `npm run test:go:native` | 通过（本机新装 ffmpeg 9.0.2） |
+| `govulncheck ./...` | 0 条符号可达 |
+| `npm run verify:go` | 通过：HTTP 差分 36 例、接管演练 3 阶段 |
+| `test_updater.py` | 4 项通过 |
 
-| 项 | 本机 | CI |
-| --- | --- | --- |
-| `go build ./...` | ✓ 补装 libvips 后已通 | ✓ |
-| `go test ./internal/...` | ✓ 含 `imageprocess` | ✓ |
-| `test:go:native`（govips 2.20 + libvips 8.14） | ✗ 缺 ffmpeg | ✓ 关键 |
-| `govulncheck` 符号级 | ✓ 已跑，0 条可达 | ✓ 关键 |
-| `test_updater.py` / `check_updater.py`（sigstore） | ✓ | — |
-| `npm run verify:go` | ✓ | ✓ |
+`check_updater.py` 不是独立测试，它要 `--binary/--arch/--version/--commit/--evidence-directory`，属于发行流程的一步，这里跳过；对应能力由 `internal/updater` 的竞态测试覆盖。
 
-口径：**本地绿不算数，这一批以 go-core + container 两条流水线为准**。`imageprocess` 与 `govulncheck` 的结论只能从 CI 取。
+口径不变：**本机 libvips 8.18.7、CI 8.14**，govips 的版本分支不同，最终以 `go-core` 流水线为准。
 
 ### 批次 C：npm 低风险补丁（半天）
 

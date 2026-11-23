@@ -7,7 +7,7 @@
 - [x] Go 版本核对：1.27.4 已是官方最高稳定版，`go.mod`、六个 Dockerfile 摘要与 CI 镜像一致，无需改动。
 - [x] 批次 A 安全补丁：hono 4.13.20、`@hono/node-server` 2.1.11（CVE-2026-126358 通配中间件绕过）、astro 7.4.13（标签名属性注入）、fast-xml-parser 5.12.1；`npm audit` 从 4 条到 0；新增 `tests/hono-wildcard-middleware.test.ts`。
 - [x] 本机环境：Node 24.22.3、pkg-config、libvips 8.18.7，`go vet ./...` 可本地跑。
-- [ ] 批次 B：Go 直接依赖 27 项（含 govips 2.20、sigstore 1.11.4、x/crypto 与 x/net）。
+- [x] 批次 B：Go 直接依赖 18 项（govips 2.20、sigstore 1.11.4、aws-sdk 1.48、六个 `x/*` 等）；本机 build/vet/race/native/govulncheck/verify:go 全过。
 - [ ] 批次 C：npm 低风险补丁 27 项。
 - [ ] 批次 D：`better-sqlite3`、`pagefind` 1.6.0、`@playwright/test` 1.65（astro 已在 A 批次完成）。
 - [ ] 批次 E：`CONTRIBUTING.md` 写清 Node 切换与 libvips 前提。

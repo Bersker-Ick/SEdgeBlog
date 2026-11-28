@@ -311,10 +311,6 @@ main:
     - &go-core
       name: go-core
       ifModify: *paths-app
-      # 单条最慢的一条（约 4 分半），大头是 `go build -race` 与竞态测试，
-      # 都是编译/执行并行度直接吃核数的环节。
-      runner:
-        cpus: 16
       docker:
         image: golang:1.27.4
         volumes:
@@ -493,8 +489,6 @@ main:
     - &image-core
       name: image-core
       ifModify: *paths-full
-      runner:
-        cpus: 16
       docker:
         image: debian:bookworm-slim
       services:
@@ -507,8 +501,6 @@ main:
     - &image-runner
       name: image-runner
       ifModify: *paths-go
-      runner:
-        cpus: 16
       docker:
         image: debian:bookworm-slim
       services:
@@ -521,8 +513,6 @@ main:
     - &image-executor
       name: image-executor
       ifModify: *paths-node
-      runner:
-        cpus: 16
       docker:
         image: debian:bookworm-slim
       services:
@@ -535,8 +525,6 @@ main:
     - &image-media
       name: image-media
       ifModify: *paths-go
-      runner:
-        cpus: 16
       docker:
         image: debian:bookworm-slim
       services:
@@ -549,8 +537,6 @@ main:
     - &image-upload
       name: image-upload
       ifModify: *paths-go
-      runner:
-        cpus: 16
       docker:
         image: debian:bookworm-slim
       services:
@@ -563,8 +549,6 @@ main:
     - &image-node
       name: image-node
       ifModify: *paths-node
-      runner:
-        cpus: 16
       docker:
         image: debian:bookworm-slim
       services:

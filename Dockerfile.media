@@ -15,7 +15,7 @@ COPY apps/core-go/internal/cryptox ./internal/cryptox
 COPY apps/core-go/internal/version ./internal/version
 ARG SEDGE_RELEASE_VERSION=development
 ARG SEDGE_RELEASE_COMMIT=unknown
-RUN GOMAXPROCS=4 CGO_ENABLED=1 go build -p 4 -trimpath -ldflags="-s -w -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Version=${SEDGE_RELEASE_VERSION} -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Commit=${SEDGE_RELEASE_COMMIT}" -o /sedge-image ./cmd/sedge-image
+RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags="-s -w -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Version=${SEDGE_RELEASE_VERSION} -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Commit=${SEDGE_RELEASE_COMMIT}" -o /sedge-image ./cmd/sedge-image
 
 FROM ${DEBIAN_IMAGE} AS media
 RUN sed -i 's|deb.debian.org|mirrors.cloud.tencent.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; \

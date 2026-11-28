@@ -14,7 +14,12 @@
 - **依赖走同区域镜像**：npm / apt / Go 全部指向 `mirrors.cloud.tencent.com`。go-core 的 apt 66.7→46.2s、browser-e2e 57.5→31.2s；镜像构建 `image-core` 3m13s→2m15s、`image-media` 3m25s→2m38s、`image-node` 3m06s→2m26s。
 - **一个反直觉的坑**：apt 源不要升 https。`libvips-dev` 在 Debian 13 上拖 364 个包，每个包一条连接不复用握手，https 会让这一步从 67s 涨到 159s。
 
-`npm ci` 不是瓶颈（7–9s，缓存本来就生效）。剩余最大单项是 go-core 的安装 API 冒烟 150s，其中 `go build -race` 约 40–60s，但竞态检测已由 `verify:go` 的 `go test -race` 覆盖，属于可以再评估的项。
+`npm ci` 不是瓶颈（7–9s，缓存本来就生效）。第三轮又试了两件「看起来还能再压一压」的事，结论都是不做：
+
+- **镜像层缓存**：`type=registry` 缓存要求 buildkit 信任制品库的 CA，而默认 buildx 用的是 docker 驱动的内嵌 buildkit——它既不支持 cache export（日志 `skipping cache export for empty result`），取令牌时也报 `x509: certificate signed by unknown authority`。换成自建 `moby/buildkit:rootless` 容器再套一层 rootlesskit 起不来（`newuidmap: Could not set caps`）。两条路的具体报错都记在[容器镜像](docs/container-images.md)的已知限制里，别再重试。
+- **加核**：`cpus: 16` 让六条镜像快 14–28%，但**端到端一秒没变**（276s，此前中位数 280s）。11 条流水线并行，总时长由最长的那条决定，而 `go-core` 加核后 270s vs 262s，等于没动——那一段是 `go build -race` 的链接加 Python 冒烟脚本，不吃并行。配额反而要多花约 65%（核时 = 核数 × 时间），已回退。
+
+真正决定 CI 时长的只有 `go-core` 的 4m30，其中 `安装 API 与账号恢复控制台冒烟` 一项 160s、占六成。要再压只能从这里下手。
 
 细节与三个「退回全跑」的情况见 [查询 CNB 的 CI 状态](docs/ci-cnb-status.md)。
 

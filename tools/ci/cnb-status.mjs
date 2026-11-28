@@ -177,6 +177,18 @@ async function latestBuild(slug) {
   };
 }
 
+// 构建级状态字段来自列表接口，聚合结果会比流水线级晚一拍：
+// 11 条流水线全绿后它仍可能停在 pending。显示时以流水线统计为准，
+// 否则一次全绿会被读成「还在等」。--json 仍输出原始字段。
+function deriveStatus(build, pipelines) {
+  if (!pipelines.length) return build.status;
+  if (pipelines.some((p) => isBad(p.status))) {
+    return build.status === 'cancelled' ? build.status : 'failed';
+  }
+  if (pipelines.every((p) => p.status === 'success')) return 'success';
+  return build.status === 'pending' ? 'running' : build.status;
+}
+
 async function report(build, slug) {
   const detail = await api(`/${slug}/-/build/status/${build.sn}`);
   const pipelines = Object.values(detail?.pipelinesStatus || {});
@@ -189,7 +201,7 @@ async function report(build, slug) {
     `${build.sha ? build.sha.slice(0, 8) : '?'}`,
     build.branch || '',
     build.event || '',
-    `${STATUS_LABEL[build.status] || build.status}`,
+    `${STATUS_LABEL[deriveStatus(build, pipelines)] || build.status}`,
     duration(build.duration),
     (build.title || '').split('\n')[0].slice(0, 60),
   ].join('  ');

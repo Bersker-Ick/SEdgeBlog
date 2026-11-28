@@ -2,14 +2,21 @@
 
 ## CI 效率优化（2026-11-28）
 
-按 stage 耗时实测定位瓶颈后改了两处，检查项一条没减：
+按 stage 耗时实测定位瓶颈后分三轮改，检查项一条没减：
 
-- **路径过滤**：十条构建类流水线加 `ifModify`，只改 Markdown 时只有 `validate` 跑（1.5–2.5 分钟，原来是 11 条约 5 分钟）。`validate` 故意不过滤，它负责检查文档本身的规则。
-- **apt 包缓存**：go-core 73s、browser-e2e 61s 的 apt 安装命中 `/var/cache/apt/archives` 后只需解包。
+| 改动 | 改前 | 改后 |
+| --- | --- | --- |
+| 只改 Markdown | 11 条 / 5m44s | **1 条 / 1m29s** |
+| 只改 `Dockerfile*` | 11 条 / 5m44s | **8 条 / 2m39s** |
+| 改业务代码 | 11 条 / 5m44s | 约 4m30s |
 
-`npm ci` 不是瓶颈（7–9s，缓存本来就生效）。六条镜像构建约 800s 是剩余最大块，暂未处理——它们只在非文档改动时跑。
+- **两级路径过滤**：流水线按技术栈分组（`paths-node` / `paths-go` / `paths-full` / `paths-app` / `paths-web`），`validate` 内部再把「读全仓库」的检查（规则、隐私、审计、许可、AI、格式）与「读代码」的检查（tsc、lint、单测、前端构建）分开。
+- **依赖走同区域镜像**：npm / apt / Go 全部指向 `mirrors.cloud.tencent.com`。go-core 的 apt 66.7→46.2s、browser-e2e 57.5→31.2s；镜像构建 `image-core` 3m13s→2m15s、`image-media` 3m25s→2m38s、`image-node` 3m06s→2m26s。
+- **一个反直觉的坑**：apt 源不要升 https。`libvips-dev` 在 Debian 13 上拖 364 个包，每个包一条连接不复用握手，https 会让这一步从 67s 涨到 159s。
 
-细节与三个退回全跑的情况见 [查询 CNB 的 CI 状态](docs/ci-cnb-status.md)。
+`npm ci` 不是瓶颈（7–9s，缓存本来就生效）。剩余最大单项是 go-core 的安装 API 冒烟 150s，其中 `go build -race` 约 40–60s，但竞态检测已由 `verify:go` 的 `go test -race` 覆盖，属于可以再评估的项。
+
+细节与三个「退回全跑」的情况见 [查询 CNB 的 CI 状态](docs/ci-cnb-status.md)。
 
 ## npm 行为变化项（2026-11-28，批次 D1–D4，已完成）
 

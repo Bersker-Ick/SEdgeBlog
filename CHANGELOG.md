@@ -2,6 +2,31 @@
 
 ## 2026-11-28
 
+### CI：检查项按改动范围执行，依赖下载走同区域镜像
+
+前一版只让纯 Markdown 改动跳过构建类流水线，粒度不够：改一个 Dockerfile 仍会跑 tsc 与两个前端构建，改 Go 代码仍会重建 Node 兼容镜像。这一轮把粒度做到检查项与镜像组。
+
+**两级过滤**（`.cnb.yml`）：
+
+- 流水线级 `ifModify`：镜像按技术栈分 `paths-node` / `paths-go` / `paths-full` 三组，按各 Dockerfile 的 COPY 指令维护；`go-core` 与 `browser-e2e` 用 `paths-app`，`confidentiality-output` 用 `paths-web`。
+- stage 级 `ifModify`：`validate` 的 `npm run verify` 拆成两组。仓库规则、隐私扫描、依赖审计、许可清单、AI 技能包、格式检查总是跑（读全仓库或锁文件，合计十几秒）；tsc、ESLint、主题 XSS、523 项单测、两个前端构建只在 `paths-web` 命中时跑。
+
+实测（每轮都是真实 CI）：
+
+| 改动 | 改前 | 改后 |
+| --- | --- | --- |
+| 只改 Markdown | 5m44s / 11 条 | **1m29s / 1 条** |
+| 只改 `Dockerfile*` | 5m44s | **2m39s**（validate 只跑 43s） |
+| 改业务代码（非文档） | 5m44s | 约 4m30s |
+
+**镜像构建**：六条镜像共 10 处 apt、3 处 `npm ci`，此前全直连公网。加上腾讯云源后 `image-core` 3m13s→2m15s、`image-media` 3m25s→2m38s、`image-node` 3m06s→2m26s、`image-runner` 2m28s→1m42s。
+
+**一个踩过的坑**：`tools/ci/use-tencent-mirrors.sh` 最初顺手把 http 改成了 https。`golang:1.27.4` 实际是 Debian 13 (trixie)，`libvips-dev` 在这一版拖 364 个依赖包，而 apt 拉 `.deb` 时每个包一条连接、不复用握手——go-core 的 apt 从 66.7s 涨到 158.8s。改回只换 host 后降到 **46.2s**，比官方源还快 20s。浏览器 E2E 的系统依赖同步从 57.5s 降到 31.2s。
+
+**源的可信度**：npm 按 lock 的 sha512、apt 按 Release 的 GPG 签名、Go 按 `go.sum`，源不可信会直接失败。抽查了 npm 的 5 个 tarball（含 scoped 包与 rolldown 平台二进制）与 Go 的 `cpuid v2.0.14`（SHA256 与 `proxy.golang.org` 一致）。
+
+`ci:status` 的跳过状态、路径组划分与三个「退回全跑」的情况都写进了 `.cnb.yml` 注释与 `docs/ci-cnb-status.md`。
+
 ### CI 按改动路径过滤，apt 加包缓存
 
 按 stage 耗时实测（毫秒换算）定位瓶颈后只做两件事，检查项本身一条没减：

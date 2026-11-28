@@ -80,18 +80,28 @@ grant_type=refresh_token&refresh_token=<refresh_token>&client_id=cnb_cli
 
 响应给新的 `access_token`、`expires_in`、`refresh_token`。脚本把 `expires_at` 重算成 `now + expires_in` 并写回 `~/.cnb/token`，文件权限保持 `0600`。**刷新失败或没有 `refresh_token` 时，执行 `cnb login` 走设备授权流重新登录**——这是唯一需要人工介入的情况。
 
-## 路径过滤：什么时候只有 1 条流水线
+## 路径过滤：跑多少条取决于改了什么
 
-2026-11-28 起 `.cnb.yml` 的十条构建类流水线带 `ifModify`，只改 Markdown 时不跑：
+2026-11-28 起 `.cnb.yml` 按两级过滤决定跑什么：流水线级 `ifModify` 决定哪几条跑，`validate` 内部的 stage 级 `ifModify` 决定检查项跑不跑。
 
-| 改动类型 | 跑什么 | 大约耗时 |
+| 改动类型 | 跑什么 | 实测耗时 |
 | --- | --- | --- |
-| 只改 `.md` | 只有 `validate` | 1.5–2.5 分钟 |
-| 改了任何非 `.md` | 11 条全跑 | 5–6 分钟 |
+| 只改 Markdown | 只有 `validate`，且只跑规则/隐私/审计/许可/AI/格式 | **1m29s** |
+| 只改 `Dockerfile*` | 六条镜像 + `container-node-compat` + `validate`（跳过代码检查） | **2m39s** |
+| 只改 Go 代码 | `go-core` + 四条 Go 镜像 + `image-core`，Node 镜像跳过 | 约 4m30s |
+| 改前端代码 | `validate` 全跑 + `go-core` + `browser-e2e` + Node 侧镜像 | 约 4m30s |
 
-`validate` 故意不过滤——它跑的 `check:repository` 与 `check:private` 正是检查 Markdown 文档本身的规则，跳过它等于把该防的放过。
+**`validate` 的 stage 分两组**：仓库规则、隐私扫描、依赖审计、许可清单、AI 技能包、格式检查**总是**跑（它们读整个仓库或锁文件，与改动类型无关，合计十几秒）；tsc、ESLint、主题 XSS、523 项单测、两个前端构建、分包预算只在 `paths-web` 命中时跑。
 
-排除规则用的是 `**` 加 `!(**/*.md)`、`!*.md`，只排除 Markdown，不排除整个 `docs/`：`docs/dependency-licenses.json`、`docs/go-dependency-licenses.json` 与 `.txt` 是门禁比对的产物，改它们必须重跑，而它们不是 `.md`。
+**镜像按技术栈分三组**，按各 Dockerfile 的 COPY 指令维护：
+
+| 组 | 流水线 | 触发路径 |
+| --- | --- | --- |
+| `paths-node` | `image-node`、`image-executor`、`container-node-compat` | admin、site、server、packages、themes、入口脚本 |
+| `paths-go` | `image-runner`、`image-media`、`image-upload` | `apps/core-go/**` 与两份 Go 许可产物 |
+| `paths-full` | `image-core`（双栈） | 前两组的并集 |
+
+`go-core` 与 `browser-e2e` 用 `paths-app`（含 Go 与前端）：前者要先构建 admin 再跑 HTTP 差分，后者测的是真实浏览器里的前后端交互。
 
 **三个会退回全跑的情况**（都是「宁可多跑」方向）：
 
@@ -100,6 +110,24 @@ grant_type=refresh_token&refresh_token=<refresh_token>&client_id=cnb_cli
 - 单次变更超过 300 个文件时，超限部分不参与匹配。
 
 所以看到「11 条全跑」不一定是过滤失效，先看这次改动是不是上述三种之一。
+
+**本地 `npm run verify` 仍是所有检查的并集**，CI 按改动跑的是它的子集。CI 绿了只代表这次改动涉及的检查过了；要完整结论，本地复跑 `verify`。
+
+## 依赖下载走同区域镜像
+
+CNB 跑在腾讯云，2026-11-28 实测（本机到各源）：
+
+| 内容 | 腾讯云 | 原地址 |
+| --- | --- | --- |
+| npm registry | 0.86s | registry.npmjs.org 2.95s |
+| debian Release | 0.11s | deb.debian.org 1.58s |
+| go module zip | 0.35s | proxy.golang.org 1.91s |
+
+- **npm**：`npm_config_registry` 指向 `mirrors.cloud.tencent.com/npm`，CI 与 Dockerfile 都配了。lock 里 `registry.npmjs.org` 的 host 会被 `replace-registry-host`（默认 `npmjs`）换掉，内容仍按 lock 的 sha512 校验。
+- **apt**：`tools/ci/use-tencent-mirrors.sh` 只替换 `deb.debian.org` 一个 host，同时覆盖 `debian` 与 `debian-security`。**不要把 http 改成 https**——apt 拉 `.deb` 时每个包一条连接不复用握手，`libvips-dev` 在 Debian 13 上拖 364 个包，改成 https 会让这一步从 67s 涨到 159s（实测）。
+- **Go**：`GOPROXY` 指向 `mirrors.cloud.tencent.com/go`，抽查模块 zip 的 SHA256 与 `proxy.golang.org` 一致。
+
+源的可信度由既有校验兜底：npm 按 lock 的 sha512、apt 按 Release 的 GPG 签名、Go 按 `go.sum`，源不可信时会直接失败而不是静默装错。
 
 ## 边界
 

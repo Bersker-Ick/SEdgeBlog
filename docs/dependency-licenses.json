@@ -4004,6 +4004,12 @@
       "location": "node_modules/nanoid"
     },
     {
+      "name": "napi-windows-process-start-time",
+      "version": "0.1.0",
+      "license": "MIT",
+      "location": "node_modules/napi-windows-process-start-time"
+    },
+    {
       "name": "natural-compare",
       "version": "1.4.0",
       "license": "MIT",
@@ -4293,7 +4299,7 @@
     },
     {
       "name": "postcss",
-      "version": "8.5.32",
+      "version": "8.5.34",
       "license": "MIT",
       "location": "node_modules/postcss"
     },
@@ -5217,9 +5223,117 @@
     },
     {
       "name": "vite",
-      "version": "8.3.8",
+      "version": "8.4.0",
       "license": "MIT",
       "location": "node_modules/vite"
+    },
+    {
+      "name": "@oxc-project/types",
+      "version": "0.160.0",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@oxc-project/types"
+    },
+    {
+      "name": "@rolldown/binding-android-arm-eabi",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-android-arm-eabi"
+    },
+    {
+      "name": "@rolldown/binding-android-arm64",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-android-arm64"
+    },
+    {
+      "name": "@rolldown/binding-darwin-arm64",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-darwin-arm64"
+    },
+    {
+      "name": "@rolldown/binding-darwin-x64",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-darwin-x64"
+    },
+    {
+      "name": "@rolldown/binding-freebsd-x64",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-freebsd-x64"
+    },
+    {
+      "name": "@rolldown/binding-linux-arm-gnueabihf",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-arm-gnueabihf"
+    },
+    {
+      "name": "@rolldown/binding-linux-arm64-gnu",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-arm64-gnu"
+    },
+    {
+      "name": "@rolldown/binding-linux-arm64-musl",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-arm64-musl"
+    },
+    {
+      "name": "@rolldown/binding-linux-ppc64-gnu",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-ppc64-gnu"
+    },
+    {
+      "name": "@rolldown/binding-linux-s390x-gnu",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-s390x-gnu"
+    },
+    {
+      "name": "@rolldown/binding-linux-x64-gnu",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-x64-gnu"
+    },
+    {
+      "name": "@rolldown/binding-linux-x64-musl",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-linux-x64-musl"
+    },
+    {
+      "name": "@rolldown/binding-openharmony-arm64",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-openharmony-arm64"
+    },
+    {
+      "name": "@rolldown/binding-wasm32-wasi",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-wasm32-wasi"
+    },
+    {
+      "name": "@rolldown/binding-win32-arm64-msvc",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-win32-arm64-msvc"
+    },
+    {
+      "name": "@rolldown/binding-win32-x64-msvc",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/@rolldown/binding-win32-x64-msvc"
+    },
+    {
+      "name": "rolldown",
+      "version": "1.3.4",
+      "license": "MIT",
+      "location": "node_modules/vite/node_modules/rolldown"
     },
     {
       "name": "vitefu",

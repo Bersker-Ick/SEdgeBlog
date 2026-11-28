@@ -2,6 +2,22 @@
 
 ## 2026-11-28
 
+### vite 8.3.8 → 8.4.0（批次 D4）
+
+这是从批次 C 挪过来的项——8.4.0 改构建器行为，不该混在补丁批里。
+
+**影响面比预想大**：`vite@8.4.0` 被 astro 也 dedupe 了，站点构建与 admin 构建现在共用同一个 vite。两条都已验证：admin 构建 + 分包预算 + e2e 通过，站点构建 8 页正常，523 项单测全过。
+
+**manifest 结构变了**：条目从 103 涨到 412，因为 8.4.0 把 worker 及其子 chunk 也写进 manifest（键带 `_worker_assets/` 前缀，涵盖 shiki 的全部语言/主题懒加载块）。关键是这些条目**不带 `isEntry`**，所以不会进首屏的 eager 计算；`tools/check-bundle-budget.mjs` 的 `record()` 也按文件名去重，manifest 与目录扫描两种来源不会重复计数。首屏实测 142.6 KiB / 144.5 KiB 上限，预算通过。
+
+那份脚本里「Vite 不在 manifest 里列出 worker bundle」的注释已按新行为改准——注释写着过时的前提，比没有注释更容易误导。
+
+**依赖树**：新增 19 个包，全是 rolldown 1.3.4 的跨平台二进制绑定（16 个平台 + `@oxc-project/types` + `napi-windows-process-start-time` + rolldown 本身），许可清单 911 → 930。现在有三份 rolldown 并存：vite 用 1.3.4、astro 用 1.3.3、`@astrojs/vite-plugin-astro` 用 1.2.19，各自的版本范围不重叠，npm 没有合并。没做 `npm dedupe`——那会改动 astro 的依赖树，超出这一项的范围。
+
+**产物大小基本不变**：`index` 128.14 → 128.26 kB、`CodeEditor` 606.94 → 606.79 kB、`VisualEditor` 765.61 → 765.43 kB，合计 369 个 JS/CSS 分包。
+
+验证：admin 构建与分包预算、站点构建、`lint`（1 个既有 warning）、`check`、523 项单测、chromium e2e 8 项（7 通过 + 1 次重试后通过）。
+
 ### @playwright/test 1.63.0 → 1.65.1（批次 D3）
 
 浏览器 revision：chromium 1243 → 1255、firefox 1543 → 1572、webkit 2359 → 2388。

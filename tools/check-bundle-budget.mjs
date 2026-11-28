@@ -93,8 +93,10 @@ async function main() {
     for (const asset of value.css || []) record(asset);
   }
 
-  // Vite omits worker bundles and their sub-chunks from the manifest, so scan the
-  // emitted assets too and label them as unattributed rather than ignoring them.
+  // Vite 8.4 起把 worker 及其子 chunk 也写进 manifest，键带 `_worker_assets/`
+  // 前缀且不带 isEntry，所以它们不会进首屏计算，但会带上 sources。8.3 及更早
+  // 完全不写，因此仍要扫目录兜底：产物里存在而 manifest 未登记的分包按未归属
+  // 处理，而不是忽略。record() 按文件名去重，两种来源不会重复计数。
   const assets = join(dist, 'assets');
   let emitted = [];
   try {

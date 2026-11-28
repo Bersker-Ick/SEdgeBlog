@@ -9,7 +9,7 @@
 | A 安全补丁 | ✅ 2026-11-23 | 范围从 hono 扩到 astro 与 fast-xml-parser——升完 hono 后 audit 才显出这两条，见 P0-1 |
 | B Go 依赖 | ✅ 2026-11-23 | 直接依赖 18 项；`-u=patch` 实际按 major 升级，连带换掉 `gobuffalo/pop` |
 | C npm 低风险补丁 | ✅ 2026-11-28 | 直接依赖 23 项（比方案多出 hono 4.13.23 及若干前进的补丁号）；`vite` 8.4.0 属 minor 行为变化，留批次 D |
-| D npm 行为变化项 | 进行中 | ✅ `better-sqlite3` 13.2.0（改 prebuilds，不再编译）、✅ `pagefind` 1.6.0（ICU4X 分词，行为实测不变）、✅ `@playwright/test` 1.65.1（chromium 改 Chrome for Testing）；待 `vite` |
+| D npm 行为变化项 | ✅ 2026-11-28 | `better-sqlite3` 13.2.0（改 prebuilds）、`pagefind` 1.6.0（ICU4X，行为实测不变）、`@playwright/test` 1.65.1（chromium 改 Chrome for Testing）、`vite` 8.4.0（worker chunk 进 manifest） |
 | E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐、parity 状态已改、go-jose 论证已复核；`CONTRIBUTING.md` 的环境前提待写 |
 
 ## 0. 先回答「Go 升到最新」

@@ -1,6 +1,6 @@
 # SEdgeBlog 执行进度
 
-## npm 行为变化项（2026-11-28，批次 D1–D3）
+## npm 行为变化项（2026-11-28，批次 D1–D4，已完成）
 
 方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。一个包一个提交，避免产物变化时分不清来源。
 
@@ -12,7 +12,9 @@
 
 **D3 `@playwright/test` 1.63.0 → 1.65.1**：chromium 1243 → 1255、firefox 1543 → 1572、webkit 2359 → 2388。1.65 的 chromium 改用 Chrome for Testing，下载路径变成 `builds/cft/`；已逐条验证 npmmirror 镜像有对应包（5 个 linux 包 + 本机 arm64 全 200），CI 不会因下载失败而红。e2e 结果与 1.63 下逐项一致（7 通过 + 1 次重试后通过）。
 
-待做：`vite` 8.3.8 → 8.4.0。
+**D4 `vite` 8.3.8 → 8.4.0**：被 astro 也 dedupe，站点与后台共用同一个 vite，两条构建都已验证。manifest 因 worker chunk 进入而从 103 涨到 412 条，但这些条目不带 `isEntry`，不进首屏计算；预算脚本的去重逻辑也防住了重复计数，首屏 142.6 KiB / 144.5 KiB 通过。`check-bundle-budget.mjs` 里「worker 不在 manifest」的过时注释已改准。新增 19 个 rolldown 平台绑定包，许可清单 911 → 930；三份 rolldown 并存（1.3.4 / 1.3.3 / 1.2.19），未做 dedupe。
+
+批次 D 全部完成。批次 E 只剩 `CONTRIBUTING.md` 的环境前提与升级记录收尾。
 
 ## npm 直接依赖升级（2026-11-28，批次 C）
 

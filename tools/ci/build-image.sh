@@ -95,6 +95,10 @@ build_args=(
 # 「导出成 tar 再导入本地 docker」的往返；media 那种上 GB 的镜像这一趟就是
 # 十几秒，正好把缓存省下的时间还回去。
 cache_ref="${repository}:buildcache"
+registry_host="${CNB_DOCKER_REGISTRY#*//}"
+registry_host="${registry_host%%/*}"
+buildkit_container=sedge-buildkitd
+builder_name=sedge-cache
 
 # CNB 制品库只认「用镜像 manifest 存的缓存」。buildx 0.21 起默认如此，更早的
 # 版本写的是它自有的 cache manifest 类型，在这个制品库上会 404
@@ -116,9 +120,91 @@ if buildx_supports_image_manifest; then
   cache_to="${cache_to},image-manifest=true"
 fi
 
+# buildx 默认连的是 docker 驱动的内嵌 buildkit。实测（cd5817e）它有两条硬
+# 限制：不支持 cache export；推送时不认 dockerd 里配好的制品库 CA，直接报
+# `x509: certificate signed by unknown authority`。所以自己起一个 buildkitd
+# 容器，用 remote 驱动连它，并把根证书显式挂进去。
+#
+# 证书来源取容器自己的系统信任库：`docker login` 能过，说明这套根证书对
+# 制品库是对的。不采用「连上去把证书抓下来」——那样信任的是对端自报的身份，
+# 中间人一样能通过。
+setup_build_cache() {
+  local work=/workspace/.local/ci
+  local candidate bundle=''
+  local mount_args=()
+  mkdir -p "$work"
+
+  for candidate in "${SSL_CERT_FILE:-}" /etc/ssl/certs/ca-certificates.crt \
+    /etc/pki/tls/certs/ca-bundle.crt; do
+    if [ -n "$candidate" ] && [ -r "$candidate" ]; then
+      bundle="$candidate"
+      break
+    fi
+  done
+
+  if [ -n "$bundle" ]; then
+    cp "$bundle" "$work/ca-bundle.crt"
+    printf '[registry."%s"]\n  ca = ["/etc/buildkit/ca-bundle.crt"]\n' \
+      "$registry_host" >"$work/buildkitd.toml"
+    mount_args=(-v "$work/ca-bundle.crt:/etc/buildkit/ca-bundle.crt:ro")
+    echo "buildkitd 用系统信任库校验 ${registry_host}"
+  else
+    printf '[registry."%s"]\n  insecure = true\n' "$registry_host" >"$work/buildkitd.toml"
+    echo "warning: 找不到系统信任库，buildkitd 对 ${registry_host} 关闭 TLS 校验" >&2
+  fi
+
+  docker rm -f "$buildkit_container" >/dev/null 2>&1 || true
+  docker run -d --name "$buildkit_container" \
+    --security-opt seccomp=unconfined \
+    --security-opt apparmor=unconfined \
+    --security-opt systempaths=unconfined \
+    -v "$work/buildkitd.toml:/etc/buildkit/buildkitd.toml:ro" \
+    "${mount_args[@]}" \
+    moby/buildkit:rootless --config /etc/buildkit/buildkitd.toml >/dev/null ||
+    {
+      echo 'warning: buildkitd 容器起不来，按无缓存构建' >&2
+      return 1
+    }
+
+  docker buildx create --name "$builder_name" --driver remote \
+    "docker-container://${buildkit_container}" --use >/dev/null 2>&1 ||
+    {
+      echo 'warning: 无法连上 buildkitd，按无缓存构建' >&2
+      return 1
+    }
+  docker buildx inspect --bootstrap "$builder_name" >/dev/null 2>&1 ||
+    {
+      echo 'warning: buildkitd 引导失败，按无缓存构建' >&2
+      return 1
+    }
+}
+
+# 先拿一个两行的 Dockerfile 探一次「能不能把缓存写进制品库」。探针失败就
+# 直接走无缓存路径，不必让真正的镜像白构建一遍再倒在同一处。
+probe_build_cache() {
+  local work=/workspace/.local/ci/probe
+  mkdir -p "$work"
+  echo probe >"$work/probe.txt"
+  printf 'FROM scratch\nCOPY probe.txt /probe.txt\n' >"$work/Dockerfile"
+  if docker buildx build --builder "$builder_name" \
+    -f "$work/Dockerfile" \
+    --output type=cacheonly \
+    --cache-to "type=registry,ref=${cache_ref}-probe,mode=min" \
+    "$work" >"$work/probe.log" 2>&1; then
+    return 0
+  fi
+  echo 'warning: 制品库缓存探针失败，本次按无缓存构建' >&2
+  tail -20 "$work/probe.log" >&2
+  docker logs --tail 20 "$buildkit_container" 2>&1 |
+    sed 's/^/  buildkitd: /' >&2 || true
+  return 1
+}
+
 used_cache=0
-if docker buildx version >/dev/null 2>&1; then
-  if docker buildx build \
+if ! docker buildx version >/dev/null 2>&1; then
+  echo 'note: 这个节点没有 buildx，按无缓存构建'
+elif setup_build_cache && probe_build_cache; then
+  if docker buildx build --builder "$builder_name" \
     "${build_args[@]}" \
     --cache-from "type=registry,ref=${cache_ref}" \
     --cache-to "$cache_to" \
@@ -128,10 +214,9 @@ if docker buildx version >/dev/null 2>&1; then
     .; then
     used_cache=1
   else
-    # 走到这里说明这条路在当前构建环境里不通（最典型的是 builder 不支持
-    # cache export）。此时镜像还没推出去，退回无缓存构建，并留下诊断信息。
-    echo 'warning: 带 registry 缓存的 buildx 构建失败，回退到无缓存的 docker build' >&2
-    docker buildx ls >&2 || true
+    echo 'warning: 带 registry 缓存的构建失败，回退到无缓存的 docker build' >&2
+    docker logs --tail 20 "$buildkit_container" 2>&1 |
+      sed 's/^/  buildkitd: /' >&2 || true
   fi
 fi
 

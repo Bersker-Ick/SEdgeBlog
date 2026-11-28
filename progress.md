@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 只改 Markdown | 11 条 / 5m44s | **1 条 / 1m29s** |
 | 只改 `Dockerfile*` | 11 条 / 5m44s | **8 条 / 2m39s** |
-| 改业务代码 | 11 条 / 5m44s | 约 4m30s |
+| 改业务代码 | 11 条 / 5m44s | **约 3m40s** |
 
 - **两级路径过滤**：流水线按技术栈分组（`paths-node` / `paths-go` / `paths-full` / `paths-app` / `paths-web`），`validate` 内部再把「读全仓库」的检查（规则、隐私、审计、许可、AI、格式）与「读代码」的检查（tsc、lint、单测、前端构建）分开。
 - **依赖走同区域镜像**：npm / apt / Go 全部指向 `mirrors.cloud.tencent.com`。go-core 的 apt 66.7→46.2s、browser-e2e 57.5→31.2s；镜像构建 `image-core` 3m13s→2m15s、`image-media` 3m25s→2m38s、`image-node` 3m06s→2m26s。
@@ -19,7 +19,9 @@
 - **镜像层缓存**：`type=registry` 缓存要求 buildkit 信任制品库的 CA，而默认 buildx 用的是 docker 驱动的内嵌 buildkit——它既不支持 cache export（日志 `skipping cache export for empty result`），取令牌时也报 `x509: certificate signed by unknown authority`。换成自建 `moby/buildkit:rootless` 容器再套一层 rootlesskit 起不来（`newuidmap: Could not set caps`）。两条路的具体报错都记在[容器镜像](docs/container-images.md)的已知限制里，别再重试。
 - **加核**：`cpus: 16` 让六条镜像快 14–28%，但**端到端一秒没变**（276s，此前中位数 280s）。11 条流水线并行，总时长由最长的那条决定，而 `go-core` 加核后 270s vs 262s，等于没动——那一段是 `go build -race` 的链接加 Python 冒烟脚本，不吃并行。配额反而要多花约 65%（核时 = 核数 × 时间），已回退。
 
-真正决定 CI 时长的只有 `go-core` 的 4m30，其中 `安装 API 与账号恢复控制台冒烟` 一项 160s、占六成。要再压只能从这里下手。
+真正决定 CI 时长的只有 `go-core`，它那 4m30 里六成是 `安装 API 与账号恢复控制台冒烟`（160s）。这一段拆开看，140 多秒全花在 11 个用例串行执行上，而整段 CPU 占用只有 17%——时间在等进程启动、等 HTTP、等落库，不在算。改成 4 路并发后该阶段 61.5s，`go-core` 4m30 → **3m01**，构建总时长 280s → **220s**。检查项一条没减（11 用例 / 42 项检查，并发前后逐项比对一致）。
+
+现在 `go-core`（3m01）与 `browser-e2e`（2m50）几乎并列为关键路径，再往下压要同时动这两条。
 
 细节与三个「退回全跑」的情况见 [查询 CNB 的 CI 状态](docs/ci-cnb-status.md)。
 

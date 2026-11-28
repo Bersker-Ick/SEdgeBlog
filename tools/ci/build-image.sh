@@ -128,11 +128,22 @@ fi
 # 证书来源取容器自己的系统信任库：`docker login` 能过，说明这套根证书对
 # 制品库是对的。不采用「连上去把证书抓下来」——那样信任的是对端自报的身份，
 # 中间人一样能通过。
+# 缓存这条路的诊断写到文件、在结尾统一打印。直接 echo 在这里会被平台截掉：
+# 镜像构建的日志超过 100KB，超出时保留的是尾部，头部连同这些提示一起消失
+# （9be494b 那次就是这么丢掉全部告警的）。
+cache_log=/workspace/.local/ci/buildcache.log
+mkdir -p "$(dirname "$cache_log")"
+: >"$cache_log"
+
 setup_build_cache() {
   local work=/workspace/.local/ci
   local candidate bundle=''
   local mount_args=()
-  mkdir -p "$work"
+
+  {
+    echo "docker server: $(docker version --format '{{.Server.Version}}' 2>&1)"
+    echo "buildx: $(docker buildx version 2>&1 | head -1)"
+  } >>"$cache_log" 2>&1
 
   for candidate in "${SSL_CERT_FILE:-}" /etc/ssl/certs/ca-certificates.crt \
     /etc/pki/tls/certs/ca-bundle.crt; do
@@ -147,36 +158,34 @@ setup_build_cache() {
     printf '[registry."%s"]\n  ca = ["/etc/buildkit/ca-bundle.crt"]\n' \
       "$registry_host" >"$work/buildkitd.toml"
     mount_args=(-v "$work/ca-bundle.crt:/etc/buildkit/ca-bundle.crt:ro")
-    echo "buildkitd 用系统信任库校验 ${registry_host}"
+    echo "证书: 系统信任库 $bundle" >>"$cache_log"
   else
     printf '[registry."%s"]\n  insecure = true\n' "$registry_host" >"$work/buildkitd.toml"
-    echo "warning: 找不到系统信任库，buildkitd 对 ${registry_host} 关闭 TLS 校验" >&2
+    echo "证书: 没有系统信任库，对 ${registry_host} 关闭 TLS 校验" >>"$cache_log"
   fi
 
-  docker rm -f "$buildkit_container" >/dev/null 2>&1 || true
-  docker run -d --name "$buildkit_container" \
+  docker rm -f "$buildkit_container" >>"$cache_log" 2>&1 || true
+  if ! docker run -d --name "$buildkit_container" \
     --security-opt seccomp=unconfined \
     --security-opt apparmor=unconfined \
     --security-opt systempaths=unconfined \
     -v "$work/buildkitd.toml:/etc/buildkit/buildkitd.toml:ro" \
     "${mount_args[@]}" \
-    moby/buildkit:rootless --config /etc/buildkit/buildkitd.toml >/dev/null ||
-    {
-      echo 'warning: buildkitd 容器起不来，按无缓存构建' >&2
-      return 1
-    }
+    moby/buildkit:rootless --config /etc/buildkit/buildkitd.toml >>"$cache_log" 2>&1; then
+    echo 'buildkitd 容器起不来' >>"$cache_log"
+    return 1
+  fi
 
-  docker buildx create --name "$builder_name" --driver remote \
-    "docker-container://${buildkit_container}" --use >/dev/null 2>&1 ||
-    {
-      echo 'warning: 无法连上 buildkitd，按无缓存构建' >&2
-      return 1
-    }
-  docker buildx inspect --bootstrap "$builder_name" >/dev/null 2>&1 ||
-    {
-      echo 'warning: buildkitd 引导失败，按无缓存构建' >&2
-      return 1
-    }
+  if ! docker buildx create --name "$builder_name" --driver remote \
+    "docker-container://${buildkit_container}" --use >>"$cache_log" 2>&1; then
+    echo 'buildx create 失败' >>"$cache_log"
+    return 1
+  fi
+
+  if ! docker buildx inspect --bootstrap "$builder_name" >>"$cache_log" 2>&1; then
+    echo 'buildx inspect --bootstrap 失败' >>"$cache_log"
+    return 1
+  fi
 }
 
 # 先拿一个两行的 Dockerfile 探一次「能不能把缓存写进制品库」。探针失败就
@@ -190,19 +199,18 @@ probe_build_cache() {
     -f "$work/Dockerfile" \
     --output type=cacheonly \
     --cache-to "type=registry,ref=${cache_ref}-probe,mode=min" \
-    "$work" >"$work/probe.log" 2>&1; then
+    "$work" >>"$cache_log" 2>&1; then
     return 0
   fi
-  echo 'warning: 制品库缓存探针失败，本次按无缓存构建' >&2
-  tail -20 "$work/probe.log" >&2
-  docker logs --tail 20 "$buildkit_container" 2>&1 |
-    sed 's/^/  buildkitd: /' >&2 || true
+  echo '缓存探针失败，buildkitd 输出:' >>"$cache_log"
+  docker logs --tail 15 "$buildkit_container" 2>&1 |
+    sed 's/^/  buildkitd: /' >>"$cache_log" || true
   return 1
 }
 
 used_cache=0
 if ! docker buildx version >/dev/null 2>&1; then
-  echo 'note: 这个节点没有 buildx，按无缓存构建'
+  echo '这个节点没有 buildx' >>"$cache_log"
 elif setup_build_cache && probe_build_cache; then
   if docker buildx build --builder "$builder_name" \
     "${build_args[@]}" \
@@ -214,9 +222,9 @@ elif setup_build_cache && probe_build_cache; then
     .; then
     used_cache=1
   else
-    echo 'warning: 带 registry 缓存的构建失败，回退到无缓存的 docker build' >&2
-    docker logs --tail 20 "$buildkit_container" 2>&1 |
-      sed 's/^/  buildkitd: /' >&2 || true
+    echo '带缓存的构建失败，buildkitd 输出:' >>"$cache_log"
+    docker logs --tail 15 "$buildkit_container" 2>&1 |
+      sed 's/^/  buildkitd: /' >>"$cache_log" || true
   fi
 fi
 
@@ -246,3 +254,13 @@ fi
 for tag in "${tags[@]}"; do
   echo "${repository}:${tag}"
 done
+
+# 缓存的结论必须放在最后：构建日志超过平台上限时保留的是尾部，写在开头的
+# 提示会连同被截掉的 apt 输出一起消失。
+echo '--- build cache ---'
+if [ "$used_cache" = 1 ]; then
+  echo 'registry layer cache: 生效'
+else
+  echo 'registry layer cache: 未生效，本次按无缓存构建'
+  tail -n 20 "$cache_log" 2>/dev/null | sed 's/^/  /' || true
+fi

@@ -135,6 +135,22 @@ cache_log=/workspace/.local/ci/buildcache.log
 mkdir -p "$(dirname "$cache_log")"
 : >"$cache_log"
 
+used_cache=0
+
+# 结论用 trap 收尾，而不是写在脚本末尾：回退的 docker build 自己也可能失败
+# （8ov 那轮就是 docker.io 拉层偶发失败），那样脚本直接退出，末尾那几行根本
+# 打不出来，等于又把「缓存为什么没生效」丢了一次。
+print_cache_summary() {
+  echo '--- build cache ---'
+  if [ "$used_cache" = 1 ]; then
+    echo 'registry layer cache: 生效'
+  else
+    echo 'registry layer cache: 未生效，本次按无缓存构建'
+    tail -n 25 "$cache_log" 2>/dev/null | sed 's/^/  /' || true
+  fi
+}
+trap print_cache_summary EXIT
+
 setup_build_cache() {
   local work=/workspace/.local/ci
   local candidate bundle=''
@@ -222,7 +238,6 @@ probe_build_cache() {
   return 1
 }
 
-used_cache=0
 if ! docker buildx version >/dev/null 2>&1; then
   echo '这个节点没有 buildx' >>"$cache_log"
 elif setup_build_cache && probe_build_cache; then
@@ -268,13 +283,3 @@ fi
 for tag in "${tags[@]}"; do
   echo "${repository}:${tag}"
 done
-
-# 缓存的结论必须放在最后：构建日志超过平台上限时保留的是尾部，写在开头的
-# 提示会连同被截掉的 apt 输出一起消失。
-echo '--- build cache ---'
-if [ "$used_cache" = 1 ]; then
-  echo 'registry layer cache: 生效'
-else
-  echo 'registry layer cache: 未生效，本次按无缓存构建'
-  tail -n 20 "$cache_log" 2>/dev/null | sed 's/^/  /' || true
-fi

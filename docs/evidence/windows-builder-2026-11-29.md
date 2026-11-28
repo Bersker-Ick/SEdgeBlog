@@ -215,3 +215,21 @@ $ node --import tsx tools/migration/export-go-contracts.ts
 - P6b 分发包与自更新：未做。
 
 结论：服务端对设备产物的完整复验与 finalize 链路已验证；「在低配服务器上实际省下多少内存」与「Windows 上真的能构建出站点」两件事仍缺真机证据，交接与设计文档都已标注。
+
+## 推送与 CI 状态
+
+    $ git push origin main
+    b248dc4..90ababf  main -> main     # P0
+    90ababf..f371fca  main -> main     # P1
+    f371fca..a34c0cf  main -> main     # P2
+    a34c0cf..1739656  main -> main     # P3
+    1739656..6d7aad7  main -> main     # P4
+    6d7aad7..409931e  main -> main     # P5
+    409931e..24020cf  main -> main     # P6a
+
+    $ npm run ci:status
+    无法从 git 远端推断仓库路径，请设置 CNB_REPO=owner/repo（origin 是 GitHub fork）
+    $ CNB_REPO=Bersker-Ick/SEdgeBlog node tools/ci/cnb-status.mjs
+    读不到 ~/.cnb/token，先执行 cnb login
+
+**CI 结论未能回填**：本机没有 CNB 登录凭据，工具也无法从 GitHub fork 推断 CNB 仓库。七次推送都成功，但「流水线是否真的跑起来、通过几条」没有证据；需要在本机 `cnb login` 后重跑 `npm run ci:status`，或由有权限的人补填。这条不算通过。

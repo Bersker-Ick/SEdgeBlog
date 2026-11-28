@@ -58,7 +58,7 @@
     "@simplewebauthn/server": "14.0.1",
     "@smithy/node-http-handler": "4.14.2",
     "ali-oss": "^6.23.0",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "fast-xml-parser": "^5.12.1",
     "file-type": "22.3.0",
     "gray-matter": "^4.0.3",

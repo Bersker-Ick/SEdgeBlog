@@ -2277,7 +2277,7 @@
     },
     {
       "name": "better-sqlite3",
-      "version": "13.0.3",
+      "version": "13.2.0",
       "license": "MIT",
       "location": "node_modules/better-sqlite3"
     },

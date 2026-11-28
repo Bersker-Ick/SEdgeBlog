@@ -8,7 +8,7 @@
 - [x] P1 核心设备配对与令牌鉴权：`builder_devices`（v16）、一次性配对码、令牌只存哈希、心跳与 drifted、撤销立即生效。
 - [x] P2 任务队列、租约与产物复验：`builder_tasks`、条件抢占、长轮询不持写事务、幂等上传、复用 `internal/build` 的产物校验、`built_by` 记账。
 - [x] P3 发布状态机接线：冻结时按 placement 选设备、无设备 `409 BUILDER_UNAVAILABLE`、`awaiting_builder`、撤销/超时走既有失败收敛。
-- [ ] P4 Windows 客户端 `apps/builder`：`pair`/`run`/`--once`/`status`/`doctor`，自检前置、sha256 预校验、断网退避、日志不入库。
+- [x] P4 Windows 客户端 `apps/builder`：`pair`/`run`/`--once`/`status`/`doctor`，自检前置、sha256 预校验、断网退避、日志不入库。
 - [ ] P5 后台 UI：设备列表、生成配对码、撤销、任务表、`build.placement` 设置、`awaiting_builder` 显示与 `built_by`。
 - [ ] P6 端到端验收：2 GiB 预算下的核心峰值、四类场景证据；分发包与自更新为可选项，未做需明确标注。
 

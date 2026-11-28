@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P4 客户端命令行与服务（2026-11-29）
+
+- **做了什么**：新增 `apps/builder` workspace 包：`pair` / `run [--once]` / `status` / `doctor`。身份由 `git rev-parse HEAD` + `runtimeDigest()` 计算；`doctor` 逐项检查 node 24.20.0、x64、平台、`SEDGE_THEME_BUILD_MODE`、`core.autocrlf`、`node_modules`、commit 与 digest，并可选向服务器心跳确认在线状态。任务流程：校验任务 `runtimeDigest` → 下载 `bundle.json`/`theme.zip` 并验 sha256 → `installThemeArchive` → `validateBuildInput` → `executeSiteBuild` → `collectArtifact`/`validateArtifactFiles` → `writeZip` → 带 `X-Content-SHA256` 上传；失败按服务端允许的码上报并附 ≤1 MiB 日志。断网退避 1s→30s，令牌与日志写 `%LOCALAPPDATA%\sedge-builder`，不入库。`tsconfig.json` 加入 `apps/builder/**/*.ts`，测试放根 `tests/builder-client.test.ts`。
+- **怎么验证的**：`npm run check` 通过；`node --test tests/builder-client.test.ts` 8/8 通过（参数解析、退避边界、sha256、doctor 六类漂移、状态文件、配对请求体、claim 204 与上传头、fail 日志截断）；本机用仓库外临时 Node 24.20.0 跑 `doctor` 全绿（node/arch/platform/build-mode/line-endings/node-modules/commit/digest 全 OK）。完整 `npm test`：531 项、503 通过、27 失败、1 跳过；失败项全部是本机限制（符号链接 EPERM、媒体/沙箱/邮件环境），没有 builder 相关失败，权威结论仍以 CI 的 `validate` 与 `go-core` 为准。
+- **边界**：未做托盘、安装器与自更新（P6b）；主题预览不接入本通道；`npm ci` 在本机因 `better-sqlite3` 无预编译二进制改为 `--ignore-scripts`，不影响本轮客户端测试。
+
 ## Windows 本机构建器·P3 发布按构建位置选择执行环境（2026-11-29）
 
 - **做了什么**：`SiteSettingsSchema` 新增可选 `build:{placement:'local'|'builder', allowLocalFallback:boolean}`；冻结前 `RequireBuildDevice` 检查在线且 commit/digest 一致的设备，没有就 `409 BUILDER_UNAVAILABLE`（`allowLocalFallback` 才回退，默认 false）；`releaseworker` 按 placement 把发布写成 `awaiting_builder`；`build.Build` 的单次设备等待有上限（默认 25 秒），超时返回 `BUILDER_PENDING`，job 回队后复用同一冻结任务继续等，不重复构建；Node 兼容核心的发布入口遇到 builder placement 直接 `409 BUILDER_UNSUPPORTED`。

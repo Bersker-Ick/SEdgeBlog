@@ -14,6 +14,7 @@
   "exclude": ["packages/theme-sdk/src/scripts/**"],
   "include": [
     "packages/**/*.ts",
+    "apps/builder/**/*.ts",
     "apps/server/**/*.ts",
     "tools/*.ts",
     "tests/**/*.ts"

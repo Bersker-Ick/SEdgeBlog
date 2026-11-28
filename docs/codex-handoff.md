@@ -4,11 +4,11 @@
 
 ## Windows 本机构建器（2026-11-29）
 
-当前阶段：**P3 完成，P4 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
+当前阶段：**P4 完成，P5 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
 
-- 已合并：P0 设计与契约、P1 设备配对/令牌/心跳/撤销、P2 任务队列与产物复验、P3 `build.placement` 设置、冻结前设备检查、`awaiting_builder` 与 `BUILDER_PENDING` 回队；Node 兼容核心的发布入口遇到 builder placement 返回 `409 BUILDER_UNSUPPORTED`。
-- 下一步：P4——`apps/builder` 客户端（pair/run/doctor/status）、自检前置、sha256 预校验、断网退避与本机真机 doctor。
-- 未闭合风险：`runtimeDigest` 的跨平台一致性只在设计上论证过，真机验证留给 P4 的 `doctor`；主题预览不接入本通道；`build.Retry` 不支持 builder 任务；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档；后台界面仍是 P5。
+- 已合并：P0 设计与契约、P1 设备配对/令牌、P2 任务队列与产物复验、P3 构建位置与 `awaiting_builder`、P4 `apps/builder` 客户端（pair/run/status/doctor，自检前置、输入 sha256 校验、指数退避、日志在本机）。
+- 下一步：P5——后台 `Builder.vue`（设备列表、配对码、撤销、任务表）、设置里的构建位置单选与回退开关、发布列表的 `awaiting_builder` 与 `built_by` 展示。
+- 未闭合风险：`runtimeDigest` 的跨平台一致性已由 P4 的 `doctor` 在本机用 Node 24.20.0 验证前提项，但还没有走完一次真实设备→服务器的完整发布（P6a）；主题预览不接入；`build.Retry` 不支持 builder 任务；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档。
 
 ## Go 依赖升级（2026-11-23）
 

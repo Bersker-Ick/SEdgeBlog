@@ -135,3 +135,35 @@ $ node --import tsx tools/migration/export-go-contracts.ts
 契约生成：157 schemas / 1006 nodes（SiteSettingsSchema 新增可选 build 字段，Go 绑定未新增闭包）。
 
 已知边界：Node 兼容核心的 /api/admin/publish 在 builder placement 下返回 409 BUILDER_UNSUPPORTED；该分支由类型检查覆盖，尚无 Node 侧单测。
+
+## P4 · Windows 客户端命令行与服务
+
+    $ npm run check
+    tsc --noEmit && tsc -p packages/theme-sdk/tsconfig.json
+    exit=0
+
+    $ npx tsx --test tests/builder-client.test.ts
+    tests 8 / pass 8 / fail 0
+    （参数解析、退避边界、sha256、doctor 六类漂移、状态文件、配对请求体、claim 204 与上传头、fail 日志截断）
+
+本机真机 doctor（仓库外临时 Node 24.20.0，未提交）：
+
+    OK    node           24.20.0
+    OK    arch           x64
+    OK    platform       win32
+    OK    build-mode     digest 兼容模式
+    OK    line-endings   core.autocrlf=false
+    OK    node-modules   已安装
+    OK    commit         1739656…
+    OK    digest         aa8c5bbcc70e…
+    结论：可以领取构建任务（exit 0）
+
+本机原先 `git config core.autocrlf` 为 true，已在仓库本地改为 false 后重跑；没有改全局配置。
+
+完整 `npm test`（Windows）：
+
+    tests 531 / pass 503 / fail 27 / skipped 1
+
+27 项失败全部落在已知本机限制：符号链接创建 EPERM（日志中 63 处）、媒体/ffmpeg、ClamAV、SMTP TLS 与部分权限断言；没有 builder 相关失败。权威结论以 CI 的 `validate` 与 `go-core` 为准。
+
+依赖安装说明：本机 `npm ci` 在 `better-sqlite3` 的 node-gyp 阶段失败（无 MSVC 工具链，且预编译下载失败），改用 `npm ci --ignore-scripts --registry=<国内镜像>` 完成；客户端测试不需要该原生模块。

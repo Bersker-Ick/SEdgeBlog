@@ -70,30 +70,94 @@ done
 
 echo "building ${repository} from ${dockerfile}"
 echo "release version=${release_version} commit=${CNB_COMMIT}"
-# --label 的值在制品库里可查，便于把服务器上跑的镜像对回提交。
-docker build \
-  -f "$dockerfile" \
-  --label "org.opencontainers.image.revision=${CNB_COMMIT}" \
-  --label "org.opencontainers.image.version=${release_version}" \
-  --label "org.opencontainers.image.source=${CNB_REPO_URL_HTTPS:-unknown}" \
-  --build-arg "SEDGE_RELEASE_VERSION=${release_version}" \
-  --build-arg "SEDGE_RELEASE_COMMIT=${CNB_COMMIT}" \
-  "${tag_args[@]}" \
-  "$@" \
-  .
 
-for tag in "${tags[@]}"; do
-  echo "pushing ${repository}:${tag}"
-  docker push "${repository}:${tag}"
-done
+# 构建参数只写一份，带缓存与回退两条路径共用，避免只改一边。
+# --label 的值在制品库里可查，便于把服务器上跑的镜像对回提交。
+build_args=(
+  -f "$dockerfile"
+  --label "org.opencontainers.image.revision=${CNB_COMMIT}"
+  --label "org.opencontainers.image.version=${release_version}"
+  --label "org.opencontainers.image.source=${CNB_REPO_URL_HTTPS:-unknown}"
+  --build-arg "SEDGE_RELEASE_VERSION=${release_version}"
+  --build-arg "SEDGE_RELEASE_COMMIT=${CNB_COMMIT}"
+)
+
+# ── registry layer cache ──────────────────────────────────────────────────
+# 构建节点的 docker 存储是一次性的，不导出缓存的话 apt 与 npm ci 每次都要从
+# 零跑（实测 image-media 三段 apt 分别是 33s / 46s / 23s，image-node 的 apt
+# 与 npm ci 是 38s 与 24s）。每个镜像一个独立的 cache tag，互不干扰。
+#
+# mode=max 而不是默认的 min：这几个 Dockerfile 都是多阶段构建，最贵的 npm ci
+# 与 go build 在 build 阶段，只缓存最终阶段等于白搭。
+# ignore-error=true：缓存推不上去不该连坐镜像本身——缓存是加速手段，不是产物。
+#
+# 用 --push 而不是 --load + docker push：镜像直接从 buildkit 进制品库，少一次
+# 「导出成 tar 再导入本地 docker」的往返；media 那种上 GB 的镜像这一趟就是
+# 十几秒，正好把缓存省下的时间还回去。
+cache_ref="${repository}:buildcache"
+
+# CNB 制品库只认「用镜像 manifest 存的缓存」。buildx 0.21 起默认如此，更早的
+# 版本写的是它自有的 cache manifest 类型，在这个制品库上会 404
+# （docs/container-images.md 的已知限制记过这条）。所以老版本上必须显式打开
+# image-manifest，版本解析不出来就按老版本处理。
+buildx_supports_image_manifest() {
+  local version major minor
+  version=$(docker buildx version 2>/dev/null |
+    sed -n 's/.*v\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2/p' | head -1)
+  [ -n "$version" ] || return 1
+  major=${version%% *}
+  minor=${version##* }
+  [ "$major" -gt 0 ] && return 0
+  [ "$minor" -ge 21 ]
+}
+
+cache_to="type=registry,ref=${cache_ref},mode=max,ignore-error=true"
+if buildx_supports_image_manifest; then
+  cache_to="${cache_to},image-manifest=true"
+fi
+
+used_cache=0
+if docker buildx version >/dev/null 2>&1; then
+  if docker buildx build \
+    "${build_args[@]}" \
+    --cache-from "type=registry,ref=${cache_ref}" \
+    --cache-to "$cache_to" \
+    "${tag_args[@]}" \
+    --push \
+    "$@" \
+    .; then
+    used_cache=1
+  else
+    # 走到这里说明这条路在当前构建环境里不通（最典型的是 builder 不支持
+    # cache export）。此时镜像还没推出去，退回无缓存构建，并留下诊断信息。
+    echo 'warning: 带 registry 缓存的 buildx 构建失败，回退到无缓存的 docker build' >&2
+    docker buildx ls >&2 || true
+  fi
+fi
+
+if [ "$used_cache" = 0 ]; then
+  docker build "${build_args[@]}" "${tag_args[@]}" "$@" .
+  for tag in "${tags[@]}"; do
+    echo "pushing ${repository}:${tag}"
+    docker push "${repository}:${tag}"
+  done
+fi
 
 # 平台架构写进日志：镜像只在构建节点的架构上可用，服务器换架构时这一行是
-# 第一手证据。
+# 第一手证据。走 buildx 时本地不留镜像，改读制品库里的清单。
 echo '--- published ---'
-docker image inspect "${repository}:${tags[0]}" \
-  --format 'image id: {{.Id}}
+if [ "$used_cache" = 1 ]; then
+  if manifest=$(docker buildx imagetools inspect "${repository}:${tags[0]}" 2>&1); then
+    printf '%s\n' "$manifest"
+  else
+    echo 'warning: 读取远端清单失败（镜像已推送，不影响拉取）' >&2
+  fi
+else
+  docker image inspect "${repository}:${tags[0]}" \
+    --format 'image id: {{.Id}}
 architecture: {{.Os}}/{{.Architecture}}
 size: {{.Size}} bytes'
+fi
 for tag in "${tags[@]}"; do
   echo "${repository}:${tag}"
 done

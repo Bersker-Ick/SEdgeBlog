@@ -138,6 +138,13 @@ const siteSettingsObject = z.object({
       donateImages: z.array(SafeUrl).max(4).default([]),
     })
     .optional(),
+  build: z
+    .object({
+      placement: z.enum(['local', 'builder']).default('local'),
+      allowLocalFallback: z.boolean().default(false),
+    })
+    .strict()
+    .optional(),
   title: z.string().min(1).max(100).default('Sorkai'),
   description: z.string().max(400).default('记录技术，分享探索。'),
   author: z.string().max(100).default('Sorkai'),

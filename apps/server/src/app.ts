@@ -427,6 +427,22 @@ export function createApp(db: Db) {
   };
   app.post('/api/admin/publish', async (c) => {
     const input = SelectionSchema.parse(await c.req.json());
+    // The compatibility core never builds on a paired device. Failing closed is
+    // explicit: an operator who switched the site to the builder must use the Go
+    // core instead of silently getting a container build with different identity.
+    const settingsRow = db
+      .prepare('SELECT value FROM settings WHERE id=1')
+      .get() as { value: string } | undefined;
+    if (settingsRow) {
+      const buildSetting = (JSON.parse(settingsRow.value) as { build?: { placement?: string } })
+        .build;
+      if (buildSetting?.placement === 'builder')
+        fail(
+          409,
+          'BUILDER_UNSUPPORTED',
+          'Node 兼容核心不支持本机构建器，请改用 Go 核心发布',
+        );
+    }
     return c.json(
       {
         data: queueAuthorizedPublication(

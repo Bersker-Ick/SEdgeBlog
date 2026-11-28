@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P3 发布按构建位置选择执行环境（2026-11-29）
+
+- **做了什么**：`SiteSettingsSchema` 新增可选 `build:{placement:'local'|'builder', allowLocalFallback:boolean}`；冻结前 `RequireBuildDevice` 检查在线且 commit/digest 一致的设备，没有就 `409 BUILDER_UNAVAILABLE`（`allowLocalFallback` 才回退，默认 false）；`releaseworker` 按 placement 把发布写成 `awaiting_builder`；`build.Build` 的单次设备等待有上限（默认 25 秒），超时返回 `BUILDER_PENDING`，job 回队后复用同一冻结任务继续等，不重复构建；Node 兼容核心的发布入口遇到 builder placement 直接 `409 BUILDER_UNSUPPORTED`。
+- **怎么验证的**：WSL 中 `go vet ./...` exit 0；`go test -count=1 -race ./internal/builder/... ./internal/build/... ./internal/publishing/... ./internal/releaseworker/... ./internal/httpapi/...` 全过。新增用例：`Available` 只认在线且 digest/commit 一致的设备（离线、drifted 都拒绝）；`Queue` 在无设备时返回 `BUILDER_UNAVAILABLE`；`placement=builder` + `BUILDER_PENDING` 时发布停在 `awaiting_builder`、job 回队且没有部署记录。`npm run check`、`npm run lint` 通过。
+- **边界**：后台界面仍是 P5；主题预览不走本通道；`build.Retry` 仍不支持 builder 任务。
+
 ## Windows 本机构建器·P2 任务队列与产物复验（2026-11-29）
 
 - **做了什么**：`builder_tasks` 入队时把 `bundle.json` + `theme.zip` 冻结到 `DataDir/builder/<taskId>/input/` 并写 `manifest.json`（大小 + sha256）；`claim` 用条件更新抢占、长轮询每秒一次短事务；租约 15 分钟、可续到 60 分钟、过期回收（attempt+1，第 3 次 `failed`）；上传 96 MiB 上限、同 sha 幂等、异 sha `409`、可重试失败码最多 3 次；`build.Build` 按 `Placement` 选来源，builder 路径复用同一段 finalize（媒体合并、`_headers`、`release.json`、inventory、manifest），`go_artifact_builds` 记 `builder_task_id` 与 `built_by`，manifest 输出 `builtBy`；新增独立产物复验（zip 结构/大小、保留路径、私有文件、必需文件、内容路由、head 唯一、pagefind/PWA）；releaseworker 的「结果未定」判断同时看 `builder_tasks`。

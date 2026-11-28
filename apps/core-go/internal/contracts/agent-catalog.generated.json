@@ -2114,6 +2114,24 @@
                 }
               }
             },
+            "build": {
+              "type": "object",
+              "properties": {
+                "placement": {
+                  "default": "local",
+                  "type": "string",
+                  "enum": [
+                    "local",
+                    "builder"
+                  ]
+                },
+                "allowLocalFallback": {
+                  "default": false,
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
             "title": {
               "default": "Sorkai",
               "type": "string",

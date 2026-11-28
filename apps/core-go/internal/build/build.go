@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/archiveio"
@@ -59,7 +61,10 @@ type Service struct {
 	Builder BuilderSource
 	// Placement resolves the frozen setting; nil keeps the local executor path.
 	Placement func(context.Context) (string, error)
-	locks     [64]sync.Mutex
+	// BuilderAwait bounds one device wait so the release worker can requeue and
+	// serve other work instead of blocking for the whole lease.
+	BuilderAwait time.Duration
+	locks        [64]sync.Mutex
 }
 
 func field(k string, v any) cryptox.Field { return cryptox.Field{Name: k, Value: v} }
@@ -402,7 +407,7 @@ func (s *Service) Build(ctx context.Context, bundle Object, outputDirectory stri
 				return nil, e
 			}
 		}
-		archive, builtBy, e = s.Builder.AwaitBuild(ctx, builderTask)
+		archive, builtBy, e = s.waitForDevice(ctx, builderTask)
 		if e != nil {
 			return nil, e
 		}
@@ -549,4 +554,24 @@ func (s *Service) Retry(ctx context.Context, outputDirectory string) error {
 	// Keep the failed database/runner receipts for audit. Only this task's copied
 	// input/output files are released; the next Build freezes a new execution.
 	return os.RemoveAll(filepath.Join(s.Executors.Root, task))
+}
+
+// waitForDevice bounds one device wait. A pending result is not a failure: the
+// release worker requeues the job and calls Build again, which reuses the same
+// frozen builder task instead of enqueueing a second build.
+func (s *Service) waitForDevice(ctx context.Context, task string) (string, json.RawMessage, error) {
+	wait := s.BuilderAwait
+	if wait <= 0 {
+		wait = 25 * time.Second
+	}
+	attempt, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	archive, identity, e := s.Builder.AwaitBuild(attempt, task)
+	if e == nil {
+		return archive, identity, nil
+	}
+	if errors.Is(e, context.DeadlineExceeded) && ctx.Err() == nil {
+		return "", nil, apierr.New(409, "BUILDER_PENDING", "等待本机构建器上传产物")
+	}
+	return "", nil, e
 }

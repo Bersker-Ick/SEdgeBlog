@@ -275,3 +275,28 @@ func TestDeviceChannelPairAndHeartbeat(t *testing.T) {
 		t.Fatalf("active device count = %v (%v)", pending, e)
 	}
 }
+
+func TestAvailableRequiresOnlineMatchingDevice(t *testing.T) {
+	ctx := context.Background()
+	s := testService(t)
+	if available, e := s.Available(ctx); e != nil || available {
+		t.Fatalf("fresh service reports a device: %v %v", available, e)
+	}
+	device := pairedDevice(t, s)
+	if available, e := s.Available(ctx); e != nil || !available {
+		t.Fatalf("paired device not available: %v %v", available, e)
+	}
+	if _, e := s.DB.Exec(ctx, "UPDATE builder_devices SET last_seen_at=? WHERE id=?", stamp(time.Now().Add(-10*time.Minute)), device.String("id")); e != nil {
+		t.Fatal(e)
+	}
+	if available, e := s.Available(ctx); e != nil || available {
+		t.Fatalf("offline device available: %v %v", available, e)
+	}
+	if _, e := s.DB.Exec(ctx, "UPDATE builder_devices SET last_seen_at=? WHERE id=?", stamp(time.Now()), device.String("id")); e != nil {
+		t.Fatal(e)
+	}
+	s.RuntimeDigest = strings.Repeat("c", 64)
+	if available, e := s.Available(ctx); e != nil || available {
+		t.Fatalf("drifted device available: %v %v", available, e)
+	}
+}

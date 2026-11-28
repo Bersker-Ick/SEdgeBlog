@@ -65,6 +65,12 @@ func (s *Service) build(ctx context.Context, owner string, owns func() bool, job
 		_, e := s.DB.Exec(ctx, "UPDATE jobs SET state='cancelled' WHERE id=?", job.String("id"))
 		return e
 	}
+	state := "building"
+	if s.Builder != nil && s.Builder.Placement != nil {
+		if placement, placementError := s.Builder.Placement(ctx); placementError == nil && placement == "builder" {
+			state = "awaiting_builder"
+		}
+	}
 	e := s.DB.Tx(ctx, func(ctx context.Context) error {
 		if !owns() {
 			return errors.New("worker lease lost")
@@ -72,7 +78,7 @@ func (s *Service) build(ctx context.Context, owner string, owns func() bool, job
 		if _, e := s.DB.Exec(ctx, "UPDATE jobs SET state='running',attempts=attempts+1,lease_owner=?,lease_until=? WHERE id=?", owner, time.Now().UnixMilli()+45000, job.String("id")); e != nil {
 			return e
 		}
-		_, e := s.DB.Exec(ctx, "UPDATE releases SET state='building',error=NULL WHERE id=?", job.String("release_id"))
+		_, e := s.DB.Exec(ctx, "UPDATE releases SET state=?,error=NULL WHERE id=?", state, job.String("release_id"))
 		return e
 	})
 	if e != nil {
@@ -121,7 +127,7 @@ func (s *Service) build(ctx context.Context, owner string, owns func() bool, job
 			return lookupErr
 		}
 		var status interface{ ErrorCode() string }
-		unresolved := errors.As(e, &status) && (status.ErrorCode() == "EXECUTOR_UNKNOWN" || status.ErrorCode() == "BUILD_RESULT_PENDING")
+		unresolved := errors.As(e, &status) && (status.ErrorCode() == "EXECUTOR_UNKNOWN" || status.ErrorCode() == "BUILD_RESULT_PENDING" || status.ErrorCode() == "BUILDER_PENDING")
 		if pending != nil || unresolved {
 			_, updateErr := s.DB.Exec(ctx, "UPDATE jobs SET state='queued',lease_owner=NULL,next_attempt=?,error='构建结果正在核对' WHERE id=?", time.Now().UnixMilli()+5000, job.String("id"))
 			return updateErr

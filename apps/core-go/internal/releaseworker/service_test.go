@@ -260,3 +260,24 @@ func TestTransportFailureRetainsRunningDurableBuild(t *testing.T) {
 		t.Fatal(job)
 	}
 }
+
+func TestBuilderPlacementAwaitsDeviceWithoutDeploying(t *testing.T) {
+	s, _, _ := fixture(t)
+	id := release(t, s, 1, "queued", true)
+	s.Builder = &build.Service{Placement: func(context.Context) (string, error) { return "builder", nil }}
+	s.Build = func(context.Context, cryptox.OrderedObject, string) (*build.Artifact, error) {
+		return nil, apierr.New(409, "BUILDER_PENDING", "等待本机构建器上传产物")
+	}
+	if _, e := s.RunOne(context.Background(), "owner", func() bool { return true }); e != nil {
+		t.Fatal(e)
+	}
+	state(t, s, "releases", id, "awaiting_builder")
+	job, e := s.DB.One(context.Background(), "SELECT state,next_attempt FROM jobs WHERE release_id=?", id)
+	if e != nil || job.String("state") != "queued" || job.Int("next_attempt") == 0 {
+		t.Fatalf("job not requeued: %v %v", job, e)
+	}
+	rows, e := s.DB.Query(context.Background(), "SELECT id FROM deployments WHERE release_id=?", id)
+	if e != nil || len(rows) != 0 {
+		t.Fatalf("deployment created while awaiting builder: %d %v", len(rows), e)
+	}
+}

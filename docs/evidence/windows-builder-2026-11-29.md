@@ -107,3 +107,31 @@ $ node --import tsx tools/migration/export-go-contracts.ts
 - releaseworker：既有「传输中断保留运行中构建」用例改用显式列插入，适配 built_by/builder_task_id 两个新列。
 
 契约生成：157 schemas / 1000 nodes（新增 BuilderClaimSchema、BuilderFailSchema）。
+
+## P3 · 发布按构建位置选择执行环境
+
+    $ go vet ./...
+    VET=0
+
+    $ go test -count=1 -race ./internal/builder/... ./internal/build/... ./internal/publishing/... ./internal/releaseworker/... ./internal/httpapi/...
+    ok  .../internal/builder          3.112s
+    ok  .../internal/build            1.393s
+    ok  .../internal/publishing       4.859s
+    ok  .../internal/releaseworker    3.927s
+    ok  .../internal/httpapi         14.225s
+    TEST=0
+
+    $ npm run check   # tsc --noEmit 与 theme-sdk
+    exit=0
+    $ npm run lint
+    1 warning (VisualEditor.vue 既有的 v-html)，0 error
+
+新增用例：
+
+- builder：Available 只认在线且 digest/commit 一致的设备；离线与 drifted 都返回不可用。
+- publishing：RequireBuildDevice 返回 BUILDER_UNAVAILABLE 时 Queue 在冻结事务前失败。
+- releaseworker：placement=builder 且 Build 返回 BUILDER_PENDING 时，发布状态为 awaiting_builder、job 回队且 deployments 表为空。
+
+契约生成：157 schemas / 1006 nodes（SiteSettingsSchema 新增可选 build 字段，Go 绑定未新增闭包）。
+
+已知边界：Node 兼容核心的 /api/admin/publish 在 builder placement 下返回 409 BUILDER_UNSUPPORTED；该分支由类型检查覆盖，尚无 Node 侧单测。

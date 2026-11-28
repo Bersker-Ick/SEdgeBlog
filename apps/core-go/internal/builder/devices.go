@@ -265,6 +265,22 @@ func (s *Service) Heartbeat(ctx context.Context, row database.Row, in HeartbeatI
 	return HeartbeatResult{State: state, PendingTasks: pending.Int("n"), ServerTime: stamp(now), ServerCommit: s.ServerCommit}, nil
 }
 
+// Available reports whether at least one paired device is online and its
+// commit/runtime digest still matches this core.
+func (s *Service) Available(ctx context.Context) (bool, error) {
+	rows, e := s.DB.Query(ctx, "SELECT * FROM builder_devices WHERE state=?", DeviceActive)
+	if e != nil {
+		return false, e
+	}
+	now := time.Now().UTC()
+	for _, row := range rows {
+		if !s.Drifted(row) && s.status(row, now) == "online" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Devices lists paired devices. Pending pairing codes are not devices yet.
 func (s *Service) Devices(ctx context.Context) ([]DeviceView, error) {
 	rows, e := s.DB.Query(ctx, `SELECT * FROM builder_devices WHERE state IN (?,?) ORDER BY created_at DESC`, DeviceActive, DeviceRevoked)

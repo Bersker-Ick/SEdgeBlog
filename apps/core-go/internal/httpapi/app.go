@@ -165,6 +165,47 @@ func (a *App) registerBuilder() {
 		a.Build.Builder = a.Builder
 		a.Build.Placement = a.buildPlacement
 	}
+	if a.Publishing != nil {
+		a.Publishing.RequireBuildDevice = a.requireBuildDevice
+	}
+}
+
+// requireBuildDevice fails closed before freezing when the site builds on a
+// device and none is online. allowLocalFallback is an explicit admin choice,
+// never an implicit degradation.
+func (a *App) requireBuildDevice(ctx context.Context) error {
+	placement, e := a.buildPlacement(ctx)
+	if e != nil || placement != "builder" {
+		return e
+	}
+	available, e := a.Builder.Available(ctx)
+	if e != nil {
+		return e
+	}
+	if available {
+		return nil
+	}
+	fallback, e := a.localFallback(ctx)
+	if e != nil {
+		return e
+	}
+	if fallback {
+		return nil
+	}
+	return apierr.New(409, "BUILDER_UNAVAILABLE", "没有在线且 commit/digest 一致的构建设备")
+}
+
+func (a *App) localFallback(ctx context.Context) (bool, error) {
+	settings, e := a.settings(ctx)
+	if e != nil {
+		return false, e
+	}
+	options, _ := contracts.Get(settings, "build").(cryptox.OrderedObject)
+	if options == nil {
+		return false, nil
+	}
+	fallback, _ := contracts.Get(options, "allowLocalFallback").(bool)
+	return fallback, nil
 }
 
 // buildPlacement reads the frozen site setting. A missing field keeps the

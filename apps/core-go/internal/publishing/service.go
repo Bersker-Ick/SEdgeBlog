@@ -31,6 +31,9 @@ type Service struct {
 	// Prepare runs executor-dependent parsing outside the write transaction and
 	// returns a context holding immutable parse results. It must never mutate DB.
 	Prepare func(context.Context, []Selection) (context.Context, error)
+	// RequireBuildDevice fails closed when the site builds on a paired device
+	// but none is online. It runs before the freeze transaction.
+	RequireBuildDevice func(context.Context) error
 }
 
 func get(o any, k string) any    { return contracts.Get(o, k) }
@@ -347,6 +350,11 @@ func (s *Service) indexRelease(ctx context.Context, id, raw string) error {
 func (s *Service) Queue(ctx context.Context, selections []Selection, targets []string) (result Object, err error) {
 	if s.PublishingTheme == nil {
 		return nil, apierr.New(503, "PUBLISHING_UNAVAILABLE", "发布主题尚未配置")
+	}
+	if s.RequireBuildDevice != nil {
+		if err = s.RequireBuildDevice(ctx); err != nil {
+			return nil, err
+		}
 	}
 	if s.Prepare != nil {
 		ctx, err = s.Prepare(ctx, selections)

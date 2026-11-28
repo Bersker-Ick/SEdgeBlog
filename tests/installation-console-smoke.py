@@ -8,6 +8,7 @@ production, and credentials or HTTP response bodies are never written to logs.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import copy
 import hashlib
 import http.cookiejar
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -62,20 +64,34 @@ def digest(path: Path):
     return value.hexdigest()
 
 
+_port_lock = threading.Lock()
+_issued_ports = set()
+
+
 def free_ports(count):
-    held = []
-    try:
-        while len(held) < count:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.bind(("127.0.0.1", 0))
-            if sock.getsockname()[1] in FORBIDDEN_PORTS:
+    """取 count 个空闲端口。
+
+    用例并发跑时，两个线程可能各自 bind(0) 拿到同一个端口再各自 close——
+    探测与使用之间有窗口。这里用锁把分配串行化，并记住本次进程已发出去的
+    端口，重复的一律跳过，把这个窗口关掉。
+    """
+    with _port_lock:
+        held = []
+        try:
+            while len(held) < count:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+                if port in FORBIDDEN_PORTS or port in _issued_ports:
+                    sock.close()
+                    continue
+                held.append(sock)
+            ports = [sock.getsockname()[1] for sock in held]
+            _issued_ports.update(ports)
+            return ports
+        finally:
+            for sock in held:
                 sock.close()
-                continue
-            held.append(sock)
-        return [sock.getsockname()[1] for sock in held]
-    finally:
-        for sock in held:
-            sock.close()
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -718,6 +734,8 @@ def main():
     parser.add_argument("--binary", type=Path, required=True, help="Freshly built sedge executable to exercise")
     parser.add_argument("--report", type=Path, default=REPOSITORY / ".local/installation-review/http/report.json")
     parser.add_argument("--case", action="append", choices=CASES, help="Run only selected independent cases")
+    parser.add_argument("--jobs", type=int, default=4,
+                        help="How many cases to run at once; each owns its own directory, ports and process group")
     args = parser.parse_args()
     binary, report_path = args.binary.resolve(), args.report.resolve()
     ensure(binary.is_file() and os.access(binary, os.X_OK), "--binary must name an existing executable")
@@ -729,7 +747,9 @@ def main():
     report = {"binary": str(binary), "binarySha256": digest(frozen),
               "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "evidenceDirectory": str(run_root), "cases": [], "passed": False}
-    for name in args.case or CASES:
+    report_lock = threading.Lock()
+
+    def run_case(name):
         start = time.monotonic()
         case = Case(name, run_root, frozen)
         result = {"name": name, "passed": False, "evidenceDirectory": str(case.root)}
@@ -748,10 +768,24 @@ def main():
                 result["cleanupError"] = str(error) if isinstance(error, CheckFailure) else type(error).__name__
             result["seconds"] = round(time.monotonic() - start, 3)
             result["checks"] = case.checks
-            report["cases"].append(result)
-            private_json(report_path, report)
+            # 用例之间互不相干，但它们共用一个报告文件：追加与落盘都要串行。
+            with report_lock:
+                report["cases"].append(result)
+                private_json(report_path, report)
         print(json.dumps({"case": name, "passed": result["passed"],
                           "error": result.get("error"), "seconds": result["seconds"]}), flush=True)
+
+    selected = list(args.case or CASES)
+    jobs = max(1, min(args.jobs, len(selected)))
+    if jobs == 1:
+        for name in selected:
+            run_case(name)
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            for future in [pool.submit(run_case, name) for name in selected]:
+                future.result()
+    # 并发下的完成顺序不固定，报告按名字排序，输出才可复现。
+    report["cases"].sort(key=lambda case: case["name"])
     report["passed"] = all(case["passed"] for case in report["cases"])
     report["finishedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     private_json(report_path, report)

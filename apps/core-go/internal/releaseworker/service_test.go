@@ -246,7 +246,7 @@ func TestTransportFailureRetainsRunningDurableBuild(t *testing.T) {
 	task := database.MustID()
 	now := database.Now()
 	exec(t, s.DB, `INSERT INTO go_executor_tasks(id,kind,input_path,input_digest,executor_digest,resource_revision,instance_id,epoch,attempt,fence,execution_key,state,created_at,updated_at) VALUES(?,'build','input','digest','executor','revision','instance','epoch',1,1,?,'running',?,?)`, task, task, now, now)
-	exec(t, s.DB, "INSERT INTO go_artifact_builds VALUES(?,?,?,?,?)", filepath.Join(s.DataDir, "releases", id), "bundle-hash", id, task, now)
+	exec(t, s.DB, "INSERT INTO go_artifact_builds(output_dir,bundle_sha256,release_id,executor_task_id,created_at) VALUES(?,?,?,?,?)", filepath.Join(s.DataDir, "releases", id), "bundle-hash", id, task, now)
 	s.Build = func(context.Context, cryptox.OrderedObject, string) (*build.Artifact, error) {
 		return nil, errors.New("controller response unavailable")
 	}

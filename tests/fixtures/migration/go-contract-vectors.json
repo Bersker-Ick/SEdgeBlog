@@ -13096,6 +13096,346 @@
     ]
   },
   {
+    "name": "BuilderClaimSchema",
+    "id": "generated-positive",
+    "input": {
+      "waitSeconds": 0
+    },
+    "success": true,
+    "outputJSON": "{\"waitSeconds\":0}"
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": true,
+    "outputJSON": "{\"waitSeconds\":0}"
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "unknown-property",
+    "input": {
+      "waitSeconds": 0,
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "missing-waitSeconds",
+    "input": {},
+    "success": true,
+    "outputJSON": "{\"waitSeconds\":0}"
+  },
+  {
+    "name": "BuilderClaimSchema",
+    "id": "null-waitSeconds",
+    "input": {
+      "waitSeconds": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "waitSeconds"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected number, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "generated-positive",
+    "input": {
+      "code": "x",
+      "message": "x",
+      "log": ""
+    },
+    "success": true,
+    "outputJSON": "{\"code\":\"x\",\"message\":\"x\",\"log\":\"\"}"
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "code"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "message"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "unknown-property",
+    "input": {
+      "code": "x",
+      "message": "x",
+      "log": "",
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "missing-code",
+    "input": {
+      "message": "x",
+      "log": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "code"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "null-code",
+    "input": {
+      "code": null,
+      "message": "x",
+      "log": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "code"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "missing-message",
+    "input": {
+      "code": "x",
+      "log": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "message"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "null-message",
+    "input": {
+      "code": "x",
+      "message": null,
+      "log": ""
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "message"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "missing-log",
+    "input": {
+      "code": "x",
+      "message": "x"
+    },
+    "success": true,
+    "outputJSON": "{\"code\":\"x\",\"message\":\"x\",\"log\":\"\"}"
+  },
+  {
+    "name": "BuilderFailSchema",
+    "id": "null-log",
+    "input": {
+      "code": "x",
+      "message": "x",
+      "log": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "log"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
     "name": "BuilderHeartbeatSchema",
     "id": "generated-positive",
     "input": {

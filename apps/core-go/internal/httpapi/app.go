@@ -153,7 +153,7 @@ func New(db *database.Store, options Options) (*App, error) {
 // middleware and registers only the management routes through the shared
 // capability/step-up gate.
 func (a *App) registerBuilder() {
-	a.Builder = &builder.Service{DB: a.DB, DataDir: a.options.DataDir, ServerCommit: version.Commit, ServerNodeVersion: builder.RuntimeNodeVersion, RuntimeDigest: a.options.ThemeRuntimeDigest}
+	a.Builder = &builder.Service{DB: a.DB, DataDir: a.options.DataDir, ServerCommit: version.Commit, ServerNodeVersion: builder.RuntimeNodeVersion, RuntimeDigest: a.options.ThemeRuntimeDigest, ValidateArtifact: build.ValidateDeviceArtifact}
 	a.mux.Handle("/api/builder/", a.Builder.Handler())
 	a.Builder.RegisterAdmin(func(pattern string, admin bool, h func(*http.Request) (any, int, error)) {
 		a.route(pattern, admin, func(r *http.Request) (response, error) {
@@ -161,6 +161,28 @@ func (a *App) registerBuilder() {
 			return response{Data: data, Status: status}, e
 		})
 	})
+	if a.Build != nil {
+		a.Build.Builder = a.Builder
+		a.Build.Placement = a.buildPlacement
+	}
+}
+
+// buildPlacement reads the frozen site setting. A missing field keeps the
+// historical local executor path, so older settings rows stay valid.
+func (a *App) buildPlacement(ctx context.Context) (string, error) {
+	settings, e := a.settings(ctx)
+	if e != nil {
+		return "", e
+	}
+	options, _ := contracts.Get(settings, "build").(cryptox.OrderedObject)
+	if options == nil {
+		return "local", nil
+	}
+	placement, _ := contracts.Get(options, "placement").(string)
+	if placement == "builder" {
+		return "builder", nil
+	}
+	return "local", nil
 }
 
 func (a *App) registerExtensions() {

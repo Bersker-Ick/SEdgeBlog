@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P2 任务队列与产物复验（2026-11-29）
+
+- **做了什么**：`builder_tasks` 入队时把 `bundle.json` + `theme.zip` 冻结到 `DataDir/builder/<taskId>/input/` 并写 `manifest.json`（大小 + sha256）；`claim` 用条件更新抢占、长轮询每秒一次短事务；租约 15 分钟、可续到 60 分钟、过期回收（attempt+1，第 3 次 `failed`）；上传 96 MiB 上限、同 sha 幂等、异 sha `409`、可重试失败码最多 3 次；`build.Build` 按 `Placement` 选来源，builder 路径复用同一段 finalize（媒体合并、`_headers`、`release.json`、inventory、manifest），`go_artifact_builds` 记 `builder_task_id` 与 `built_by`，manifest 输出 `builtBy`；新增独立产物复验（zip 结构/大小、保留路径、私有文件、必需文件、内容路由、head 唯一、pagefind/PWA）；releaseworker 的「结果未定」判断同时看 `builder_tasks`。
+- **怎么验证的**：WSL 中 `go vet ./...` exit 0；`go test -race ./internal/builder/... ./internal/build/... ./internal/releaseworker/... ./internal/httpapi/...` 全过（3.5s / 14.0s）。新增用例覆盖：claim 返回冻结输入且 sha 一致、过期回收后 attempt 递增至 `failed`、同 sha 幂等与异 sha 409、摘要不符 422 且保留 claim、校验失败置 `failed`、可重试 3 次停止、终态码立即停止、续租上限、后台任务列表不含载荷；build 集成用例证明 `placement=builder` 时产物仍走原 finalize 且 `builtBy` 落盘。`npm run check` 通过。
+- **边界**：主题预览仍走容器；Node 兼容核心未实现 builder；`build.Retry` 仍只支持执行器任务，builder 任务的重试留到后续。
+
 ## Windows 本机构建器·P1 设备配对与令牌鉴权（2026-11-29）
 
 - **做了什么**：Go 迁移 v16 建 `builder_devices`、`builder_tasks`，并给 `go_artifact_builds` 加 `built_by`/`builder_task_id`；新增 `internal/builder`：一次性 32 字符配对码（10 分钟、只存 sha256）、32 字节设备令牌（明文只返回一次、库内只存 sha256）、心跳与 `drifted` 判定、撤销立即生效并清理在建任务、`security_events` 审计。设备通道 `/api/builder/v1` 挂在外层 mux，不经过管理会话中间件、不进维护门禁；管理侧 `/api/admin/builder/*` 走 `settings.manage` + step-up。契约新增 `packages/contracts/src/builder.ts`（2 个请求 schema + 响应类型），生成器输出 155 schemas / 992 nodes。

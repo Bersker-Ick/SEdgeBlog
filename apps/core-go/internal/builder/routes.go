@@ -22,6 +22,11 @@ func (s *Service) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/builder/v1/pair", s.handlePair)
 	mux.HandleFunc("POST /api/builder/v1/heartbeat", s.handleHeartbeat)
+	mux.HandleFunc("POST /api/builder/v1/tasks/claim", s.handleClaim)
+	mux.HandleFunc("GET /api/builder/v1/tasks/{id}/input/{name}", s.handleInput)
+	mux.HandleFunc("POST /api/builder/v1/tasks/{id}/result", s.handleResult)
+	mux.HandleFunc("POST /api/builder/v1/tasks/{id}/fail", s.handleFail)
+	mux.HandleFunc("POST /api/builder/v1/tasks/{id}/extend", s.handleExtend)
 	return mux
 }
 
@@ -33,6 +38,7 @@ func (s *Service) RegisterAdmin(register Register) {
 	register("POST /api/admin/builder/pairing-codes", true, s.adminPairingCode)
 	register("GET /api/admin/builder/devices", true, s.adminDevices)
 	register("DELETE /api/admin/builder/devices/{id}", true, s.adminRevoke)
+	register("GET /api/admin/builder/tasks", true, s.adminTasks)
 }
 
 func (s *Service) adminPairingCode(r *http.Request) (any, int, error) {
@@ -129,11 +135,15 @@ func (s *Service) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 // only then fills the typed input, so unknown fields are rejected before any
 // identity or lease change.
 func decode(r *http.Request, schema string, out any) error {
-	raw, e := io.ReadAll(io.LimitReader(r.Body, maxBuilderJSON+1))
+	return decodeBody(r, schema, out, maxBuilderJSON)
+}
+
+func decodeBody(r *http.Request, schema string, out any, limit int64) error {
+	raw, e := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if e != nil {
 		return e
 	}
-	if len(raw) > maxBuilderJSON {
+	if int64(len(raw)) > limit {
 		return apierr.New(413, "TOO_LARGE", "请求内容过大")
 	}
 	value, e := contracts.DecodeJSON(raw)

@@ -37,13 +37,14 @@ type ThemeIdentity struct {
 	RuntimeDigest string `json:"runtimeDigest"`
 }
 type Manifest struct {
-	SchemaVersion int            `json:"schemaVersion"`
-	ReleaseID     string         `json:"releaseId"`
-	Generation    int64          `json:"generation"`
-	BundleSHA256  string         `json:"bundleSha256"`
-	Files         []File         `json:"files"`
-	SHA256        string         `json:"sha256"`
-	Theme         *ThemeIdentity `json:"theme,omitempty"`
+	SchemaVersion int             `json:"schemaVersion"`
+	ReleaseID     string          `json:"releaseId"`
+	Generation    int64           `json:"generation"`
+	BundleSHA256  string          `json:"bundleSha256"`
+	Files         []File          `json:"files"`
+	SHA256        string          `json:"sha256"`
+	Theme         *ThemeIdentity  `json:"theme,omitempty"`
+	BuiltBy       json.RawMessage `json:"builtBy,omitempty"`
 }
 type Artifact struct {
 	Directory string   `json:"directory"`
@@ -54,7 +55,11 @@ type Service struct {
 	Executors    *executor.Manager
 	AssetRoot    string
 	ThemeArchive func(context.Context, string) (string, error)
-	locks        [64]sync.Mutex
+	// Builder runs the same build on a paired device when Placement selects it.
+	Builder BuilderSource
+	// Placement resolves the frozen setting; nil keeps the local executor path.
+	Placement func(context.Context) (string, error)
+	locks     [64]sync.Mutex
 }
 
 func field(k string, v any) cryptox.Field { return cryptox.Field{Name: k, Value: v} }
@@ -340,7 +345,7 @@ func (s *Service) Build(ctx context.Context, bundle Object, outputDirectory stri
 	if _, e = contracts.Parse("ThemeSnapshotSchema", theme); e != nil {
 		return nil, e
 	}
-	if s.Executors == nil || s.ThemeArchive == nil || s.DB == nil {
+	if s.ThemeArchive == nil || s.DB == nil {
 		return nil, apierr.New(503, "EXECUTOR_UNAVAILABLE", "网站构建服务尚未配置")
 	}
 	if e = os.MkdirAll(filepath.Dir(directory), 0700); e != nil {
@@ -351,45 +356,94 @@ func (s *Service) Build(ctx context.Context, bundle Object, outputDirectory stri
 		return nil, e
 	}
 	defer os.RemoveAll(work)
+	placement := "local"
+	if s.Placement != nil {
+		if placement, e = s.Placement(ctx); e != nil {
+			return nil, e
+		}
+	}
 	row, e := s.DB.One(ctx, "SELECT * FROM go_artifact_builds WHERE output_dir=?", directory)
 	if e != nil {
 		return nil, e
 	}
-	task := ""
+	task, builderTask := "", ""
 	if row != nil {
 		if row.String("bundle_sha256") != sourceHash || row.String("release_id") != releaseID {
 			return nil, failed("ARTIFACT_EXISTS", "构建位置已绑定其他冻结包")
 		}
 		task = row.String("executor_task_id")
+		builderTask = row.String("builder_task_id")
 	}
-	if task == "" {
-		archive, e := s.ThemeArchive(ctx, text(theme, "packageDigest"))
+	var archive string
+	var builtBy json.RawMessage
+	if placement == "builder" {
+		if s.Builder == nil {
+			return nil, apierr.New(503, "BUILDER_UNAVAILABLE", "本机构建服务尚未配置")
+		}
+		if builderTask == "" {
+			themeArchive, e := s.ThemeArchive(ctx, text(theme, "packageDigest"))
+			if e != nil {
+				return nil, e
+			}
+			public, e := encode(PublicBundle(bundle))
+			if e != nil {
+				return nil, e
+			}
+			builderTask, e = s.Builder.EnqueueBuild(ctx, BuilderRequest{ReleaseID: releaseID, Generation: integer(value(bundle, "generation")), BundleJSON: public, BundleSHA256: sourceHash, ThemeArchivePath: themeArchive, ThemePackageDigest: text(theme, "packageDigest"), RuntimeDigest: text(theme, "runtimeDigest")})
+			if e != nil {
+				return nil, e
+			}
+			if row == nil {
+				_, e = s.DB.Exec(ctx, "INSERT INTO go_artifact_builds(output_dir,bundle_sha256,release_id,executor_task_id,builder_task_id,built_by,created_at) VALUES(?,?,?,NULL,?,'',?)", directory, sourceHash, releaseID, builderTask, database.Now())
+			} else {
+				_, e = s.DB.Exec(ctx, "UPDATE go_artifact_builds SET builder_task_id=? WHERE output_dir=?", builderTask, directory)
+			}
+			if e != nil {
+				return nil, e
+			}
+		}
+		archive, builtBy, e = s.Builder.AwaitBuild(ctx, builderTask)
 		if e != nil {
 			return nil, e
 		}
-		public, e := encode(PublicBundle(bundle))
+		if len(builtBy) > 0 {
+			if _, e = s.DB.Exec(ctx, "UPDATE go_artifact_builds SET built_by=? WHERE output_dir=?", string(builtBy), directory); e != nil {
+				return nil, e
+			}
+		}
+	} else {
+		if s.Executors == nil {
+			return nil, apierr.New(503, "EXECUTOR_UNAVAILABLE", "网站构建服务尚未配置")
+		}
+		if task == "" {
+			themeArchive, e := s.ThemeArchive(ctx, text(theme, "packageDigest"))
+			if e != nil {
+				return nil, e
+			}
+			public, e := encode(PublicBundle(bundle))
+			if e != nil {
+				return nil, e
+			}
+			bundlePath := filepath.Join(work, "bundle.json")
+			if e = writeFile(bundlePath, public); e != nil {
+				return nil, e
+			}
+			input := filepath.Join(work, "input")
+			if e = executor.CreateInput(input, "build", map[string]string{"bundle.json": bundlePath, "theme.zip": themeArchive}); e != nil {
+				return nil, e
+			}
+			task, e = s.Executors.EnqueueBuildLinked(ctx, text(theme, "runtimeDigest"), input, func(ctx context.Context, task string) error {
+				_, err := s.DB.Exec(ctx, "INSERT INTO go_artifact_builds(output_dir,bundle_sha256,release_id,executor_task_id,built_by,created_at) VALUES(?,?,?,?,'',?)", directory, sourceHash, releaseID, task, database.Now())
+				return err
+			})
+			if e != nil {
+				return nil, e
+			}
+		}
+		archive, e = s.Executors.Await(ctx, task)
 		if e != nil {
 			return nil, e
 		}
-		bundlePath := filepath.Join(work, "bundle.json")
-		if e = writeFile(bundlePath, public); e != nil {
-			return nil, e
-		}
-		input := filepath.Join(work, "input")
-		if e = executor.CreateInput(input, "build", map[string]string{"bundle.json": bundlePath, "theme.zip": archive}); e != nil {
-			return nil, e
-		}
-		task, e = s.Executors.EnqueueBuildLinked(ctx, text(theme, "runtimeDigest"), input, func(ctx context.Context, task string) error {
-			_, err := s.DB.Exec(ctx, "INSERT INTO go_artifact_builds(output_dir,bundle_sha256,release_id,executor_task_id,created_at) VALUES(?,?,?,?,?)", directory, sourceHash, releaseID, task, database.Now())
-			return err
-		})
-		if e != nil {
-			return nil, e
-		}
-	}
-	archive, e := s.Executors.Await(ctx, task)
-	if e != nil {
-		return nil, e
 	}
 	dist := filepath.Join(work, "output")
 	files, e := archiveio.ExtractZip(archive, dist, archiveio.ArtifactLimits, true)
@@ -423,7 +477,7 @@ func (s *Service) Build(ctx context.Context, bundle Object, outputDirectory stri
 	if e != nil {
 		return nil, e
 	}
-	manifest := Manifest{SchemaVersion: 1, ReleaseID: releaseID, Generation: integer(value(bundle, "generation")), BundleSHA256: sourceHash, Files: inventory, SHA256: hash(encoded), Theme: &ThemeIdentity{text(theme, "packageDigest"), text(theme, "runtimeDigest")}}
+	manifest := Manifest{SchemaVersion: 1, ReleaseID: releaseID, Generation: integer(value(bundle, "generation")), BundleSHA256: sourceHash, Files: inventory, SHA256: hash(encoded), Theme: &ThemeIdentity{text(theme, "packageDigest"), text(theme, "runtimeDigest")}, BuiltBy: builtBy}
 	manifestJSON, e := json.MarshalIndent(manifest, "", "  ")
 	if e != nil {
 		return nil, e
@@ -443,7 +497,9 @@ func (s *Service) Build(ctx context.Context, bundle Object, outputDirectory stri
 	if e = syncDir(filepath.Dir(directory)); e != nil {
 		return nil, e
 	}
-	_ = s.Executors.Release(ctx, task)
+	if task != "" {
+		_ = s.Executors.Release(ctx, task)
+	}
 	return &Artifact{directory, manifest}, nil
 }
 

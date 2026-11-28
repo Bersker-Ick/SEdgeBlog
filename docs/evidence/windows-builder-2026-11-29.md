@@ -81,3 +81,29 @@ $ node --import tsx tools/migration/export-go-contracts.ts
 ### 本阶段修正
 
 - `builder_devices` 的 commit 列改名为 `source_commit`：SQLite 允许在 `CREATE TABLE` 里用 `commit` 作列名，但 `INSERT`/`UPDATE` 的列清单会把它当关键字报 `near "commit": syntax error`。对外 JSON 字段仍是 `commit`。
+
+## P2 · 任务队列、租约与产物复验
+
+原样结果（WSL Ubuntu，go1.27.4 + libvips 8.15.1；命令均带 GOFLAGS=-buildvcs=false）：
+
+    $ go vet ./...
+    VET=0
+
+    $ go test -race ./internal/builder/... ./internal/build/... ./internal/releaseworker/... ./internal/httpapi/...
+    ok  .../internal/builder          2.700s
+    ok  .../internal/build            1.292s
+    ok  .../internal/releaseworker    3.464s
+    ok  .../internal/httpapi         13.958s
+    TEST=0
+
+    $ npm run check
+    tsc --noEmit && tsc -p packages/theme-sdk/tsconfig.json
+    exit=0
+
+新增用例：
+
+- builder：claim 返回冻结输入且 sha 一致、过期回收 attempt 递增到 failed、同 sha 幂等、异 sha 409、摘要不符 422 且保留 claim、校验失败置 failed、可重试 3 次停止、终态码立即停止、续租上限、后台任务列表不含载荷。
+- build：placement=builder 时产物仍走原 finalize（_headers、release.json、manifest），builtBy 落盘且 go_artifact_builds.builder_task_id 有值；placement 解析失败不产生半成品。
+- releaseworker：既有「传输中断保留运行中构建」用例改用显式列插入，适配 built_by/builder_task_id 两个新列。
+
+契约生成：157 schemas / 1000 nodes（新增 BuilderClaimSchema、BuilderFailSchema）。

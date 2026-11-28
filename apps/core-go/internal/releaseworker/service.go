@@ -116,7 +116,7 @@ func (s *Service) build(ctx context.Context, owner string, owns func() bool, job
 	}
 	if e != nil {
 		// A transport interruption is not evidence that the frozen build failed.
-		pending, lookupErr := s.DB.One(ctx, `SELECT 1 FROM go_artifact_builds b JOIN go_executor_tasks x ON x.id=b.executor_task_id WHERE b.release_id=? AND x.state NOT IN ('accepted','failed','cancelled','released')`, job.String("release_id"))
+		pending, lookupErr := s.DB.One(ctx, `SELECT 1 FROM go_artifact_builds b LEFT JOIN go_executor_tasks x ON x.id=b.executor_task_id LEFT JOIN builder_tasks t ON t.id=b.builder_task_id WHERE b.release_id=? AND ((x.state IS NOT NULL AND x.state NOT IN ('accepted','failed','cancelled','released')) OR (t.state IS NOT NULL AND t.state NOT IN ('verified','failed','cancelled','expired')))`, job.String("release_id"))
 		if lookupErr != nil {
 			return lookupErr
 		}

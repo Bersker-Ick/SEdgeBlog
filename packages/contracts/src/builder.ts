@@ -36,6 +36,18 @@ export const BuilderHeartbeatSchema = z
   })
   .strict();
 
+export const BuilderClaimSchema = z
+  .object({ waitSeconds: z.number().int().min(0).max(50).default(0) })
+  .strict();
+
+export const BuilderFailSchema = z
+  .object({
+    code: z.string().min(1).max(64),
+    message: z.string().min(1).max(2000),
+    log: z.string().max(1000000).default(''),
+  })
+  .strict();
+
 export type BuilderDeviceStatus =
   | 'online'
   | 'offline'

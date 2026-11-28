@@ -44,6 +44,10 @@ type Service struct {
 	MaxLease     time.Duration
 	OnlineWindow time.Duration
 
+	// ValidateArtifact is wired to build.ValidateDeviceArtifact. Keeping it a
+	// callback avoids an import cycle between builder and build.
+	ValidateArtifact func(releaseID string, bundleJSON []byte, directory string) error
+
 	limitMu sync.Mutex
 	limits  map[string]*window
 }

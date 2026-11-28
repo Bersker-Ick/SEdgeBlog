@@ -4,11 +4,11 @@
 
 ## Windows 本机构建器（2026-11-29）
 
-当前阶段：**P1 完成，P2 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
+当前阶段：**P2 完成，P3 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
 
-- 已合并：`docs/windows-builder-design.md`、`docs/windows-builder-implementation-contract.md`、文档导航登记、P0–P6 勾选节；Go 迁移 v16 与 `internal/builder` 的配对码/令牌/心跳/撤销，设备通道 `/api/builder/v1` 与管理侧 `/api/admin/builder/*`，契约 `packages/contracts/src/builder.ts` 及生成产物。
-- 下一步：P2——`builder_tasks` 的入队、条件抢占、长轮询、租约续期与幂等上传，复用 `internal/build` 的产物校验，给 `go_artifact_builds` 记 `built_by`。
-- 未闭合风险：`runtimeDigest` 的跨平台一致性只在设计上论证过，真机验证留给 P4 的 `doctor`；主题预览不接入本通道；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档。
+- 已合并：P0 设计与契约、P1 设备配对/令牌/心跳/撤销、P2 任务队列（入队、条件抢占、长轮询、租约与续期、过期回收、幂等上传、失败重试）与独立产物复验；`build.Build` 已按 `placement` 选择执行来源，builder 产物走原有 finalize，`built_by` 进发布记录与 manifest。
+- 下一步：P3——设置项 `build.placement`/`allowLocalFallback`、冻结时选设备、`awaiting_builder` 状态与 UI 文案、无设备 `409 BUILDER_UNAVAILABLE`。
+- 未闭合风险：`runtimeDigest` 的跨平台一致性只在设计上论证过，真机验证留给 P4 的 `doctor`；主题预览不接入本通道；`build.Retry` 不支持 builder 任务；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档。
 
 ## Go 依赖升级（2026-11-23）
 

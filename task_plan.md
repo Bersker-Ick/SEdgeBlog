@@ -1,5 +1,19 @@
 # SEdgeBlog 当前工作计划
 
+## Windows 本机构建器（2026-11-29）
+
+任务书 `prompt-windows-builder.md`，设计与契约见[设计](docs/windows-builder-design.md)、[契约](docs/windows-builder-implementation-contract.md)。每阶段一次提交一次推送，日志与代码同提交。
+
+- [x] P0 冻结设计：设计文档（选型理由、digest 决策与诚实性、状态机、信任模型、失败恢复矩阵）、实施契约（端点、任务对象、错误码）、文档导航登记。
+- [ ] P1 核心设备配对与令牌鉴权：`builder_devices`（v16）、一次性配对码、令牌只存哈希、心跳与 drifted、撤销立即生效。
+- [ ] P2 任务队列、租约与产物复验：`builder_tasks`、条件抢占、长轮询不持写事务、幂等上传、复用 `internal/build` 的产物校验、`built_by` 记账。
+- [ ] P3 发布状态机接线：冻结时按 placement 选设备、无设备 `409 BUILDER_UNAVAILABLE`、`awaiting_builder`、撤销/超时走既有失败收敛。
+- [ ] P4 Windows 客户端 `apps/builder`：`pair`/`run`/`--once`/`status`/`doctor`，自检前置、sha256 预校验、断网退避、日志不入库。
+- [ ] P5 后台 UI：设备列表、生成配对码、撤销、任务表、`build.placement` 设置、`awaiting_builder` 显示与 `built_by`。
+- [ ] P6 端到端验收：2 GiB 预算下的核心峰值、四类场景证据；分发包与自更新为可选项，未做需明确标注。
+
+边界：主题预览仍走容器；Node 兼容核心返回 `409 BUILDER_UNSUPPORTED`；严格模式（`trusted-local`）只写进设计文档，不在本轮实现。
+
 ## 工具链与依赖（2026-11-23）
 
 方案与验证口径见[工具链升级方案](docs/toolchain-upgrade-plan.md)。

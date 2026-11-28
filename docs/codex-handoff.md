@@ -2,6 +2,14 @@
 
 文档维护：2026-11-23。最近实现状态见下文（按时间倒序）；根计划与进度已精简，旧过程保留在 `docs/archive/`。检查结果见[进度](../progress.md)。本机进程和端口为各轮记录，继续操作前必须重新核对。
 
+## Windows 本机构建器（2026-11-29）
+
+当前阶段：**P0 完成，P1 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
+
+- 已合并：`docs/windows-builder-design.md`（选型、digest 决策、状态机、信任模型、失败恢复矩阵、v16 表结构）、`docs/windows-builder-implementation-contract.md`（设备侧/管理侧接口、任务对象、错误码、幂等规则）、`docs/README.md` 登记、`task_plan.md` 的 P0–P6 勾选节。
+- 下一步：P1——迁移 v16 建 `builder_devices`，新增 `internal/builder` 的配对码/令牌/心跳/撤销，挂载 `/api/builder/v1` 与 `/api/admin/builder`。
+- 未闭合风险：`runtimeDigest` 的跨平台一致性只在设计上论证过，真机验证留给 P4 的 `doctor`；主题预览不接入本通道；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档。
+
 ## Go 依赖升级（2026-11-23）
 
 基线 `c58d6ca/main`。Go 工具链保持 1.27.4，只升依赖：18 项直接依赖到当前版本，`govips` 2.20、`sigstore` 1.11.4、`aws-sdk-go-v2` 1.48（`credentials` 1.21.3、`s3` 1.116）、`mcp go-sdk` 1.8、`cbor` 2.10、`blake3` 1.5.3，以及六个 `x/*`。`go get -u=patch` 实际按 major 升级，连带把 `gobuffalo/pop/v6` 换成了 `ory/pop/v6`；`sigstore` 1.11.4 引入 `go-jose/v4` 4.1.9，但 `fosite` 仍依赖 v3。

@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P0 冻结设计（2026-11-29）
+
+- **做了什么**：新增 `docs/windows-builder-design.md`（问题与资源数据、独立 builder 通道的选型理由、`runtimeDigest` 兼容判断与「不声明逐字节相同」的诚实性边界、任务与发布状态机、信任模型、失败恢复矩阵、v16 表结构、非目标与未闭合项）与 `docs/windows-builder-implementation-contract.md`（设备侧 7 个端点、管理侧 4 组接口、任务对象、9 个约定错误码与 6 个辅助码、幂等与租约规则、服务端校验顺序）；`docs/README.md` 登记两份文档。
+- **怎么验证的**：`npm run check:repository`、`npm run check:private`、`git diff --check` 通过（结果见 `docs/evidence/windows-builder-2026-11-29.md`）。本轮不含实现代码，所以没有 Go/TS 测试可跑。
+- **边界**：只冻结设计与契约。主题预览仍走容器；Node 兼容核心不在本轮实现 builder；严格模式（`trusted-local`）列为后续选项。
+
 ## CI 效率优化（2026-11-28）
 
 按 stage 耗时实测定位瓶颈后分三轮改，检查项一条没减：

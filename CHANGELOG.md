@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29
+
+### Windows 本机构建器（P0）
+
+把发布构建从低配服务器移到用户自己的 Windows 电脑：服务器只冻结、校验、合并媒体、部署与记账，构建交给已配对的设备。P0 只冻结设计与接口契约——[设计](docs/windows-builder-design.md)说明为什么独立 builder 通道优于 controller 的 remote placement、`runtimeDigest` 在 Windows x64 + LF 下与容器一致的前提，以及「不声明产物逐字节相同」的边界；[实施契约](docs/windows-builder-implementation-contract.md)给出设备侧/管理侧端点、任务与发布状态机、错误码与幂等规则。本轮不含实现代码。
+
 ## 2026-11-28
 
 ### CI：检查项按改动范围执行，依赖下载走同区域镜像

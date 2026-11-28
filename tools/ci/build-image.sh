@@ -165,13 +165,19 @@ setup_build_cache() {
   fi
 
   docker rm -f "$buildkit_container" >>"$cache_log" 2>&1 || true
+  # rootless 镜像的官方跑法是 --privileged：rootlesskit 要在自己的 user
+  # namespace 里建 mount namespace，仅给 seccomp/apparmor 不够。
+  # --addr 显式指到 buildx 的 docker-container:// 传输默认找的位置，两边对齐。
   if ! docker run -d --name "$buildkit_container" \
+    --privileged \
     --security-opt seccomp=unconfined \
     --security-opt apparmor=unconfined \
     --security-opt systempaths=unconfined \
     -v "$work/buildkitd.toml:/etc/buildkit/buildkitd.toml:ro" \
     "${mount_args[@]}" \
-    moby/buildkit:rootless --config /etc/buildkit/buildkitd.toml >>"$cache_log" 2>&1; then
+    moby/buildkit:rootless \
+    --config /etc/buildkit/buildkitd.toml \
+    --addr unix:///run/buildkit/buildkitd.sock >>"$cache_log" 2>&1; then
     echo 'buildkitd 容器起不来' >>"$cache_log"
     return 1
   fi
@@ -183,7 +189,15 @@ setup_build_cache() {
   fi
 
   if ! docker buildx inspect --bootstrap "$builder_name" >>"$cache_log" 2>&1; then
-    echo 'buildx inspect --bootstrap 失败' >>"$cache_log"
+    {
+      echo 'buildx inspect --bootstrap 失败，诊断:'
+      docker ps -a --filter "name=${buildkit_container}" 2>&1
+      echo 'buildkitd 日志:'
+      docker logs --tail 30 "$buildkit_container" 2>&1
+      echo 'socket 候选:'
+      docker exec "$buildkit_container" sh -c \
+        'ls -l /run/buildkit/ /run/user/*/buildkit/ 2>&1' 2>&1
+    } >>"$cache_log"
     return 1
   fi
 }

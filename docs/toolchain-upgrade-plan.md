@@ -10,7 +10,7 @@
 | B Go 依赖 | ✅ 2026-11-23 | 直接依赖 18 项；`-u=patch` 实际按 major 升级，连带换掉 `gobuffalo/pop` |
 | C npm 低风险补丁 | ✅ 2026-11-28 | 直接依赖 23 项（比方案多出 hono 4.13.23 及若干前进的补丁号）；`vite` 8.4.0 属 minor 行为变化，留批次 D |
 | D npm 行为变化项 | ✅ 2026-11-28 | `better-sqlite3` 13.2.0（改 prebuilds）、`pagefind` 1.6.0（ICU4X，行为实测不变）、`@playwright/test` 1.65.1（chromium 改 Chrome for Testing）、`vite` 8.4.0（worker chunk 进 manifest） |
-| E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐、parity 状态已改、go-jose 论证已复核；`CONTRIBUTING.md` 的环境前提待写 |
+| E 文档与环境 | ✅ 2026-11-28 | 本机 Node 24.22.3 + libvips 8.18.7 已补；`CONTRIBUTING.md` 写清 Node 切换、libvips 的 keg-only 坑与「缺组件时以 go-core 为准」；parity 状态与 go-jose 论证已复核 |
 
 ## 0. 先回答「Go 升到最新」
 

@@ -31,6 +31,8 @@
 1. 在仓库根核对 `git status --short --branch`、远端和当前任务。保留用户未提交修改，不把另一个 checkout 的状态当作本目录状态。
 2. 使用 Node.js 24.16+ 且小于 25、`npm ci` 和已提交锁文件。`tools/preflight` 的输入工具有独立锁文件，按其 README 安装。依赖升级必须同步锁文件及第三方声明。依赖审计固定走 `npm run audit:dependencies`：根清单用 `npm audit --audit-level=high`，`tools/preflight` 与 `tools/media-legacy` 用 `--package-lock-only` 各查一次（2026-10-30 起覆盖三个锁文件）。Go 模块由 `go-core` 的 `govulncheck` 阶段按符号可达性检查，本机 Windows 编译不了 Linux 专属包时不要以本地结果为准。真要放行就修依赖，不要改阈值、不要加忽略列表；确实修不动的（例如被上游依赖卡住）写进 `docs/evidence/dependency-audit-*.md`，写明公告号、卡在哪、重启条件，不要静默略过。改了依赖后跑 `npm run check:dependency-licenses` 同步 `docs/dependency-licenses.json`。
    Go 开发使用 `apps/core-go/go.mod` 锁定的工具链与 `go.sum`。SQLite 构建需要 C 编译器；`-tags native` 媒体路径需要 libvips 开发包、pkg-config 和 ffprobe。宿主依赖与运行镜像分别验证。
+   Node 没有 `.nvmrc` 一类文件，版本以 `package.json` 的 `engines` 为准。用版本管理器切到 24 再跑任何 `npm` 命令（本项目用 fnm，`fnm use 24`）；版本低了 `npm ci` 会直接报 engines 不匹配，而不是等到构建阶段才出错。
+   macOS 装 libvips：`brew install pkg-config vips`。`libarchive` 是 keg-only，要让 `PKG_CONFIG_PATH` 包含 `/opt/homebrew/opt/libarchive/lib/pkgconfig`，否则 `pkg-config --cflags vips` 会断在 libarchive 上。缺这些组件时，涉及 `imageprocess` 的 `go build`/`go vet`/`go test` 与 `test:go:native` 必然失败，其余包与 `govulncheck` 不受影响——这种情况以 `go-core` 流水线的结果为准，不要据本机失败去改断言。
 3. 修改界面先读 `DESIGN.md`；修改共享接口先更新同一份 contracts 与对应实施契约，再协调调用方。原始设计不直接覆写，以当前决策覆盖过时要求。
 4. 业务修复用隔离数据库和 fixture。需要主库迁移或更新本机服务时，先记录进程和配置，创建一致性备份，核对迁移后数据及账号；不能用正在写入的 SQLite 主文件副本代替备份。
 5. 完成适用验证后审查 diff，显式暂存本任务文件，再核对暂存差异。提交说明写明实际变化和验证结果；推送前核对目标分支及远端。代码保存到 GitHub 不触发生产部署。

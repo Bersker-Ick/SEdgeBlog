@@ -14,7 +14,7 @@
 
 **D4 `vite` 8.3.8 → 8.4.0**：被 astro 也 dedupe，站点与后台共用同一个 vite，两条构建都已验证。manifest 因 worker chunk 进入而从 103 涨到 412 条，但这些条目不带 `isEntry`，不进首屏计算；预算脚本的去重逻辑也防住了重复计数，首屏 142.6 KiB / 144.5 KiB 通过。`check-bundle-budget.mjs` 里「worker 不在 manifest」的过时注释已改准。新增 19 个 rolldown 平台绑定包，许可清单 911 → 930；三份 rolldown 并存（1.3.4 / 1.3.3 / 1.2.19），未做 dedupe。
 
-批次 D 全部完成。批次 E 只剩 `CONTRIBUTING.md` 的环境前提与升级记录收尾。
+批次 D 全部完成。批次 E 也已完成：`CONTRIBUTING.md` 补上 Node 切换方式、`libarchive` 的 keg-only 坑，以及「缺 libvips 时哪些检查必然失败、以 `go-core` 为准」；方案里 `parity-upgrade-plan.md` 状态行、go-jose 论证、本机 Node 与 libvips 安装已在前面各轮处理。工具链升级方案（A–E）到此收尾。
 
 ## npm 直接依赖升级（2026-11-28，批次 C）
 

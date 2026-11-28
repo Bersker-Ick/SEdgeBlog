@@ -2,6 +2,16 @@
 
 ## 2026-11-28
 
+### CONTRIBUTING 补环境前提（批次 E）
+
+工具链升级方案的收尾项。`CONTRIBUTING.md` 的开发流程里补三件本机反复踩到的事：
+
+- **Node 没有 `.nvmrc`，以 `engines` 为准**，用 `fnm use 24` 切换；版本低了 `npm ci` 会直接报 engines 不匹配，不必等到构建阶段。
+- **`libarchive` 是 keg-only**，`PKG_CONFIG_PATH` 必须包含 `/opt/homebrew/opt/libarchive/lib/pkgconfig`，否则 `pkg-config --cflags vips` 会断在 libarchive 上。
+- **缺 libvips 时的失效范围**：涉及 `imageprocess` 的 `go build`/`go vet`/`go test` 与 `test:go:native` 必然失败，其余包与 `govulncheck` 不受影响；这种情况以 `go-core` 流水线为准，不要据本机失败改断言。
+
+方案里另外三项已在前面各批完成：`parity-upgrade-plan.md` 的状态行、go-jose 的可达性论证、本机 Node 与 libvips 的实际安装。
+
 ### vite 8.3.8 → 8.4.0（批次 D4）
 
 这是从批次 C 挪过来的项——8.4.0 改构建器行为，不该混在补丁批里。

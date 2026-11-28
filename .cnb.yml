@@ -65,29 +65,30 @@
 # `--audit-level=high` 不会因 low/moderate 失败，所以上面那类洞不会让流水线变红。
 # 阈值本身不要动：真红的时候要看清公告，不是改门槛；不红的时候也要按公告逐条核对。
 
-# ── 路径过滤：只改 Markdown 时不重跑构建类流水线 ───────────────────────────
+# ── 路径过滤：按改动范围选择流水线与检查项 ─────────────────────────────────
 #
 # 2026-11-28 加。此前改一行文档也要跑满 11 条流水线（约 5 分钟），其中六条
-# 镜像构建与文档毫无关系。
+# 镜像构建与文档毫无关系；validate 里也一样，改 Markdown 会连带跑 tsc、
+# ESLint、523 项单测和两个前端构建。
 #
-# 用 `**` 加排除模式，而不是逐条列目录：新增源码目录会被自动覆盖，不会因为
-# 忘了登记而漏跑。排除的只有 .md，不排除整个 docs/——`docs/dependency-licenses.json`
-# 与 `docs/go-dependency-licenses.json` / `.txt` 是门禁比对的产物，改它们必须
-# 重跑，而它们不是 .md。
+# 这里用两种粒度：
+#   - 流水线级 ifModify：决定这条流水线跑不跑（镜像按技术栈分三组、检查类
+#     按「是否读前端/Go 代码」分两组）；
+#   - stage 级 ifModify：validate 内部的代码检查与前端构建单独控制，纯文档
+#     改动只跑仓库规则、隐私扫描、依赖审计与格式检查。
 #
-# `validate` 故意不加这个过滤：它跑 `check:repository` 与 `check:private`，
-# 那两项正是检查 Markdown 文档本身的规则。文档改动跳过它等于把该防的放过。
-# 所以纯文档改动仍然跑 validate，只是不跑构建与镜像。
+# 划分原则是「这项检查读不读被改的文件」，不是「改的是不是代码」。所以宁可
+# 把 tools 下的脚本整片算进去（多跑），也不做逐文件的精细分类（容易漏）。
+# 唯一一律保留的是仓库规则与隐私扫描——它们扫的是全仓库，跟改动类型无关。
 #
 # 安全边界（都是「宁可多跑」的方向）：
 #   - 新建分支的 push 没有对比基准，平台会忽略 ifModify 而全跑；
 #   - tag_push 不属于可统计变更的事件，打标签发版时同样全跑；
 #   - 单次变更超过 300 个文件时超限部分不参与匹配，命中结果可能不准。
-#   - 已核对 tests/fixtures 与 themes/ 下没有 .md，生成的许可产物也不是 .md。
-.x-not-docs: &not-docs
-  - '**'
-  - '!(**/*.md)'
-  - '!*.md'
+#   - `validate` 流水线本身不加 ifModify：它是文档规则检查的唯一入口。
+#
+# 本地 `npm run verify` 仍是所有检查的并集，CI 按改动跑的是它的子集——
+# 所以本地绿了 CI 不一定跑全，反过来 CI 绿了在本地复跑 verify 才是完整结论。
 
 # ── 镜像的依赖路径 ─────────────────────────────────────────────────────────
 #
@@ -157,6 +158,51 @@
   - 'Dockerfile*'
   - 'tools/ci/build-image.sh'
 
+# ── 检查项的输入范围 ───────────────────────────────────────────────────────
+#
+# 按「这项检查读不读这个文件」划分，不是按「改的是不是代码」粗略判断。
+# 原则：宁可多跑一条，不能漏跑一条。所以列表只排除确定无关的东西
+# （Markdown、CI 配置、系统杂项），不追求把 tools 下每个脚本都分类。
+
+# 前端与共享代码：tsc / lint / 单元测试 / 两个前端构建 / 产物预算的输入。
+# 不含 docs/**（Markdown 与证据图片）、.cnb.yml、Dockerfile*、tools 下的 .py。
+.x-paths-web: &paths-web
+  - 'apps/admin/**'
+  - 'apps/site/**'
+  - 'apps/server/**'
+  - 'packages/**'
+  - 'themes/**'
+  - 'tests/**'
+  - 'integrations/**'
+  - 'tools/**/*.ts'
+  - 'tools/**/*.mjs'
+  - 'package.json'
+  - 'package-lock.json'
+  - 'tsconfig.json'
+  - 'eslint.config.mjs'
+  - 'playwright.config.ts'
+  # 改 CI 配置或 CI 脚本本身时要能验证改动，否则「改了 CI 却没人跑」。
+  - '.cnb.yml'
+  - 'tools/ci/**'
+
+# go-core 与 browser-e2e 的触发范围：两者都要先构建前端的产物再验，
+# 所以前端改动也算在内——go-core 会 `npm run build -w @sedge/admin` 后跑
+# HTTP 差分，browser-e2e 测的是真实浏览器里的前后端交互。
+.x-paths-app: &paths-app
+  - 'apps/**'
+  - 'packages/**'
+  - 'themes/**'
+  - 'tests/**'
+  - 'integrations/**'
+  - 'tools/**/*.ts'
+  - 'tools/**/*.mjs'
+  - 'package.json'
+  - 'package-lock.json'
+  - 'tsconfig.json'
+  - 'playwright.config.ts'
+  - '.cnb.yml'
+  - 'tools/ci/**'
+
 main:
   push:
     - &validate
@@ -169,6 +215,11 @@ main:
           - /var/cache/apt/archives:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        # CNB 跑在腾讯云，同区域拉包比 registry.npmjs.org 快数倍
+        # （实测 2026-11-28：0.86s vs 2.95s）。npm 的 replace-registry-host
+        # 默认是 npmjs，会把 lock 里 registry.npmjs.org 的 host 换成这里配的源；
+        # 内容仍按 lock 的 sha512 校验，镜像源不可信时会直接报 integrity 错误。
+        npm_config_registry: https://mirrors.cloud.tencent.com/npm/
         # 与 / 不同设备，见文件头第 1 条。
         TMPDIR: /workspace/.local/tmp
       stages:
@@ -186,21 +237,51 @@ main:
         # 官方 node 镜像带 gcc/make，但不保证有 python3，而 `check:ai` 要调它。
         - name: 安装系统依赖
           script: |
+            bash tools/ci/use-tencent-mirrors.sh
             apt-get update
             apt-get install -y --no-install-recommends python3
           timeout: 10m
         - name: 按锁文件安装依赖
           script: npm ci
           timeout: 20m
+        # ── 下面四项读整个仓库或锁文件，与改动类型无关，始终执行 ──
+        # check:repository 判的是路径命名与文档登记，新增/删除文件都可能踩到；
+        # check:private 扫所有文件内容；check:history 走 git 历史（与本次 diff
+        # 无关）；check:ai 校验技能包清单。四项加起来十几秒，不值得省。
+        - name: 仓库规则、隐私与提交历史
+          script: |
+            npm run check:repository
+            npm run check:private
+            npm run check:history
+          timeout: 20m
         - name: 锁定依赖树安全审计
           script: npm run audit:dependencies
           timeout: 10m
-        # verify 内含 check:repository / check:private / check:history / check:ai /
-        # tsc / lint / 主题 XSS / 格式 / 单元测试 / 两个前端构建 / 产物预算。
-        - name: 共享基础检查
-          script: npm run verify
-          timeout: 60m
-        # verify 已经跑过这一步；单独成 stage 只是为了失败时一眼看出是格式问题。
+        - name: 依赖许可清单
+          script: npm run check:dependency-licenses
+          timeout: 10m
+        - name: AI 技能包
+          script: npm run check:ai
+          timeout: 10m
+        # ── 下面两项只读代码与构建产物，文档改动不影响它们的输入 ──
+        # 这两项合起来就是原来 `npm run verify` 的大部分内容。拆开是为了让
+        # 纯文档改动不跑它们；本地 verify 仍是这些 stage 的并集，不是子集。
+        - name: 类型检查、静态分析、主题 XSS 与单元测试
+          ifModify: *paths-web
+          script: |
+            npm run check
+            npm run lint
+            npm run check:themes
+            npm test
+          timeout: 40m
+        - name: 前端构建与分包预算
+          ifModify: *paths-web
+          script: |
+            npm run build -w @sedge/admin
+            npm run check:bundles
+            npm run build -w @sedge/site
+          timeout: 40m
+        # 配置格式与改动类型无关，且只要 0.5 秒，始终执行。
         - name: 部署编排与 CI 配置的格式
           script: npm run check:format
           timeout: 10m
@@ -229,7 +310,7 @@ main:
     # 因为补丁号不同而失败（实测：镜像里是更新的 1.27.x）。升级 go.mod 时这里同步改。
     - &go-core
       name: go-core
-      ifModify: *not-docs
+      ifModify: *paths-app
       docker:
         image: golang:1.27.4
         volumes:
@@ -241,10 +322,17 @@ main:
           - /var/cache/apt/archives:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        # CNB 跑在腾讯云，同区域拉包比 registry.npmjs.org 快数倍
+        # （实测 2026-11-28：0.86s vs 2.95s）。npm 的 replace-registry-host
+        # 默认是 npmjs，会把 lock 里 registry.npmjs.org 的 host 换成这里配的源；
+        # 内容仍按 lock 的 sha512 校验，镜像源不可信时会直接报 integrity 错误。
+        npm_config_registry: https://mirrors.cloud.tencent.com/npm/
         TMPDIR: /workspace/.local/tmp
         # 官方镜像默认走 proxy.golang.org，国内拉不动；GOTOOLCHAIN=local 是为了让
         # 「镜像里的 Go 版本不够」直接报错，而不是偷偷下载另一个工具链。
-        GOPROXY: https://goproxy.cn,direct
+        # 与 apt / npm 同理走同区域镜像。实测一个模块 zip 的 SHA256 与
+        # proxy.golang.org 完全一致（2026-11-28 抽查 cpuid v2.0.14）。
+        GOPROXY: https://mirrors.cloud.tencent.com/go/,direct
         GOTOOLCHAIN: local
       stages:
         - name: 准备临时目录并安装 Node 24
@@ -254,6 +342,7 @@ main:
           timeout: 10m
         - name: 安装媒体与构建依赖
           script: |
+            bash tools/ci/use-tencent-mirrors.sh
             apt-get update
             apt-get install -y --no-install-recommends \
               libvips-dev ffmpeg python3 make g++ pkg-config ca-certificates
@@ -300,7 +389,7 @@ main:
     # 三个引擎共用一套用例，一次只跑一个 worker。只用合成数据，不连生产实例。
     - &browser-e2e
       name: browser-e2e
-      ifModify: *not-docs
+      ifModify: *paths-app
       docker:
         image: node:24-bookworm
         volumes:
@@ -310,6 +399,11 @@ main:
           - /var/cache/apt/archives:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        # CNB 跑在腾讯云，同区域拉包比 registry.npmjs.org 快数倍
+        # （实测 2026-11-28：0.86s vs 2.95s）。npm 的 replace-registry-host
+        # 默认是 npmjs，会把 lock 里 registry.npmjs.org 的 host 换成这里配的源；
+        # 内容仍按 lock 的 sha512 校验，镜像源不可信时会直接报 integrity 错误。
+        npm_config_registry: https://mirrors.cloud.tencent.com/npm/
         SEDGE_E2E_ENGINES: chromium,webkit,firefox
         TMPDIR: /workspace/.local/tmp
         # 官方 Playwright 浏览器 CDN 在国内经常慢到超时（首发这条流水线在
@@ -327,6 +421,7 @@ main:
         - name: 安装浏览器的系统依赖
           script: |
             echo 'apt: python3（其余交给 playwright install-deps）'
+            bash tools/ci/use-tencent-mirrors.sh
             apt-get update
             apt-get install -y --no-install-recommends python3
             npx playwright install-deps chromium webkit firefox
@@ -346,13 +441,18 @@ main:
     # 草稿、留言邮箱或媒体文件名有没有被发布出去。
     - &confidentiality-output
       name: confidentiality-output
-      ifModify: *not-docs
+      ifModify: *paths-web
       docker:
         image: node:24-bookworm
         volumes:
           - /root/.npm:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
+        # CNB 跑在腾讯云，同区域拉包比 registry.npmjs.org 快数倍
+        # （实测 2026-11-28：0.86s vs 2.95s）。npm 的 replace-registry-host
+        # 默认是 npmjs，会把 lock 里 registry.npmjs.org 的 host 换成这里配的源；
+        # 内容仍按 lock 的 sha512 校验，镜像源不可信时会直接报 integrity 错误。
+        npm_config_registry: https://mirrors.cloud.tencent.com/npm/
         TMPDIR: /workspace/.local/tmp
       stages:
         - name: 准备临时目录并安装依赖

@@ -145,8 +145,16 @@ const STATUS_LABEL = {
   pending: '等待',
   running: '进行中',
   queued: '排队',
+  skipped: '跳过',
+  skip: '跳过',
 };
-const isDone = (s) => ['success', 'error', 'failure', 'cancel', 'cancelled'].includes(s);
+// 2026-11-28 起 .cnb.yml 的构建类流水线带 ifModify：只改 Markdown 时不跑，
+// 平台的终态可能是 skipped。把它算作「已结束」而不是「还在跑」，否则
+// --watch 会一直转；它也不算失败。
+const SKIPPED = ['skipped', 'skip', 'ignored'];
+const isSkipped = (s) => SKIPPED.includes(s);
+const isDone = (s) =>
+  ['success', 'error', 'failure', 'cancel', 'cancelled'].includes(s) || isSkipped(s);
 const isBad = (s) => ['error', 'failure', 'cancel', 'cancelled'].includes(s);
 const colour = (s) =>
   !process.stdout.isTTY ? String(s) : isBad(s) ? `\x1b[31m${s}\x1b[0m` : s === 'success' ? `\x1b[32m${s}\x1b[0m` : `\x1b[33m${s}\x1b[0m`;
@@ -185,7 +193,8 @@ function deriveStatus(build, pipelines) {
   if (pipelines.some((p) => isBad(p.status))) {
     return build.status === 'cancelled' ? build.status : 'failed';
   }
-  if (pipelines.every((p) => p.status === 'success')) return 'success';
+  if (pipelines.every((p) => p.status === 'success' || isSkipped(p.status)))
+    return 'success';
   return build.status === 'pending' ? 'running' : build.status;
 }
 
@@ -219,9 +228,12 @@ async function report(build, slug) {
   const total = pipelines.length;
   const ok = pipelines.filter((p) => p.status === 'success').length;
   const bad = pipelines.filter((p) => isBad(p.status)).length;
-  const running = total - ok - bad;
+  const skipped = pipelines.filter((p) => isSkipped(p.status)).length;
+  const running = total - ok - bad - skipped;
   console.log('');
-  console.log(`共 ${total} 条流水线：${ok} 成功、${bad} 失败/取消、${running} 未结束`);
+  console.log(
+    `共 ${total} 条流水线：${ok} 成功、${bad} 失败/取消、${skipped} 跳过、${running} 未结束`,
+  );
   return pipelines;
 }
 

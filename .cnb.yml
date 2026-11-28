@@ -65,6 +65,30 @@
 # `--audit-level=high` 不会因 low/moderate 失败，所以上面那类洞不会让流水线变红。
 # 阈值本身不要动：真红的时候要看清公告，不是改门槛；不红的时候也要按公告逐条核对。
 
+# ── 路径过滤：只改 Markdown 时不重跑构建类流水线 ───────────────────────────
+#
+# 2026-11-28 加。此前改一行文档也要跑满 11 条流水线（约 5 分钟），其中六条
+# 镜像构建与文档毫无关系。
+#
+# 用 `**` 加排除模式，而不是逐条列目录：新增源码目录会被自动覆盖，不会因为
+# 忘了登记而漏跑。排除的只有 .md，不排除整个 docs/——`docs/dependency-licenses.json`
+# 与 `docs/go-dependency-licenses.json` / `.txt` 是门禁比对的产物，改它们必须
+# 重跑，而它们不是 .md。
+#
+# `validate` 故意不加这个过滤：它跑 `check:repository` 与 `check:private`，
+# 那两项正是检查 Markdown 文档本身的规则。文档改动跳过它等于把该防的放过。
+# 所以纯文档改动仍然跑 validate，只是不跑构建与镜像。
+#
+# 安全边界（都是「宁可多跑」的方向）：
+#   - 新建分支的 push 没有对比基准，平台会忽略 ifModify 而全跑；
+#   - tag_push 不属于可统计变更的事件，打标签发版时同样全跑；
+#   - 单次变更超过 300 个文件时超限部分不参与匹配，命中结果可能不准。
+#   - 已核对 tests/fixtures 与 themes/ 下没有 .md，生成的许可产物也不是 .md。
+.x-not-docs: &not-docs
+  - '**'
+  - '!(**/*.md)'
+  - '!*.md'
+
 main:
   push:
     - &validate
@@ -73,6 +97,8 @@ main:
         image: node:24-bookworm
         volumes:
           - /root/.npm:copy-on-write
+          # python3 的 .deb 缓存；validate 不参与路径过滤，每次都跑。
+          - /var/cache/apt/archives:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
         # 与 / 不同设备，见文件头第 1 条。
@@ -116,6 +142,7 @@ main:
     # 见文件头第 2 条。
     - &container-node-compat
       name: container-node-compat
+      ifModify: *not-docs
       docker:
         image: node:24-bookworm
       services:
@@ -134,12 +161,16 @@ main:
     # 因为补丁号不同而失败（实测：镜像里是更新的 1.27.x）。升级 go.mod 时这里同步改。
     - &go-core
       name: go-core
+      ifModify: *not-docs
       docker:
         image: golang:1.27.4
         volumes:
           - /go/pkg/mod:copy-on-write
           - /root/.cache/go-build:copy-on-write
           - /root/.npm:copy-on-write
+          # apt 的 .deb 缓存。libvips-dev 与 ffmpeg 的依赖合计数十 MB，
+          # apt-get update 仍要拉索引，但已下载的包能省掉重复下载。
+          - /var/cache/apt/archives:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
         TMPDIR: /workspace/.local/tmp
@@ -201,11 +232,14 @@ main:
     # 三个引擎共用一套用例，一次只跑一个 worker。只用合成数据，不连生产实例。
     - &browser-e2e
       name: browser-e2e
+      ifModify: *not-docs
       docker:
         image: node:24-bookworm
         volumes:
           - /root/.npm:copy-on-write
           - /root/.cache/ms-playwright:copy-on-write
+          # 与 go-core 同理：webkit/firefox 的系统库有几十个包。
+          - /var/cache/apt/archives:copy-on-write
       env:
         ASTRO_TELEMETRY_DISABLED: '1'
         SEDGE_E2E_ENGINES: chromium,webkit,firefox
@@ -244,6 +278,7 @@ main:
     # 草稿、留言邮箱或媒体文件名有没有被发布出去。
     - &confidentiality-output
       name: confidentiality-output
+      ifModify: *not-docs
       docker:
         image: node:24-bookworm
         volumes:
@@ -285,6 +320,7 @@ main:
     # 并在构建历史里确认同一个 sha 的 validate 是绿的。
     - &image-core
       name: image-core
+      ifModify: *not-docs
       docker:
         image: debian:bookworm-slim
       services:
@@ -296,6 +332,7 @@ main:
 
     - &image-runner
       name: image-runner
+      ifModify: *not-docs
       docker:
         image: debian:bookworm-slim
       services:
@@ -307,6 +344,7 @@ main:
 
     - &image-executor
       name: image-executor
+      ifModify: *not-docs
       docker:
         image: debian:bookworm-slim
       services:
@@ -318,6 +356,7 @@ main:
 
     - &image-media
       name: image-media
+      ifModify: *not-docs
       docker:
         image: debian:bookworm-slim
       services:
@@ -329,6 +368,7 @@ main:
 
     - &image-upload
       name: image-upload
+      ifModify: *not-docs
       docker:
         image: debian:bookworm-slim
       services:
@@ -340,6 +380,7 @@ main:
 
     - &image-node
       name: image-node
+      ifModify: *not-docs
       docker:
         image: debian:bookworm-slim
       services:

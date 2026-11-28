@@ -221,5 +221,9 @@ sudo bash tools/deploy/prepare-hosted.sh --tag sha-<新 8 位> --origin <同一�
 
 - **单架构**。镜像在构建节点上原生构建，探针与产物日志会打出 `architecture: linux/amd64` 或 `linux/arm64`。服务器架构不同就得换一台同架构的构建节点，或改成 buildx 多架构构建——目前没做，不要假设能跨架构拉。
 - **没有启动冒烟**。CNB 的 `docker` 服务是 rootless 边车，发布端口在任务容器里不可达（[依据](evidence/cnb-ci-2026-10-29.md)），镜像流水线只证明「构建并推送成功」。启动与 HTTP 验收仍在服务器或本机做（`node tools/docker-smoke.mjs`、`npm run test:go:stack`）。
-- **没有构建缓存**。每次都是冷构建；`npm ci` 与 `go mod download` 占了大头。要接 registry 缓存得先确认边车里的 buildx 版本支持 `image-manifest=true`（旧版导出缓存会 404，见 CNB 制品库文档），属于下一轮。
+- **没有构建缓存，而且在这个环境里做不成。** 2026-11-28 试过两条路，都撞在平台上：
+  - 默认 buildx 用的是 docker 驱动的内嵌 buildkit：它不支持 cache export（日志是 `skipping cache export for empty result`），而 `--push` 会在取令牌时 TLS 失败（`x509: certificate signed by unknown authority`）。dockerd 装了制品库的证书，buildkit 有自己独立的信任链，不读 dockerd 那份。
+  - 自建 `moby/buildkit:rootless` 容器再用 `--driver remote` 连它：容器能起来，但 rootlesskit 建 UID/GID 映射时被拒（`newuidmap: Could not set caps`）——构建本身已经跑在一个 rootless user namespace 里，嵌套的第二层起不来。改加 `--privileged` 更差，rootless docker 的 runc 直接拒绝创建容器。
+
+  结论：要么等 CNB 在 docker 服务里给出带制品库 CA 的 builder，要么换一台有真实 docker socket 的构建机。在那之前镜像就是冷构建，靠 apt 与 npm 走同区域镜像把单次成本压住（见 [CI 状态](ci-cnb-status.md) 的镜像源一节）。别再从脚本侧重试这条路，`newuidmap` 这条不是配置能绕过的。
 - **`latest` 会跟着失败的提交前移**。见上文「标签」一节；部署请钉 `sha-<8 位>`。

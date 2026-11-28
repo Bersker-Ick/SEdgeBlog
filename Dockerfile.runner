@@ -12,7 +12,8 @@ ARG SEDGE_RELEASE_COMMIT=unknown
 RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags="-s -w -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Version=${SEDGE_RELEASE_VERSION} -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Commit=${SEDGE_RELEASE_COMMIT}" -o /sedge-runner ./cmd/sedge-runner
 FROM ${DOCKER_CLI_IMAGE} AS docker-cli
 FROM ${DEBIAN_IMAGE} AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*     && mkdir -p /runner-state /runner-socket /upload-bridges && chown 1000:1000 /runner-state /runner-socket /upload-bridges
+RUN sed -i 's|deb.debian.org|mirrors.cloud.tencent.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*     && mkdir -p /runner-state /runner-socket /upload-bridges && chown 1000:1000 /runner-state /runner-socket /upload-bridges
 COPY --from=build /sedge-runner /usr/local/bin/sedge-runner
 COPY docs/go-third-party-notices.txt docs/go-dependency-licenses.json /usr/share/licenses/sedge/
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker

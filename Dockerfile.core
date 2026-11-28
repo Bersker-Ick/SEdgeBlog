@@ -4,7 +4,8 @@ ARG NODE_IMAGE=node:24.20.0-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b
 ARG DEBIAN_IMAGE=debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171
 FROM ${NODE_IMAGE} AS admin
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN sed -i 's|deb.debian.org|mirrors.cloud.tencent.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; \
+    apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json tsconfig.json ./
 COPY apps/admin/package.json ./apps/admin/package.json
 COPY apps/site/package.json ./apps/site/package.json
@@ -15,7 +16,7 @@ COPY packages/publisher/package.json ./packages/publisher/package.json
 COPY packages/theme-sdk/package.json ./packages/theme-sdk/package.json
 COPY packages/theme-tools/package.json ./packages/theme-tools/package.json
 # Build tools remain in this stage; the runtime only receives static admin assets.
-RUN npm ci --include=dev --no-audit --no-fund
+RUN npm ci --include=dev --no-audit --no-fund --registry=https://mirrors.cloud.tencent.com/npm/
 COPY apps/admin/src ./apps/admin/src
 COPY apps/admin/index.html apps/admin/tsconfig.json apps/admin/vite.config.ts ./apps/admin/
 COPY apps/site/src ./apps/site/src
@@ -45,7 +46,8 @@ ARG SEDGE_RELEASE_COMMIT=unknown
 RUN GOMAXPROCS=2 CGO_ENABLED=1 go build -p 2 -trimpath -ldflags="-s -w -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Version=${SEDGE_RELEASE_VERSION} -X github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version.Commit=${SEDGE_RELEASE_COMMIT}" -o /sedge ./cmd/sedge
 
 FROM ${DEBIAN_IMAGE} AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*     && mkdir -p /data /storage-secrets && chown 1000:1000 /data /storage-secrets
+RUN sed -i 's|deb.debian.org|mirrors.cloud.tencent.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*     && mkdir -p /data /storage-secrets && chown 1000:1000 /data /storage-secrets
 COPY --from=core-build /sedge /usr/local/bin/sedge
 COPY docs/go-third-party-notices.txt docs/go-dependency-licenses.json /usr/share/licenses/sedge/
 COPY --from=admin /app/apps/admin/dist /app/apps/admin/dist

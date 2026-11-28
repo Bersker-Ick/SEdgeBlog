@@ -2,7 +2,8 @@
 ARG NODE_IMAGE=node:24.20.0-bookworm-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN sed -i 's|deb.debian.org|mirrors.cloud.tencent.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; \
+    apt-get update && apt-get install -y --no-install-recommends python3 make g++ ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json tsconfig.json ./
 COPY apps/admin/package.json ./apps/admin/package.json
 COPY apps/site/package.json ./apps/site/package.json
@@ -13,7 +14,7 @@ COPY packages/publisher/package.json ./packages/publisher/package.json
 COPY packages/theme-sdk/package.json ./packages/theme-sdk/package.json
 COPY packages/theme-tools/package.json ./packages/theme-tools/package.json
 # tsx, Astro, Pagefind and renderer tooling are needed by the running publishing worker.
-RUN npm ci --include=dev --no-audit --no-fund
+RUN npm ci --include=dev --no-audit --no-fund --registry=https://mirrors.cloud.tencent.com/npm/
 COPY apps/admin/src ./apps/admin/src
 COPY apps/admin/index.html apps/admin/tsconfig.json apps/admin/vite.config.ts ./apps/admin/
 COPY apps/site/src ./apps/site/src
@@ -43,7 +44,8 @@ RUN npm run build -w @sedge/admin
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 SEDGE_DB=/data/blog.sqlite SEDGE_DATA_DIR=/data SEDGE_ADMIN_DIR=/app/apps/admin/dist
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg clamav util-linux ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN sed -i 's|deb.debian.org|mirrors.cloud.tencent.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null; \
+    apt-get update && apt-get install -y --no-install-recommends ffmpeg clamav util-linux ca-certificates && rm -rf /var/lib/apt/lists/*
 ENV SEDGE_ASSET_FFPROBE=/usr/bin/ffprobe SEDGE_ASSET_CLAMSCAN=/usr/bin/clamscan SEDGE_ASSET_SCAN_DATABASE=/var/lib/clamav
 COPY --from=build /app /app
 # The runtime UID/GID is stated numerically so it cannot drift from the explicit

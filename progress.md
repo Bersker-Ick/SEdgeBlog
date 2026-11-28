@@ -1,6 +1,6 @@
 # SEdgeBlog 执行进度
 
-## npm 行为变化项（2026-11-28，批次 D1–D2）
+## npm 行为变化项（2026-11-28，批次 D1–D3）
 
 方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。一个包一个提交，避免产物变化时分不清来源。
 
@@ -10,7 +10,9 @@
 
 **同时更正两处记载错误**：原文说「词中片段不命中」，实测 1.5.2 下 `发模`、`据库` 都命中；原文引用的 `tests/search-quality.test.ts` 不存在，实际是 `tests/theme-search.test.ts` 与 `tests/dream-search.test.ts`。
 
-待做：`@playwright/test` 1.63 → 1.65、`vite` 8.3.8 → 8.4.0。
+**D3 `@playwright/test` 1.63.0 → 1.65.1**：chromium 1243 → 1255、firefox 1543 → 1572、webkit 2359 → 2388。1.65 的 chromium 改用 Chrome for Testing，下载路径变成 `builds/cft/`；已逐条验证 npmmirror 镜像有对应包（5 个 linux 包 + 本机 arm64 全 200），CI 不会因下载失败而红。e2e 结果与 1.63 下逐项一致（7 通过 + 1 次重试后通过）。
+
+待做：`vite` 8.3.8 → 8.4.0。
 
 ## npm 直接依赖升级（2026-11-28，批次 C）
 

@@ -11,7 +11,8 @@
 - [x] 批次 C：npm 直接依赖 23 项升到补丁与兼容次版本；`shiki` 高亮产物逐字节对照一致。
 - [x] 批次 D1：`better-sqlite3` 13.0.3 → 13.2.0（改用 prebuilds，SQLite 3.54.1）。
 - [x] 批次 D2：`pagefind` 1.5.2 → 1.6.0；ICU4X 分词下 11 个中文查询与旧版结果完全一致。
-- [ ] 批次 D3–D4：`@playwright/test` 1.63 → 1.65、`vite` 8.3.8 → 8.4.0。
+- [x] 批次 D3：`@playwright/test` 1.63.0 → 1.65.1；chromium 改用 Chrome for Testing，镜像源已逐条验证。
+- [ ] 批次 D4：`vite` 8.3.8 → 8.4.0。
 - [ ] 批次 E：`CONTRIBUTING.md` 写清 Node 切换与 libvips 前提。
 
 ## 旧站体验补齐（2026-11-23）

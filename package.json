@@ -85,7 +85,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.65.1",
     "@types/ali-oss": "^6.23.5",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",

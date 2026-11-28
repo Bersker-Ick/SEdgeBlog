@@ -2,6 +2,16 @@
 
 ## 2026-11-28
 
+### @playwright/test 1.63.0 → 1.65.1（批次 D3）
+
+浏览器 revision：chromium 1243 → 1255、firefox 1543 → 1572、webkit 2359 → 2388。
+
+**一个会影响 CI 的变化**：1.65 的 chromium 从 playwright 自建构建换成 **Chrome for Testing**，下载路径从 `builds/chromium/{rev}/` 变成 `builds/cft/{version}/{platform}/`（本机 arm64 是 `builds/cft/159.0.8154.6/mac-arm64/chrome-mac-arm64.zip`）。CI 走 npmmirror 镜像，这条路径必须存在，否则 `browser-e2e` 直接挂。已逐条 HEAD 验证镜像覆盖：`chrome-linux64.zip`、`chrome-headless-shell-linux64.zip`、`firefox-ubuntu-24.04.zip`、`webkit-ubuntu-24.04.zip`、`ffmpeg-linux.zip` 与本机 arm64 包全部返回 200。
+
+`@playwright/test` 在 `package.json` 里保持精确版本（不用 `^`）——浏览器 revision 跟版本强绑定，用范围约束一旦 `npm update` 就会版本与本地缓存不匹配。
+
+验证：本地装 chromium 1255 后跑 e2e，chromium **7 通过 + 1 次重试后通过（8 项）**，与 1.63 下的结果逐项一致，仍是 `draft-recovery` 那个既有时序 flaky。
+
 ### pagefind 1.5.2 → 1.6.0（批次 D2）
 
 1.6.0 把中日泰分词换成 ICU4X，是这批里唯一会改索引内容的风险项。

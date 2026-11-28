@@ -8,7 +8,7 @@
 
 - 已合并：P0 设计与契约、P1 设备配对/令牌、P2 任务队列与产物复验、P3 构建位置与 `awaiting_builder`、P4 `apps/builder` 客户端、P5 后台页面与发布记录 `builtBy`、P6a 的设备通道端到端测试。
 - 下一步（按优先级）：① 在 2 GiB 目标机或 `--memory=2g` 容器里跑一次完整发布并记录核心峰值；② 在允许符号链接的 Windows 主机上真跑一次 `sedge-builder run`；③ 决定是否做 P6b 分发包与自更新；④ 若要做预览接入，需先冻结新的契约。
-- 未闭合风险：没有真实设备→服务器的端到端发布证据；`runtimeDigest` 跨平台一致性只由 `doctor` 的前提项覆盖，没有跨机器构建产物对照；主题预览不接入；`build.Retry` 不支持 builder 任务；严格模式（`trusted-local`）只写进设计文档；窄屏/键盘可达的人工核对留给 `browser-e2e`。
+- 未闭合风险：**CI 结论未回填**（本机无 CNB 登录凭据，`ci:status` 读不到 token；七次推送均成功但流水线是否通过没有证据）；没有真实设备→服务器的端到端发布证据；`runtimeDigest` 跨平台一致性只由 `doctor` 的前提项覆盖，没有跨机器构建产物对照；主题预览不接入；`build.Retry` 不支持 builder 任务；严格模式（`trusted-local`）只写进设计文档；窄屏/键盘可达的人工核对留给 `browser-e2e`。
 
 ## Go 依赖升级（2026-11-23）
 

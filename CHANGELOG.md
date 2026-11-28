@@ -2,6 +2,10 @@
 
 ## 2026-11-29
 
+### Windows 本机构建器（P1）
+
+核心现在可以配对一台 Windows 设备：管理员在后台生成一次性配对码，设备用它换取长期令牌（明文只出现一次，库里只存哈希）。设备心跳会上报源码 commit 与构建运行时摘要，任何一项与服务器不一致就标记为 `drifted` 并停止派发；撤销即时生效。迁移 v16 新增设备与任务两张表，本阶段只启用设备侧，任务队列留给 P2。
+
 ### Windows 本机构建器（P0）
 
 把发布构建从低配服务器移到用户自己的 Windows 电脑：服务器只冻结、校验、合并媒体、部署与记账，构建交给已配对的设备。P0 只冻结设计与接口契约——[设计](docs/windows-builder-design.md)说明为什么独立 builder 通道优于 controller 的 remote placement、`runtimeDigest` 在 Windows x64 + LF 下与容器一致的前提，以及「不声明产物逐字节相同」的边界；[实施契约](docs/windows-builder-implementation-contract.md)给出设备侧/管理侧端点、任务与发布状态机、错误码与幂等规则。本轮不含实现代码。

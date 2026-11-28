@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P1 设备配对与令牌鉴权（2026-11-29）
+
+- **做了什么**：Go 迁移 v16 建 `builder_devices`、`builder_tasks`，并给 `go_artifact_builds` 加 `built_by`/`builder_task_id`；新增 `internal/builder`：一次性 32 字符配对码（10 分钟、只存 sha256）、32 字节设备令牌（明文只返回一次、库内只存 sha256）、心跳与 `drifted` 判定、撤销立即生效并清理在建任务、`security_events` 审计。设备通道 `/api/builder/v1` 挂在外层 mux，不经过管理会话中间件、不进维护门禁；管理侧 `/api/admin/builder/*` 走 `settings.manage` + step-up。契约新增 `packages/contracts/src/builder.ts`（2 个请求 schema + 响应类型），生成器输出 155 schemas / 992 nodes。
+- **怎么验证的**：WSL Ubuntu（go1.27.4 + gcc 13.3 + libvips 8.15.1）里 `go vet ./...` exit 0；`go test -race ./internal/builder/... ./internal/httpapi/...` 通过（builder 1.9s、httpapi 13.5s）；`npm run check` 19.8s 通过；`npm run check:repository`、`check:private` 通过。新增用例覆盖：配对码一次性/过期、令牌只存哈希、并发同码只成功一次、撤销后 401 且幂等、心跳 digest/commit 变更 → `drifted`、未认证与未知字段被拒。
+- **边界**：本机 Windows 无法编译 Go 核心（`mattn/go-sqlite3` 需要 cgo，`internal/runner`/`updatefeed` 用 `unix.Flock`），上述 Go 结果来自 WSL，最终以 `go-core` 流水线为准；Node 兼容核心不实现 builder，返回 `409 BUILDER_UNSUPPORTED` 留到 P3。
+
 ## Windows 本机构建器·P0 冻结设计（2026-11-29）
 
 - **做了什么**：新增 `docs/windows-builder-design.md`（问题与资源数据、独立 builder 通道的选型理由、`runtimeDigest` 兼容判断与「不声明逐字节相同」的诚实性边界、任务与发布状态机、信任模型、失败恢复矩阵、v16 表结构、非目标与未闭合项）与 `docs/windows-builder-implementation-contract.md`（设备侧 7 个端点、管理侧 4 组接口、任务对象、9 个约定错误码与 6 个辅助码、幂等与租约规则、服务端校验顺序）；`docs/README.md` 登记两份文档。

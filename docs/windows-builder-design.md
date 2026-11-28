@@ -190,7 +190,7 @@ builder_devices(
   name TEXT NOT NULL,
   token_sha256 TEXT NOT NULL UNIQUE,
   code_sha256 TEXT, code_expires_at TEXT,
-  commit TEXT NOT NULL, node_version TEXT NOT NULL,
+  source_commit TEXT NOT NULL, node_version TEXT NOT NULL,
   platform TEXT NOT NULL, arch TEXT NOT NULL,
   runtime_digest TEXT NOT NULL,
   source_manifest_sha256 TEXT NOT NULL DEFAULT '',

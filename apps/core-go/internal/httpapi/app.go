@@ -19,6 +19,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/assets"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/build"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/builder"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/capacity"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/content"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/contracts"
@@ -38,6 +39,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/storage"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/themes"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/uploads"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/version"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/writing"
 )
 
@@ -93,6 +95,7 @@ type App struct {
 	Assets             *assets.Service
 	Themes             *themes.Service
 	Build              *build.Service
+	Builder            *builder.Service
 	Publishing         *publishing.Service
 	Rendering          *rendering.Service
 	Operations         *operations.Service
@@ -142,7 +145,22 @@ func New(db *database.Store, options Options) (*App, error) {
 	a.registerUpdates()
 	a.registerAgents()
 	a.registerUpdateControl()
+	a.registerBuilder()
 	return a, nil
+}
+
+// registerBuilder mounts the device channel outside the admin session
+// middleware and registers only the management routes through the shared
+// capability/step-up gate.
+func (a *App) registerBuilder() {
+	a.Builder = &builder.Service{DB: a.DB, DataDir: a.options.DataDir, ServerCommit: version.Commit, ServerNodeVersion: builder.RuntimeNodeVersion, RuntimeDigest: a.options.ThemeRuntimeDigest}
+	a.mux.Handle("/api/builder/", a.Builder.Handler())
+	a.Builder.RegisterAdmin(func(pattern string, admin bool, h func(*http.Request) (any, int, error)) {
+		a.route(pattern, admin, func(r *http.Request) (response, error) {
+			data, status, e := h(r)
+			return response{Data: data, Status: status}, e
+		})
+	})
 }
 
 func (a *App) registerExtensions() {
@@ -314,7 +332,7 @@ func (a *App) invalidateAllowedOrigins() {
 
 func (a *App) Handler() http.Handler {
 	return a.recoverPanics(a.requestBounds(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/internal/updates/") {
+		if !strings.HasPrefix(r.URL.Path, "/api/internal/updates/") && !strings.HasPrefix(r.URL.Path, "/api/builder/") {
 			if !a.DB.Maintenance.Enter() {
 				w.Header().Set("Retry-After", "60")
 				writeError(w, apierr.New(503, "UPDATE_MAINTENANCE", "站点正在维护，请稍后重试"))

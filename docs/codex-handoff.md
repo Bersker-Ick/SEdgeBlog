@@ -4,10 +4,10 @@
 
 ## Windows 本机构建器（2026-11-29）
 
-当前阶段：**P0 完成，P1 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
+当前阶段：**P1 完成，P2 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
 
-- 已合并：`docs/windows-builder-design.md`（选型、digest 决策、状态机、信任模型、失败恢复矩阵、v16 表结构）、`docs/windows-builder-implementation-contract.md`（设备侧/管理侧接口、任务对象、错误码、幂等规则）、`docs/README.md` 登记、`task_plan.md` 的 P0–P6 勾选节。
-- 下一步：P1——迁移 v16 建 `builder_devices`，新增 `internal/builder` 的配对码/令牌/心跳/撤销，挂载 `/api/builder/v1` 与 `/api/admin/builder`。
+- 已合并：`docs/windows-builder-design.md`、`docs/windows-builder-implementation-contract.md`、文档导航登记、P0–P6 勾选节；Go 迁移 v16 与 `internal/builder` 的配对码/令牌/心跳/撤销，设备通道 `/api/builder/v1` 与管理侧 `/api/admin/builder/*`，契约 `packages/contracts/src/builder.ts` 及生成产物。
+- 下一步：P2——`builder_tasks` 的入队、条件抢占、长轮询、租约续期与幂等上传，复用 `internal/build` 的产物校验，给 `go_artifact_builds` 记 `built_by`。
 - 未闭合风险：`runtimeDigest` 的跨平台一致性只在设计上论证过，真机验证留给 P4 的 `doctor`；主题预览不接入本通道；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档。
 
 ## Go 依赖升级（2026-11-23）

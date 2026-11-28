@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-const LatestGoSchema = 15
+const LatestGoSchema = 16
 
 // Go-owned metadata is additive. The existing Node schema and historical
 // revision/hash fields remain untouched so a controlled rollback retains writes.
@@ -227,6 +227,60 @@ CREATE INDEX IF NOT EXISTS search_submissions_due ON search_submissions(state,ne
 				return e
 			}
 			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(15,?)", Now()); e != nil {
+				return e
+			}
+		}
+
+		if row.Int("version") < 16 {
+			// The Windows builder is a separate transport for the existing build
+			// input/output contract: a paired device claims a task, downloads the
+			// frozen bundle, and uploads one zip. Device tokens are stored only as
+			// sha256; the plaintext exists once in the pairing response.
+			if _, e = s.Exec(ctx, `CREATE TABLE IF NOT EXISTS builder_devices(
+id TEXT PRIMARY KEY,
+name TEXT NOT NULL,
+token_sha256 TEXT UNIQUE,
+code_sha256 TEXT,
+code_expires_at TEXT,
+created_by TEXT NOT NULL DEFAULT '',
+source_commit TEXT NOT NULL DEFAULT '',
+node_version TEXT NOT NULL DEFAULT '',
+platform TEXT NOT NULL DEFAULT '',
+arch TEXT NOT NULL DEFAULT '',
+runtime_digest TEXT NOT NULL DEFAULT '',
+source_manifest_sha256 TEXT NOT NULL DEFAULT '',
+state TEXT NOT NULL,
+created_at TEXT NOT NULL,
+last_seen_at TEXT,
+revoked_at TEXT);
+CREATE INDEX IF NOT EXISTS builder_devices_code ON builder_devices(code_sha256);
+CREATE INDEX IF NOT EXISTS builder_devices_state ON builder_devices(state,last_seen_at);
+CREATE TABLE IF NOT EXISTS builder_tasks(
+id TEXT PRIMARY KEY,
+release_id TEXT NOT NULL,
+generation INTEGER NOT NULL,
+state TEXT NOT NULL,
+attempt INTEGER NOT NULL CHECK(attempt>0),
+input_bundle_sha256 TEXT NOT NULL,
+input_theme_digest TEXT NOT NULL,
+runtime_digest TEXT NOT NULL,
+claimed_at TEXT,
+lease_expires_at TEXT,
+device_id TEXT,
+output_sha256 TEXT,
+output_path TEXT,
+error_code TEXT,
+error_message TEXT,
+error_log TEXT,
+created_at TEXT NOT NULL,
+updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS builder_tasks_state ON builder_tasks(state,created_at);
+CREATE INDEX IF NOT EXISTS builder_tasks_device ON builder_tasks(device_id);
+ALTER TABLE go_artifact_builds ADD COLUMN built_by TEXT NOT NULL DEFAULT '';
+ALTER TABLE go_artifact_builds ADD COLUMN builder_task_id TEXT;`); e != nil {
+				return e
+			}
+			if _, e = s.Exec(ctx, "INSERT INTO go_schema_migrations VALUES(16,?)", Now()); e != nil {
 				return e
 			}
 		}

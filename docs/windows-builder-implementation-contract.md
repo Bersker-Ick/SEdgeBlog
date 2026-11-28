@@ -31,7 +31,7 @@
 
 ### 1.4 令牌与设备状态
 
-- 设备记录状态列只存 `active` / `revoked`；对外的 `status` 是计算值：
+- 设备记录状态列存 `pending` / `active` / `revoked`；`pending` 只是尚未使用的配对码，不是设备，不出现在设备列表里。对外的 `status` 是计算值：
   - `revoked`：已撤销；
   - `drifted`：`commit` 或 `runtimeDigest` 与服务端当前值不一致；
   - `offline`：`last_seen_at` 早于 90 秒前；

@@ -13096,6 +13096,784 @@
     ]
   },
   {
+    "name": "BuilderHeartbeatSchema",
+    "id": "generated-positive",
+    "input": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "busy": false
+    },
+    "success": true,
+    "outputJSON": "{\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"runtimeDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"busy\":false}"
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "commit"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "runtimeDigest"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "busy"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected boolean, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "unknown-property",
+    "input": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "busy": false,
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "missing-commit",
+    "input": {
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "busy": false
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "commit"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "null-commit",
+    "input": {
+      "commit": null,
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "busy": false
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "commit"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "missing-runtimeDigest",
+    "input": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "busy": false
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "runtimeDigest"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "null-runtimeDigest",
+    "input": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "runtimeDigest": null,
+      "busy": false
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "runtimeDigest"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "missing-busy",
+    "input": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "busy"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected boolean, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderHeartbeatSchema",
+    "id": "null-busy",
+    "input": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "busy": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "busy"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected boolean, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "generated-positive",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": true,
+    "outputJSON": "{\"code\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"name\":\"x\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"nodeVersion\":\"1.0.0\",\"platform\":\"win32\",\"arch\":\"x64\",\"runtimeDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sourceManifestSha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "wrong-shape-0",
+    "input": null,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "wrong-shape-1",
+    "input": true,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received boolean"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "wrong-shape-2",
+    "input": [],
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received array"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "wrong-shape-3",
+    "input": "",
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received string"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "wrong-shape-4",
+    "input": {},
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "code"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "name"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "commit"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "nodeVersion"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "platform"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"win32\"|\"linux\"|\"darwin\""
+      },
+      {
+        "path": [
+          "arch"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"x64\"|\"arm64\""
+      },
+      {
+        "path": [
+          "runtimeDigest"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      },
+      {
+        "path": [
+          "sourceManifestSha256"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "wrong-shape-5",
+    "input": 1,
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "invalid_type",
+        "message": "Invalid input: expected object, received number"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "unknown-property",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "unexpected": true
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [],
+        "code": "unrecognized_keys",
+        "message": "Unrecognized key: \"unexpected\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-code",
+    "input": {
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "code"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-code",
+    "input": {
+      "code": null,
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "code"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-name",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "name"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-name",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": null,
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "name"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-commit",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "commit"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-commit",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": null,
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "commit"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-nodeVersion",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "nodeVersion"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-nodeVersion",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": null,
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "nodeVersion"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-platform",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "platform"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"win32\"|\"linux\"|\"darwin\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-platform",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": null,
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "platform"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"win32\"|\"linux\"|\"darwin\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-arch",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "arch"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"x64\"|\"arm64\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-arch",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": null,
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "arch"
+        ],
+        "code": "invalid_value",
+        "message": "Invalid option: expected one of \"x64\"|\"arm64\""
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-runtimeDigest",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "runtimeDigest"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-runtimeDigest",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": null,
+      "sourceManifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "runtimeDigest"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "missing-sourceManifestSha256",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "sourceManifestSha256"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "name": "BuilderPairRequestSchema",
+    "id": "null-sourceManifestSha256",
+    "input": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "x",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nodeVersion": "1.0.0",
+      "platform": "win32",
+      "arch": "x64",
+      "runtimeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceManifestSha256": null
+    },
+    "success": false,
+    "issues": [
+      {
+        "path": [
+          "sourceManifestSha256"
+        ],
+        "code": "invalid_type",
+        "message": "Invalid input: expected string, received null"
+      }
+    ]
+  },
+  {
     "name": "CapacityAcknowledgeInputSchema",
     "id": "generated-positive",
     "input": {

@@ -336,6 +336,7 @@ var capabilityRoutes = []capabilityRoute{
 	cr("GET|POST", `backups(?:/[^/]+)?`, "backup.manage"), cr("GET", `export`, "backup.manage"), cr("GET|PUT|POST", `operations(?:/(?:backups(?:/[^/]+/(retry|reconcile))?|alerts/[^/]+/acknowledge))?`, "backup.manage"),
 	cr("GET|POST|DELETE", `publish-schedules(?:/[^/]+(?:/reschedule)?)?`, "content.publish"), cr("GET|PUT", `plugins(?:/[^/]+)?`, "settings.manage"), cr("GET|POST|PUT|DELETE", `feeds(?:/[^/]+(?:/refresh)?)?`, "settings.manage"), cr("GET|POST", `extension-jobs(?:/[^/]+(?:/retry)?)?`, "settings.manage"), cr("GET", `subscribers`, "settings.manage"),
 	cr("GET", `analytics/(overview|contents|sources|search|conversions)`, "analytics.read"), cr("GET|PUT|DELETE", `analytics/settings`, "analytics.manage"),
+	cr("GET|POST|DELETE", `builder(?:/(?:pairing-codes|devices(?:/[^/]+)?|tasks))?`, "settings.manage"),
 }
 
 func (s *Service) AuthorizeRoute(ctx context.Context, p *Principal, method, path string) error {
@@ -376,6 +377,7 @@ func isStepUpRoute(method, requestPath string) bool {
 		"/api/admin/theme-previews",
 		"/api/admin/analytics/settings",
 		"/api/admin/moderation",
+		"/api/admin/builder",
 	}
 	for _, prefix := range prefixes {
 		if path == prefix || strings.HasPrefix(path, prefix+"/") {

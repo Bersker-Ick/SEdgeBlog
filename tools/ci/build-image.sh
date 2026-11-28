@@ -181,11 +181,12 @@ setup_build_cache() {
   fi
 
   docker rm -f "$buildkit_container" >>"$cache_log" 2>&1 || true
-  # rootless 镜像的官方跑法是 --privileged：rootlesskit 要在自己的 user
-  # namespace 里建 mount namespace，仅给 seccomp/apparmor 不够。
-  # --addr 显式指到 buildx 的 docker-container:// 传输默认找的位置，两边对齐。
+  # 不能加 --privileged：rootless docker 里 runc 直接拒绝
+  # （887f7c7 实测 `runc create failed: unable to start container process`）。
+  # 细粒度放开 seccomp/apparmor/systempaths 就够容器起来，66f5d37 验证过。
+  # --addr 显式指到 buildx 的 docker-container:// 传输查找的位置：镜像默认的
+  # addr 在 /run/user/1000 下，两边对不上就是那次 `waiting for connection`。
   if ! docker run -d --name "$buildkit_container" \
-    --privileged \
     --security-opt seccomp=unconfined \
     --security-opt apparmor=unconfined \
     --security-opt systempaths=unconfined \

@@ -26,11 +26,10 @@ if [ "$found" = 0 ]; then
   exit 1
 fi
 
-# bookworm 的 deb822 源默认是 http，换成 https 省一次跳转。
-for file in /etc/apt/sources.list.d/*.sources; do
-  [ -f "$file" ] || continue
-  sed -i "s|http://${mirror}|https://${mirror}|g" "$file"
-done
+# 不要顺手把 http 改成 https：apt 拉 .deb 时每个包一条连接，不握手复用。
+# 2026-11-28 实测 golang:1.27.4 是 Debian 13 (trixie)，libvips-dev 拖 364 个
+# 依赖包，改成 https 后这一步从 67s 涨到 159s，多出来的基本是 TLS 握手。
+# http 不影响可信度：apt 校验 Release 的 GPG 签名与每个包的哈希。
 
 echo "apt 源已指向 ${mirror}"
 grep -rh 'URIs:\|^deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | head -4 || true

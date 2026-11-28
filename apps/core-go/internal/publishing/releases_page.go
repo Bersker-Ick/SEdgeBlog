@@ -54,8 +54,8 @@ func placeholders(n int) string {
 // releaseRows reads release summaries without loading any content bundle. A
 // cursor of zero means "newest first from the top" rather than an empty range.
 func (s *Service) releaseRows(ctx context.Context, before int64, limit int, attention bool) ([]database.Row, error) {
-	query := `SELECT r.id id,r.generation generation,r.created_at created_at,r.state state,r.error error,r.revoked revoked,s.theme theme
-FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id
+	query := `SELECT r.id id,r.generation generation,r.created_at created_at,r.state state,r.error error,r.revoked revoked,s.theme theme,coalesce(b.built_by,'') built_by
+FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id LEFT JOIN go_artifact_builds b ON b.release_id=r.id
 WHERE 1=1`
 	args := []any{}
 	if before > 0 {
@@ -63,7 +63,7 @@ WHERE 1=1`
 		args = append(args, before)
 	}
 	if attention {
-		query += ` AND (r.state IN ('queued','building','failed') OR r.revoked=1
+		query += ` AND (r.state IN ('queued','building','awaiting_builder','failed') OR r.revoked=1
   OR EXISTS(SELECT 1 FROM deployments d WHERE d.release_id=r.id AND d.state IN ('unknown','blocked','failed'))
   OR EXISTS(SELECT 1 FROM cleanup_jobs c WHERE c.release_id=r.id AND c.state<>'deleted'))`
 	}
@@ -136,6 +136,7 @@ func (s *Service) ReleasePageResult(ctx context.Context, actor *security.Princip
 			"error":       row["error"],
 			"revoked":     row.Bool("revoked"),
 			"theme":       theme,
+			"builtBy":     decodeBuiltBy(row.String("built_by")),
 			"deployments": rowsOrEmpty(grouped[id]),
 			"cleanup":     rowsOrEmpty(cleaned[id]),
 		})
@@ -152,8 +153,8 @@ func (s *Service) ReleaseDetail(ctx context.Context, actor *security.Principal, 
 	if _, e := s.Security.Authorize(ctx, actor, "content.publish", security.Resource{}); e != nil {
 		return nil, e
 	}
-	row, e := s.DB.One(ctx, `SELECT r.id id,r.generation generation,r.created_at created_at,r.state state,r.error error,r.revoked revoked,s.theme theme
-FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`, id)
+	row, e := s.DB.One(ctx, `SELECT r.id id,r.generation generation,r.created_at created_at,r.state state,r.error error,r.revoked revoked,s.theme theme,coalesce(b.built_by,'') built_by
+FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id LEFT JOIN go_artifact_builds b ON b.release_id=r.id WHERE r.id=?`, id)
 	if e != nil {
 		return nil, e
 	}
@@ -192,9 +193,23 @@ FROM releases r LEFT JOIN release_summaries s ON s.release_id=r.id WHERE r.id=?`
 		"error":       row["error"],
 		"revoked":     row.Bool("revoked"),
 		"theme":       theme,
+		"builtBy":     decodeBuiltBy(row.String("built_by")),
 		"deployments": rowsOrEmpty(deployments),
 		"cleanup":     rowsOrEmpty(cleanup),
 	}, nil
+}
+
+// decodeBuiltBy exposes the non-verifiable build identity (which device or
+// executor produced the artifact). An empty or invalid value stays null.
+func decodeBuiltBy(raw string) any {
+	if raw == "" {
+		return nil
+	}
+	var value any
+	if json.Unmarshal([]byte(raw), &value) != nil {
+		return nil
+	}
+	return value
 }
 
 func rowsOrEmpty(rows []database.Row) []database.Row {

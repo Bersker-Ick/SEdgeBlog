@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P5 后台管理界面（2026-11-29）
+
+- **做了什么**：新增 `apps/admin/src/views/Builder.vue`：构建位置单选与回退开关（文案写明「关闭回退时设备离线会直接失败」）、一次性配对码生成与复制、设备列表（名称/平台/提交/状态/最近心跳/当前任务）与撤销、最近构建任务表（状态/尝试/设备/失败原因）。`routes.ts` 加 `/builder`，`App.vue` 导航加「本机构建器」（owner/admin）。`release-status.ts` 认识 `awaiting_builder`，`ReleaseRow.vue` 显示「本次由本机构建器「设备」（平台）构建」。Go 侧发布列表/详情新增 `builtBy`（读 `go_artifact_builds.built_by`），注意力筛选包含 `awaiting_builder`。
+- **怎么验证的**：`npm run check` 通过；`npm run build -w @sedge/admin` 通过；`node tools/check-bundle-budget.mjs` 通过；`apps/admin/tests/*.test.ts` 118/118 通过；WSL 中 `go vet ./...` exit 0，`go test -count=1 -race ./internal/publishing/... ./internal/releaseworker/... ./internal/httpapi/...` 全过。
+- **边界**：窄屏与键盘可达的 Playwright 人工核对未在本机执行（本机没有可用浏览器运行环境），留给 CI 的 `browser-e2e`；页面没有引入新状态库，沿用 `api.ts` 与全局样式。
+
 ## Windows 本机构建器·P4 客户端命令行与服务（2026-11-29）
 
 - **做了什么**：新增 `apps/builder` workspace 包：`pair` / `run [--once]` / `status` / `doctor`。身份由 `git rev-parse HEAD` + `runtimeDigest()` 计算；`doctor` 逐项检查 node 24.20.0、x64、平台、`SEDGE_THEME_BUILD_MODE`、`core.autocrlf`、`node_modules`、commit 与 digest，并可选向服务器心跳确认在线状态。任务流程：校验任务 `runtimeDigest` → 下载 `bundle.json`/`theme.zip` 并验 sha256 → `installThemeArchive` → `validateBuildInput` → `executeSiteBuild` → `collectArtifact`/`validateArtifactFiles` → `writeZip` → 带 `X-Content-SHA256` 上传；失败按服务端允许的码上报并附 ≤1 MiB 日志。断网退避 1s→30s，令牌与日志写 `%LOCALAPPDATA%\sedge-builder`，不入库。`tsconfig.json` 加入 `apps/builder/**/*.ts`，测试放根 `tests/builder-client.test.ts`。

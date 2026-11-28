@@ -24,6 +24,7 @@ const active = new Set<DeploymentState>(['queued', 'uploading', 'verifying']);
 export function releaseStatus(item: ReleaseItem) {
   if (item.state === 'failed') return '构建失败';
   if (item.state === 'queued') return '排队中';
+  if (item.state === 'awaiting_builder') return '等待本机构建器';
   if (item.state === 'building') return '正在生成页面';
   if (!item.deployments.length) return '已生成页面，尚未上线';
   if (item.deployments.some((x) => x.state === 'unknown'))
@@ -49,6 +50,7 @@ export function releaseStatus(item: ReleaseItem) {
 export function needsAttention(item: ReleaseItem) {
   return (
     item.state === 'queued' ||
+    item.state === 'awaiting_builder' ||
     item.state === 'building' ||
     item.state === 'failed' ||
     item.deployments.some((d) =>

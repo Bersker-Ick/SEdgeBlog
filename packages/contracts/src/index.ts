@@ -345,7 +345,12 @@ export type DeploymentState =
   | 'unknown'
   | 'superseded'
   | 'blocked';
-export type ReleaseState = 'queued' | 'building' | 'built' | 'failed';
+export type ReleaseState =
+  | 'queued'
+  | 'awaiting_builder'
+  | 'building'
+  | 'built'
+  | 'failed';
 export interface ReleaseSummary {
   id: string;
   generation: number;
@@ -353,6 +358,14 @@ export interface ReleaseSummary {
   state: ReleaseState;
   error: string | null;
   revoked: boolean;
+  builtBy?: {
+    type: 'builder' | 'executor';
+    deviceId?: string;
+    name?: string;
+    platform?: string;
+    nodeVersion?: string;
+    arch?: string;
+  } | null;
   cleanup?: {
     id: string;
     target: string;

@@ -167,3 +167,27 @@ $ node --import tsx tools/migration/export-go-contracts.ts
 27 项失败全部落在已知本机限制：符号链接创建 EPERM（日志中 63 处）、媒体/ffmpeg、ClamAV、SMTP TLS 与部分权限断言；没有 builder 相关失败。权威结论以 CI 的 `validate` 与 `go-core` 为准。
 
 依赖安装说明：本机 `npm ci` 在 `better-sqlite3` 的 node-gyp 阶段失败（无 MSVC 工具链，且预编译下载失败），改用 `npm ci --ignore-scripts --registry=<国内镜像>` 完成；客户端测试不需要该原生模块。
+
+## P5 · 后台管理界面
+
+    $ npm run check
+    exit=0
+
+    $ npm run build -w @sedge/admin
+    ✓ built in 1.64s（Builder.vue 进入路由分包）
+
+    $ node tools/check-bundle-budget.mjs
+    分包预算检查通过 (exit 0)
+
+    $ npx tsx --test apps/admin/tests/*.test.ts
+    tests 118 / pass 118 / fail 0
+
+    $ go vet ./...            # WSL
+    VET=0
+    $ go test -count=1 -race ./internal/publishing/... ./internal/releaseworker/... ./internal/httpapi/...
+    ok  .../internal/publishing      7.185s
+    ok  .../internal/releaseworker   5.422s
+    ok  .../internal/httpapi        18.220s
+    TEST=0
+
+未在本机执行：窄屏与键盘可达的 Playwright 人工核对（本机无可用浏览器运行环境），交给 CI 的 browser-e2e。

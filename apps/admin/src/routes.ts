@@ -54,6 +54,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/storage', component: () => import('./views/Storage.vue') },
   { path: '/themes', component: Themes },
   { path: '/releases', component: Releases },
+  { path: '/builder', component: () => import('./views/Builder.vue') },
   { path: '/backups', component: Backups },
   { path: '/updates', component: () => import('./views/Updates.vue') },
   {

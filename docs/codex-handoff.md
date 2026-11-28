@@ -4,11 +4,11 @@
 
 ## Windows 本机构建器（2026-11-29）
 
-当前阶段：**P4 完成，P5 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
+当前阶段：**P5 完成，P6 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
 
-- 已合并：P0 设计与契约、P1 设备配对/令牌、P2 任务队列与产物复验、P3 构建位置与 `awaiting_builder`、P4 `apps/builder` 客户端（pair/run/status/doctor，自检前置、输入 sha256 校验、指数退避、日志在本机）。
-- 下一步：P5——后台 `Builder.vue`（设备列表、配对码、撤销、任务表）、设置里的构建位置单选与回退开关、发布列表的 `awaiting_builder` 与 `built_by` 展示。
-- 未闭合风险：`runtimeDigest` 的跨平台一致性已由 P4 的 `doctor` 在本机用 Node 24.20.0 验证前提项，但还没有走完一次真实设备→服务器的完整发布（P6a）；主题预览不接入；`build.Retry` 不支持 builder 任务；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档。
+- 已合并：P0 设计与契约、P1 设备配对/令牌、P2 任务队列与产物复验、P3 构建位置与 `awaiting_builder`、P4 `apps/builder` 客户端、P5 后台「本机构建器」页面与发布记录的 `builtBy`（含 Go 发布列表/详情的 `built_by`）。
+- 下一步：P6a——在 2 GiB 预算下跑完整发布并记录核心峰值，覆盖正常、断网、重复上传、设备超时四类场景，证据写入 `docs/evidence/`；P6b 分发包与自更新是可选，不做要明确标注。
+- 未闭合风险：还没有一次真实设备→服务器的端到端发布（P6a）；主题预览不接入本通道；`build.Retry` 不支持 builder 任务；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档；窄屏/键盘可达的人工核对留给 `browser-e2e`。
 
 ## Go 依赖升级（2026-11-23）
 

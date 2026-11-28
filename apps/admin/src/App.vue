@@ -119,6 +119,10 @@ function reloadWorkspace() {
           >发布记录</RouterLink
         ><RouterLink
           v-if="['owner', 'admin'].includes(session?.role || '')"
+          to="/builder"
+          >本机构建器</RouterLink
+        ><RouterLink
+          v-if="['owner', 'admin'].includes(session?.role || '')"
           to="/settings"
           >站点设置</RouterLink
         >

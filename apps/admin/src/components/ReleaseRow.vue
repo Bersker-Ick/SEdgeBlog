@@ -40,6 +40,13 @@ const refreshKey = computed(
     外观：{{ themeNames[item.theme.packageDigest] || '历史主题' }}
     {{ item.theme.version }}
   </p>
+  <p v-if="item.builtBy" class="muted">
+    本次由{{
+      item.builtBy.type === 'builder'
+        ? `本机构建器「${item.builtBy.name || item.builtBy.deviceId || '设备'}」（${item.builtBy.platform || 'Windows'}）`
+        : '服务器执行器'
+    }}构建
+  </p>
   <p v-if="item.revoked" class="muted">
     此版本含已申请撤回的内容，不能用作恢复版本。
   </p>

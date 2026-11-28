@@ -1251,43 +1251,43 @@
     },
     {
       "name": "@pagefind/darwin-arm64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/darwin-arm64"
     },
     {
       "name": "@pagefind/darwin-x64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/darwin-x64"
     },
     {
       "name": "@pagefind/freebsd-x64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/freebsd-x64"
     },
     {
       "name": "@pagefind/linux-arm64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/linux-arm64"
     },
     {
       "name": "@pagefind/linux-x64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/linux-x64"
     },
     {
       "name": "@pagefind/windows-arm64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/windows-arm64"
     },
     {
       "name": "@pagefind/windows-x64",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/@pagefind/windows-x64"
     },
@@ -4179,7 +4179,7 @@
     },
     {
       "name": "pagefind",
-      "version": "1.5.2",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/pagefind"
     },

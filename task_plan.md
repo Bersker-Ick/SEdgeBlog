@@ -9,7 +9,9 @@
 - [x] 本机环境：Node 24.22.3、pkg-config、libvips 8.18.7，`go vet ./...` 可本地跑。
 - [x] 批次 B：Go 直接依赖 18 项（govips 2.20、sigstore 1.11.4、aws-sdk 1.48、六个 `x/*` 等）；本机 build/vet/race/native/govulncheck/verify:go 全过。
 - [x] 批次 C：npm 直接依赖 23 项升到补丁与兼容次版本；`shiki` 高亮产物逐字节对照一致。
-- [ ] 批次 D：`better-sqlite3` 13.0.3 → 13.2、`pagefind` 1.5.2 → 1.6.0、`@playwright/test` 1.63 → 1.65、`vite` 8.3.8 → 8.4（astro 已在 A 批次完成）。
+- [x] 批次 D1：`better-sqlite3` 13.0.3 → 13.2.0（改用 prebuilds，SQLite 3.54.1）。
+- [x] 批次 D2：`pagefind` 1.5.2 → 1.6.0；ICU4X 分词下 11 个中文查询与旧版结果完全一致。
+- [ ] 批次 D3–D4：`@playwright/test` 1.63 → 1.65、`vite` 8.3.8 → 8.4.0。
 - [ ] 批次 E：`CONTRIBUTING.md` 写清 Node 切换与 libvips 前提。
 
 ## 旧站体验补齐（2026-11-23）

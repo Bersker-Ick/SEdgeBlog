@@ -9,7 +9,7 @@
 | A 安全补丁 | ✅ 2026-11-23 | 范围从 hono 扩到 astro 与 fast-xml-parser——升完 hono 后 audit 才显出这两条，见 P0-1 |
 | B Go 依赖 | ✅ 2026-11-23 | 直接依赖 18 项；`-u=patch` 实际按 major 升级，连带换掉 `gobuffalo/pop` |
 | C npm 低风险补丁 | ✅ 2026-11-28 | 直接依赖 23 项（比方案多出 hono 4.13.23 及若干前进的补丁号）；`vite` 8.4.0 属 minor 行为变化，留批次 D |
-| D npm 行为变化项 | 待做 | |
+| D npm 行为变化项 | 进行中 | ✅ `better-sqlite3` 13.2.0（改 prebuilds，不再编译）、✅ `pagefind` 1.6.0（ICU4X 分词，行为实测不变）；待 `@playwright/test` 与 `vite` |
 | E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐、parity 状态已改、go-jose 论证已复核；`CONTRIBUTING.md` 的环境前提待写 |
 
 ## 0. 先回答「Go 升到最新」
@@ -208,7 +208,7 @@ node tools/generate-dependency-licenses.mjs
 
 1. **`better-sqlite3@13.2.0`**：原生模块，`npm rebuild` 后跑 `npm test`（SQLite 相关用例最多）。
 2. **`astro@7.4.13`**（`-w @sedge/site`）：`npm run build -w @sedge/site` + 产物快照对比；注意别被 `latest` 标签带到 7.4.1。
-3. **`pagefind@1.6.0`**（`-w @sedge/site`）：重建索引后跑 `tests/search-quality.test.ts` 与 `tests/dream-search.test.ts`，再用浏览器实拍中文查询（整词、词前缀、词中片段三种），确认「词中片段不命中」这个已核实的行为没被 ICU4X 改掉。索引体积也记一笔，1.6.0 顺带改了分词块大小。
+3. **`pagefind@1.6.0`**（`-w @sedge/site`）：重建索引后跑 `tests/theme-search.test.ts` 与 `tests/dream-search.test.ts`（原文写的 `tests/search-quality.test.ts` 不存在），再用浏览器实拍中文查询（整词、词前缀、词中片段三种）。**注意：原文「词中片段不命中」的记载是错的**——2026-11-28 用 1.5.2 实测，`发模`（并发模型中间两字）与 `据库`（数据库后两字）都命中；1.6.0 下结果完全一致。索引体积也记一笔，1.6.0 顺带改了分词块大小。
 4. **`@playwright/test@1.65.1`**：`npx playwright install` 重装三引擎，CI 的 `PLAYWRIGHT_DOWNLOAD_HOST` 镜像路径要确认仍有对应 revision。
 
 `wrangler`、`@aws-sdk/client-s3`、`@simplewebauthn/server`、`@milkdown/kit` 可跟随这批或下一批，验证成本不高但要各自跑一次对应旅程。

@@ -12,6 +12,6 @@
   "dependencies": {
     "astro": "7.4.13",
     "katex": "0.19.1",
-    "pagefind": "1.5.2"
+    "pagefind": "1.6.0"
   }
 }

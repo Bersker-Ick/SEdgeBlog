@@ -1,5 +1,17 @@
 # SEdgeBlog 执行进度
 
+## npm 行为变化项（2026-11-28，批次 D1–D2）
+
+方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。一个包一个提交，避免产物变化时分不清来源。
+
+**D1 `better-sqlite3` 13.0.3 → 13.2.0**：内置 SQLite 3.53.4 → 3.54.1；改用 `prebuilds/` 分发，不再触发 node-gyp rebuild，覆盖 8 个平台（含 CI 的 linux-x64/arm64）。
+
+**D2 `pagefind` 1.5.2 → 1.6.0**：分词换 ICU4X，是这批唯一会改索引的风险项。用三篇受控中文语料建索引，在真实 Chromium 里跑 11 个查询（整词、词前缀、词中片段、英文、单字、多词），**两版命中总数与排序完全一致**；索引 hash 变了说明格式确实重写，但检索行为没变。索引数据 1868 → 2335 字节（3 篇），WASM 反而从 68199 降到 55400。真实站点构建产物做浏览器实拍，`?q=` 与「输入 + 回车」两条路径都正常。
+
+**同时更正两处记载错误**：原文说「词中片段不命中」，实测 1.5.2 下 `发模`、`据库` 都命中；原文引用的 `tests/search-quality.test.ts` 不存在，实际是 `tests/theme-search.test.ts` 与 `tests/dream-search.test.ts`。
+
+待做：`@playwright/test` 1.63 → 1.65、`vite` 8.3.8 → 8.4.0。
+
 ## npm 直接依赖升级（2026-11-28，批次 C）
 
 方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。范围是补丁与兼容次版本，不含 major。

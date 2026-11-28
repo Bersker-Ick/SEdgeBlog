@@ -80,9 +80,31 @@ grant_type=refresh_token&refresh_token=<refresh_token>&client_id=cnb_cli
 
 响应给新的 `access_token`、`expires_in`、`refresh_token`。脚本把 `expires_at` 重算成 `now + expires_in` 并写回 `~/.cnb/token`，文件权限保持 `0600`。**刷新失败或没有 `refresh_token` 时，执行 `cnb login` 走设备授权流重新登录**——这是唯一需要人工介入的情况。
 
+## 路径过滤：什么时候只有 1 条流水线
+
+2026-11-28 起 `.cnb.yml` 的十条构建类流水线带 `ifModify`，只改 Markdown 时不跑：
+
+| 改动类型 | 跑什么 | 大约耗时 |
+| --- | --- | --- |
+| 只改 `.md` | 只有 `validate` | 1.5–2.5 分钟 |
+| 改了任何非 `.md` | 11 条全跑 | 5–6 分钟 |
+
+`validate` 故意不过滤——它跑的 `check:repository` 与 `check:private` 正是检查 Markdown 文档本身的规则，跳过它等于把该防的放过。
+
+排除规则用的是 `**` 加 `!(**/*.md)`、`!*.md`，只排除 Markdown，不排除整个 `docs/`：`docs/dependency-licenses.json`、`docs/go-dependency-licenses.json` 与 `.txt` 是门禁比对的产物，改它们必须重跑，而它们不是 `.md`。
+
+**三个会退回全跑的情况**（都是「宁可多跑」方向）：
+
+- 新建分支的 `push` 没有对比基准，平台忽略 `ifModify`；
+- `tag_push` 不属于可统计变更的事件，打标签发版时全跑；
+- 单次变更超过 300 个文件时，超限部分不参与匹配。
+
+所以看到「11 条全跑」不一定是过滤失效，先看这次改动是不是上述三种之一。
+
 ## 边界
 
 - **不要打印 token，也不要把 `~/.cnb/token` 复制进仓库或日志。** 里面是货真价实的凭证；`check:private` 扫的是仓库内容，扫不到你终端里的输出。
 - **`--sha` 只搜最近 50 次 `main` 构建。** 更早的提交请从网页翻，或者把 `page_size` 调到 100（上限）。
 - **`image-*` 与检查流水线是并行的，互不等待。** `latest` 标签只代表最新构建，不代表最新通过检查；判断能不能部署要看 `validate`、`go-core`、`browser-e2e` 与目标镜像那一条，不是看 `latest` 有没有更新。
 - **`go-core` 有时会等较久**（本次 5 分钟以上仍显示「等待」）。它要装 libvips/ffmpeg 再编译，排在并行队列后面是正常的，不要当成卡死。
+- **跳过的流水线算「已结束」。** 统计行会把它们单列为「跳过」，全部 `success` 或 `skipped` 时构建级状态显示成功，`--watch` 不会一直转。退出码 0 表示没有失败、也没有未完成。

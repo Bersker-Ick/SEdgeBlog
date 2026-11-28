@@ -2,6 +2,26 @@
 
 ## 2026-11-28
 
+### CI 按改动路径过滤，apt 加包缓存
+
+按 stage 耗时实测（毫秒换算）定位瓶颈后只做两件事，检查项本身一条没减：
+
+| 项 | 改前 | 改后 |
+| --- | --- | --- |
+| 只改 Markdown | 11 条，约 5 分钟 | **只有 `validate`，1.5–2.5 分钟** |
+| go-core 的 apt | 73s | 命中 `.deb` 缓存后只解包 |
+| browser-e2e 的 apt | 61s | 同上 |
+
+**先说不是什么问题**：`npm ci` 在四条流水线各跑一次只要 7–9 秒，`/root/.npm` 的 cow 缓存本来就生效了。真正的时间在 apt（libvips-dev + ffmpeg 的依赖，webkit/firefox 的系统库）和六条镜像构建上。
+
+**路径过滤**用 `**` 加 `!(**/*.md)`、`!*.md`，十条构建类流水线共用同一个 YAML 锚点。只排除 Markdown、不排除整个 `docs/`——许可清单的 `.json` 与 `.txt` 是门禁比对的产物，改它们必须重跑。`validate` 故意不加过滤，因为它跑的 `check:repository` 与 `check:private` 正是检查文档本身的规则。
+
+三个会退回全跑的情况都写进了 `.cnb.yml` 注释与 `docs/ci-cnb-status.md`：新建分支的 push 没有对比基准、`tag_push` 不可统计变更、单次变更超过 300 个文件。
+
+`ci:status` 同步认识跳过状态：新增 `skipped`/`skip` 标签，算作已结束（否则 `--watch` 一直转），统计行单列「跳过」，全部 `success` 或 `skipped` 时构建级状态显示成功。
+
+已验证：改 `.cnb.yml` 的提交（非 md）跑满 11 条且全绿，说明配置能被平台正确解析、锚点展开无误。
+
 ### CONTRIBUTING 补环境前提（批次 E）
 
 工具链升级方案的收尾项。`CONTRIBUTING.md` 的开发流程里补三件本机反复踩到的事：

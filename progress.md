@@ -1,5 +1,16 @@
 # SEdgeBlog 执行进度
 
+## CI 效率优化（2026-11-28）
+
+按 stage 耗时实测定位瓶颈后改了两处，检查项一条没减：
+
+- **路径过滤**：十条构建类流水线加 `ifModify`，只改 Markdown 时只有 `validate` 跑（1.5–2.5 分钟，原来是 11 条约 5 分钟）。`validate` 故意不过滤，它负责检查文档本身的规则。
+- **apt 包缓存**：go-core 73s、browser-e2e 61s 的 apt 安装命中 `/var/cache/apt/archives` 后只需解包。
+
+`npm ci` 不是瓶颈（7–9s，缓存本来就生效）。六条镜像构建约 800s 是剩余最大块，暂未处理——它们只在非文档改动时跑。
+
+细节与三个退回全跑的情况见 [查询 CNB 的 CI 状态](docs/ci-cnb-status.md)。
+
 ## npm 行为变化项（2026-11-28，批次 D1–D4，已完成）
 
 方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。一个包一个提交，避免产物变化时分不清来源。

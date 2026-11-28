@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | A 安全补丁 | ✅ 2026-11-23 | 范围从 hono 扩到 astro 与 fast-xml-parser——升完 hono 后 audit 才显出这两条，见 P0-1 |
 | B Go 依赖 | ✅ 2026-11-23 | 直接依赖 18 项；`-u=patch` 实际按 major 升级，连带换掉 `gobuffalo/pop` |
-| C npm 低风险补丁 | 待做 | |
+| C npm 低风险补丁 | ✅ 2026-11-28 | 直接依赖 23 项（比方案多出 hono 4.13.23 及若干前进的补丁号）；`vite` 8.4.0 属 minor 行为变化，留批次 D |
 | D npm 行为变化项 | 待做 | |
 | E 文档与环境 | 部分完成 | 本机 Node/libvips 已补齐、parity 状态已改、go-jose 论证已复核；`CONTRIBUTING.md` 的环境前提待写 |
 
@@ -244,7 +244,7 @@ node tools/generate-dependency-licenses.mjs
 | A | `fix(security): hono 升到 4.13.20，修通配中间件跳过鉴权` | 11/11 |
 | A | `docs(ci): 审计注释按当前公告重写` | 11/11 |
 | B | `chore(go): 直接依赖升到当前补丁与次版本` | go-core 为准 |
-| C | `chore(deps): npm 补丁批升级` | 11/11 |
+| C | `chore(deps): npm 直接依赖升到补丁与兼容次版本` | 11/11 |
 | D1–D4 | `chore(deps): better-sqlite3 / astro / pagefind / playwright` 各一条 | 各自相关流水线 |
 | E | `docs: 升级记录与环境前提` | 11/11 |
 

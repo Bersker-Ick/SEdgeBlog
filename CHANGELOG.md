@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-28
+
+### npm 直接依赖升级（批次 C）
+
+直接依赖 23 项、传递依赖 49 项升到当前补丁与兼容次版本。方案原列 27 项，其中 `fast-xml-parser` 已在批次 A 升过，`vite` 保持 8.3.8——8.4.0 改了构建器行为，按批次划分留给 D。
+
+- **服务端**：`hono` 4.13.20 → 4.13.23、`nodemailer` 10.3.0 → 10.6.1、`file-type` 22.0.2 → 22.3.0（上传类型检测，`assets.test.ts` 的 PNG/PDF 用例覆盖）、`otplib` 13.5.0 → 13.6.0、`tar` 7.5.22 → 7.5.24（不跟 8.0.2，major 另论）、`@smithy/node-http-handler` 4.12.1 → 4.14.2。
+- **渲染与高亮**：`shiki` 4.4.3 → 4.6.0、`hast-util-to-text` 4.0.2 → 4.0.5、`unist-util-visit` 5.1.0 → 5.2.0。
+- **后台**：`vue` 3.5.42 → 3.5.46、`@codemirror/state` 6.7.4 → 6.7.6、`hash-wasm` 4.12.0 → 4.13.0、`@vitejs/plugin-vue` 6.0.8 → 6.0.11、`vue-tsc` 3.3.11 → 3.3.14。
+- **工具链**：`eslint` 10.11.0 → 10.16.0、`typescript-eslint` 8.70.1 → 8.74.0、`eslint-plugin-vue` 10.11.1 → 10.12.1、`prettier` 3.9.6 → 3.10.1、`tsx` 4.23.13 → 4.23.15、`globals` 17.12.0 → 17.14.0、`@types/node` 26.4.1 → 26.6.11、`@types/ali-oss` 6.23.3 → 6.23.5、`@types/nodemailer` 8.0.1 → 8.0.2。
+- **主题工具**：`parse5-sax-parser` 8.0.0 → 8.0.1（嵌套 `entities` 随之 8.0.0 → 9.0.0）、`semver` 7.8.5 → 7.8.6。
+
+`vue-tsc` 3.3.14 新增 `@volar/language-service` 依赖链，lock 里多出 5 个包（911 个）。
+
+**行为验证**：`shiki` 是这批里唯一会改渲染产物的，用同一段含中文注释、模板字符串与 HTML 转义的 TS 代码在 4.4.3 与 4.6.0 下各渲染一次，输出**逐字节相同**（5991 字节，`diff` 无输出）。`--save-exact` 的副作用（把原有 `^` 范围抹成精确版）已手工还原，`package.json` 只体现版本号变化，不含依赖策略变更。
+
+验证：`npm audit` 0 条；523 项单测（522 通过 + 1 跳过）；`check`、`lint`（1 个既有的 `vue/no-v-html` warning）、`check:format`、`check:repository`、`check:private`、`check:ai`、许可清单（911 个包）、admin 构建与分包预算、站点构建（8 页）；chromium e2e 8 项（7 通过 + 1 次重试后通过，仍是 `draft-recovery` 的既有时序 flaky）。
+
 ## 2026-11-23
 
 ### Go 依赖升级（批次 B）

@@ -1,5 +1,17 @@
 # SEdgeBlog 执行进度
 
+## npm 直接依赖升级（2026-11-28，批次 C）
+
+方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。范围是补丁与兼容次版本，不含 major。
+
+直接依赖 23 项：`hono` 4.13.23、`nodemailer` 10.6.1、`file-type` 22.3.0、`otplib` 13.6.0、`tar` 7.5.24、`@smithy/node-http-handler` 4.14.2、`shiki` 4.6.0、`hast-util-to-text` 4.0.5、`unist-util-visit` 5.2.0、`vue` 3.5.46、`@codemirror/state` 6.7.6、`hash-wasm` 4.13.0、`@vitejs/plugin-vue` 6.0.11、`vue-tsc` 3.3.14、`eslint` 10.16.0、`typescript-eslint` 8.74.0、`eslint-plugin-vue` 10.12.1、`prettier` 3.10.1、`tsx` 4.23.15、`globals` 17.14.0、`@types/node` 26.6.11、`@types/ali-oss` 6.23.5、`@types/nodemailer` 8.0.2；主题工具 `parse5-sax-parser` 8.0.1 与 `semver` 7.8.6。传递依赖 49 项变化，lock 从 909 到 911 个包（`vue-tsc` 新增的 volar 依赖链）。
+
+两处刻意不升：`vite` 8.4.0 改了构建器行为，`tar` 8.0.2 是 major，都留给批次 D。`fast-xml-parser` 已在批次 A 升过。
+
+`shiki` 是这批唯一会改渲染产物的，用同一段含中文注释、模板字符串与 HTML 转义的 TS 代码在 4.4.3 与 4.6.0 下各渲染一次，输出逐字节相同（5991 字节）。
+
+验证：`npm audit` 0 条；523 项单测（522 通过、1 跳过、0 失败）；chromium e2e 8 项（7 通过、1 次重试后通过，仍是 `draft-recovery` 的既有时序 flaky）；`check`/`lint`/`check:format`/`check:repository`/`check:private`/`check:ai`/许可清单/admin 构建与分包预算/站点构建全过。
+
 ## Go 依赖升级（2026-11-23，批次 B）
 
 方案见[工具链升级方案](docs/toolchain-upgrade-plan.md)。Go 工具链不动，只升依赖。

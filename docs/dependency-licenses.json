@@ -231,7 +231,7 @@
     },
     {
       "name": "@babel/helper-string-parser",
-      "version": "7.29.7",
+      "version": "7.29.15",
       "license": "MIT",
       "location": "node_modules/@babel/helper-string-parser"
     },
@@ -243,19 +243,19 @@
     },
     {
       "name": "@babel/parser",
-      "version": "7.29.8",
+      "version": "7.29.15",
       "license": "MIT",
       "location": "node_modules/@babel/parser"
     },
     {
       "name": "@babel/types",
-      "version": "7.29.8",
+      "version": "7.29.15",
       "license": "MIT",
       "location": "node_modules/@babel/types"
     },
     {
       "name": "@borewit/text-codec",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "license": "MIT",
       "location": "node_modules/@borewit/text-codec"
     },
@@ -471,7 +471,7 @@
     },
     {
       "name": "@codemirror/state",
-      "version": "6.7.4",
+      "version": "6.7.6",
       "license": "MIT",
       "location": "node_modules/@codemirror/state"
     },
@@ -681,7 +681,7 @@
     },
     {
       "name": "@eslint/config-array",
-      "version": "0.23.5",
+      "version": "0.23.7",
       "license": "Apache-2.0",
       "location": "node_modules/@eslint/config-array"
     },
@@ -1209,37 +1209,37 @@
     },
     {
       "name": "@otplib/core",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/@otplib/core"
     },
     {
       "name": "@otplib/hotp",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/@otplib/hotp"
     },
     {
       "name": "@otplib/plugin-base32-scure",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/@otplib/plugin-base32-scure"
     },
     {
       "name": "@otplib/plugin-crypto-noble",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/@otplib/plugin-crypto-noble"
     },
     {
       "name": "@otplib/totp",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/@otplib/totp"
     },
     {
       "name": "@otplib/uri",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/@otplib/uri"
     },
@@ -1605,7 +1605,7 @@
     },
     {
       "name": "@smithy/core",
-      "version": "3.33.3",
+      "version": "3.41.1",
       "license": "Apache-2.0",
       "location": "node_modules/@smithy/core"
     },
@@ -1623,7 +1623,7 @@
     },
     {
       "name": "@smithy/node-http-handler",
-      "version": "4.12.1",
+      "version": "4.14.2",
       "license": "Apache-2.0",
       "location": "node_modules/@smithy/node-http-handler"
     },
@@ -1635,7 +1635,7 @@
     },
     {
       "name": "@smithy/types",
-      "version": "4.18.0",
+      "version": "4.20.0",
       "license": "Apache-2.0",
       "location": "node_modules/@smithy/types"
     },
@@ -1647,7 +1647,7 @@
     },
     {
       "name": "@tokenizer/inflate",
-      "version": "0.4.1",
+      "version": "0.6.1",
       "license": "MIT",
       "location": "node_modules/@tokenizer/inflate"
     },
@@ -1665,7 +1665,7 @@
     },
     {
       "name": "@types/ali-oss",
-      "version": "6.23.3",
+      "version": "6.23.5",
       "license": "MIT",
       "location": "node_modules/@types/ali-oss"
     },
@@ -1749,13 +1749,13 @@
     },
     {
       "name": "@types/node",
-      "version": "26.4.1",
+      "version": "26.6.11",
       "license": "MIT",
       "location": "node_modules/@types/node"
     },
     {
       "name": "@types/nodemailer",
-      "version": "8.0.1",
+      "version": "8.0.2",
       "license": "MIT",
       "location": "node_modules/@types/nodemailer"
     },
@@ -1797,73 +1797,73 @@
     },
     {
       "name": "@typescript-eslint/eslint-plugin",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/eslint-plugin"
     },
     {
       "name": "ignore",
-      "version": "7.0.10",
+      "version": "7.0.17",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore"
     },
     {
       "name": "@typescript-eslint/parser",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/parser"
     },
     {
       "name": "@typescript-eslint/project-service",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/project-service"
     },
     {
       "name": "@typescript-eslint/scope-manager",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/scope-manager"
     },
     {
       "name": "@typescript-eslint/tsconfig-utils",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/tsconfig-utils"
     },
     {
       "name": "@typescript-eslint/type-utils",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/type-utils"
     },
     {
       "name": "@typescript-eslint/types",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/types"
     },
     {
       "name": "@typescript-eslint/typescript-estree",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/typescript-estree"
     },
     {
       "name": "semver",
-      "version": "7.8.5",
+      "version": "7.8.6",
       "license": "ISC",
       "location": "node_modules/@typescript-eslint/typescript-estree/node_modules/semver"
     },
     {
       "name": "@typescript-eslint/utils",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/utils"
     },
     {
       "name": "@typescript-eslint/visitor-keys",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/@typescript-eslint/visitor-keys"
     },
@@ -1875,31 +1875,37 @@
     },
     {
       "name": "@vitejs/plugin-vue",
-      "version": "6.0.8",
+      "version": "6.0.11",
       "license": "MIT",
       "location": "node_modules/@vitejs/plugin-vue"
     },
     {
       "name": "@volar/language-core",
-      "version": "2.4.28",
+      "version": "2.4.30",
       "license": "MIT",
       "location": "node_modules/@volar/language-core"
     },
     {
+      "name": "@volar/language-service",
+      "version": "2.4.30",
+      "license": "MIT",
+      "location": "node_modules/@volar/language-service"
+    },
+    {
       "name": "@volar/source-map",
-      "version": "2.4.28",
+      "version": "2.4.30",
       "license": "MIT",
       "location": "node_modules/@volar/source-map"
     },
     {
       "name": "@volar/typescript",
-      "version": "2.4.28",
+      "version": "2.4.30",
       "license": "MIT",
       "location": "node_modules/@volar/typescript"
     },
     {
       "name": "@vue/compiler-core",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/compiler-core"
     },
@@ -1911,13 +1917,13 @@
     },
     {
       "name": "@vue/compiler-dom",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/compiler-dom"
     },
     {
       "name": "@vue/compiler-sfc",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/compiler-sfc"
     },
@@ -1929,7 +1935,7 @@
     },
     {
       "name": "@vue/compiler-ssr",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/compiler-ssr"
     },
@@ -1941,37 +1947,37 @@
     },
     {
       "name": "@vue/language-core",
-      "version": "3.3.11",
+      "version": "3.3.14",
       "license": "MIT",
       "location": "node_modules/@vue/language-core"
     },
     {
       "name": "@vue/reactivity",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/reactivity"
     },
     {
       "name": "@vue/runtime-core",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/runtime-core"
     },
     {
       "name": "@vue/runtime-dom",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/runtime-dom"
     },
     {
       "name": "@vue/server-renderer",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/server-renderer"
     },
     {
       "name": "@vue/shared",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/shared"
     },
@@ -2522,12 +2528,6 @@
       "location": "node_modules/css-what"
     },
     {
-      "name": "cssesc",
-      "version": "3.0.0",
-      "license": "MIT",
-      "location": "node_modules/cssesc"
-    },
-    {
       "name": "csso",
       "version": "5.0.5",
       "license": "MIT",
@@ -2547,7 +2547,7 @@
     },
     {
       "name": "csstype",
-      "version": "3.2.3",
+      "version": "3.2.4",
       "license": "MIT",
       "location": "node_modules/csstype"
     },
@@ -2799,13 +2799,13 @@
     },
     {
       "name": "eslint",
-      "version": "10.11.0",
+      "version": "10.16.0",
       "license": "MIT",
       "location": "node_modules/eslint"
     },
     {
       "name": "eslint-plugin-vue",
-      "version": "10.11.1",
+      "version": "10.12.1",
       "license": "MIT",
       "location": "node_modules/eslint-plugin-vue"
     },
@@ -2997,7 +2997,7 @@
     },
     {
       "name": "file-type",
-      "version": "22.0.2",
+      "version": "22.3.0",
       "license": "MIT",
       "location": "node_modules/file-type"
     },
@@ -3129,7 +3129,7 @@
     },
     {
       "name": "globals",
-      "version": "17.12.0",
+      "version": "17.14.0",
       "license": "MIT",
       "location": "node_modules/globals"
     },
@@ -3177,7 +3177,7 @@
     },
     {
       "name": "hash-wasm",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "license": "MIT",
       "location": "node_modules/hash-wasm"
     },
@@ -3218,12 +3218,6 @@
       "location": "node_modules/hast-util-from-parse5"
     },
     {
-      "name": "hast-util-is-element",
-      "version": "3.0.0",
-      "license": "MIT",
-      "location": "node_modules/hast-util-is-element"
-    },
-    {
       "name": "hast-util-parse-selector",
       "version": "4.0.0",
       "license": "MIT",
@@ -3255,7 +3249,7 @@
     },
     {
       "name": "hast-util-to-text",
-      "version": "4.0.2",
+      "version": "4.0.5",
       "license": "MIT",
       "location": "node_modules/hast-util-to-text"
     },
@@ -3273,7 +3267,7 @@
     },
     {
       "name": "hono",
-      "version": "4.13.20",
+      "version": "4.13.23",
       "license": "MIT",
       "location": "node_modules/hono"
     },
@@ -4053,7 +4047,7 @@
     },
     {
       "name": "nodemailer",
-      "version": "10.3.0",
+      "version": "10.6.1",
       "license": "MIT-0",
       "location": "node_modules/nodemailer"
     },
@@ -4143,7 +4137,7 @@
     },
     {
       "name": "otplib",
-      "version": "13.5.0",
+      "version": "13.6.0",
       "license": "MIT",
       "location": "node_modules/otplib"
     },
@@ -4197,19 +4191,19 @@
     },
     {
       "name": "parse5-sax-parser",
-      "version": "8.0.0",
+      "version": "8.0.1",
       "license": "MIT",
       "location": "node_modules/parse5-sax-parser"
     },
     {
       "name": "entities",
-      "version": "8.0.0",
+      "version": "9.0.0",
       "license": "BSD-2-Clause",
       "location": "node_modules/parse5-sax-parser/node_modules/entities"
     },
     {
       "name": "parse5",
-      "version": "8.0.1",
+      "version": "8.1.1",
       "license": "MIT",
       "location": "node_modules/parse5-sax-parser/node_modules/parse5"
     },
@@ -4305,7 +4299,7 @@
     },
     {
       "name": "postcss-selector-parser",
-      "version": "7.1.6",
+      "version": "7.2.1",
       "license": "MIT",
       "location": "node_modules/postcss-selector-parser"
     },
@@ -4317,7 +4311,7 @@
     },
     {
       "name": "prettier",
-      "version": "3.9.6",
+      "version": "3.10.1",
       "license": "MIT",
       "location": "node_modules/prettier"
     },
@@ -4785,7 +4779,7 @@
     },
     {
       "name": "source-map-js",
-      "version": "1.2.2",
+      "version": "1.2.4",
       "license": "BSD-3-Clause",
       "location": "node_modules/source-map-js"
     },
@@ -4869,7 +4863,7 @@
     },
     {
       "name": "strtok3",
-      "version": "10.3.5",
+      "version": "10.8.0",
       "license": "MIT",
       "location": "node_modules/strtok3"
     },
@@ -4905,7 +4899,7 @@
     },
     {
       "name": "tar",
-      "version": "7.5.22",
+      "version": "7.5.24",
       "license": "BlueOak-1.0.0",
       "location": "node_modules/tar"
     },
@@ -4965,7 +4959,7 @@
     },
     {
       "name": "token-types",
-      "version": "6.1.2",
+      "version": "6.2.0",
       "license": "MIT",
       "location": "node_modules/token-types"
     },
@@ -5001,7 +4995,7 @@
     },
     {
       "name": "tsx",
-      "version": "4.23.13",
+      "version": "4.23.15",
       "license": "MIT",
       "location": "node_modules/tsx"
     },
@@ -5043,7 +5037,7 @@
     },
     {
       "name": "typescript-eslint",
-      "version": "8.70.1",
+      "version": "8.74.0",
       "license": "MIT",
       "location": "node_modules/typescript-eslint"
     },
@@ -5055,7 +5049,7 @@
     },
     {
       "name": "uint8array-extras",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "license": "MIT",
       "location": "node_modules/uint8array-extras"
     },
@@ -5079,7 +5073,7 @@
     },
     {
       "name": "undici-types",
-      "version": "8.3.0",
+      "version": "8.9.0",
       "license": "MIT",
       "location": "node_modules/undici-types"
     },
@@ -5108,12 +5102,6 @@
       "location": "node_modules/unifont"
     },
     {
-      "name": "unist-util-find-after",
-      "version": "5.0.0",
-      "license": "MIT",
-      "location": "node_modules/unist-util-find-after"
-    },
-    {
       "name": "unist-util-is",
       "version": "6.0.1",
       "license": "MIT",
@@ -5139,13 +5127,13 @@
     },
     {
       "name": "unist-util-visit",
-      "version": "5.1.0",
+      "version": "5.2.0",
       "license": "MIT",
       "location": "node_modules/unist-util-visit"
     },
     {
       "name": "unist-util-visit-parents",
-      "version": "6.0.2",
+      "version": "6.1.0",
       "license": "MIT",
       "location": "node_modules/unist-util-visit-parents"
     },
@@ -5240,6 +5228,30 @@
       "location": "node_modules/vitefu"
     },
     {
+      "name": "vscode-jsonrpc",
+      "version": "10.0.2",
+      "license": "MIT",
+      "location": "node_modules/vscode-jsonrpc"
+    },
+    {
+      "name": "vscode-languageserver-protocol",
+      "version": "3.18.7",
+      "license": "MIT",
+      "location": "node_modules/vscode-languageserver-protocol"
+    },
+    {
+      "name": "vscode-languageserver-textdocument",
+      "version": "1.0.16",
+      "license": "MIT",
+      "location": "node_modules/vscode-languageserver-textdocument"
+    },
+    {
+      "name": "vscode-languageserver-types",
+      "version": "3.18.6",
+      "license": "MIT",
+      "location": "node_modules/vscode-languageserver-types"
+    },
+    {
       "name": "vscode-uri",
       "version": "3.2.0",
       "license": "MIT",
@@ -5247,7 +5259,7 @@
     },
     {
       "name": "vue",
-      "version": "3.5.42",
+      "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/vue"
     },
@@ -5271,7 +5283,7 @@
     },
     {
       "name": "vue-tsc",
-      "version": "3.3.11",
+      "version": "3.3.14",
       "license": "MIT",
       "location": "node_modules/vue-tsc"
     },
@@ -5451,7 +5463,7 @@
     },
     {
       "name": "semver",
-      "version": "7.8.5",
+      "version": "7.8.6",
       "license": "ISC",
       "location": "packages/theme-tools/node_modules/semver"
     }

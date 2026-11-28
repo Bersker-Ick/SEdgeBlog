@@ -245,8 +245,10 @@ ALTER TABLE go_artifact_builds ADD COLUMN builder_task_id TEXT;
 
 | 项 | 状态 | 说明 |
 |---|---|---|
+| 2 GiB 实例峰值内存实测 | **未执行** | 本机没有可用容器运行时，也没有 2 GiB 目标机；P6a 只完成了服务端全链路的进程内验收。 |
+| 真实 Windows 上的完整构建 | **未执行** | 本机未开启符号链接权限，`apps/site/scripts/build.mjs` 创建 `node_modules` 链接时报 `EPERM`；`doctor` 的前提项已在本机用 Node 24.20.0 全绿。 |
 | 主题预览接入 builder | **本轮不做** | 预览仍走容器/runner；本通道只接发布。后台在 preview 请求上返回 `BUILDER_UNSUPPORTED` 或保持容器路径，写进交接。 |
-| 构建器分发包与自更新（P6b） | 可选 | 未做时明确标注，命令保持「从仓库检出运行」。 |
+| 构建器分发包与自更新（P6b） | 可选，**未做** | 命令保持「从仓库检出运行」。 |
 | 严格模式（trusted-local） | 后续选项 | 需要核心支持多构建运行时集合，改动面见 4.3。 |
 | 多设备负载均衡 | 不做 | 先只支持「一台在职」，其余置 standby。 |
 | 托盘/安装器 | 不做 | 命令行 + 可选本机状态页。 |

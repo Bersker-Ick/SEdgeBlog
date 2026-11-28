@@ -1,5 +1,16 @@
 # SEdgeBlog 执行进度
 
+## Windows 本机构建器·P6 端到端验收（2026-11-29，部分完成）
+
+- **做了什么**：新增 `internal/build` 的外部测试 `TestDeviceBuildEndToEnd`，用真实设备通道跑完「配对 → 冻结入队 → claim → 下载两份输入并核对 sha256 → 上传产物 → 服务端解包复验 → finalize」全链路，断言产物目录里有 `index.html`/`_headers`/`release.json`，且 manifest 的 `builtBy` 记录了设备名。四类场景中「重复上传」「设备超时」「租约回收」由 P2 的用例覆盖，「正常发布」由本用例覆盖。
+- **怎么验证的**：WSL 中 `go test -count=1 -race -run TestDeviceBuildEndToEnd ./internal/build/` 通过（2.5s）。完整回归见 P1–P5 各节与证据文件。
+- **没做的部分（明确标注，不当成通过）**：
+  - 2 GiB 实例上的核心峰值内存实测：本机没有可用的 Docker 守护进程，也没有 2 GiB 目标机；
+  - 真实 Windows 上的 Astro 构建：本机无符号链接权限，`apps/site/scripts/build.mjs` 创建 `node_modules` 链接时报 `EPERM`；
+  - 主题预览接入本通道：本轮明确不做（预览仍走容器）；
+  - P6b 分发包与自更新：未做，命令保持「从仓库检出运行」；
+  - 四类场景的「断网」只在协议层用退避与幂等测试覆盖，没有在真实设备上拔网线复现。
+
 ## Windows 本机构建器·P5 后台管理界面（2026-11-29）
 
 - **做了什么**：新增 `apps/admin/src/views/Builder.vue`：构建位置单选与回退开关（文案写明「关闭回退时设备离线会直接失败」）、一次性配对码生成与复制、设备列表（名称/平台/提交/状态/最近心跳/当前任务）与撤销、最近构建任务表（状态/尝试/设备/失败原因）。`routes.ts` 加 `/builder`，`App.vue` 导航加「本机构建器」（owner/admin）。`release-status.ts` 认识 `awaiting_builder`，`ReleaseRow.vue` 显示「本次由本机构建器「设备」（平台）构建」。Go 侧发布列表/详情新增 `builtBy`（读 `go_artifact_builds.built_by`），注意力筛选包含 `awaiting_builder`。

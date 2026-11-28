@@ -4,11 +4,11 @@
 
 ## Windows 本机构建器（2026-11-29）
 
-当前阶段：**P5 完成，P6 待做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
+当前阶段：**P0–P5 完成，P6a 部分完成（服务端全链路已验，2 GiB 峰值与真实 Windows 构建未做），P6b 未做**。基线 `b248dc4/main`（fork 远端 `origin`），任务书 `prompt-windows-builder.md`。
 
-- 已合并：P0 设计与契约、P1 设备配对/令牌、P2 任务队列与产物复验、P3 构建位置与 `awaiting_builder`、P4 `apps/builder` 客户端、P5 后台「本机构建器」页面与发布记录的 `builtBy`（含 Go 发布列表/详情的 `built_by`）。
-- 下一步：P6a——在 2 GiB 预算下跑完整发布并记录核心峰值，覆盖正常、断网、重复上传、设备超时四类场景，证据写入 `docs/evidence/`；P6b 分发包与自更新是可选，不做要明确标注。
-- 未闭合风险：还没有一次真实设备→服务器的端到端发布（P6a）；主题预览不接入本通道；`build.Retry` 不支持 builder 任务；分发包与自更新（P6b）未做；严格模式（`trusted-local`）只写进设计文档；窄屏/键盘可达的人工核对留给 `browser-e2e`。
+- 已合并：P0 设计与契约、P1 设备配对/令牌、P2 任务队列与产物复验、P3 构建位置与 `awaiting_builder`、P4 `apps/builder` 客户端、P5 后台页面与发布记录 `builtBy`、P6a 的设备通道端到端测试。
+- 下一步（按优先级）：① 在 2 GiB 目标机或 `--memory=2g` 容器里跑一次完整发布并记录核心峰值；② 在允许符号链接的 Windows 主机上真跑一次 `sedge-builder run`；③ 决定是否做 P6b 分发包与自更新；④ 若要做预览接入，需先冻结新的契约。
+- 未闭合风险：没有真实设备→服务器的端到端发布证据；`runtimeDigest` 跨平台一致性只由 `doctor` 的前提项覆盖，没有跨机器构建产物对照；主题预览不接入；`build.Retry` 不支持 builder 任务；严格模式（`trusted-local`）只写进设计文档；窄屏/键盘可达的人工核对留给 `browser-e2e`。
 
 ## Go 依赖升级（2026-11-23）
 

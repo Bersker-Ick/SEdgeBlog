@@ -191,3 +191,27 @@ $ node --import tsx tools/migration/export-go-contracts.ts
     TEST=0
 
 未在本机执行：窄屏与键盘可达的 Playwright 人工核对（本机无可用浏览器运行环境），交给 CI 的 browser-e2e。
+
+## P6a · 端到端验收（本机可执行部分）
+
+    $ go test -count=1 -race -run TestDeviceBuildEndToEnd ./internal/build/
+    ok  github.com/Sorkai/SEdgeBlog/apps/core-go/internal/build  2.504s
+
+用例覆盖的链路：创建配对码 → 配对设备 → 冻结入队（bundle.json + theme.zip 落盘）→ 设备 claim 并在租约内下载两份输入并核对 sha256 → 上传 zip → 服务端解包、复验（必需文件/内容路由/pagefind/head/保留路径）→ finalize 写 `_headers`、`release.json`、manifest。断言：`builtBy` 记录设备名、`go_artifact_builds.builder_task_id` 有值、产物目录含 `index.html`。
+
+四类场景的归属：
+
+| 场景 | 证据 |
+|---|---|
+| 正常发布 | 本用例 |
+| 重复上传 | P2 `TestUploadIsIdempotentAndRejectsDifferentDigest` |
+| 设备超时 | P2 `TestClaimServesFrozenInputsAndExpiresToQueue`（attempt 递增到 failed）|
+| 断网 | P2 退避与幂等上传用例；没有真机拔网线复现 |
+
+未执行（不得当成通过）：
+
+- 2 GiB 实例上的 `docker stats`/`dmesg` 峰值：本机 Docker 守护进程未运行，也没有 2 GiB 目标机。
+- 真实 Windows 上的 Astro 构建：`apps/site/scripts/build.mjs` 在本机因无符号链接权限报 `EPERM`；Node 24.20.0 下的 `doctor` 已全绿，但构建本身没有跑成。
+- P6b 分发包与自更新：未做。
+
+结论：服务端对设备产物的完整复验与 finalize 链路已验证；「在低配服务器上实际省下多少内存」与「Windows 上真的能构建出站点」两件事仍缺真机证据，交接与设计文档都已标注。

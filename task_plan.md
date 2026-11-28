@@ -10,7 +10,7 @@
 - [x] P3 发布状态机接线：冻结时按 placement 选设备、无设备 `409 BUILDER_UNAVAILABLE`、`awaiting_builder`、撤销/超时走既有失败收敛。
 - [x] P4 Windows 客户端 `apps/builder`：`pair`/`run`/`--once`/`status`/`doctor`，自检前置、sha256 预校验、断网退避、日志不入库。
 - [x] P5 后台 UI：设备列表、生成配对码、撤销、任务表、`build.placement` 设置、`awaiting_builder` 显示与 `built_by`。
-- [ ] P6 端到端验收：2 GiB 预算下的核心峰值、四类场景证据；分发包与自更新为可选项，未做需明确标注。
+- [ ] P6 端到端验收：服务端全链路测试已通过；**2 GiB 实例峰值内存与真实 Windows 上的完整构建未做**（本机无容器运行时、无符号链接权限），四类场景的断网只做了协议层覆盖；分发包与自更新未做。
 
 边界：主题预览仍走容器；Node 兼容核心返回 `409 BUILDER_UNSUPPORTED`；严格模式（`trusted-local`）只写进设计文档，不在本轮实现。
 

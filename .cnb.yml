@@ -89,6 +89,74 @@
   - '!(**/*.md)'
   - '!*.md'
 
+# ── 镜像的依赖路径 ─────────────────────────────────────────────────────────
+#
+# 按各 Dockerfile 的 COPY 指令列，不是按目录猜。改这里之前先看对应 Dockerfile。
+# 分三组是因为六条镜像的技术栈并不相同：改 Go 业务代码时再重建 Node 兼容镜像
+# 纯属白跑，改后台前端时重建 runner / media / upload 同理。
+#
+# 粒度是「技术栈」而不是「单个包」：Go 五条镜像共用 apps/core-go 这一个 module，
+# Dockerfile.runner 与 Dockerfile.upload 直接 `COPY apps/core-go ./`，所以改
+# internal/ 下任何包都必须重建它们；media 虽然只 COPY 六个子目录，这里仍归入
+# Go 组——多跑一条的代价远小于漏建一条。
+#
+# docs 下两份 Go 许可产物被所有 Go 镜像 COPY（`/usr/share/licenses/sedge/`），
+# 所以它们必须出现在 Go 组的路径里，不能按「docs 都是文档」一概排除。
+
+# Node 技术栈：admin 后台、站点、Node 兼容核心、共享包、主题、入口脚本。
+.x-paths-node: &paths-node
+  - 'package.json'
+  - 'package-lock.json'
+  - 'tsconfig.json'
+  - 'apps/admin/**'
+  - 'apps/site/**'
+  - 'apps/server/**'
+  - 'packages/**'
+  - 'themes/**'
+  - 'tools/theme-runner-entry.ts'
+  - 'tools/theme-runner.ts'
+  - 'tools/manage.ts'
+  - 'tools/import-halo.ts'
+  - 'tools/recover-account.ts'
+  - 'tools/executor-entry.ts'
+  - 'tools/executor-io.ts'
+  - 'tools/executor-warm.ts'
+  - 'tools/executor-warm-bridge.ts'
+  - 'Dockerfile.theme-builder'
+  - 'Dockerfile*'
+  - 'tools/ci/build-image.sh'
+
+# Go 技术栈：core 二进制、各执行器、两份许可产物。
+.x-paths-go: &paths-go
+  - 'apps/core-go/**'
+  - 'docs/go-third-party-notices.txt'
+  - 'docs/go-dependency-licenses.json'
+  - 'Dockerfile*'
+  - 'tools/ci/build-image.sh'
+
+# core 是双栈：Dockerfile.core 既构建 admin 静态产物，也编译 Go 二进制。
+# 锚点没法把两个列表拼起来，所以并集单独列一份。
+.x-paths-full: &paths-full
+  - 'package.json'
+  - 'package-lock.json'
+  - 'tsconfig.json'
+  - 'apps/admin/**'
+  - 'apps/site/**'
+  - 'apps/server/**'
+  - 'apps/core-go/**'
+  - 'packages/**'
+  - 'themes/**'
+  - 'tools/theme-runner-entry.ts'
+  - 'tools/theme-runner.ts'
+  - 'tools/manage.ts'
+  - 'tools/import-halo.ts'
+  - 'tools/recover-account.ts'
+  - 'docs/go-third-party-notices.txt'
+  - 'docs/go-dependency-licenses.json'
+  - 'Dockerfile.theme-builder'
+  - 'Dockerfile*'
+  - 'tools/ci/build-image.sh'
+
 main:
   push:
     - &validate
@@ -142,7 +210,7 @@ main:
     # 见文件头第 2 条。
     - &container-node-compat
       name: container-node-compat
-      ifModify: *not-docs
+      ifModify: *paths-node
       docker:
         image: node:24-bookworm
       services:
@@ -320,7 +388,7 @@ main:
     # 并在构建历史里确认同一个 sha 的 validate 是绿的。
     - &image-core
       name: image-core
-      ifModify: *not-docs
+      ifModify: *paths-full
       docker:
         image: debian:bookworm-slim
       services:
@@ -332,7 +400,7 @@ main:
 
     - &image-runner
       name: image-runner
-      ifModify: *not-docs
+      ifModify: *paths-go
       docker:
         image: debian:bookworm-slim
       services:
@@ -344,7 +412,7 @@ main:
 
     - &image-executor
       name: image-executor
-      ifModify: *not-docs
+      ifModify: *paths-node
       docker:
         image: debian:bookworm-slim
       services:
@@ -356,7 +424,7 @@ main:
 
     - &image-media
       name: image-media
-      ifModify: *not-docs
+      ifModify: *paths-go
       docker:
         image: debian:bookworm-slim
       services:
@@ -368,7 +436,7 @@ main:
 
     - &image-upload
       name: image-upload
-      ifModify: *not-docs
+      ifModify: *paths-go
       docker:
         image: debian:bookworm-slim
       services:
@@ -380,7 +448,7 @@ main:
 
     - &image-node
       name: image-node
-      ifModify: *not-docs
+      ifModify: *paths-node
       docker:
         image: debian:bookworm-slim
       services:

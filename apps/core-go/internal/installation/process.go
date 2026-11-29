@@ -222,7 +222,10 @@ func (p *Process) Healthy(ctx context.Context) bool {
 	if !running || client == nil {
 		return false
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+p.Upstream+"/.sedge-console-probe", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+p.Upstream+"/.sedge-console-probe", nil)
+	if err != nil {
+		return false
+	}
 	req.Header.Set("X-Sedge-Control", key)
 	response, err := client.Do(req)
 	if err != nil {

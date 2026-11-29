@@ -265,7 +265,8 @@ func TestNewIDIsRandomAndMustIDMatches(t *testing.T) {
 	if id == other || len(id) != 36 || id[14] != '4' || (id[19] != '8' && id[19] != '9' && id[19] != 'a' && id[19] != 'b') {
 		t.Fatal("unexpected identifier", id, other)
 	}
-	if MustID() == MustID() {
+	first, second := MustID(), MustID()
+	if first == second {
 		t.Fatal("identifiers repeated")
 	}
 }

@@ -179,7 +179,7 @@ func (s *Service) RegisterDocuments(mux *http.ServeMux) {
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><body style="font:18px system-ui;max-width:36rem;margin:4rem auto;padding:1rem"><h1>%s</h1><form method="post"><input type="hidden" name="token" value="%s"><button type="submit">%s</button></form></body></html>`, label, label, token, label)
+			fmt.Fprintf(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><body style="font:18px system-ui;max-width:36rem;margin:4rem auto;padding:1rem"><h1>%s</h1><form method="post"><input type="hidden" name="token" value="%s"><button type="submit">%s</button></form></body></html>`, label, label, html.EscapeString(token), label)
 		})
 		mux.HandleFunc("POST "+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Referrer-Policy", "no-referrer")

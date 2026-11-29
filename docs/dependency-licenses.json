@@ -117,109 +117,109 @@
     },
     {
       "name": "@aws-sdk/checksums",
-      "version": "3.1000.29",
+      "version": "3.1002.7",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/checksums"
     },
     {
       "name": "@aws-sdk/client-s3",
-      "version": "3.1127.0",
+      "version": "3.1179.0",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/client-s3"
     },
     {
       "name": "@aws-sdk/core",
-      "version": "3.977.9",
+      "version": "3.981.2",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/core"
     },
     {
       "name": "bowser",
-      "version": "2.14.1",
+      "version": "2.15.1",
       "license": "MIT",
       "location": "node_modules/@aws-sdk/core/node_modules/bowser"
     },
     {
       "name": "@aws-sdk/credential-provider-env",
-      "version": "3.972.70",
+      "version": "3.972.86",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-env"
     },
     {
       "name": "@aws-sdk/credential-provider-http",
-      "version": "3.972.72",
+      "version": "3.972.88",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-http"
     },
     {
       "name": "@aws-sdk/credential-provider-ini",
-      "version": "3.973.15",
+      "version": "3.973.32",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-ini"
     },
     {
       "name": "@aws-sdk/credential-provider-login",
-      "version": "3.972.77",
+      "version": "3.972.94",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-login"
     },
     {
       "name": "@aws-sdk/credential-provider-node",
-      "version": "3.972.82",
+      "version": "3.972.99",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-node"
     },
     {
       "name": "@aws-sdk/credential-provider-process",
-      "version": "3.972.70",
+      "version": "3.972.86",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-process"
     },
     {
       "name": "@aws-sdk/credential-provider-sso",
-      "version": "3.973.14",
+      "version": "3.973.30",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-sso"
     },
     {
       "name": "@aws-sdk/credential-provider-web-identity",
-      "version": "3.972.76",
+      "version": "3.972.92",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/credential-provider-web-identity"
     },
     {
       "name": "@aws-sdk/middleware-sdk-s3",
-      "version": "3.972.75",
+      "version": "3.972.92",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/middleware-sdk-s3"
     },
     {
       "name": "@aws-sdk/nested-clients",
-      "version": "3.997.44",
+      "version": "3.998.5",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/nested-clients"
     },
     {
       "name": "@aws-sdk/signature-v4-multi-region",
-      "version": "3.996.46",
+      "version": "3.996.52",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/signature-v4-multi-region"
     },
     {
       "name": "@aws-sdk/token-providers",
-      "version": "3.1116.0",
+      "version": "3.1177.0",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/token-providers"
     },
     {
       "name": "@aws-sdk/types",
-      "version": "3.974.5",
+      "version": "3.975.1",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/types"
     },
     {
       "name": "@aws-sdk/xml-builder",
-      "version": "3.972.40",
+      "version": "3.972.43",
       "license": "Apache-2.0",
       "location": "node_modules/@aws-sdk/xml-builder"
     },
@@ -375,7 +375,7 @@
     },
     {
       "name": "@cloudflare/kv-asset-handler",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "license": "MIT OR Apache-2.0",
       "location": "node_modules/@cloudflare/kv-asset-handler"
     },
@@ -387,33 +387,45 @@
     },
     {
       "name": "@cloudflare/workerd-darwin-64",
-      "version": "1.20261023.1",
+      "version": "1.20261127.1",
       "license": "Apache-2.0",
       "location": "node_modules/@cloudflare/workerd-darwin-64"
     },
     {
       "name": "@cloudflare/workerd-darwin-arm64",
-      "version": "1.20261023.1",
+      "version": "1.20261127.1",
       "license": "Apache-2.0",
       "location": "node_modules/@cloudflare/workerd-darwin-arm64"
     },
     {
       "name": "@cloudflare/workerd-linux-64",
-      "version": "1.20261023.1",
+      "version": "1.20261127.1",
       "license": "Apache-2.0",
       "location": "node_modules/@cloudflare/workerd-linux-64"
     },
     {
       "name": "@cloudflare/workerd-linux-arm64",
-      "version": "1.20261023.1",
+      "version": "1.20261127.1",
       "license": "Apache-2.0",
       "location": "node_modules/@cloudflare/workerd-linux-arm64"
     },
     {
       "name": "@cloudflare/workerd-windows-64",
-      "version": "1.20261023.1",
+      "version": "1.20261127.1",
       "license": "Apache-2.0",
       "location": "node_modules/@cloudflare/workerd-windows-64"
+    },
+    {
+      "name": "@cloudflare/workers-utils",
+      "version": "0.59.0",
+      "license": "MIT OR Apache-2.0",
+      "location": "node_modules/@cloudflare/workers-utils"
+    },
+    {
+      "name": "undici",
+      "version": "7.30.2",
+      "license": "MIT",
+      "location": "node_modules/@cloudflare/workers-utils/node_modules/undici"
     },
     {
       "name": "@codemirror/autocomplete",
@@ -951,7 +963,7 @@
     },
     {
       "name": "@jridgewell/resolve-uri",
-      "version": "3.1.2",
+      "version": "3.1.3",
       "license": "MIT",
       "location": "node_modules/@jridgewell/resolve-uri"
     },
@@ -1035,145 +1047,145 @@
     },
     {
       "name": "@milkdown/components",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/components"
     },
     {
       "name": "nanoid",
-      "version": "6.0.1",
+      "version": "6.0.2",
       "license": "MIT",
       "location": "node_modules/@milkdown/components/node_modules/nanoid"
     },
     {
       "name": "@milkdown/core",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/core"
     },
     {
       "name": "@milkdown/ctx",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/ctx"
     },
     {
       "name": "@milkdown/exception",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/exception"
     },
     {
       "name": "@milkdown/kit",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/kit"
     },
     {
       "name": "@milkdown/plugin-block",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-block"
     },
     {
       "name": "@milkdown/plugin-clipboard",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-clipboard"
     },
     {
       "name": "@milkdown/plugin-cursor",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-cursor"
     },
     {
       "name": "@milkdown/plugin-diff",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-diff"
     },
     {
       "name": "@milkdown/plugin-history",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-history"
     },
     {
       "name": "@milkdown/plugin-indent",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-indent"
     },
     {
       "name": "@milkdown/plugin-listener",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-listener"
     },
     {
       "name": "@milkdown/plugin-slash",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-slash"
     },
     {
       "name": "@milkdown/plugin-streaming",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-streaming"
     },
     {
       "name": "@milkdown/plugin-tooltip",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-tooltip"
     },
     {
       "name": "@milkdown/plugin-trailing",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-trailing"
     },
     {
       "name": "@milkdown/plugin-upload",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/plugin-upload"
     },
     {
       "name": "@milkdown/preset-commonmark",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/preset-commonmark"
     },
     {
       "name": "@milkdown/preset-gfm",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/preset-gfm"
     },
     {
       "name": "@milkdown/prose",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/prose"
     },
     {
       "name": "@milkdown/transformer",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/transformer"
     },
     {
       "name": "@milkdown/utils",
-      "version": "7.22.1",
+      "version": "7.23.1",
       "license": "MIT",
       "location": "node_modules/@milkdown/utils"
     },
     {
       "name": "nanoid",
-      "version": "6.0.1",
+      "version": "6.0.2",
       "license": "MIT",
       "location": "node_modules/@milkdown/utils/node_modules/nanoid"
     },
@@ -1197,7 +1209,7 @@
     },
     {
       "name": "@ocavue/utils",
-      "version": "1.7.0",
+      "version": "1.13.0",
       "license": "MIT",
       "location": "node_modules/@ocavue/utils"
     },
@@ -1617,7 +1629,7 @@
     },
     {
       "name": "@smithy/fetch-http-handler",
-      "version": "5.8.0",
+      "version": "5.8.1",
       "license": "Apache-2.0",
       "location": "node_modules/@smithy/fetch-http-handler"
     },
@@ -1629,7 +1641,7 @@
     },
     {
       "name": "@smithy/signature-v4",
-      "version": "5.7.3",
+      "version": "5.7.5",
       "license": "Apache-2.0",
       "location": "node_modules/@smithy/signature-v4"
     },
@@ -1719,7 +1731,7 @@
     },
     {
       "name": "@types/lodash",
-      "version": "4.17.25",
+      "version": "4.17.28",
       "license": "MIT",
       "location": "node_modules/@types/lodash"
     },
@@ -1752,6 +1764,18 @@
       "version": "26.6.11",
       "license": "MIT",
       "location": "node_modules/@types/node"
+    },
+    {
+      "name": "@types/node-fetch",
+      "version": "2.6.13",
+      "license": "MIT",
+      "location": "node_modules/@types/node-fetch"
+    },
+    {
+      "name": "form-data",
+      "version": "4.0.6",
+      "license": "MIT",
+      "location": "node_modules/@types/node-fetch/node_modules/form-data"
     },
     {
       "name": "@types/nodemailer",
@@ -1794,6 +1818,18 @@
       "version": "8.18.1",
       "license": "MIT",
       "location": "node_modules/@types/ws"
+    },
+    {
+      "name": "@types/yargs",
+      "version": "17.0.24",
+      "license": "MIT",
+      "location": "node_modules/@types/yargs"
+    },
+    {
+      "name": "@types/yargs-parser",
+      "version": "21.0.3",
+      "license": "MIT",
+      "location": "node_modules/@types/yargs-parser"
     },
     {
       "name": "@typescript-eslint/eslint-plugin",
@@ -1980,6 +2016,12 @@
       "version": "3.5.46",
       "license": "MIT",
       "location": "node_modules/@vue/shared"
+    },
+    {
+      "name": "abort-controller",
+      "version": "3.0.0",
+      "license": "MIT",
+      "location": "node_modules/abort-controller"
     },
     {
       "name": "acorn",
@@ -2282,12 +2324,6 @@
       "location": "node_modules/better-sqlite3"
     },
     {
-      "name": "blake3-wasm",
-      "version": "2.1.5",
-      "license": "MIT",
-      "location": "node_modules/blake3-wasm"
-    },
-    {
       "name": "boolbase",
       "version": "1.0.0",
       "license": "ISC",
@@ -2354,6 +2390,12 @@
       "location": "node_modules/ccount"
     },
     {
+      "name": "chalk",
+      "version": "5.3.0",
+      "license": "MIT",
+      "location": "node_modules/chalk"
+    },
+    {
       "name": "character-entities",
       "version": "2.0.2",
       "license": "MIT",
@@ -2394,6 +2436,30 @@
       "version": "6.0.0",
       "license": "ISC",
       "location": "node_modules/cliui"
+    },
+    {
+      "name": "cloudflare",
+      "version": "5.2.0",
+      "license": "Apache-2.0",
+      "location": "node_modules/cloudflare"
+    },
+    {
+      "name": "@types/node",
+      "version": "18.19.130",
+      "license": "MIT",
+      "location": "node_modules/cloudflare/node_modules/@types/node"
+    },
+    {
+      "name": "agentkeepalive",
+      "version": "4.6.0",
+      "license": "MIT",
+      "location": "node_modules/cloudflare/node_modules/agentkeepalive"
+    },
+    {
+      "name": "undici-types",
+      "version": "5.26.5",
+      "license": "MIT",
+      "location": "node_modules/cloudflare/node_modules/undici-types"
     },
     {
       "name": "clsx",
@@ -2642,6 +2708,12 @@
       "location": "node_modules/devlop"
     },
     {
+      "name": "devtools-protocol",
+      "version": "0.0.1182435",
+      "license": "BSD-3-Clause",
+      "location": "node_modules/devtools-protocol"
+    },
+    {
       "name": "diff",
       "version": "9.0.0",
       "license": "BSD-3-Clause",
@@ -2685,7 +2757,7 @@
     },
     {
       "name": "dompurify",
-      "version": "3.4.17",
+      "version": "3.5.0",
       "license": "(MPL-2.0 OR Apache-2.0)",
       "location": "node_modules/dompurify"
     },
@@ -2694,6 +2766,12 @@
       "version": "3.2.2",
       "license": "BSD-2-Clause",
       "location": "node_modules/domutils"
+    },
+    {
+      "name": "dotenv",
+      "version": "16.3.1",
+      "license": "BSD-2-Clause",
+      "location": "node_modules/dotenv"
     },
     {
       "name": "dset",
@@ -2906,6 +2984,12 @@
       "location": "node_modules/esutils"
     },
     {
+      "name": "event-target-shim",
+      "version": "5.0.1",
+      "license": "MIT",
+      "location": "node_modules/event-target-shim"
+    },
+    {
       "name": "extend",
       "version": "3.0.2",
       "license": "MIT",
@@ -3056,10 +3140,22 @@
       "location": "node_modules/form-data"
     },
     {
+      "name": "form-data-encoder",
+      "version": "1.7.2",
+      "license": "MIT",
+      "location": "node_modules/form-data-encoder"
+    },
+    {
       "name": "safe-buffer",
       "version": "5.2.1",
       "license": "MIT",
       "location": "node_modules/form-data/node_modules/safe-buffer"
+    },
+    {
+      "name": "formdata-node",
+      "version": "4.4.1",
+      "license": "MIT",
+      "location": "node_modules/formdata-node"
     },
     {
       "name": "formstream",
@@ -3927,13 +4023,13 @@
     },
     {
       "name": "miniflare",
-      "version": "5.20261023.2-beta",
+      "version": "5.20261127.1-beta",
       "license": "MIT",
       "location": "node_modules/miniflare"
     },
     {
       "name": "undici",
-      "version": "7.30.1",
+      "version": "7.30.2",
       "license": "MIT",
       "location": "node_modules/miniflare/node_modules/undici"
     },
@@ -4032,6 +4128,18 @@
       "version": "8.9.2",
       "license": "MIT",
       "location": "node_modules/node-addon-api"
+    },
+    {
+      "name": "node-domexception",
+      "version": "1.0.0",
+      "license": "MIT",
+      "location": "node_modules/node-domexception"
+    },
+    {
+      "name": "node-fetch",
+      "version": "2.7.0",
+      "license": "MIT",
+      "location": "node_modules/node-fetch"
     },
     {
       "name": "node-fetch-native",
@@ -4353,7 +4461,7 @@
     },
     {
       "name": "prosemirror-changeset",
-      "version": "2.4.2",
+      "version": "2.4.6",
       "license": "MIT",
       "location": "node_modules/prosemirror-changeset"
     },
@@ -4371,7 +4479,7 @@
     },
     {
       "name": "prosemirror-dropcursor",
-      "version": "1.8.3",
+      "version": "1.8.4",
       "license": "MIT",
       "location": "node_modules/prosemirror-dropcursor"
     },
@@ -4383,13 +4491,13 @@
     },
     {
       "name": "prosemirror-history",
-      "version": "1.5.0",
+      "version": "1.5.2",
       "license": "MIT",
       "location": "node_modules/prosemirror-history"
     },
     {
       "name": "prosemirror-inputrules",
-      "version": "1.5.1",
+      "version": "1.7.0",
       "license": "MIT",
       "location": "node_modules/prosemirror-inputrules"
     },
@@ -4401,7 +4509,7 @@
     },
     {
       "name": "prosemirror-model",
-      "version": "1.25.11",
+      "version": "1.25.13",
       "license": "MIT",
       "location": "node_modules/prosemirror-model"
     },
@@ -4413,7 +4521,7 @@
     },
     {
       "name": "prosemirror-schema-list",
-      "version": "1.5.1",
+      "version": "1.6.1",
       "license": "MIT",
       "location": "node_modules/prosemirror-schema-list"
     },
@@ -4431,13 +4539,13 @@
     },
     {
       "name": "prosemirror-transform",
-      "version": "1.12.1",
+      "version": "1.12.7",
       "license": "MIT",
       "location": "node_modules/prosemirror-transform"
     },
     {
       "name": "prosemirror-view",
-      "version": "1.42.3",
+      "version": "1.44.0",
       "license": "MIT",
       "location": "node_modules/prosemirror-view"
     },
@@ -4976,6 +5084,12 @@
       "location": "node_modules/tough-cookie"
     },
     {
+      "name": "tr46",
+      "version": "0.0.3",
+      "license": "MIT",
+      "location": "node_modules/tr46"
+    },
+    {
       "name": "trim-lines",
       "version": "3.0.1",
       "license": "MIT",
@@ -5414,10 +5528,28 @@
       "location": "node_modules/web-namespaces"
     },
     {
+      "name": "web-streams-polyfill",
+      "version": "4.0.0-beta.3",
+      "license": "MIT",
+      "location": "node_modules/web-streams-polyfill"
+    },
+    {
+      "name": "webidl-conversions",
+      "version": "3.0.1",
+      "license": "BSD-2-Clause",
+      "location": "node_modules/webidl-conversions"
+    },
+    {
       "name": "whatwg-mimetype",
       "version": "3.0.0",
       "license": "MIT",
       "location": "node_modules/whatwg-mimetype"
+    },
+    {
+      "name": "whatwg-url",
+      "version": "5.0.0",
+      "license": "MIT",
+      "location": "node_modules/whatwg-url"
     },
     {
       "name": "which",
@@ -5445,15 +5577,21 @@
     },
     {
       "name": "workerd",
-      "version": "1.20261023.1",
+      "version": "1.20261127.1",
       "license": "Apache-2.0",
       "location": "node_modules/workerd"
     },
     {
       "name": "wrangler",
-      "version": "4.155.0",
+      "version": "4.169.1",
       "license": "MIT OR Apache-2.0",
       "location": "node_modules/wrangler"
+    },
+    {
+      "name": "undici",
+      "version": "7.30.2",
+      "license": "MIT",
+      "location": "node_modules/wrangler/node_modules/undici"
     },
     {
       "name": "wrap-ansi",

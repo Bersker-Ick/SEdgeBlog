@@ -224,9 +224,10 @@ async function action(
       e.status < 500 &&
       pending.value
     ) {
+      const key = pendingKey(pending.value, owner);
+      pending.value = null;
       try {
-        localStorage.removeItem(pendingKey(pending.value, owner));
-        pending.value = null;
+        localStorage.removeItem(key);
       } catch {}
     }
   } finally {

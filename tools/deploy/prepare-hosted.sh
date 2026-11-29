@@ -139,6 +139,11 @@ run_frozen() {
 
 # 3. 三份 JSON 与非根进程共享的配置目录，都要按 1000:1000 落盘。
 ids=''
+id_core=''
+id_runner=''
+id_executor=''
+id_media=''
+id_upload=''
 for role in core runner executor media upload; do
   id="$(image_id "$role")"
   [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || fail "sedge-$role 没有返回完整镜像 ID"

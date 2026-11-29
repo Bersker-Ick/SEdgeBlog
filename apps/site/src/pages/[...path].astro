@@ -36,22 +36,20 @@ const Content = templates[page.kind];
   redirect={route.type === 'redirect' ? route.canonical : undefined}
 >
   <Theme.Layout page={page}>
-    {
-      route.type === 'redirect' ? (
-        <section class="narrow">
-          <>
-            <h1>{route.title}</h1>
-            <p>
-              请前往<a href={route.canonical}>新的页面</a>。
-            </p>
-          </>
-        </section>
-      ) : route.type === 'safe-link' ||
-        page.content?.features?.template === 'safe-link' ? (
-        <SafeLink />
-      ) : (
-        <Content page={page} />
-      )
-    }
+    {route.type === 'redirect' ? (
+      <section class="narrow">
+        <>
+          <h1>{route.title}</h1>
+          <p>
+            请前往<a href={route.canonical}>新的页面</a>。
+          </p>
+        </>
+      </section>
+    ) : route.type === 'safe-link' ||
+      page.content?.features?.template === 'safe-link' ? (
+      <SafeLink />
+    ) : (
+      <Content page={page} />
+    )}
   </Theme.Layout>
 </Document>

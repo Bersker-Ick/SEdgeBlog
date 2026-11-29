@@ -29,38 +29,36 @@ const ordered = normalizeMetrics(items);
 ---
 
 <ul class="sdk-metrics" aria-label="文章数据">
-  {
-    ordered.map((key) => (
-      <li
-        class:list={['sdk-metric', `sdk-metric-${key}`]}
-        style={
-          key === 'heat' && Number.parseFloat(heatText) > 100
-            ? `color: ${heatColor}`
-            : undefined
-        }
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-          {key === 'views' && (
-            <>
-              <path d="M1 8s2.7-4.5 7-4.5S15 8 15 8s-2.7 4.5-7 4.5S1 8 1 8Z" />
-              <circle cx="8" cy="8" r="2.1" />
-            </>
-          )}
-          {key === 'comments' && <path d="M2 3h12v7.5H6.5L3 13.5V3Z" />}
-          {key === 'likes' && (
-            <path d="M4 7.5 8 2l1.4 3.3H14l-2.6 4.2L12.4 14 8 11.4 3.6 14l1-4.5L2 7.5h2Z" />
-          )}
-          {key === 'heat' && (
-            <path d="M8.5 1c.4 2.3 2.2 3 2.2 5.2 0 .9-.4 1.6-1 2.1.2-1.4-.6-2.6-1.7-3.4.2 1.6-.6 2.4-1.3 3.2-.7.8-1.1 1.6-1.1 2.5A3.4 3.4 0 0 0 9.2 14a4.1 4.1 0 0 0 4-4.1C13.2 6.2 10.6 4.2 8.5 1Z" />
-          )}
-        </svg>
-        <span class="sdk-metric-value" aria-hidden="true">
-          {key === 'heat' ? heatText : counts[key]}
-        </span>
-        <span class="sdk-visually-hidden">{labels[key]}</span>
-      </li>
-    ))
-  }
+  {ordered.map((key) => (
+    <li
+      class:list={['sdk-metric', `sdk-metric-${key}`]}
+      style={
+        key === 'heat' && Number.parseFloat(heatText) > 100
+          ? `color: ${heatColor}`
+          : undefined
+      }
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        {key === 'views' && (
+          <>
+            <path d="M1 8s2.7-4.5 7-4.5S15 8 15 8s-2.7 4.5-7 4.5S1 8 1 8Z" />
+            <circle cx="8" cy="8" r="2.1" />
+          </>
+        )}
+        {key === 'comments' && <path d="M2 3h12v7.5H6.5L3 13.5V3Z" />}
+        {key === 'likes' && (
+          <path d="M4 7.5 8 2l1.4 3.3H14l-2.6 4.2L12.4 14 8 11.4 3.6 14l1-4.5L2 7.5h2Z" />
+        )}
+        {key === 'heat' && (
+          <path d="M8.5 1c.4 2.3 2.2 3 2.2 5.2 0 .9-.4 1.6-1 2.1.2-1.4-.6-2.6-1.7-3.4.2 1.6-.6 2.4-1.3 3.2-.7.8-1.1 1.6-1.1 2.5A3.4 3.4 0 0 0 9.2 14a4.1 4.1 0 0 0 4-4.1C13.2 6.2 10.6 4.2 8.5 1Z" />
+        )}
+      </svg>
+      <span class="sdk-metric-value" aria-hidden="true">
+        {key === 'heat' ? heatText : counts[key]}
+      </span>
+      <span class="sdk-visually-hidden">{labels[key]}</span>
+    </li>
+  ))}
 </ul>
 
 <style>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
 import { api, send, ApiFailure } from '../api';
+import { confirmAction } from '../confirmation';
 import ErrorMessage from '../components/ErrorMessage.vue';
 
 type Engine = 'baidu' | 'indexnow' | 'google';
@@ -67,8 +69,12 @@ async function load() {
   }
 }
 async function save() {
-  if (!settings.value) return;
-  if (settings.value.engines.google && !settings.value.googleAcknowledged) {
+  if (!settings.value || busy.value) return;
+  if (
+    settings.value.enabled &&
+    settings.value.engines.google &&
+    !settings.value.googleAcknowledged
+  ) {
     error.value = new ApiFailure(
       400,
       'GOOGLE_ACK',
@@ -98,7 +104,22 @@ async function save() {
     busy.value = false;
   }
 }
-onMounted(load);
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (dirty.value) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+}
+onBeforeRouteLeave(
+  () => !dirty.value || confirmAction('推送设置尚未保存，确定离开？'),
+);
+onMounted(() => {
+  void load();
+  window.addEventListener('beforeunload', beforeUnload);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', beforeUnload);
+});
 </script>
 
 <template>

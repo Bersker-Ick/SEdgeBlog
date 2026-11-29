@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { confirmAction } from '../confirmation';
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type {
   AdminContent,
@@ -273,6 +273,10 @@ watch(query, (value) => {
     selected.value = [];
     void load();
   }, 250);
+});
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer);
+  loadId++;
 });
 watch([filter, group], () => {
   page.value = 1;

@@ -684,15 +684,21 @@ async function pollAi() {
   if (!aiJob.value || !['queued', 'running'].includes(aiJob.value.state))
     return;
   const jobId = aiJob.value.id;
+  const version = loadVersion;
   try {
     const jobs = await api<ExtensionJob[]>('/admin/extension-jobs');
-    if (aiJob.value?.id !== jobId) return;
+    if (version !== loadVersion || aiJob.value?.id !== jobId) return;
     aiJob.value = jobs.find((x) => x.id === jobId) || aiJob.value;
   } catch (e) {
+    if (version !== loadVersion) return;
     error.value = e;
     return;
   }
-  if (aiJob.value && ['queued', 'running'].includes(aiJob.value.state))
+  if (
+    version === loadVersion &&
+    aiJob.value &&
+    ['queued', 'running'].includes(aiJob.value.state)
+  )
     aiTimer = setTimeout(pollAi, 4000);
 }
 async function summarize() {

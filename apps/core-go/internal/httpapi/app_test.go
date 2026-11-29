@@ -28,4 +28,13 @@ func TestIntegratedRoutesRequireAuthentication(t *testing.T) {
 			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 		}
 	}
+
+	// Cross-site POST without Origin header must still be blocked via Sec-Fetch-Site.
+	cross := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
+	cross.Header.Set("Sec-Fetch-Site", "cross-site")
+	crossW := httptest.NewRecorder()
+	app.Handler().ServeHTTP(crossW, cross)
+	if crossW.Code != 403 {
+		t.Fatalf("expected 403 on cross-site POST, got %d %s", crossW.Code, crossW.Body.String())
+	}
 }

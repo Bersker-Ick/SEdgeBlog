@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -29,7 +30,9 @@ func (c *Console) finishAppliedChange(ctx context.Context, journal changeJournal
 		return false
 	}
 	if err := c.completeChange(journal, state); err != nil {
-		_ = c.process.Stop(ctx)
+		if stopErr := c.process.Stop(ctx); stopErr != nil {
+			slog.Error("installation: failed to stop child after incomplete change", "error", stopErr)
+		}
 		return false
 	}
 	return true
@@ -99,7 +102,9 @@ func (c *Console) configure(w http.ResponseWriter, r *http.Request) {
 	if site != nil {
 		var before map[string]any
 		if json.Unmarshal(journal.SiteBefore, &before) != nil || before["title"] != display.SiteTitle || before["siteUrl"] != display.SiteURL {
-			_ = c.forgetChange()
+			if forgetErr := c.forgetChange(); forgetErr != nil {
+				slog.Error("installation: failed to remove aborted change journal", "error", forgetErr)
+			}
 			c.startPreferred(ctx, state)
 			consoleError(w, 409, "REVISION_CONFLICT", "站点设置刚刚发生变化，原配置已保留，请重新读取后再保存。")
 			return
@@ -187,13 +192,18 @@ func (c *Console) action(w http.ResponseWriter, r *http.Request) {
 	if pending, readErr := c.readChange(); readErr == nil {
 		if pending.Phase == "pending-host" && input.Action != "rollback" {
 			if c.profile != "" && state.Settings.Profile != c.profile {
-				_ = c.writeControl(false)
+				if err := c.writeControl(false); err != nil {
+					slog.Error("installation: failed to clear manualStop control file", "error", err)
+				}
 				c.startPreferred(ctx, state)
 				consoleJSON(w, 200, map[string]any{"applied": false, "message": "当前仍使用原设置。请先在服务器应用资源，或恢复上一份配置。"})
 				return
 			}
 			if c.applyHostChange(ctx, pending, state) {
-				_ = c.writeControl(false)
+				if err := c.writeControl(false); err != nil {
+					consoleError(w, 500, "CONTROL_FAILED", "启动记录保存失败，请检查配置目录。")
+					return
+				}
 				consoleJSON(w, 200, map[string]any{"applied": true, "message": "配置已应用，业务服务已启动。"})
 				return
 			}
@@ -207,7 +217,10 @@ func (c *Console) action(w http.ResponseWriter, r *http.Request) {
 		}
 		// Rolling back a pending change has already restored its base.
 		if input.Action == "rollback" {
-			_ = c.writeControl(false)
+			if err := c.writeControl(false); err != nil {
+				consoleError(w, 500, "CONTROL_FAILED", "启动记录保存失败，请检查配置目录。")
+				return
+			}
 			applied := c.startPreferred(ctx, state)
 			consoleJSON(w, 200, map[string]any{"applied": applied, "message": "已恢复上一份配置。请核对业务服务及服务器资源档位。"})
 			return
@@ -251,13 +264,19 @@ func (c *Console) action(w http.ResponseWriter, r *http.Request) {
 		}
 		state = restored
 		if phase == "pending-host" {
-			_ = c.writeControl(false)
+			if err := c.writeControl(false); err != nil {
+				consoleError(w, 500, "CONTROL_FAILED", "启动记录保存失败，请检查配置目录。")
+				return
+			}
 			c.startPreferred(ctx, state)
 			consoleJSON(w, 200, map[string]any{"applied": false, "message": "上一份配置已选定，需在服务器应用对应资源档位后生效。"})
 			return
 		}
 		if c.finishAppliedChange(ctx, journal, state) {
-			_ = c.writeControl(false)
+			if err := c.writeControl(false); err != nil {
+				consoleError(w, 500, "CONTROL_FAILED", "启动记录保存失败，请检查配置目录。")
+				return
+			}
 			consoleJSON(w, 200, map[string]any{"applied": true, "message": "上一份运行配置和站点设置已恢复，文章与发布记录保持当前数据。"})
 			return
 		}

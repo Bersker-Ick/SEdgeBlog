@@ -8,6 +8,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updateprotocol"
 	"github.com/google/uuid"
 	"golang.org/x/mod/semver"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -124,10 +125,32 @@ type Engine struct {
 	mu        sync.Mutex
 	budgetMu  sync.Mutex
 	cacheMu   sync.Mutex
+	wg        sync.WaitGroup
 	active    string
 	downloads map[string]context.CancelFunc
 	Now       func() time.Time
 	Fault     func(string) error
+}
+
+// Shutdown cancels in-flight downloads and waits for tracked async operations
+// (downloads, apply, recovery) to finish until ctx expires.
+func (e *Engine) Shutdown(ctx context.Context) error {
+	e.mu.Lock()
+	for _, cancel := range e.downloads {
+		cancel()
+	}
+	e.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		e.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (e *Engine) now() string {
@@ -338,7 +361,9 @@ func (e *Engine) Download(ctx context.Context, id, planID, hash string, a update
 	downloadContext, cancel := context.WithCancel(context.Background())
 	e.downloads[id] = cancel
 	accepted := o
+	e.wg.Add(1)
 	go func() {
+		defer e.wg.Done()
 		defer cancel()
 		dir, _ := e.Store.path("staging/" + id)
 		bundle, downloadErr := e.boundedDownload(downloadContext, p.Release, dir, a)
@@ -348,32 +373,42 @@ func (e *Engine) Download(ctx context.Context, id, planID, hash string, a update
 		if downloadContext.Err() != nil {
 			accepted.Phase = "cancelled"
 			accepted.Error = nil
-			e.save(&accepted)
+			if err := e.save(&accepted); err != nil {
+				slog.Error("updater: failed to persist cancelled download", "operationId", id, "error", err)
+			}
 			return
 		}
 		if downloadErr != nil {
 			accepted.Phase = "failed"
 			accepted.Error = downloadFailure(downloadErr)
 			accepted.RecoveryActions = []string{"retry-download", "cleanup-operation-staging"}
-			e.save(&accepted)
+			if err := e.save(&accepted); err != nil {
+				slog.Error("updater: failed to persist failed download", "operationId", id, "error", err)
+			}
 			return
 		}
 		if bundle.Release.ManifestDigest != p.ManifestDigest || e.Profile.Revision != p.SourceProfileRevision {
 			accepted.Phase = "failed"
 			accepted.Error = &updateprotocol.Error{Code: "PLAN_STALE", Message: "下载目标或来源发生变化，请重新计划"}
-			e.save(&accepted)
+			if err := e.save(&accepted); err != nil {
+				slog.Error("updater: failed to persist stale download", "operationId", id, "error", err)
+			}
 			return
 		}
 		if saveErr := e.saveBundle(p.PlanID, bundle); saveErr != nil {
 			accepted.Phase = "failed"
 			accepted.Error = &updateprotocol.Error{Code: "UPDATE_FAILED", Message: "已校验下载无法保存，请检查宿主存储"}
-			e.save(&accepted)
+			if err := e.save(&accepted); err != nil {
+				slog.Error("updater: failed to persist bundle save failure", "operationId", id, "error", err)
+			}
 			return
 		}
 		accepted.Phase = "prepared"
 		accepted.Checks = append(accepted.Checks, Check{"artifacts", "发行制品", "ok", "制品签名与摘要已校验"})
 		accepted.Result = map[string]any{"downloadedBytes": bundle.DownloadedBytes}
-		e.save(&accepted)
+		if err := e.save(&accepted); err != nil {
+			slog.Error("updater: failed to persist prepared download", "operationId", id, "error", err)
+		}
 	}()
 	return o, nil
 }
@@ -475,7 +510,9 @@ func (e *Engine) Apply(ctx context.Context, id, planID, hash string, a updatepro
 	}
 	e.active = id
 	runOperation := o
+	e.wg.Add(1)
 	go func() {
+		defer e.wg.Done()
 		defer func() {
 			lock.Close()
 			e.mu.Lock()
@@ -505,16 +542,22 @@ func (e *Engine) execute(ctx context.Context, o *Operation, bundle updatefeed.Bu
 		return
 	}
 	if o.Phase == "draining" || o.Phase == "awaiting_approval" {
-		e.restoreUnstopped(ctx, o)
+		if restoreErr := e.restoreUnstopped(ctx, o); restoreErr != nil {
+			slog.Error("updater: restoreUnstopped failed", "operationId", o.OperationID, "error", restoreErr)
+		}
 		return
 	}
 	if o.Committed {
 		o.Phase = "recovery_required"
 		o.Error = &updateprotocol.Error{Code: "RECOVERY_REQUIRED", Message: "当前数据库已提交，请从维护入口核对恢复"}
-		e.save(o)
+		if saveErr := e.save(o); saveErr != nil {
+			slog.Error("updater: failed to persist recovery_required state", "operationId", o.OperationID, "error", saveErr)
+		}
 		return
 	}
-	e.rollback(ctx, o)
+	if rbErr := e.rollback(ctx, o); rbErr != nil {
+		slog.Error("updater: rollback failed", "operationId", o.OperationID, "error", rbErr)
+	}
 }
 
 var ErrSimulatedCrash = errors.New("injected process interruption")

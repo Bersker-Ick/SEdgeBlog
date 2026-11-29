@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"database/sql/driver"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
@@ -521,19 +522,26 @@ func (s *Store) TryTx(ctx context.Context, fn func(context.Context) error) (err 
 	}
 	defer func() {
 		_, restore := conn.ExecContext(context.WithoutCancel(ctx), fmt.Sprintf("PRAGMA busy_timeout=%d", s.busyTimeout.Milliseconds()))
-		err = errors.Join(err, restore)
+		if restore != nil {
+			// Discard the pooled connection so the sole writer is never returned with busy_timeout=0.
+			_ = conn.Raw(func(any) error { return driver.ErrBadConn })
+			err = errors.Join(err, restore)
+		}
 	}()
-	tx, err := conn.BeginTx(ctx, nil)
-	if err != nil {
+	mapBusy := func(e error) error {
 		var sqlErr sqlite3.Error
-		if errors.As(err, &sqlErr) && (sqlErr.Code == sqlite3.ErrBusy || sqlErr.Code == sqlite3.ErrLocked) {
+		if errors.As(e, &sqlErr) && (sqlErr.Code == sqlite3.ErrBusy || sqlErr.Code == sqlite3.ErrLocked) {
 			return ErrWriterBusy
 		}
-		return err
+		return e
+	}
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return mapBusy(err)
 	}
 	defer tx.Rollback()
 	if err = fn(context.WithValue(ctx, txKey{}, &txState{s, tx})); err != nil {
-		return err
+		return mapBusy(err)
 	}
-	return tx.Commit()
+	return mapBusy(tx.Commit())
 }

@@ -222,6 +222,7 @@ func snapshotDatabase(ctx context.Context, source *database.Store, destination s
 				return e
 			}
 			defer backup.Close()
+			busyRetries := 0
 			for {
 				if owns != nil && !owns() {
 					return errOwnershipLost
@@ -231,8 +232,21 @@ func snapshotDatabase(ctx context.Context, source *database.Store, destination s
 				}
 				done, e := backup.Step(128)
 				if e != nil {
+					var sqlErr sqlite3.Error
+					if errors.As(e, &sqlErr) && (sqlErr.Code == sqlite3.ErrBusy || sqlErr.Code == sqlite3.ErrLocked) && busyRetries < 200 {
+						busyRetries++
+						timer := time.NewTimer(25 * time.Millisecond)
+						select {
+						case <-ctx.Done():
+							timer.Stop()
+							return ctx.Err()
+						case <-timer.C:
+						}
+						continue
+					}
 					return e
 				}
+				busyRetries = 0
 				if done {
 					return nil
 				}

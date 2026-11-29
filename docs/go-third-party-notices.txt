@@ -274,7 +274,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2 v1.48.0
+github.com/aws/aws-sdk-go-v2 v1.48.2
 Source: LICENSE.txt
 ==============================================================================
 
@@ -482,7 +482,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2 v1.48.0
+github.com/aws/aws-sdk-go-v2 v1.48.2
 Source: NOTICE.txt
 ==============================================================================
 
@@ -491,7 +491,7 @@ Copyright 2015 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 Copyright 2014-2015 Stripe, Inc.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2 v1.48.0
+github.com/aws/aws-sdk-go-v2 v1.48.2
 Source: internal/sync/singleflight/LICENSE
 ==============================================================================
 
@@ -525,7 +525,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.27
+github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29
 Source: LICENSE.txt
 ==============================================================================
 
@@ -733,7 +733,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/credentials v1.21.3
+github.com/aws/aws-sdk-go-v2/credentials v1.21.5
 Source: LICENSE.txt
 ==============================================================================
 
@@ -941,7 +941,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.12
+github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.14
 Source: LICENSE.txt
 ==============================================================================
 
@@ -1149,7 +1149,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.12
+github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.14
 Source: LICENSE.txt
 ==============================================================================
 
@@ -1357,7 +1357,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.12
+github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.14
 Source: LICENSE.txt
 ==============================================================================
 
@@ -1565,7 +1565,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.25
+github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.27
 Source: LICENSE.txt
 ==============================================================================
 
@@ -1773,7 +1773,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.13
+github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.15
 Source: LICENSE.txt
 ==============================================================================
 
@@ -1981,7 +1981,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.12
+github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.14
 Source: LICENSE.txt
 ==============================================================================
 
@@ -2189,7 +2189,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.12
+github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.14
 Source: LICENSE.txt
 ==============================================================================
 
@@ -2397,7 +2397,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/aws-sdk-go-v2/service/s3 v1.116.0
+github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2
 Source: LICENSE.txt
 ==============================================================================
 
@@ -2605,7 +2605,7 @@ Source: LICENSE.txt
    limitations under the License.
 
 ==============================================================================
-github.com/aws/smithy-go v1.28.9
+github.com/aws/smithy-go v1.28.11
 Source: LICENSE
 ==============================================================================
 
@@ -2786,14 +2786,14 @@ Source: LICENSE
       of your accepting any such warranty or additional liability.
 
 ==============================================================================
-github.com/aws/smithy-go v1.28.9
+github.com/aws/smithy-go v1.28.11
 Source: NOTICE
 ==============================================================================
 
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 
 ==============================================================================
-github.com/aws/smithy-go v1.28.9
+github.com/aws/smithy-go v1.28.11
 Source: internal/sync/singleflight/LICENSE
 ==============================================================================
 
@@ -2827,7 +2827,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ==============================================================================
-github.com/aws/smithy-go v1.28.9
+github.com/aws/smithy-go v1.28.11
 Source: transport/http/protocol/internal/json/internal/stdlib/LICENSE
 ==============================================================================
 
@@ -8698,7 +8698,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-github.com/theupdateframework/go-tuf/v2 v2.4.2
+github.com/theupdateframework/go-tuf/v2 v2.6.0
 Source: LICENSE
 ==============================================================================
 
@@ -8905,7 +8905,7 @@ Source: LICENSE
    limitations under the License.
 
 ==============================================================================
-github.com/theupdateframework/go-tuf/v2 v2.4.2
+github.com/theupdateframework/go-tuf/v2 v2.6.0
 Source: NOTICE
 ==============================================================================
 

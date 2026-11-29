@@ -5,18 +5,16 @@ const { pagination } = Astro.props as {
 };
 ---
 
-{
-  pagination.total > 1 && (
-    <nav class="pagination" aria-label="文章分页">
-      {pagination.previous ? (
-        <a href={pagination.previous}>← 上一页</a>
-      ) : (
-        <span />
-      )}
-      <span>
-        {pagination.current} / {pagination.total}
-      </span>
-      {pagination.next ? <a href={pagination.next}>下一页 →</a> : <span />}
-    </nav>
-  )
-}
+{pagination.total > 1 && (
+  <nav class="pagination" aria-label="文章分页">
+    {pagination.previous ? (
+      <a href={pagination.previous}>← 上一页</a>
+    ) : (
+      <span />
+    )}
+    <span>
+      {pagination.current} / {pagination.total}
+    </span>
+    {pagination.next ? <a href={pagination.next}>下一页 →</a> : <span />}
+  </nav>
+)}

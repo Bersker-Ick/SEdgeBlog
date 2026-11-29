@@ -119,30 +119,29 @@ const footerStatValues: Record<FooterStat, number> = {
   ]}
   style={`--theme-accent:${color(page.options.accent, '#087f9c')};--reading-width:${number(page.options.readingWidth, 760, 600, 880)}px;--dream-light:${color(background.light, '#f1f5f7')};--dream-dark:${color(background.dark, '#141b23')};--hero-height:${number(hero.height, 380, 240, 640)}px;--hero-shade:${number(hero.overlay, 0.35, 0, 0.8)};${backgroundImage ? `background-image:url(${JSON.stringify(backgroundImage)})` : ''}`}
 >
-  {
-    isArticle && article.readingProgress !== false && (
-      <div
-        class="dream-reading-progress"
-        data-reading-progress
-        aria-hidden="true"
-      >
-        <span />
-      </div>
-    )
-  }
+  {isArticle && article.readingProgress !== false && (
+    <div
+      class="dream-reading-progress"
+      data-reading-progress
+      aria-hidden="true"
+    >
+      <span />
+    </div>
+  )}
   <header class="dream-header">
     <div class="dream-header-inner">
-      <a class="dream-brand" href="/"
-        >{page.site.title}<span class="dream-brand-dot" aria-hidden="true"
-          >.</span
-        ></a
-      >
+      <a class="dream-brand" href="/">
+        {page.site.title}
+        <span class="dream-brand-dot" aria-hidden="true">
+          .
+        </span>
+      </a>
       <nav class="dream-desktop-navigation" aria-label="主导航">
         <Navigation items={page.site.navigation} path={page.path} />
       </nav>
       <div class="dream-tools">
-        <a class="dream-search" href="/search" aria-label="搜索文章"
-          ><svg
+        <a class="dream-search" href="/search" aria-label="搜索文章">
+          <svg
             width="19"
             height="19"
             viewBox="0 0 24 24"
@@ -150,300 +149,291 @@ const footerStatValues: Record<FooterStat, number> = {
             stroke="currentColor"
             stroke-width="1.7"
             aria-hidden="true"
-            ><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"
-            ></path></svg
-          ><span>搜索</span></a
-        >{
-          adminUrl && (
-            <a
-              class="dream-admin-link"
-              href={adminUrl}
-              rel="noopener"
-              aria-label="登录管理后台"
-              title="登录管理后台"
+          >
+            <circle cx="10.5" cy="10.5" r="6.5"></circle>
+            <path d="m16 16 5 5"></path>
+          </svg>
+          <span>搜索</span>
+        </a>
+        {adminUrl && (
+          <a
+            class="dream-admin-link"
+            href={adminUrl}
+            rel="noopener"
+            aria-label="登录管理后台"
+            title="登录管理后台"
+          >
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
             >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="8.5" r="3.6" />
-                <path d="M4.8 20.2a7.4 7.4 0 0 1 14.4 0" />
-              </svg>
-              <span>登录</span>
-            </a>
-          )
-        }<ColorModeToggle />
+              <circle cx="12" cy="8.5" r="3.6" />
+              <path d="M4.8 20.2a7.4 7.4 0 0 1 14.4 0" />
+            </svg>
+            <span>登录</span>
+          </a>
+        )}
+        <ColorModeToggle />
       </div>
       <details class="dream-mobile-navigation" data-mobile-navigation>
-        <summary aria-label="打开导航菜单"
-          ><svg
+        <summary aria-label="打开导航菜单">
+          <svg
             width="21"
             height="21"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             stroke-width="1.7"
-            aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg
-          ><span>菜单</span></summary
-        >
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+          <span>菜单</span>
+        </summary>
         <nav aria-label="移动导航">
           <Navigation items={page.site.navigation} path={page.path} />
         </nav>
       </details>
     </div>
   </header>
-  {
-    showHero && (
-      <section
-        class:list={[
-          'dream-hero',
-          { 'dream-hero-media': !!heroImage || !!heroVideo || !!mobileImage },
-        ]}
-        aria-label="首页封面"
-      >
-        {(heroImage || mobileImage) && (
-          <picture>
-            {mobileImage && (
-              <source media="(max-width: 760px)" srcset={mobileImage} />
-            )}
-            <img
-              src={heroImage || mobileImage}
-              alt=""
-              loading="eager"
-              fetchpriority="high"
-              referrerpolicy="no-referrer"
-            />
-          </picture>
-        )}
-        {heroVideo && (
-          <video
-            class="dream-hero-video"
-            src={heroVideo}
-            poster={heroImage || mobileImage || undefined}
-            controls
-            playsinline
-            muted
-            loop
-            preload="none"
-            data-hero-video
-            data-mobile-image={mobileImage ? 'true' : 'false'}
-            data-autoplay={hero.autoplay === true ? 'true' : 'false'}
-            aria-label="首页风景视频"
-          />
-        )}
-        <div class="dream-hero-shade" aria-hidden="true" />
-        <div class="dream-hero-copy">
-          <p class="dream-hero-title">{text(hero.title, page.site.title)}</p>
-          {text(hero.description, page.site.description) && (
-            <p class="dream-hero-description">
-              {text(hero.description, page.site.description)}
-            </p>
+  {showHero && (
+    <section
+      class:list={[
+        'dream-hero',
+        { 'dream-hero-media': !!heroImage || !!heroVideo || !!mobileImage },
+      ]}
+      aria-label="首页封面"
+    >
+      {(heroImage || mobileImage) && (
+        <picture>
+          {mobileImage && (
+            <source media="(max-width: 760px)" srcset={mobileImage} />
           )}
-          <a href="#main" class="dream-hero-explore">
-            开始阅读 <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-        {heroVideo && (
-          <button
-            class="dream-video-toggle"
-            type="button"
-            data-video-toggle
-            hidden
-          >
-            播放背景视频
-          </button>
+          <img
+            src={heroImage || mobileImage}
+            alt=""
+            loading="eager"
+            fetchpriority="high"
+            referrerpolicy="no-referrer"
+          />
+        </picture>
+      )}
+      {heroVideo && (
+        <video
+          class="dream-hero-video"
+          src={heroVideo}
+          poster={heroImage || mobileImage || undefined}
+          controls
+          playsinline
+          muted
+          loop
+          preload="none"
+          data-hero-video
+          data-mobile-image={mobileImage ? 'true' : 'false'}
+          data-autoplay={hero.autoplay === true ? 'true' : 'false'}
+          aria-label="首页风景视频"
+        />
+      )}
+      <div class="dream-hero-shade" aria-hidden="true" />
+      <div class="dream-hero-copy">
+        <p class="dream-hero-title">{text(hero.title, page.site.title)}</p>
+        {text(hero.description, page.site.description) && (
+          <p class="dream-hero-description">
+            {text(hero.description, page.site.description)}
+          </p>
         )}
-      </section>
-    )
-  }
+        <a href="#main" class="dream-hero-explore">
+          开始阅读 <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+      {heroVideo && (
+        <button
+          class="dream-video-toggle"
+          type="button"
+          data-video-toggle
+          hidden
+        >
+          播放背景视频
+        </button>
+      )}
+    </section>
+  )}
   <div class="dream-columns">
     <main id="main" class="dream-center" tabindex="-1">
-      {
-        showBreadcrumb && crumbs.length > 1 && (
-          <div class="dream-crumbs">
-            <Breadcrumb items={crumbs} siteUrl={page.site.siteUrl} />
-          </div>
-        )
-      }
-      {
-        page.kind === 'home' &&
-          text(announcement.text) &&
-          announcement.onHome !== false && (
-            <aside class="dream-home-announcement" aria-label="公告">
-              <p>{text(announcement.text)}</p>
-              {safeUrl(announcement.url) && (
-                <a href={safeUrl(announcement.url)}>
-                  {text(announcement.label, '了解更多')}{' '}
-                  <span aria-hidden="true">→</span>
-                </a>
-              )}
-            </aside>
-          )
-      }
-      {
-        page.kind === 'home' && banners.length > 0 && (
-          <section class="dream-banner" aria-label="精选内容" data-carousel>
-            <div class="dream-slides">
-              {banners.map((banner, index) => (
-                <a href={banner.url} data-slide>
-                  {banner.image && (
-                    <img
-                      src={banner.image}
-                      alt=""
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                      referrerpolicy="no-referrer"
-                    />
-                  )}
-                  <span>{banner.title}</span>
-                </a>
-              ))}
-            </div>
-            {banners.length > 1 && (
-              <div
-                class="dream-carousel-controls"
-                data-carousel-controls
-                hidden
-              >
-                <button type="button" data-slide-previous aria-label="上一张">
-                  ←
-                </button>
-                <span data-slide-count>1 / {banners.length}</span>
-                <button type="button" data-slide-next aria-label="下一张">
-                  →
-                </button>
-              </div>
+      {showBreadcrumb && crumbs.length > 1 && (
+        <div class="dream-crumbs">
+          <Breadcrumb items={crumbs} siteUrl={page.site.siteUrl} />
+        </div>
+      )}
+      {page.kind === 'home' &&
+        text(announcement.text) &&
+        announcement.onHome !== false && (
+          <aside class="dream-home-announcement" aria-label="公告">
+            <p>{text(announcement.text)}</p>
+            {safeUrl(announcement.url) && (
+              <a href={safeUrl(announcement.url)}>
+                {text(announcement.label, '了解更多')}{' '}
+                <span aria-hidden="true">→</span>
+              </a>
             )}
-          </section>
-        )
-      }
-      <div class="dream-content"><slot /></div>
-    </main>
-    {
-      hasLeft && (
-        <aside class="dream-left" aria-label="作者与分类">
-          {hasToc && layout === 'left' && (
-            <nav
-              class="desktop-toc dream-left-toc dream-widget"
-              aria-label="文章目录"
-            >
-              <h2>本文目录</h2>
-              <ol>
-                {page.toc.map((h) => (
-                  <li class={`depth-${h.depth}`}>
-                    <a href={`#${h.id}`}>{h.text}</a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
-          <Sidebar page={page} sections={left} />
-        </aside>
-      )
-    }
-    {
-      hasRight && (
-        <aside
-          class="dream-right"
-          aria-label={hasToc ? '目录与推荐' : '更多内容'}
-        >
-          {hasToc && (
-            <nav class="desktop-toc dream-widget" aria-label="文章目录">
-              <h2>本文目录</h2>
-              <ol>
-                {page.toc.map((h) => (
-                  <li class={`depth-${h.depth}`}>
-                    <a href={`#${h.id}`}>{h.text}</a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
-          <div class="dream-right-widgets">
-            <Sidebar page={page} sections={right} />
+          </aside>
+        )}
+      {page.kind === 'home' && banners.length > 0 && (
+        <section class="dream-banner" aria-label="精选内容" data-carousel>
+          <div class="dream-slides">
+            {banners.map((banner, index) => (
+              <a href={banner.url} data-slide>
+                {banner.image && (
+                  <img
+                    src={banner.image}
+                    alt=""
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    referrerpolicy="no-referrer"
+                  />
+                )}
+                <span>{banner.title}</span>
+              </a>
+            ))}
           </div>
-        </aside>
-      )
-    }
+          {banners.length > 1 && (
+            <div class="dream-carousel-controls" data-carousel-controls hidden>
+              <button type="button" data-slide-previous aria-label="上一张">
+                ←
+              </button>
+              <span data-slide-count>1 / {banners.length}</span>
+              <button type="button" data-slide-next aria-label="下一张">
+                →
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      <div class="dream-content">
+        <slot />
+      </div>
+    </main>
+    {hasLeft && (
+      <aside class="dream-left" aria-label="作者与分类">
+        {hasToc && layout === 'left' && (
+          <nav
+            class="desktop-toc dream-left-toc dream-widget"
+            aria-label="文章目录"
+          >
+            <h2>本文目录</h2>
+            <ol>
+              {page.toc.map((h) => (
+                <li class={`depth-${h.depth}`}>
+                  <a href={`#${h.id}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <Sidebar page={page} sections={left} />
+      </aside>
+    )}
+    {hasRight && (
+      <aside
+        class="dream-right"
+        aria-label={hasToc ? '目录与推荐' : '更多内容'}
+      >
+        {hasToc && (
+          <nav class="desktop-toc dream-widget" aria-label="文章目录">
+            <h2>本文目录</h2>
+            <ol>
+              {page.toc.map((h) => (
+                <li class={`depth-${h.depth}`}>
+                  <a href={`#${h.id}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <div class="dream-right-widgets">
+          <Sidebar page={page} sections={right} />
+        </div>
+      </aside>
+    )}
   </div>
   <Subscription page={page} />
   <footer class="dream-footer">
     <div class="dream-footer-inner">
       <div>
-        <a class="dream-footer-brand" href="/">{page.site.title}</a>{
-          page.site.footer && <p>{page.site.footer}</p>
-        }{text(footer.copyright) && <p>{text(footer.copyright)}</p>}{
-          validStartDate && (
-            <p>
-              {footer.startDateStyle === 'uptime' ? (
-                <span data-uptime data-start={startDate}>
-                  始于{' '}
-                  <time datetime={startDate}>
-                    {startDate.replaceAll('-', '.')}
-                  </time>
-                </span>
-              ) : (
-                <>
-                  始于{' '}
-                  <time datetime={startDate}>
-                    {startDate.replaceAll('-', '.')}
-                  </time>
-                </>
-              )}
-            </p>
-          )
-        }
-        {
-          footerStats.length > 0 && (
-            <p class="dream-footer-stats">
-              {footerStats.map((item) => (
-                <span>
-                  {FOOTER_STAT_LABELS[item]} {footerStatValues[item]}
-                </span>
-              ))}
-            </p>
-          )
-        }
-      </div><nav aria-label="页脚导航">
-        <a href="/archives">文章归档</a><a href="/rss.xml">RSS 订阅</a><a
-          href="#top"
-          data-back-top>回到顶部 ↑</a
-        >
+        <a class="dream-footer-brand" href="/">
+          {page.site.title}
+        </a>
+        {page.site.footer && <p>{page.site.footer}</p>}
+        {text(footer.copyright) && <p>{text(footer.copyright)}</p>}
+        {validStartDate && (
+          <p>
+            {footer.startDateStyle === 'uptime' ? (
+              <span data-uptime data-start={startDate}>
+                始于{' '}
+                <time datetime={startDate}>
+                  {startDate.replaceAll('-', '.')}
+                </time>
+              </span>
+            ) : (
+              <>
+                始于{' '}
+                <time datetime={startDate}>
+                  {startDate.replaceAll('-', '.')}
+                </time>
+              </>
+            )}
+          </p>
+        )}
+        {footerStats.length > 0 && (
+          <p class="dream-footer-stats">
+            {footerStats.map((item) => (
+              <span>
+                {FOOTER_STAT_LABELS[item]} {footerStatValues[item]}
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
+      <nav aria-label="页脚导航">
+        <a href="/archives">文章归档</a>
+        <a href="/rss.xml">RSS 订阅</a>
+        <a href="#top" data-back-top>
+          回到顶部 ↑
+        </a>
       </nav>
-    </div>{
-      (text(footer.icp) || text(footer.police)) && (
-        <div class="dream-filing">
-          {text(footer.icp) &&
-            (safeUrl(footer.icpUrl) ? (
-              <a
-                href={safeUrl(footer.icpUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {text(footer.icp)}
-              </a>
-            ) : (
-              <span>{text(footer.icp)}</span>
-            ))}
-          {text(footer.police) &&
-            (safeUrl(footer.policeUrl) ? (
-              <a
-                href={safeUrl(footer.policeUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {text(footer.police)}
-              </a>
-            ) : (
-              <span>{text(footer.police)}</span>
-            ))}
-        </div>
-      )
-    }
+    </div>
+    {(text(footer.icp) || text(footer.police)) && (
+      <div class="dream-filing">
+        {text(footer.icp) &&
+          (safeUrl(footer.icpUrl) ? (
+            <a
+              href={safeUrl(footer.icpUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {text(footer.icp)}
+            </a>
+          ) : (
+            <span>{text(footer.icp)}</span>
+          ))}
+        {text(footer.police) &&
+          (safeUrl(footer.policeUrl) ? (
+            <a
+              href={safeUrl(footer.policeUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {text(footer.police)}
+            </a>
+          ) : (
+            <span>{text(footer.police)}</span>
+          ))}
+      </div>
+    )}
   </footer>
 </div>
 <script src="./reading.ts"></script>

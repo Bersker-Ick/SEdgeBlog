@@ -31,13 +31,29 @@ const data = ref<SecurityOverview | null>(null),
 const password = ref(''),
   code = ref(''),
   verified = ref(false),
-  setup = ref<any>(null),
+  setup = ref<{ challengeId: string; uri: string; secret: string } | null>(
+    null,
+  ),
   qr = ref(''),
   codes = ref<string[]>([]),
   name = ref(''),
   email = ref(''),
   emailChallenge = ref(''),
   emailCode = ref('');
+type PasskeyAuthOptionsReply = {
+  challengeId: string;
+  options: Parameters<typeof startAuthentication>[0]['optionsJSON'];
+};
+type PasskeyRegOptionsReply = {
+  challengeId: string;
+  options: Parameters<typeof startRegistration>[0]['optionsJSON'];
+};
+type SessionReply = { session?: SecuritySession };
+type RecoveryCodesReply = {
+  session?: SecuritySession;
+  recoveryCodes: string[];
+};
+type ChallengeReply = { challengeId: string };
 type AccountSession = {
   id: string;
   expiresAt: string;
@@ -109,9 +125,13 @@ function accept(s?: SecuritySession) {
 async function stepup(passkey = false) {
   await action(async () => {
     if (passkey) {
-      const options = await send<any>('/admin/security/step-up', 'POST', {
-          method: 'passkey-options',
-        }),
+      const options = await send<PasskeyAuthOptionsReply>(
+          '/admin/security/step-up',
+          'POST',
+          {
+            method: 'passkey-options',
+          },
+        ),
         response = await startAuthentication({ optionsJSON: options.options });
       await send('/admin/security/step-up', 'POST', {
         method: 'passkey',
@@ -131,17 +151,27 @@ async function stepup(passkey = false) {
 }
 async function beginTotp() {
   await action(async () => {
-    setup.value = await send('/admin/security/totp/setup', 'POST');
+    setup.value = await send<{
+      challengeId: string;
+      uri: string;
+      secret: string;
+    }>('/admin/security/totp/setup', 'POST');
     qr.value = await QRCode.toDataURL(setup.value.uri);
     code.value = '';
   });
 }
 async function confirmTotp() {
+  if (!setup.value) return;
+  const challengeId = setup.value.challengeId;
   await action(async () => {
-    const result = await send<any>('/admin/security/totp/confirm', 'POST', {
-      challengeId: setup.value.challengeId,
-      code: code.value,
-    });
+    const result = await send<RecoveryCodesReply>(
+      '/admin/security/totp/confirm',
+      'POST',
+      {
+        challengeId,
+        code: code.value,
+      },
+    );
     accept(result.session);
     codes.value = result.recoveryCodes;
     setup.value = null;
@@ -153,7 +183,7 @@ async function confirmTotp() {
 async function removeTotp() {
   if (!(await confirmAction('移除动态口令？当前恢复码也会失效。'))) return;
   await action(async () => {
-    const result = await send<any>('/admin/security/totp', 'DELETE');
+    const result = await send<SessionReply>('/admin/security/totp', 'DELETE');
     accept(result.session);
     verified.value = false;
     await load();
@@ -163,7 +193,7 @@ async function rotateCodes() {
   if (!(await confirmAction('重新生成恢复码？此前保存的恢复码将全部失效。')))
     return;
   await action(async () => {
-    const result = await send<any>(
+    const result = await send<RecoveryCodesReply>(
       '/admin/security/recovery-codes/rotate',
       'POST',
     );
@@ -174,13 +204,20 @@ async function rotateCodes() {
 }
 async function addKey() {
   await action(async () => {
-    const opt = await send<any>('/admin/security/passkeys/options', 'POST'),
+    const opt = await send<PasskeyRegOptionsReply>(
+        '/admin/security/passkeys/options',
+        'POST',
+      ),
       response = await startRegistration({ optionsJSON: opt.options });
-    const result = await send<any>('/admin/security/passkeys/verify', 'POST', {
-      challengeId: opt.challengeId,
-      response,
-      name: name.value || '我的通行密钥',
-    });
+    const result = await send<SessionReply>(
+      '/admin/security/passkeys/verify',
+      'POST',
+      {
+        challengeId: opt.challengeId,
+        response,
+        name: name.value || '我的通行密钥',
+      },
+    );
     accept(result.session);
     name.value = '';
     await load();
@@ -194,7 +231,7 @@ async function removeKey(id: string) {
   await action(async () => {
     accept(
       (
-        await send<any>(
+        await send<SessionReply>(
           `/admin/security/passkeys/${encodeURIComponent(id)}`,
           'DELETE',
         )
@@ -213,7 +250,7 @@ async function renameKey(id: string, name: string) {
 }
 async function requestEmail() {
   await action(async () => {
-    const r = await send<any>('/admin/security/email/request', 'POST', {
+    const r = await send<ChallengeReply>('/admin/security/email/request', 'POST', {
       email: email.value,
     });
     emailChallenge.value = r.challengeId;

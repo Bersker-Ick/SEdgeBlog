@@ -10,7 +10,7 @@ const svg = await QRCode.toString(url, {
 ---
 
 <details class="sdk-share-code" data-pagefind-ignore>
-  <summary>扫码阅读</summary><div class="qr-image" set:html={svg} /><p>
-    用手机扫描二维码打开本页。
-  </p>
+  <summary>扫码阅读</summary>
+  <div class="qr-image" set:html={svg} />
+  <p>用手机扫描二维码打开本页。</p>
 </details>

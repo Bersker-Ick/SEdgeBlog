@@ -39,105 +39,101 @@ const collectionKind = page.collection ?? 'page';
     <span data-pagefind-meta={`type:${collectionKind}`} hidden></span>
   </header>
   {page.bodyHtml && <Prose html={page.bodyHtml} />}
-  {
-    page.collection === 'links' ? (
-      groups.map((group) => (
-        <section>
-          <>
-            <h2>{group}</h2>
-            <ul class="sdk-links">
-              {page.items
-                .filter((c) => (c.features?.link?.group || '朋友') === group)
-                .map((c) => (
-                  <li data-pagefind-ignore>
-                    {c.features?.link?.logo && (
-                      <img
-                        src={c.features.link.logo}
-                        alt=""
-                        loading="lazy"
-                        referrerpolicy="no-referrer"
-                      />
-                    )}
-                    <div>
-                      <h3>
-                        <a
-                          href={c.features?.link?.url || c.path}
-                          rel="noopener noreferrer"
-                          target="_blank"
-                        >
-                          {c.title} ↗
-                        </a>
-                      </h3>
-                      <p>{c.excerpt}</p>
-                      <a href={c.path}>介绍与留言</a>
-                    </div>
-                  </li>
-                ))}
-            </ul>
-          </>
-        </section>
-      ))
-    ) : page.collection === 'feeds' ? (
-      <ol class="sdk-feed-list">
-        {page.extensions?.feeds.map((entry) => (
-          <li>
-            <div class="post-meta">
-              <span>{entry.sourceTitle}</span>
-              <time datetime={entry.publishedAt}>
-                {displayDate(entry.publishedAt)}
-              </time>
-            </div>
-            <h2>
-              <a href={entry.url} target="_blank" rel="noopener noreferrer">
-                {entry.title} ↗
-              </a>
-            </h2>
-            <p>{entry.excerpt}</p>
-          </li>
-        ))}
-      </ol>
-    ) : (
-      <ol
-        class:list={[
-          'sdk-content-collection',
-          { 'sdk-albums': page.collection === 'photos' },
-        ]}
-      >
-        {page.items.map((c) => (
-          <li data-pagefind-ignore>
-            {(c.cover || c.features?.photos[0]?.url) && (
-              <a href={c.path} aria-label={`查看${c.title}`}>
-                <img
-                  src={c.cover || c.features?.photos[0]?.url}
-                  alt={c.features?.photos[0]?.alt || ''}
-                  loading="lazy"
-                  referrerpolicy="no-referrer"
-                />
-              </a>
-            )}
-            <time datetime={c.publishedAt}>{displayDate(c.publishedAt)}</time>
-            <h2>
-              <a href={c.path}>{c.title}</a>
-            </h2>
-            {page.collection === 'moments' ? (
-              <Prose html={momentBodies.get(c.id) || ''} />
-            ) : (
-              <p>{c.excerpt}</p>
-            )}
-            {c.kind === 'album' && (
-              <span>{c.features?.photos.length ?? 0} 张照片</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    )
-  }
-  {
-    !page.items.length &&
-      !(page.collection === 'feeds' && page.extensions?.feeds.length) && (
-        <p class="empty-state">这里还没有公开内容。</p>
-      )
-  }
+  {page.collection === 'links' ? (
+    groups.map((group) => (
+      <section>
+        <>
+          <h2>{group}</h2>
+          <ul class="sdk-links">
+            {page.items
+              .filter((c) => (c.features?.link?.group || '朋友') === group)
+              .map((c) => (
+                <li data-pagefind-ignore>
+                  {c.features?.link?.logo && (
+                    <img
+                      src={c.features.link.logo}
+                      alt=""
+                      loading="lazy"
+                      referrerpolicy="no-referrer"
+                    />
+                  )}
+                  <div>
+                    <h3>
+                      <a
+                        href={c.features?.link?.url || c.path}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {c.title} ↗
+                      </a>
+                    </h3>
+                    <p>{c.excerpt}</p>
+                    <a href={c.path}>介绍与留言</a>
+                  </div>
+                </li>
+              ))}
+          </ul>
+        </>
+      </section>
+    ))
+  ) : page.collection === 'feeds' ? (
+    <ol class="sdk-feed-list">
+      {page.extensions?.feeds.map((entry) => (
+        <li>
+          <div class="post-meta">
+            <span>{entry.sourceTitle}</span>
+            <time datetime={entry.publishedAt}>
+              {displayDate(entry.publishedAt)}
+            </time>
+          </div>
+          <h2>
+            <a href={entry.url} target="_blank" rel="noopener noreferrer">
+              {entry.title} ↗
+            </a>
+          </h2>
+          <p>{entry.excerpt}</p>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <ol
+      class:list={[
+        'sdk-content-collection',
+        { 'sdk-albums': page.collection === 'photos' },
+      ]}
+    >
+      {page.items.map((c) => (
+        <li data-pagefind-ignore>
+          {(c.cover || c.features?.photos[0]?.url) && (
+            <a href={c.path} aria-label={`查看${c.title}`}>
+              <img
+                src={c.cover || c.features?.photos[0]?.url}
+                alt={c.features?.photos[0]?.alt || ''}
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              />
+            </a>
+          )}
+          <time datetime={c.publishedAt}>{displayDate(c.publishedAt)}</time>
+          <h2>
+            <a href={c.path}>{c.title}</a>
+          </h2>
+          {page.collection === 'moments' ? (
+            <Prose html={momentBodies.get(c.id) || ''} />
+          ) : (
+            <p>{c.excerpt}</p>
+          )}
+          {c.kind === 'album' && (
+            <span>{c.features?.photos.length ?? 0} 张照片</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  )}
+  {!page.items.length &&
+    !(page.collection === 'feeds' && page.extensions?.feeds.length) && (
+      <p class="empty-state">这里还没有公开内容。</p>
+    )}
   <Pagination pagination={page.pagination} />
   {page.interactions && <Interactions subject={page.interactions} />}
 </section>

@@ -25,108 +25,52 @@ const archiveYears = [
 ];
 ---
 
-{
-  page.collection ? (
-    <Collection page={page} />
-  ) : (page.kind === 'article' ||
-      page.kind === 'page' ||
-      page.kind === 'guestbook') &&
-    content ? (
-    <div class="article-layout">
-      <article class="article" data-pagefind-body>
-        <header class="article-header">
-          <>
-            <div class="eyebrow" data-pagefind-ignore>
-              {content.kind === 'post'
-                ? content.categories.map((c) => (
-                    <a href={taxonomyPath('categories', c)}>{c}</a>
-                  ))
-                : '随笔之外'}
-            </div>
-            <h1 data-pagefind-meta="title">{content.title}</h1>
-            <span data-pagefind-meta={`type:${content.kind}`} hidden />
-            <p class="post-meta" data-pagefind-ignore>
-              <>
-                <span>
-                  {page.site.authors?.find(
-                    (a) => a.id === content.features?.authorId,
-                  )?.name || page.site.author}
-                </span>
-                <time datetime={content.publishedAt}>
-                  {displayDate(content.publishedAt)}
-                </time>
-                <span>{page.readingMinutes} 分钟阅读</span>
-              </>
-            </p>
-          </>
-        </header>
-        {content.cover && (
-          <img
-            class="article-cover"
-            src={content.cover}
-            alt=""
-            loading="eager"
-            referrerpolicy="no-referrer"
-          />
-        )}
-        {page.options.showToc !== false && page.toc.length > 1 && (
-          <details class="mobile-toc">
-            <summary>文章目录</summary>
-            <ol>
-              {page.toc.map((h) => (
-                <li class={`depth-${h.depth}`}>
-                  <a href={`#${h.id}`}>{h.text}</a>
-                </li>
-              ))}
-            </ol>
-          </details>
-        )}
-        <ContentExtras page={page} />
-        <Prose html={page.bodyHtml} />
-        <footer class="article-footer" data-pagefind-ignore>
-          {content.tags.length > 0 && (
-            <div class="tag-links">
-              {content.tags.map((tag) => (
-                <a href={taxonomyPath('tags', tag)}>#{tag}</a>
-              ))}
-            </div>
-          )}
-          <p>
-            本文作者：
-            {page.site.authors?.find((a) => a.id === content.features?.authorId)
-              ?.name || page.site.author}
-            {content.license && <> · {content.license}</>}
+{page.collection ? (
+  <Collection page={page} />
+) : (page.kind === 'article' ||
+    page.kind === 'page' ||
+    page.kind === 'guestbook') &&
+  content ? (
+  <div class="article-layout">
+    <article class="article" data-pagefind-body>
+      <header class="article-header">
+        <>
+          <div class="eyebrow" data-pagefind-ignore>
+            {content.kind === 'post'
+              ? content.categories.map((c) => (
+                  <a href={taxonomyPath('categories', c)}>{c}</a>
+                ))
+              : '随笔之外'}
+          </div>
+          <h1 data-pagefind-meta="title">{content.title}</h1>
+          <span data-pagefind-meta={`type:${content.kind}`} hidden />
+          <p class="post-meta" data-pagefind-ignore>
+            <>
+              <span>
+                {page.site.authors?.find(
+                  (a) => a.id === content.features?.authorId,
+                )?.name || page.site.author}
+              </span>
+              <time datetime={content.publishedAt}>
+                {displayDate(content.publishedAt)}
+              </time>
+              <span>{page.readingMinutes} 分钟阅读</span>
+            </>
           </p>
-          {calendarDateKey(content.updatedAt) !==
-            calendarDateKey(content.publishedAt) && (
-            <p>更新于 {displayDate(content.updatedAt)}</p>
-          )}
-        </footer>
-        {(page.previous || page.next) && (
-          <nav class="article-neighbors" aria-label="相邻文章">
-            {page.previous ? (
-              <a href={page.previous.href}>
-                <span>上一篇</span>
-                {page.previous.title}
-              </a>
-            ) : (
-              <span />
-            )}
-            {page.next ? (
-              <a href={page.next.href}>
-                <span>下一篇</span>
-                {page.next.title}
-              </a>
-            ) : (
-              <span />
-            )}
-          </nav>
-        )}
-        {page.interactions && <Interactions subject={page.interactions} />}
-      </article>
+        </>
+      </header>
+      {content.cover && (
+        <img
+          class="article-cover"
+          src={content.cover}
+          alt=""
+          loading="eager"
+          referrerpolicy="no-referrer"
+        />
+      )}
       {page.options.showToc !== false && page.toc.length > 1 && (
-        <aside class="desktop-toc" aria-label="文章目录">
-          <p>本文目录</p>
+        <details class="mobile-toc">
+          <summary>文章目录</summary>
           <ol>
             {page.toc.map((h) => (
               <li class={`depth-${h.depth}`}>
@@ -134,154 +78,208 @@ const archiveYears = [
               </li>
             ))}
           </ol>
-        </aside>
+        </details>
       )}
-    </div>
-  ) : page.kind === 'home' || page.kind === 'listing' ? (
-    <div
-      class:list={[
-        'listing-layout',
-        {
-          'no-sidebar': !categories.length && !tags.length && !page.site.avatar,
-        },
-      ]}
-    >
-      <section class="listing-main">
-        <header class="page-heading">
-          <>
-            <p class="eyebrow">
-              {page.kind === 'home' ? page.site.description : '按主题阅读'}
-            </p>
-            <h1>{page.title}</h1>
-          </>
-        </header>
-        {page.items?.length ? (
-          <PostList posts={page.items} />
-        ) : (
-          <div class="empty-state">
-            <h2>还没有公开文章</h2>
-            <p>新的记录会在这里与你见面。</p>
+      <ContentExtras page={page} />
+      <Prose html={page.bodyHtml} />
+      <footer class="article-footer" data-pagefind-ignore>
+        {content.tags.length > 0 && (
+          <div class="tag-links">
+            {content.tags.map((tag) => (
+              <a href={taxonomyPath('tags', tag)}>#{tag}</a>
+            ))}
           </div>
         )}
-        <Pagination pagination={page.pagination} />
-      </section>
-      {(categories.length > 0 || tags.length > 0 || page.site.avatar) && (
-        <aside class="reading-sidebar">
-          {page.site.avatar && (
-            <img
-              class="avatar"
-              referrerpolicy="no-referrer"
-              src={page.site.avatar}
-              alt={page.site.author}
-            />
-          )}
-          <p class="sidebar-author">{page.site.author}</p>
-          {categories.length > 0 && (
-            <>
-              <h2>分类</h2>
-              <ul>
-                {categories.map((c) => (
-                  <li>
-                    <a href={taxonomyPath('categories', c)}>{c}</a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {tags.length > 0 && (
-            <a href="/tags" class="read-link">
-              浏览所有标签 ↗
+        <p>
+          本文作者：
+          {page.site.authors?.find((a) => a.id === content.features?.authorId)
+            ?.name || page.site.author}
+          {content.license && <> · {content.license}</>}
+        </p>
+        {calendarDateKey(content.updatedAt) !==
+          calendarDateKey(content.publishedAt) && (
+          <p>更新于 {displayDate(content.updatedAt)}</p>
+        )}
+      </footer>
+      {(page.previous || page.next) && (
+        <nav class="article-neighbors" aria-label="相邻文章">
+          {page.previous ? (
+            <a href={page.previous.href}>
+              <span>上一篇</span>
+              {page.previous.title}
             </a>
+          ) : (
+            <span />
           )}
-        </aside>
+          {page.next ? (
+            <a href={page.next.href}>
+              <span>下一篇</span>
+              {page.next.title}
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
       )}
-    </div>
-  ) : page.kind === 'archive' ? (
-    <section class="narrow">
-      <header class="page-heading">
-        <>
-          <p class="eyebrow">沿时间翻阅</p>
-          <h1>归档</h1>
-          <p>{page.items?.length || 0} 篇文章</p>
-        </>
-      </header>
-      {archiveYears.map((year) => (
-        <section class="archive-year">
-          <h2>{year}</h2>
-          <ol>
-            {page.items
-              .filter((c) => archiveDates.get(c.id)!.startsWith(year))
-              .map((post) => (
-                <li>
-                  <time datetime={post.publishedAt}>
-                    {archiveDates.get(post.id)!.slice(5, 10)}
-                  </time>
-                  <a href={post.path}>{post.title}</a>
-                </li>
-              ))}
-          </ol>
-        </section>
-      ))}
-      {!archiveYears.length && <p class="empty-state">还没有公开文章。</p>}
-    </section>
-  ) : page.kind === 'taxonomy' ? (
-    <section class="narrow">
-      <header class="page-heading">
-        <h1>{page.title}</h1>
-      </header>
-      {page.taxonomy === 'categories' ? (
-        <CategoryTree categories={page.aggregates?.categories ?? []} />
-      ) : (
-        <ul class="taxonomy-list">
-          {(page.taxonomy === 'tags' ? tags : categories).map((name) => (
-            <li>
-              <a href={taxonomyPath(page.taxonomy!, name)}>
-                {name}
-                <span>→</span>
-              </a>
+      {page.interactions && <Interactions subject={page.interactions} />}
+    </article>
+    {page.options.showToc !== false && page.toc.length > 1 && (
+      <aside class="desktop-toc" aria-label="文章目录">
+        <p>本文目录</p>
+        <ol>
+          {page.toc.map((h) => (
+            <li class={`depth-${h.depth}`}>
+              <a href={`#${h.id}`}>{h.text}</a>
             </li>
           ))}
-        </ul>
-      )}
-      {!(page.taxonomy === 'tags' ? tags : categories).length && (
-        <p class="empty-state">文章发布后，你可以在这里按主题浏览。</p>
-      )}
-    </section>
-  ) : page.kind === 'search' ? (
-    <section class="narrow">
-      <>
-        <header class="page-heading">
-          <h1>搜索文章</h1>
-        </header>
-        <Search />
-      </>
-    </section>
-  ) : page.kind === 'guestbook' ? (
-    <section class="narrow">
-      <>
-        <header class="page-heading">
-          <h1>留言</h1>
-        </header>
-        <p>
-          留言板尚未开放。欢迎先看看<a href="/">最近的文章</a>。
-        </p>
-      </>
-    </section>
-  ) : (
-    <section class="narrow not-found">
-      <>
-        <p class="eyebrow">404</p>
-        <h1>这页暂时找不到了</h1>
-        <p>链接可能已经更改，试试搜索文章，或回到首页继续阅读。</p>
-        <div class="actions">
-          <>
-            <a class="primary-button" href="/search">
-              搜索文章
-            </a>
-            <a href="/">返回首页 →</a>
-          </>
+        </ol>
+      </aside>
+    )}
+  </div>
+) : page.kind === 'home' || page.kind === 'listing' ? (
+  <div
+    class:list={[
+      'listing-layout',
+      {
+        'no-sidebar': !categories.length && !tags.length && !page.site.avatar,
+      },
+    ]}
+  >
+    <section class="listing-main">
+      <header class="page-heading">
+        <>
+          <p class="eyebrow">
+            {page.kind === 'home' ? page.site.description : '按主题阅读'}
+          </p>
+          <h1>{page.title}</h1>
+        </>
+      </header>
+      {page.items?.length ? (
+        <PostList posts={page.items} />
+      ) : (
+        <div class="empty-state">
+          <h2>还没有公开文章</h2>
+          <p>新的记录会在这里与你见面。</p>
         </div>
-      </>
+      )}
+      <Pagination pagination={page.pagination} />
     </section>
-  )
-}
+    {(categories.length > 0 || tags.length > 0 || page.site.avatar) && (
+      <aside class="reading-sidebar">
+        {page.site.avatar && (
+          <img
+            class="avatar"
+            referrerpolicy="no-referrer"
+            src={page.site.avatar}
+            alt={page.site.author}
+          />
+        )}
+        <p class="sidebar-author">{page.site.author}</p>
+        {categories.length > 0 && (
+          <>
+            <h2>分类</h2>
+            <ul>
+              {categories.map((c) => (
+                <li>
+                  <a href={taxonomyPath('categories', c)}>{c}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {tags.length > 0 && (
+          <a href="/tags" class="read-link">
+            浏览所有标签 ↗
+          </a>
+        )}
+      </aside>
+    )}
+  </div>
+) : page.kind === 'archive' ? (
+  <section class="narrow">
+    <header class="page-heading">
+      <>
+        <p class="eyebrow">沿时间翻阅</p>
+        <h1>归档</h1>
+        <p>{page.items?.length || 0} 篇文章</p>
+      </>
+    </header>
+    {archiveYears.map((year) => (
+      <section class="archive-year">
+        <h2>{year}</h2>
+        <ol>
+          {page.items
+            .filter((c) => archiveDates.get(c.id)!.startsWith(year))
+            .map((post) => (
+              <li>
+                <time datetime={post.publishedAt}>
+                  {archiveDates.get(post.id)!.slice(5, 10)}
+                </time>
+                <a href={post.path}>{post.title}</a>
+              </li>
+            ))}
+        </ol>
+      </section>
+    ))}
+    {!archiveYears.length && <p class="empty-state">还没有公开文章。</p>}
+  </section>
+) : page.kind === 'taxonomy' ? (
+  <section class="narrow">
+    <header class="page-heading">
+      <h1>{page.title}</h1>
+    </header>
+    {page.taxonomy === 'categories' ? (
+      <CategoryTree categories={page.aggregates?.categories ?? []} />
+    ) : (
+      <ul class="taxonomy-list">
+        {(page.taxonomy === 'tags' ? tags : categories).map((name) => (
+          <li>
+            <a href={taxonomyPath(page.taxonomy!, name)}>
+              {name}
+              <span>→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+    {!(page.taxonomy === 'tags' ? tags : categories).length && (
+      <p class="empty-state">文章发布后，你可以在这里按主题浏览。</p>
+    )}
+  </section>
+) : page.kind === 'search' ? (
+  <section class="narrow">
+    <>
+      <header class="page-heading">
+        <h1>搜索文章</h1>
+      </header>
+      <Search />
+    </>
+  </section>
+) : page.kind === 'guestbook' ? (
+  <section class="narrow">
+    <>
+      <header class="page-heading">
+        <h1>留言</h1>
+      </header>
+      <p>
+        留言板尚未开放。欢迎先看看<a href="/">最近的文章</a>。
+      </p>
+    </>
+  </section>
+) : (
+  <section class="narrow not-found">
+    <>
+      <p class="eyebrow">404</p>
+      <h1>这页暂时找不到了</h1>
+      <p>链接可能已经更改，试试搜索文章，或回到首页继续阅读。</p>
+      <div class="actions">
+        <>
+          <a class="primary-button" href="/search">
+            搜索文章
+          </a>
+          <a href="/">返回首页 →</a>
+        </>
+      </div>
+    </>
+  </section>
+)}

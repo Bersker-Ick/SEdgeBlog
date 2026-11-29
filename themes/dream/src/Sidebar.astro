@@ -14,86 +14,80 @@ const social = (Array.isArray(page.options.social) ? page.options.social : [])
   .filter((s) => text(s.label) && safeUrl(s.url));
 ---
 
-{
-  [...new Set(sections)].map((section) =>
-    section === 'profile' ? (
-      <section class="dream-widget dream-profile">
-        {page.site.avatar && (
-          <img
-            src={page.site.avatar}
-            alt=""
-            width="80"
-            height="80"
-            loading="lazy"
-            referrerpolicy="no-referrer"
-          />
-        )}
-        <h2 class="dream-author">{page.site.author}</h2>
-        {page.site.description && <p>{page.site.description}</p>}
-        {profile.showCounts !== false && (
-          <nav class="dream-profile-counts" aria-label="站点内容">
-            {page.aggregates && (
-              <a href="/archives">
-                <strong>{page.aggregates.stats.posts}</strong>
-                <span>文章</span>
-              </a>
-            )}
-            <a href="/categories">
-              <strong>{page.categories.length}</strong>
-              <span>分类</span>
+{[...new Set(sections)].map((section) =>
+  section === 'profile' ? (
+    <section class="dream-widget dream-profile">
+      {page.site.avatar && (
+        <img
+          src={page.site.avatar}
+          alt=""
+          width="80"
+          height="80"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        />
+      )}
+      <h2 class="dream-author">{page.site.author}</h2>
+      {page.site.description && <p>{page.site.description}</p>}
+      {profile.showCounts !== false && (
+        <nav class="dream-profile-counts" aria-label="站点内容">
+          {page.aggregates && (
+            <a href="/archives">
+              <strong>{page.aggregates.stats.posts}</strong>
+              <span>文章</span>
             </a>
-            <a href="/tags">
-              <strong>{page.tags.length}</strong>
-              <span>标签</span>
+          )}
+          <a href="/categories">
+            <strong>{page.categories.length}</strong>
+            <span>分类</span>
+          </a>
+          <a href="/tags">
+            <strong>{page.tags.length}</strong>
+            <span>标签</span>
+          </a>
+        </nav>
+      )}
+      {social.length > 0 && (
+        <nav class="dream-social" aria-label="社交链接">
+          {social.map((s) => (
+            <a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">
+              {text(s.label)} <span aria-hidden="true">↗</span>
             </a>
-          </nav>
-        )}
-        {social.length > 0 && (
-          <nav class="dream-social" aria-label="社交链接">
-            {social.map((s) => (
-              <a
-                href={safeUrl(s.url)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {text(s.label)} <span aria-hidden="true">↗</span>
-              </a>
+          ))}
+        </nav>
+      )}
+      {profile.showRss !== false && (
+        <a class="dream-rss" href="/rss.xml">
+          订阅 RSS <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </section>
+  ) : section === 'tags' ? (
+    page.tags.length > 0 && (
+      <section class="dream-widget">
+        <>
+          <h2>文章标签</h2>
+          <div class="dream-tag-cloud">
+            {page.tags.map((tag) => (
+              <a href={tag.href}>{tag.name}</a>
             ))}
-          </nav>
-        )}
-        {profile.showRss !== false && (
-          <a class="dream-rss" href="/rss.xml">
-            订阅 RSS <span aria-hidden="true">↗</span>
+          </div>
+        </>
+      </section>
+    )
+  ) : section === 'announcement' ? (
+    text(announcement.text) && (
+      <section class="dream-widget dream-announcement">
+        <p>{text(announcement.text)}</p>
+        {safeUrl(announcement.url) && (
+          <a href={safeUrl(announcement.url)}>
+            {text(announcement.label, '了解更多')}{' '}
+            <span aria-hidden="true">→</span>
           </a>
         )}
       </section>
-    ) : section === 'tags' ? (
-      page.tags.length > 0 && (
-        <section class="dream-widget">
-          <>
-            <h2>文章标签</h2>
-            <div class="dream-tag-cloud">
-              {page.tags.map((tag) => (
-                <a href={tag.href}>{tag.name}</a>
-              ))}
-            </div>
-          </>
-        </section>
-      )
-    ) : section === 'announcement' ? (
-      text(announcement.text) && (
-        <section class="dream-widget dream-announcement">
-          <p>{text(announcement.text)}</p>
-          {safeUrl(announcement.url) && (
-            <a href={safeUrl(announcement.url)}>
-              {text(announcement.label, '了解更多')}{' '}
-              <span aria-hidden="true">→</span>
-            </a>
-          )}
-        </section>
-      )
-    ) : (
-      <Aggregates page={page} sections={[section]} />
-    ),
-  )
-}
+    )
+  ) : (
+    <Aggregates page={page} sections={[section]} />
+  ),
+)}

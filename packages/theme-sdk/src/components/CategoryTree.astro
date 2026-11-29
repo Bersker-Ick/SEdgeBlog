@@ -16,21 +16,19 @@ const visible = categories.filter(
 ---
 
 <ul class="sdk-category-tree">
-  {
-    visible.map((category) => (
-      <li>
-        <a href={category.href}>
-          {category.name}
-          <span>{category.count}</span>
-        </a>
-        {categories.some((c) => c.parent === category.name) && (
-          <Astro.self
-            categories={categories}
-            parent={category.name}
-            visited={[...visited, category.name]}
-          />
-        )}
-      </li>
-    ))
-  }
+  {visible.map((category) => (
+    <li>
+      <a href={category.href}>
+        {category.name}
+        <span>{category.count}</span>
+      </a>
+      {categories.some((c) => c.parent === category.name) && (
+        <Astro.self
+          categories={categories}
+          parent={category.name}
+          visited={[...visited, category.name]}
+        />
+      )}
+    </li>
+  ))}
 </ul>

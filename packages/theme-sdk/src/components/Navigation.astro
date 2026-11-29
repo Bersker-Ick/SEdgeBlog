@@ -8,32 +8,30 @@ const {
 ---
 
 <ul class="sdk-navigation">
-  {
-    items.map((item) => (
-      <li>
-        {item.children?.length && depth < 2 ? (
-          <details>
-            <summary>{item.label}</summary>
-            <a
-              href={item.href}
-              target={item.newTab ? '_blank' : undefined}
-              rel={item.newTab ? 'noopener noreferrer' : undefined}
-            >
-              浏览{item.label}
-            </a>
-            <Astro.self items={item.children} path={path} depth={depth + 1} />
-          </details>
-        ) : (
+  {items.map((item) => (
+    <li>
+      {item.children?.length && depth < 2 ? (
+        <details>
+          <summary>{item.label}</summary>
           <a
             href={item.href}
             target={item.newTab ? '_blank' : undefined}
             rel={item.newTab ? 'noopener noreferrer' : undefined}
-            aria-current={path === item.href ? 'page' : undefined}
           >
-            {item.label}
+            浏览{item.label}
           </a>
-        )}
-      </li>
-    ))
-  }
+          <Astro.self items={item.children} path={path} depth={depth + 1} />
+        </details>
+      ) : (
+        <a
+          href={item.href}
+          target={item.newTab ? '_blank' : undefined}
+          rel={item.newTab ? 'noopener noreferrer' : undefined}
+          aria-current={path === item.href ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      )}
+    </li>
+  ))}
 </ul>

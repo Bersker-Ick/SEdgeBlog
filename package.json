@@ -15,7 +15,8 @@
     "dev:admin": "npm run dev -w @sedge/admin",
     "dev:site": "npm run dev -w @sedge/site",
     "build": "npm run build -w @sedge/admin && npm run build -w @sedge/site",
-    "check": "tsc --noEmit && npm run check -w @sedge/theme-sdk",
+    "check": "npm run check:ts && npm run check -w @sedge/theme-sdk",
+    "check:ts": "node node_modules/@typescript/native/bin/tsc --noEmit",
     "test": "tsx --test tests/*.test.ts apps/admin/tests/*.test.ts",
     "setup": "tsx tools/manage.ts setup",
     "backup": "tsx tools/manage.ts backup",
@@ -53,9 +54,9 @@
     "media:recheck": "node tools/preflight/media-recheck.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1127.0",
+    "@aws-sdk/client-s3": "3.1179.0",
     "@hono/node-server": "^2.1.11",
-    "@simplewebauthn/server": "14.0.1",
+    "@simplewebauthn/server": "14.1.0",
     "@smithy/node-http-handler": "4.14.2",
     "ali-oss": "^6.23.0",
     "better-sqlite3": "^13.2.0",
@@ -91,13 +92,14 @@
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
+    "@typescript/native": "npm:typescript@7.0.2",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
-    "prettier-plugin-astro": "^0.14.1",
+    "prettier-plugin-astro": "^1.1.2",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
+    "typescript": "6.0.3",
     "typescript-eslint": "^8.74.0"
   },
   "overrides": {

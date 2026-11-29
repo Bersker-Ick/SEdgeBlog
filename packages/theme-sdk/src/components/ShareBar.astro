@@ -50,76 +50,65 @@ const hasLink = items.includes('link');
 <section class="sdk-share" data-pagefind-ignore aria-label="分享本文">
   <h2>分享</h2>
   <ul>
-    {
-      items.map((channel) => {
-        const href = shareHref(channel, url, title);
-        if (!href) return null;
-        return (
-          <li>
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              data-share-channel={channel}
-            >
-              {SHARE_LABELS[channel]}
-            </a>
-          </li>
-        );
-      })
-    }
-    {
-      hasWechat && (
+    {items.map((channel) => {
+      const href = shareHref(channel, url, title);
+      if (!href) return null;
+      return (
         <li>
-          <details class="sdk-share-wechat">
-            <summary>{SHARE_LABELS.wechat}</summary>
-            <div class="sdk-share-qr" set:html={svg} />
-            <p>用微信扫描二维码打开本页。</p>
-          </details>
-        </li>
-      )
-    }
-    {
-      hasLink && (
-        <li>
-          <button type="button" data-share-copy>
-            复制链接
-          </button>
-        </li>
-      )
-    }
-    {
-      poster && (
-        <li>
-          <button
-            type="button"
-            data-share-poster
-            data-poster-title={title}
-            data-poster-site={site}
-            data-poster-url={url}
-            data-poster-date={date}
-            data-poster-description={description}
-            data-poster-cover={cover}
-            data-poster-accent={accent}
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            data-share-channel={channel}
           >
-            生成海报
-          </button>
+            {SHARE_LABELS[channel]}
+          </a>
         </li>
-      )
-    }
+      );
+    })}
+    {hasWechat && (
+      <li>
+        <details class="sdk-share-wechat">
+          <summary>{SHARE_LABELS.wechat}</summary>
+          <div class="sdk-share-qr" set:html={svg} />
+          <p>用微信扫描二维码打开本页。</p>
+        </details>
+      </li>
+    )}
+    {hasLink && (
+      <li>
+        <button type="button" data-share-copy>
+          复制链接
+        </button>
+      </li>
+    )}
+    {poster && (
+      <li>
+        <button
+          type="button"
+          data-share-poster
+          data-poster-title={title}
+          data-poster-site={site}
+          data-poster-url={url}
+          data-poster-date={date}
+          data-poster-description={description}
+          data-poster-cover={cover}
+          data-poster-accent={accent}
+        >
+          生成海报
+        </button>
+      </li>
+    )}
   </ul>
-  {
-    poster && (
-      <template data-share-poster-qr set:html={svg} aria-hidden="true" />
-    )
-  }
+  {poster && (
+    <template data-share-poster-qr set:html={svg} aria-hidden="true" />
+  )}
   <p
     class="sdk-share-status"
     data-share-status
     role="status"
     aria-live="polite"
-  >
-  </p>
+  ></p>
 </section>
 
 <script>

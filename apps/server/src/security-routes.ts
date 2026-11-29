@@ -115,14 +115,81 @@ export function peerAddress(c: any) {
   const remote = requestSocket(c)?.remoteAddress;
   return typeof remote === 'string' ? remote : '';
 }
+function normalizeIP(raw: string): string {
+  const trimmed = raw.trim().replace(/^\[|\]$/g, '');
+  if (trimmed.startsWith('::ffff:')) return trimmed.slice(7);
+  return trimmed;
+}
+function isTrustedProxyIP(raw: string): boolean {
+  const ip = normalizeIP(raw);
+  if (!ip) return false;
+  const configured = String(process.env.TRUSTED_PROXY_CIDRS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (configured.length > 0) {
+    return configured.some((entry) => {
+      const [base, prefixStr] = entry.split('/');
+      const normBase = normalizeIP(base || '');
+      if (!prefixStr) return ip === normBase;
+      const prefix = Number(prefixStr);
+      if (!Number.isInteger(prefix)) return false;
+      const ipParts = ip.split('.').map(Number);
+      const baseParts = normBase.split('.').map(Number);
+      if (
+        ipParts.length === 4 &&
+        baseParts.length === 4 &&
+        ipParts.every((n) => n >= 0 && n <= 255) &&
+        baseParts.every((n) => n >= 0 && n <= 255) &&
+        prefix >= 0 &&
+        prefix <= 32
+      ) {
+        const ipInt =
+          ((ipParts[0] << 24) |
+            (ipParts[1] << 16) |
+            (ipParts[2] << 8) |
+            ipParts[3]) >>>
+          0;
+        const baseInt =
+          ((baseParts[0] << 24) |
+            (baseParts[1] << 16) |
+            (baseParts[2] << 8) |
+            baseParts[3]) >>>
+          0;
+        const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0;
+        return (ipInt & mask) === (baseInt & mask);
+      }
+      return ip === normBase;
+    });
+  }
+  if (ip === '127.0.0.1' || ip === '::1') return true;
+  if (ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
+  const m = /^172\.(\d+)\./.exec(ip);
+  if (m) {
+    const second = Number(m[1]);
+    return second >= 16 && second <= 31;
+  }
+  return false;
+}
 export function requestNetwork(c: any) {
-  const forwarded =
-    process.env.TRUST_PROXY === '1'
-      ? String(c.req.header('x-forwarded-for') || '')
-          .split(',')[0]
-          .trim()
-      : '';
-  const ip = forwarded || peerAddress(c);
+  const peer = normalizeIP(peerAddress(c));
+  const strictPeer = String(process.env.TRUSTED_PROXY_CIDRS || '').trim() !== '';
+  let ip = peer;
+  if (
+    process.env.TRUST_PROXY === '1' &&
+    (!strictPeer || !peer || isTrustedProxyIP(peer))
+  ) {
+    const hops = String(c.req.header('x-forwarded-for') || '')
+      .split(',')
+      .map((s) => normalizeIP(s))
+      .filter(Boolean);
+    let chosen = '';
+    for (let i = hops.length - 1; i >= 0; i--) {
+      chosen = hops[i];
+      if (!isTrustedProxyIP(hops[i])) break;
+    }
+    if (chosen) ip = chosen;
+  }
   return ip ? hash(ip).slice(0, 16) : 'direct';
 }
 function secureRequest(c: any) {

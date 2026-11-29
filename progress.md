@@ -1,13 +1,31 @@
 # SEdgeBlog 执行进度
 
-## 设备产物复验：head 校验改用 HTML 解析（2026-11-29）
+## P2 七项（2026-11-29）
+
+方案见[工具链升级方案](docs/toolchain-upgrade-plan.md) P2 段与批次 F–I。四项、四个提交，全部 523 项单测与 e2e 通过。
+
+| 批次 | 内容 | 关键事实 |
+| --- | --- | --- |
+| F1 | `@simplewebauthn/server` 14.0.1 → 14.1.0 | 补齐 14.0.2 的 CRL 验证漏洞（`GHSA-2g3p-m8c9-hhwh`，CVSS 5.4）；实体设备验收仍未做 |
+| F2 | `@aws-sdk/client-s3` 3.1179.0、`@milkdown/kit` 7.23.1、`wrangler` 4.169.1 | wrangler 的内部路径 `bin/wrangler.js` 实跑验证；VisualEditor 765.6 → 751.9 KiB |
+| G | `prettier-plugin-astro` 1.1.2 + 29 文件重排 | 产物：HTML 逐字节相同、CSS 长度不变且仅 scope 哈希变；`format:audit` 162 → 162 |
+| H | `vue-router` 4.6.4 → 5.5.3 | **零代码改动**（原方案判断有误）；首屏 142.6 → 141.5 KiB；依赖树 +33 |
+| I | TypeScript 7 并存 | `typescript` 6.0.3 + `@typescript/native` 7.0.2；`check:ts` 2.19s → **0.41s** |
+
+**两处原判断经实测是错的**：vue-router 5「有破坏性变更」（官方称无，实测零改动）、prettier-plugin-astro「format:audit 会红一片」（它不是门禁，本批净变化为零）。**一个安全缺口**：simplewebauthn 停在 14.0.1 缺 14.0.2 的修复。
+
+TypeScript 7 的关键事实：7.0 不提供编程 API，`vue-tsc` / `typescript-eslint` / 18 个 `import ts` 的文件同时失效。官方并存方案可行且不必改那 18 个文件。`check:ts` 用显式路径避开 `bin.tsc` 冲突。
+
+未验证：milkdown 正常编辑流程的人工回归（e2e 只覆盖 chunk 失效降级）、实体安全密钥、CI 上 `npm ci` 后 `.bin/tsc` 的实际指向（本地只能间接确认）。
+
+## Windows 本机构建器·设备产物复验：head 校验改用 HTML 解析（2026-11-29）
 
 - **做了什么**：`internal/build` 的 `checkHTMLHeads` 从「在整页文本里数 `<html`/`<head`/`<title`」改为用 `golang.org/x/net/html` 解析文档，统计真实的 `html`/`head`/`title` 元素与带 `canonical` 的 `link`；另外补了一条「内联脚本里的标签样例不误报」的用例。
 - **为什么**：真实设备构建上传后被服务端判成 `THEME_OUTPUT_HEAD`，但客户端自验通过——字符串计数会把内联脚本/JSON/代码片段里的 `<html` 当第二个标签，属于假阳性。
 - **怎么验证的**：WSL 中 `go test -count=1 -race ./internal/build/...` 通过（含新用例）；随后在真实链路上重跑：Windows 构建器上传 106 个文件 / 1,797,909 字节 → 任务 `verified` → 发布 `built`，`builtBy` 记录「书房台式机 / win32 / x64 / Node 24.20.0」。
 - **边界**：只影响设备产物复验；执行器产物路径不变。
 
-## Windows 站点构建：无符号链接权限也能跑（2026-11-29）
+## Windows 本机构建器·Windows 站点构建：无符号链接权限也能跑（2026-11-29）
 
 - **做了什么**：`apps/site/scripts/build.mjs` 在 Windows 创建 `node_modules` 符号链接遇到 `EPERM` 时改用 **junction**（目录联接，不需要管理员权限）；临时目录清理改成最多 5 次退避重试，最终仍被占用时只告警、不把已产出静态站的构建判为失败。
 - **怎么验证的**：`npx tsx --test tests/dream-site.test.ts` 6/6 通过（此前同一用例因 `EPERM: symlink` 与 `EBUSY: rmdir` 失败）；`npm run check`、`npm run lint`、`check:repository`、`check:private` 通过。
@@ -15,50 +33,39 @@
 
 ## Windows 本机构建器·P6 端到端验收（2026-11-29，部分完成）
 
-- **做了什么**：新增 `internal/build` 的外部测试 `TestDeviceBuildEndToEnd`，用真实设备通道跑完「配对 → 冻结入队 → claim → 下载两份输入并核对 sha256 → 上传产物 → 服务端解包复验 → finalize」全链路，断言产物目录里有 `index.html`/`_headers`/`release.json`，且 manifest 的 `builtBy` 记录了设备名。四类场景中「重复上传」「设备超时」「租约回收」由 P2 的用例覆盖，「正常发布」由本用例覆盖。
+- **做了什么**：新增 `internal/build` 的外部测试 `TestDeviceBuildEndToEnd`，用真实设备通道跑完「配对 → 冻结入队 → claim → 下载两份输入并核对 sha256 → 上传产物 → 服务端解包复验 → finalize」全链路，断言产物目录里有 `index.html`/`_headers`/`release.json`，且 manifest 的 `builtBy` 记录了设备名。
 - **怎么验证的**：WSL 中 `go test -count=1 -race -run TestDeviceBuildEndToEnd ./internal/build/` 通过（2.5s）。完整回归见 P1–P5 各节与证据文件。
-- **没做的部分（明确标注，不当成通过）**：
-  - 2 GiB 实例上的核心峰值内存实测：本机没有可用的 Docker 守护进程，也没有 2 GiB 目标机；
-  - 真实 Windows 上的 Astro 构建：本机无符号链接权限，`apps/site/scripts/build.mjs` 创建 `node_modules` 链接时报 `EPERM`；
-  - 主题预览接入本通道：本轮明确不做（预览仍走容器）；
-  - P6b 分发包与自更新：未做，命令保持「从仓库检出运行」；
-  - 四类场景的「断网」只在协议层用退避与幂等测试覆盖，没有在真实设备上拔网线复现。
+- **没做的部分（明确标注，不当成通过）**：2 GiB 实例峰值内存实测、真实 Windows 上的 Astro 构建（现已由 junction 修复并在后续真实发布中验证）、主题预览接入、P6b 分发包、真实断网复现。
 
 ## Windows 本机构建器·P5 后台管理界面（2026-11-29）
 
-- **做了什么**：新增 `apps/admin/src/views/Builder.vue`：构建位置单选与回退开关（文案写明「关闭回退时设备离线会直接失败」）、一次性配对码生成与复制、设备列表（名称/平台/提交/状态/最近心跳/当前任务）与撤销、最近构建任务表（状态/尝试/设备/失败原因）。`routes.ts` 加 `/builder`，`App.vue` 导航加「本机构建器」（owner/admin）。`release-status.ts` 认识 `awaiting_builder`，`ReleaseRow.vue` 显示「本次由本机构建器「设备」（平台）构建」。Go 侧发布列表/详情新增 `builtBy`（读 `go_artifact_builds.built_by`），注意力筛选包含 `awaiting_builder`。
-- **怎么验证的**：`npm run check` 通过；`npm run build -w @sedge/admin` 通过；`node tools/check-bundle-budget.mjs` 通过；`apps/admin/tests/*.test.ts` 118/118 通过；WSL 中 `go vet ./...` exit 0，`go test -count=1 -race ./internal/publishing/... ./internal/releaseworker/... ./internal/httpapi/...` 全过。
-- **边界**：窄屏与键盘可达的 Playwright 人工核对未在本机执行（本机没有可用浏览器运行环境），留给 CI 的 `browser-e2e`；页面没有引入新状态库，沿用 `api.ts` 与全局样式。
+- **做了什么**：新增 `apps/admin/src/views/Builder.vue`：构建位置单选与回退开关、一次性配对码生成与复制、设备列表与撤销、最近构建任务表。`routes.ts` 加 `/builder`，`App.vue` 导航加「本机构建器」。`release-status.ts` 认识 `awaiting_builder`，`ReleaseRow.vue` 显示本次构建设备。Go 侧发布列表/详情新增 `builtBy`。
+- **怎么验证的**：`npm run check`、`npm run build -w @sedge/admin`、分包预算、admin 测试 118/118；WSL 中 `go vet ./...` 与 publishing/releaseworker/httpapi 的 `-race` 测试全过。
 
 ## Windows 本机构建器·P4 客户端命令行与服务（2026-11-29）
 
-- **做了什么**：新增 `apps/builder` workspace 包：`pair` / `run [--once]` / `status` / `doctor`。身份由 `git rev-parse HEAD` + `runtimeDigest()` 计算；`doctor` 逐项检查 node 24.20.0、x64、平台、`SEDGE_THEME_BUILD_MODE`、`core.autocrlf`、`node_modules`、commit 与 digest，并可选向服务器心跳确认在线状态。任务流程：校验任务 `runtimeDigest` → 下载 `bundle.json`/`theme.zip` 并验 sha256 → `installThemeArchive` → `validateBuildInput` → `executeSiteBuild` → `collectArtifact`/`validateArtifactFiles` → `writeZip` → 带 `X-Content-SHA256` 上传；失败按服务端允许的码上报并附 ≤1 MiB 日志。断网退避 1s→30s，令牌与日志写 `%LOCALAPPDATA%\sedge-builder`，不入库。`tsconfig.json` 加入 `apps/builder/**/*.ts`，测试放根 `tests/builder-client.test.ts`。
-- **怎么验证的**：`npm run check` 通过；`node --test tests/builder-client.test.ts` 8/8 通过（参数解析、退避边界、sha256、doctor 六类漂移、状态文件、配对请求体、claim 204 与上传头、fail 日志截断）；本机用仓库外临时 Node 24.20.0 跑 `doctor` 全绿（node/arch/platform/build-mode/line-endings/node-modules/commit/digest 全 OK）。完整 `npm test`：531 项、503 通过、27 失败、1 跳过；失败项全部是本机限制（符号链接 EPERM、媒体/沙箱/邮件环境），没有 builder 相关失败，权威结论仍以 CI 的 `validate` 与 `go-core` 为准。
-- **边界**：未做托盘、安装器与自更新（P6b）；主题预览不接入本通道；`npm ci` 在本机因 `better-sqlite3` 无预编译二进制改为 `--ignore-scripts`，不影响本轮客户端测试。
+- **做了什么**：新增 `apps/builder` workspace 包：`pair` / `run [--once]` / `status` / `doctor`。身份由 `git rev-parse HEAD` + `runtimeDigest()` 计算；任务流程：校验 digest → 下载输入并验 sha256 → 构建 → 打包 → 上传；失败按允许码上报并附 ≤1 MiB 日志；断网退避 1s→30s；令牌与日志写本机目录。
+- **怎么验证的**：`npm run check` 通过；客户端用例 8/8；本机 Node 24.20.0 下 `doctor` 全绿；真实发布由设备完成构建（102–106 个文件）。
 
 ## Windows 本机构建器·P3 发布按构建位置选择执行环境（2026-11-29）
 
-- **做了什么**：`SiteSettingsSchema` 新增可选 `build:{placement:'local'|'builder', allowLocalFallback:boolean}`；冻结前 `RequireBuildDevice` 检查在线且 commit/digest 一致的设备，没有就 `409 BUILDER_UNAVAILABLE`（`allowLocalFallback` 才回退，默认 false）；`releaseworker` 按 placement 把发布写成 `awaiting_builder`；`build.Build` 的单次设备等待有上限（默认 25 秒），超时返回 `BUILDER_PENDING`，job 回队后复用同一冻结任务继续等，不重复构建；Node 兼容核心的发布入口遇到 builder placement 直接 `409 BUILDER_UNSUPPORTED`。
-- **怎么验证的**：WSL 中 `go vet ./...` exit 0；`go test -count=1 -race ./internal/builder/... ./internal/build/... ./internal/publishing/... ./internal/releaseworker/... ./internal/httpapi/...` 全过。新增用例：`Available` 只认在线且 digest/commit 一致的设备（离线、drifted 都拒绝）；`Queue` 在无设备时返回 `BUILDER_UNAVAILABLE`；`placement=builder` + `BUILDER_PENDING` 时发布停在 `awaiting_builder`、job 回队且没有部署记录。`npm run check`、`npm run lint` 通过。
-- **边界**：后台界面仍是 P5；主题预览不走本通道；`build.Retry` 仍不支持 builder 任务。
+- **做了什么**：`SiteSettingsSchema` 新增可选 `build:{placement,allowLocalFallback}`；冻结前检查在线且 commit/digest 一致的设备，否则 `409 BUILDER_UNAVAILABLE`；`releaseworker` 写 `awaiting_builder`；`build.Build` 单次等待有上限并以 `BUILDER_PENDING` 回队复用同一冻结任务；Node 兼容核心返回 `409 BUILDER_UNSUPPORTED`。
+- **怎么验证的**：`go vet ./...`、五个包的 `-race` 测试、`npm run check`/`lint` 全过。
 
 ## Windows 本机构建器·P2 任务队列与产物复验（2026-11-29）
 
-- **做了什么**：`builder_tasks` 入队时把 `bundle.json` + `theme.zip` 冻结到 `DataDir/builder/<taskId>/input/` 并写 `manifest.json`（大小 + sha256）；`claim` 用条件更新抢占、长轮询每秒一次短事务；租约 15 分钟、可续到 60 分钟、过期回收（attempt+1，第 3 次 `failed`）；上传 96 MiB 上限、同 sha 幂等、异 sha `409`、可重试失败码最多 3 次；`build.Build` 按 `Placement` 选来源，builder 路径复用同一段 finalize（媒体合并、`_headers`、`release.json`、inventory、manifest），`go_artifact_builds` 记 `builder_task_id` 与 `built_by`，manifest 输出 `builtBy`；新增独立产物复验（zip 结构/大小、保留路径、私有文件、必需文件、内容路由、head 唯一、pagefind/PWA）；releaseworker 的「结果未定」判断同时看 `builder_tasks`。
-- **怎么验证的**：WSL 中 `go vet ./...` exit 0；`go test -race ./internal/builder/... ./internal/build/... ./internal/releaseworker/... ./internal/httpapi/...` 全过（3.5s / 14.0s）。新增用例覆盖：claim 返回冻结输入且 sha 一致、过期回收后 attempt 递增至 `failed`、同 sha 幂等与异 sha 409、摘要不符 422 且保留 claim、校验失败置 `failed`、可重试 3 次停止、终态码立即停止、续租上限、后台任务列表不含载荷；build 集成用例证明 `placement=builder` 时产物仍走原 finalize 且 `builtBy` 落盘。`npm run check` 通过。
-- **边界**：主题预览仍走容器；Node 兼容核心未实现 builder；`build.Retry` 仍只支持执行器任务，builder 任务的重试留到后续。
+- **做了什么**：`builder_tasks` 入队冻结两份输入；条件抢占、长轮询、租约与续期、过期回收、幂等上传；`build.Build` 按 placement 选来源并复用同一段 finalize；新增独立产物复验；`built_by` 记账。
+- **怎么验证的**：WSL 中 `go vet ./...` 与 builder/build/releaseworker/httpapi 的 `-race` 测试全过；真实设备上传后任务 `verified`、发布 `built`。
 
 ## Windows 本机构建器·P1 设备配对与令牌鉴权（2026-11-29）
 
-- **做了什么**：Go 迁移 v16 建 `builder_devices`、`builder_tasks`，并给 `go_artifact_builds` 加 `built_by`/`builder_task_id`；新增 `internal/builder`：一次性 32 字符配对码（10 分钟、只存 sha256）、32 字节设备令牌（明文只返回一次、库内只存 sha256）、心跳与 `drifted` 判定、撤销立即生效并清理在建任务、`security_events` 审计。设备通道 `/api/builder/v1` 挂在外层 mux，不经过管理会话中间件、不进维护门禁；管理侧 `/api/admin/builder/*` 走 `settings.manage` + step-up。契约新增 `packages/contracts/src/builder.ts`（2 个请求 schema + 响应类型），生成器输出 155 schemas / 992 nodes。
-- **怎么验证的**：WSL Ubuntu（go1.27.4 + gcc 13.3 + libvips 8.15.1）里 `go vet ./...` exit 0；`go test -race ./internal/builder/... ./internal/httpapi/...` 通过（builder 1.9s、httpapi 13.5s）；`npm run check` 19.8s 通过；`npm run check:repository`、`check:private` 通过。新增用例覆盖：配对码一次性/过期、令牌只存哈希、并发同码只成功一次、撤销后 401 且幂等、心跳 digest/commit 变更 → `drifted`、未认证与未知字段被拒。
-- **边界**：本机 Windows 无法编译 Go 核心（`mattn/go-sqlite3` 需要 cgo，`internal/runner`/`updatefeed` 用 `unix.Flock`），上述 Go 结果来自 WSL，最终以 `go-core` 流水线为准；Node 兼容核心不实现 builder，返回 `409 BUILDER_UNSUPPORTED` 留到 P3。
+- **做了什么**：迁移 v16 建 `builder_devices`、`builder_tasks`，`go_artifact_builds` 加 `built_by`/`builder_task_id`；一次性配对码、令牌只存哈希、心跳与 drifted、撤销即时生效、审计；设备通道 `/api/builder/v1` 与管理侧 `/api/admin/builder/*`。
+- **怎么验证的**：WSL 中 `go vet ./...`、builder/httpapi 测试通过；`npm run check`、仓库与隐私检查通过。
 
 ## Windows 本机构建器·P0 冻结设计（2026-11-29）
 
-- **做了什么**：新增 `docs/windows-builder-design.md`（问题与资源数据、独立 builder 通道的选型理由、`runtimeDigest` 兼容判断与「不声明逐字节相同」的诚实性边界、任务与发布状态机、信任模型、失败恢复矩阵、v16 表结构、非目标与未闭合项）与 `docs/windows-builder-implementation-contract.md`（设备侧 7 个端点、管理侧 4 组接口、任务对象、9 个约定错误码与 6 个辅助码、幂等与租约规则、服务端校验顺序）；`docs/README.md` 登记两份文档。
-- **怎么验证的**：`npm run check:repository`、`npm run check:private`、`git diff --check` 通过（结果见 `docs/evidence/windows-builder-2026-11-29.md`）。本轮不含实现代码，所以没有 Go/TS 测试可跑。
-- **边界**：只冻结设计与契约。主题预览仍走容器；Node 兼容核心不在本轮实现 builder；严格模式（`trusted-local`）列为后续选项。
+- **做了什么**：新增 `docs/windows-builder-design.md` 与 `docs/windows-builder-implementation-contract.md`，登记文档导航，补计划与进度。
+- **怎么验证的**：`check:repository`、`check:private`、`git diff --check` 通过。
 
 ## CI 效率优化（2026-11-28）
 

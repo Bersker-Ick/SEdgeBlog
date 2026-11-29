@@ -28,33 +28,29 @@ const structured =
     : null;
 ---
 
-{
-  crumbs.length > 1 && (
-    <nav class="sdk-breadcrumb" aria-label={label}>
-      <ol>
-        {crumbs.map((item, index) => {
-          const current = index === crumbs.length - 1;
-          return (
-            <li>
-              {item.href && !current ? (
-                <a href={item.href}>{item.label}</a>
-              ) : (
-                <span aria-current={current ? 'page' : undefined}>
-                  {item.label}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  )
-}
-{
-  structured && (
-    <script type="application/ld+json" set:html={JSON.stringify(structured)} />
-  )
-}
+{crumbs.length > 1 && (
+  <nav class="sdk-breadcrumb" aria-label={label}>
+    <ol>
+      {crumbs.map((item, index) => {
+        const current = index === crumbs.length - 1;
+        return (
+          <li>
+            {item.href && !current ? (
+              <a href={item.href}>{item.label}</a>
+            ) : (
+              <span aria-current={current ? 'page' : undefined}>
+                {item.label}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </nav>
+)}
+{structured && (
+  <script type="application/ld+json" set:html={JSON.stringify(structured)} />
+)}
 
 <style>
   .sdk-breadcrumb {

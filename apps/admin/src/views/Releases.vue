@@ -139,6 +139,7 @@ async function resolvePending(operationId: string) {
     pendingBusy.value = null;
   }
 }
+let disposed = false;
 onMounted(() => {
   void load();
   pending.value = publications.pending();
@@ -156,12 +157,14 @@ onMounted(() => {
   // The next poll is scheduled only after the current one settles, so a slow
   // response can never stack up behind itself.
   const poll = async () => {
+    if (disposed) return;
     if (!document.hidden && !busy.value && session.value) await load(true);
-    timer = setTimeout(poll, 5000);
+    if (!disposed) timer = setTimeout(poll, 5000);
   };
   timer = setTimeout(poll, 5000);
 });
 onBeforeUnmount(() => {
+  disposed = true;
   clearTimeout(timer);
   inFlight?.abort();
   inFlight = null;

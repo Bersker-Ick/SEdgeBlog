@@ -105,18 +105,8 @@ func load(maintenance bool) (Config, error) {
 		}
 	}
 	c.HTTP.ClientIP = func(r *http.Request) string {
-		if os.Getenv("TRUST_PROXY") != "1" {
-			host, _, err := net.SplitHostPort(r.RemoteAddr)
-			if err != nil {
-				return r.RemoteAddr
-			}
-			return host
-		}
-		raw := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For"), ",")[0])
-		if net.ParseIP(raw) == nil {
-			return "unknown"
-		}
-		return raw
+		trustedProxies, strictPeer := parseTrustedProxyCIDRs(os.Getenv("TRUSTED_PROXY_CIDRS"))
+		return resolveClientIP(r, os.Getenv("TRUST_PROXY") == "1", trustedProxies, strictPeer)
 	}
 	c.HTTP.Security = security.Options{Origins: origins, RPID: rpID, SecureCookies: production, PasswordConcurrency: 1, Keyring: LoadKeyring, ClientIP: c.HTTP.ClientIP, SMTPConfigured: os.Getenv("SEDGE_SMTP_HOST") != "" && os.Getenv("SEDGE_SMTP_FROM") != ""}
 

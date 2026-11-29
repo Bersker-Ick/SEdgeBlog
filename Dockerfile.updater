@@ -12,6 +12,7 @@ ARG SEDGE_RELEASE_COMMIT
 # SQLite checkpoint/LocalActor require CGO. netgo/osusergo remove glibc NSS
 # dependencies; dynamic SQLite extensions are not an updater capability.
 ENV CGO_ENABLED=1 GOMAXPROCS=2
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN set -eu; \
     test "$(go env GOOS)" = linux; \
     test "$(go env GOARCH)" = "$TARGETARCH"; \

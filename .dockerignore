@@ -2,6 +2,9 @@
 .git
 **/node_modules
 **/.local
+**/.workbuddy
+**/__pycache__
+**/*.pyc
 资料
 docs/archive
 docs/evidence

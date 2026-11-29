@@ -263,15 +263,18 @@ function beforeUnload(event: BeforeUnloadEvent) {
     event.returnValue = '';
   }
 }
+let destroyed = false;
 function poll() {
+  if (destroyed) return;
   pollTimer = setTimeout(async () => {
+    if (destroyed) return;
     if (
       session.value &&
       document.visibilityState === 'visible' &&
       tab.value === 'jobs'
     )
       await loadJobs();
-    poll();
+    if (!destroyed) poll();
   }, 8000);
 }
 onBeforeRouteLeave(
@@ -306,6 +309,7 @@ onMounted(() => {
   window.addEventListener('beforeunload', beforeUnload);
 });
 onBeforeUnmount(() => {
+  destroyed = true;
   clearTimeout(pollTimer);
   jobRequest++;
   subscriberRequest++;

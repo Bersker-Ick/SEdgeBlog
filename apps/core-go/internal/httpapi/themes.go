@@ -248,14 +248,13 @@ func (a *App) serveThemePreview(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 func receiveThemeArchive(r *http.Request, root string) (path string, err error) {
-	reader, e := r.MultipartReader()
-	if e != nil {
+	if _, e := r.MultipartReader(); e != nil {
 		return "", apierr.New(400, "FILE_REQUIRED", "请选择主题文件")
 	}
 	// Bound the whole multipart body as well as each individual file. Authentication
 	// was checked before spooling and is checked again before registration.
 	bounded := &io.LimitedReader{R: r.Body, N: archiveio.ThemeLimits.Archive + (64 << 10) + 1}
-	reader = multipart.NewReader(bounded, readerBoundary(r))
+	reader := multipart.NewReader(bounded, readerBoundary(r))
 	trusted := false
 	seenTrust, seenFile := false, false
 	defer func() {

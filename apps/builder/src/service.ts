@@ -34,6 +34,7 @@ export async function runBuilder(options: RunOptions): Promise<void> {
           'BUILDER_DEVICE_DRIFTED',
           `设备状态为 ${beat.state}，请重新配对或恢复源码`,
         );
+      log(`在线，队列里还有 ${beat.pendingTasks} 个任务`);
       const task = await api.claim(once ? 0 : 25);
       attempt = 0;
       if (task) {

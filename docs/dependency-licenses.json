@@ -477,7 +477,7 @@
     },
     {
       "name": "@codemirror/lang-markdown",
-      "version": "6.5.2",
+      "version": "6.5.3",
       "license": "MIT",
       "location": "node_modules/@codemirror/lang-markdown"
     },

@@ -2,12 +2,6 @@
   "lockfile": "package-lock.json",
   "packages": [
     {
-      "name": "@astrojs/compiler",
-      "version": "2.13.1",
-      "license": "MIT",
-      "location": "node_modules/@astrojs/compiler"
-    },
-    {
       "name": "@astrojs/compiler-binding",
       "version": "0.5.3",
       "license": "MIT",
@@ -1416,6 +1410,12 @@
       "version": "1.2.3",
       "license": "MIT",
       "location": "node_modules/@poppinss/exception"
+    },
+    {
+      "name": "@prettier/parse-srcset",
+      "version": "3.1.0",
+      "license": "MIT",
+      "location": "node_modules/@prettier/parse-srcset"
     },
     {
       "name": "@rolldown/binding-android-arm-eabi",
@@ -4431,7 +4431,7 @@
     },
     {
       "name": "prettier-plugin-astro",
-      "version": "0.14.1",
+      "version": "1.1.2",
       "license": "MIT",
       "location": "node_modules/prettier-plugin-astro"
     },
@@ -4785,7 +4785,7 @@
     },
     {
       "name": "sass-formatter",
-      "version": "0.7.9",
+      "version": "0.8.0",
       "license": "MIT",
       "location": "node_modules/sass-formatter"
     },

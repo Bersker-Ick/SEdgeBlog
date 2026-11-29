@@ -25,51 +25,49 @@ const labels: Record<string, string> = {
 };
 ---
 
-{
-  data && visibleSections.length > 0 && (
-    <div class="sdk-aggregates">
-      {visibleSections.map((section) => (
-        <section>
-          <h2>{labels[section]}</h2>
-          {section === 'stats' ? (
-            <dl>
-              <dt>文章</dt>
-              <dd>{data.stats.posts}</dd>
-              <dt>留言</dt>
-              <dd>{data.stats.comments}</dd>
-              <dt>阅读</dt>
-              <dd>{data.stats.views}</dd>
-              <dt>喜欢</dt>
-              <dd>{data.stats.likes}</dd>
-            </dl>
-          ) : section === 'categories' ? (
-            <CategoryTree categories={data.categories} />
-          ) : section === 'comments' ? (
-            <ul>
-              {data.recentComments.map((c) => (
-                <li>
-                  <a href={c.href}>
-                    {c.name}：{c.body.slice(0, 90)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ol>
-              {(section === 'recent'
-                ? data.recentPosts
-                : section === 'random'
-                  ? data.randomPosts
-                  : data.popularPosts
-              ).map((c) => (
-                <li>
-                  <a href={c.path}>{c.title}</a>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      ))}
-    </div>
-  )
-}
+{data && visibleSections.length > 0 && (
+  <div class="sdk-aggregates">
+    {visibleSections.map((section) => (
+      <section>
+        <h2>{labels[section]}</h2>
+        {section === 'stats' ? (
+          <dl>
+            <dt>文章</dt>
+            <dd>{data.stats.posts}</dd>
+            <dt>留言</dt>
+            <dd>{data.stats.comments}</dd>
+            <dt>阅读</dt>
+            <dd>{data.stats.views}</dd>
+            <dt>喜欢</dt>
+            <dd>{data.stats.likes}</dd>
+          </dl>
+        ) : section === 'categories' ? (
+          <CategoryTree categories={data.categories} />
+        ) : section === 'comments' ? (
+          <ul>
+            {data.recentComments.map((c) => (
+              <li>
+                <a href={c.href}>
+                  {c.name}：{c.body.slice(0, 90)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ol>
+            {(section === 'recent'
+              ? data.recentPosts
+              : section === 'random'
+                ? data.randomPosts
+                : data.popularPosts
+            ).map((c) => (
+              <li>
+                <a href={c.path}>{c.title}</a>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    ))}
+  </div>
+)}

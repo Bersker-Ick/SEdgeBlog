@@ -5,6 +5,8 @@ import { pageModel } from '../lib/page-model';
 const page = await pageModel();
 ---
 
-<Document page={page}
-  ><Layout page={page}><NotFound page={page} /></Layout></Document
->
+<Document page={page}>
+  <Layout page={page}>
+    <NotFound page={page} />
+  </Layout>
+</Document>

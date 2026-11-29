@@ -25,66 +25,64 @@ function position(post: PublicContent, index: number) {
 ---
 
 <div class="dream-post-list">
-  {
-    posts.map((post, index) => (
-      <article
-        class:list={[
-          'dream-post',
-          `dream-thumbnail-${position(post, index)}`,
-          {
-            'dream-has-cover': !!post.cover && position(post, index) !== 'none',
-          },
-        ]}
-      >
-        {post.cover && position(post, index) !== 'none' && (
-          <a
-            class="dream-post-image"
-            href={post.path}
-            tabindex="-1"
-            aria-hidden="true"
-          >
-            <img
-              src={post.cover}
-              alt=""
-              loading="lazy"
-              width="640"
-              height="400"
-              referrerpolicy="no-referrer"
-            />
-          </a>
-        )}
-        <div class="dream-post-text">
-          <div class="post-meta">
-            {post.features?.pinned && <span class="pinned-label">置顶</span>}
-            {settings.showDate !== false && (
-              <time datetime={post.publishedAt}>
-                {displayDate(post.publishedAt)}
-              </time>
-            )}
-            {settings.showCategories !== false && post.categories[0] && (
-              <a href={taxonomyPath('categories', post.categories[0])}>
-                {post.categories[0]}
-              </a>
-            )}
-            {showMetrics && <Metrics content={post} items={metrics} />}
-          </div>
-          <h2>
-            <a href={post.path}>{post.title}</a>
-          </h2>
-          {settings.showExcerpt !== false && post.excerpt && (
-            <p>{post.excerpt}</p>
+  {posts.map((post, index) => (
+    <article
+      class:list={[
+        'dream-post',
+        `dream-thumbnail-${position(post, index)}`,
+        {
+          'dream-has-cover': !!post.cover && position(post, index) !== 'none',
+        },
+      ]}
+    >
+      {post.cover && position(post, index) !== 'none' && (
+        <a
+          class="dream-post-image"
+          href={post.path}
+          tabindex="-1"
+          aria-hidden="true"
+        >
+          <img
+            src={post.cover}
+            alt=""
+            loading="lazy"
+            width="640"
+            height="400"
+            referrerpolicy="no-referrer"
+          />
+        </a>
+      )}
+      <div class="dream-post-text">
+        <div class="post-meta">
+          {post.features?.pinned && <span class="pinned-label">置顶</span>}
+          {settings.showDate !== false && (
+            <time datetime={post.publishedAt}>
+              {displayDate(post.publishedAt)}
+            </time>
           )}
-          {settings.showReadLink !== false && (
-            <a
-              class="read-link"
-              href={post.path}
-              aria-label={`阅读全文：${post.title}`}
-            >
-              阅读全文 <span aria-hidden="true">→</span>
+          {settings.showCategories !== false && post.categories[0] && (
+            <a href={taxonomyPath('categories', post.categories[0])}>
+              {post.categories[0]}
             </a>
           )}
+          {showMetrics && <Metrics content={post} items={metrics} />}
         </div>
-      </article>
-    ))
-  }
+        <h2>
+          <a href={post.path}>{post.title}</a>
+        </h2>
+        {settings.showExcerpt !== false && post.excerpt && (
+          <p>{post.excerpt}</p>
+        )}
+        {settings.showReadLink !== false && (
+          <a
+            class="read-link"
+            href={post.path}
+            aria-label={`阅读全文：${post.title}`}
+          >
+            阅读全文 <span aria-hidden="true">→</span>
+          </a>
+        )}
+      </div>
+    </article>
+  ))}
 </div>

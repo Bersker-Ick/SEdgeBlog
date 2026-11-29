@@ -81,28 +81,22 @@ const noindex =
       title={settings.title}
       href="/rss.xml"
     />
-    {
-      !page.preview && settings.enhancements?.pwa && (
-        <link rel="manifest" href="/manifest.webmanifest" />
-      )
-    }
-    {
-      translations.map((c) => (
-        <link
-          rel="alternate"
-          hreflang={c.features?.locale}
-          href={new URL(c.path, settings.siteUrl).href}
-        />
-      ))
-    }
-    {
-      structured && (
-        <script
-          type="application/ld+json"
-          set:html={JSON.stringify(structured).replace(/</g, '\\u003c')}
-        />
-      )
-    }
+    {!page.preview && settings.enhancements?.pwa && (
+      <link rel="manifest" href="/manifest.webmanifest" />
+    )}
+    {translations.map((c) => (
+      <link
+        rel="alternate"
+        hreflang={c.features?.locale}
+        href={new URL(c.path, settings.siteUrl).href}
+      />
+    ))}
+    {structured && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify(structured).replace(/</g, '\\u003c')}
+      />
+    )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -111,11 +105,9 @@ const noindex =
       property="og:type"
       content={page.kind === 'article' ? 'article' : 'website'}
     />
-    {
-      page.content?.cover && (
-        <meta property="og:image" content={page.content?.cover} />
-      )
-    }
+    {page.content?.cover && (
+      <meta property="og:image" content={page.content?.cover} />
+    )}
     {noindex && <meta name="robots" content="noindex,follow" />}
     {redirect && <meta http-equiv="refresh" content={`0;url=${redirect}`} />}
     <script is:inline>
@@ -129,8 +121,19 @@ const noindex =
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#main">跳到正文</a>
-    <div data-sedge-page data-sedge-analytics={page.preview ? undefined : JSON.stringify(bundle.analytics)} data-analytics-content={page.content?.id}><slot /><Enhancements /></div>
+    <a class="skip-link" href="#main">
+      跳到正文
+    </a>
+    <div
+      data-sedge-page
+      data-sedge-analytics={
+        page.preview ? undefined : JSON.stringify(bundle.analytics)
+      }
+      data-analytics-content={page.content?.id}
+    >
+      <slot />
+      <Enhancements />
+    </div>
     <MusicPlayer page={page} />
   </body>
 </html>

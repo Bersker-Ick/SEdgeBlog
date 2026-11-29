@@ -4,53 +4,51 @@ const { page } = Astro.props as { page: ThemePageModel };
 const enabled = page.extensions?.capabilities.includes('subscription');
 ---
 
-{
-  enabled && (
-    <section
-      class="sdk-subscription"
-      data-subscription
-      data-api={page.site.apiUrl}
-      data-read-only={String(page.preview)}
-      aria-label="邮件订阅"
-    >
-      <h2>邮件订阅</h2>
-      <p>
-        首次订阅需通过邮件确认，确认后才接收文章更新；每封更新邮件都可以退订。
-        已经订阅的读者，可填写同一邮箱获取订阅管理和退订链接。
-      </p>
-      <form>
-        <>
+{enabled && (
+  <section
+    class="sdk-subscription"
+    data-subscription
+    data-api={page.site.apiUrl}
+    data-read-only={String(page.preview)}
+    aria-label="邮件订阅"
+  >
+    <h2>邮件订阅</h2>
+    <p>
+      首次订阅需通过邮件确认，确认后才接收文章更新；每封更新邮件都可以退订。
+      已经订阅的读者，可填写同一邮箱获取订阅管理和退订链接。
+    </p>
+    <form>
+      <>
+        <label>
+          邮箱地址{' '}
+          <input
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            disabled
+          />
+        </label>
+        <div class="subscription-trap" aria-hidden="true">
           <label>
-            邮箱地址{' '}
-            <input
-              name="email"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              required
-              disabled
-            />
+            请留空 <input name="honeypot" tabindex="-1" autocomplete="off" />
           </label>
-          <div class="subscription-trap" aria-hidden="true">
-            <label>
-              请留空 <input name="honeypot" tabindex="-1" autocomplete="off" />
-            </label>
-          </div>
-          <button type="submit" disabled>
-            订阅更新
-          </button>
-        </>
-      </form>
-      <p role="status" data-subscription-status>
-        {page.preview
-          ? '预览中无法提交订阅。'
-          : !page.site.apiUrl
-            ? '邮件订阅暂时不可用，你可以通过 RSS 阅读更新。'
-            : ''}
-      </p>
-      <noscript>
-        <p>请启用 JavaScript 以提交订阅，或通过 RSS 阅读更新。</p>
-      </noscript>
-    </section>
-  )
-}
+        </div>
+        <button type="submit" disabled>
+          订阅更新
+        </button>
+      </>
+    </form>
+    <p role="status" data-subscription-status>
+      {page.preview
+        ? '预览中无法提交订阅。'
+        : !page.site.apiUrl
+          ? '邮件订阅暂时不可用，你可以通过 RSS 阅读更新。'
+          : ''}
+    </p>
+    <noscript>
+      <p>请启用 JavaScript 以提交订阅，或通过 RSS 阅读更新。</p>
+    </noscript>
+  </section>
+)}

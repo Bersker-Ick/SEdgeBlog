@@ -1,5 +1,11 @@
 # SEdgeBlog 执行进度
 
+## Windows 站点构建：无符号链接权限也能跑（2026-11-29）
+
+- **做了什么**：`apps/site/scripts/build.mjs` 在 Windows 创建 `node_modules` 符号链接遇到 `EPERM` 时改用 **junction**（目录联接，不需要管理员权限）；临时目录清理改成最多 5 次退避重试，最终仍被占用时只告警、不把已产出静态站的构建判为失败。
+- **怎么验证的**：`npx tsx --test tests/dream-site.test.ts` 6/6 通过（此前同一用例因 `EPERM: symlink` 与 `EBUSY: rmdir` 失败）；`npm run check`、`npm run lint`、`check:repository`、`check:private` 通过。
+- **边界**：只改 Windows 分支行为，Linux 仍用符号链接；本机仍缺 ClamAV、POSIX 权限位等，那些失败与本次无关。
+
 ## Windows 本机构建器·P6 端到端验收（2026-11-29，部分完成）
 
 - **做了什么**：新增 `internal/build` 的外部测试 `TestDeviceBuildEndToEnd`，用真实设备通道跑完「配对 → 冻结入队 → claim → 下载两份输入并核对 sha256 → 上传产物 → 服务端解包复验 → finalize」全链路，断言产物目录里有 `index.html`/`_headers`/`release.json`，且 manifest 的 `builtBy` 记录了设备名。四类场景中「重复上传」「设备超时」「租约回收」由 P2 的用例覆盖，「正常发布」由本用例覆盖。

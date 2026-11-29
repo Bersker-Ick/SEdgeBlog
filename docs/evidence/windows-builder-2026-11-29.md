@@ -233,3 +233,23 @@ $ node --import tsx tools/migration/export-go-contracts.ts
     读不到 ~/.cnb/token，先执行 cnb login
 
 **CI 结论未能回填**：本机没有 CNB 登录凭据，工具也无法从 GitHub fork 推断 CNB 仓库。七次推送都成功，但「流水线是否真的跑起来、通过几条」没有证据；需要在本机 `cnb login` 后重跑 `npm run ci:status`，或由有权限的人补填。这条不算通过。
+
+## 追加 · Windows 站点构建（junction + 清理重试）
+
+修复前（同一台 Windows，未开开发者模式）：
+
+    EPERM: operation not permitted, symlink node_modules -> %TEMP%\sedge-astro-*\node_modules
+    EBUSY: resource busy or locked, rmdir %TEMP%\sedge-astro-*\apps\site
+
+修复后：
+
+    $ npx tsx --test tests/dream-site.test.ts
+    tests 6 / pass 6 / fail 0（33.6s）
+    其中「Dream 主题：仓库外冻结主题在四种布局下构建完整可校验静态产物」22.2s 通过
+
+    $ npm run check   -> exit 0
+    $ npm run lint    -> 1 warning（既有 v-html），0 error
+    $ check:repository -> 1099 路径 / 122 文档通过
+    $ check:private    -> 1099 文件，0 违规
+
+改动：`apps/site/scripts/build.mjs` 在 win32+EPERM 时回退 junction；清理临时目录最多重试 5 次，最终失败只告警。Linux 路径不变。

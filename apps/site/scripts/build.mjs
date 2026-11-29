@@ -29,11 +29,15 @@ const originalThemeDirectory = process.env.SEDGE_THEME_DIR;
 try {
   const runtimeRoot = resolve(root, '../..');
   await writeFile(join(workRoot, 'package.json'), '{"type":"module"}\n');
-  await symlink(
-    resolve(runtimeRoot, 'node_modules'),
-    join(workRoot, 'node_modules'),
-    'dir',
-  );
+  const hostModules = resolve(runtimeRoot, 'node_modules');
+  try {
+    await symlink(hostModules, join(workRoot, 'node_modules'), 'dir');
+  } catch (error) {
+    // Windows without Developer Mode cannot create symlinks. A directory
+    // junction needs no privilege and is indistinguishable to Astro.
+    if (process.platform !== 'win32' || error?.code !== 'EPERM') throw error;
+    await symlink(hostModules, join(workRoot, 'node_modules'), 'junction');
+  }
   const siteRoot = join(workRoot, 'apps/site');
   await mkdir(siteRoot, { recursive: true });
   for (const file of [
@@ -111,5 +115,25 @@ try {
   if (originalThemeDirectory === undefined) delete process.env.SEDGE_THEME_DIR;
   else process.env.SEDGE_THEME_DIR = originalThemeDirectory;
   process.chdir(originalCwd);
-  await rm(workRoot, { recursive: true, force: true });
+  await removeWorkTree(workRoot);
+}
+
+// Windows can still hold a handle inside the work tree right after a build
+// (pagefind and vite release asynchronously). The output is already written, so
+// a failed cleanup must not turn a successful build into a failure.
+async function removeWorkTree(path) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      await rm(path, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (attempt === 4) {
+        console.warn(
+          `临时目录清理失败（已忽略）：${path}（${error?.code || error?.message}）`,
+        );
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+    }
+  }
 }

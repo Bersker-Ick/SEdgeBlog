@@ -131,11 +131,16 @@ function search() {
 async function readJobs(asset: AssetItem) {
   const turn = ++jobsGeneration,
     account = session.value?.accountId;
-  const result = await Promise.all(
+  const settled = await Promise.allSettled(
     asset.versions
       .filter((v) => v.jobId && v.state !== 'ready')
       .map((v) => api<AssetJob>(`/admin/assets/jobs/${v.jobId}`)),
   );
+  const result = settled
+    .filter(
+      (r): r is PromiseFulfilledResult<AssetJob> => r.status === 'fulfilled',
+    )
+    .map((r) => r.value);
   if (
     detail.value?.id !== asset.id ||
     disposed ||
@@ -362,6 +367,7 @@ onMounted(() => {
   void load();
   poll = setInterval(() => {
     if (
+      !document.hidden &&
       !saving.value &&
       !busy.value &&
       ((transferJob.value &&
@@ -373,9 +379,13 @@ onMounted(() => {
           'scanning',
         ].includes(transferJob.value.state)) ||
         data.value?.items.some((v) =>
-          ['processing', 'uploading', 'validating', 'receiving'].includes(
-            v.state,
-          ),
+          [
+            'processing',
+            'uploading',
+            'validating',
+            'receiving',
+            'scanning',
+          ].includes(v.state),
         ))
     ) {
       void load();

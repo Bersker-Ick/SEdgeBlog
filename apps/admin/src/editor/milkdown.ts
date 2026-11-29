@@ -479,6 +479,7 @@ export async function createVisualEditor(
             },
             compositionend() {
               queueMicrotask(() => {
+                if (destroyed) return;
                 composing = false;
                 options.onComposition?.(false);
                 emit();
@@ -582,16 +583,21 @@ export async function createVisualEditor(
                       `选择第 ${index + 1} 段，可拖动排序`,
                     );
                     button.addEventListener('click', () => {
+                      let targetPos = -1;
+                      view.state.doc.forEach((_n, currentPos, currentIndex) => {
+                        if (currentIndex === index) targetPos = currentPos;
+                      });
+                      if (targetPos < 0) return;
                       view.dispatch(
                         view.state.tr.setSelection(
-                          NodeSelection.create(view.state.doc, pos),
+                          NodeSelection.create(view.state.doc, targetPos),
                         ),
                       );
                       view.focus();
                     });
                     return button;
                   },
-                  { side: -1, key: `block-${index}` },
+                  { side: -1, key: `block-${index}-${disabled ? 'ro' : 'rw'}` },
                 ),
               );
             });
@@ -712,6 +718,7 @@ export async function createVisualEditor(
       if (document.body === ledger?.body) return;
       applying = true;
       try {
+        extraProtected.clear();
         const doc = checkedDocument(document.body);
         const nextLedger = new LosslessMarkdown(
           document.body,
@@ -781,6 +788,7 @@ export async function createVisualEditor(
     setDisabled(value) {
       disabled = value;
       view.setProps({ editable: () => !disabled });
+      view.dispatch(view.state.tr.setMeta('sedgeDisabled', disabled));
     },
     sourceBlocks: () =>
       ledger!.blocks.filter((block) => block.node.type.name === 'source_block')

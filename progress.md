@@ -1,5 +1,12 @@
 # SEdgeBlog 执行进度
 
+## 设备产物复验：head 校验改用 HTML 解析（2026-11-29）
+
+- **做了什么**：`internal/build` 的 `checkHTMLHeads` 从「在整页文本里数 `<html`/`<head`/`<title`」改为用 `golang.org/x/net/html` 解析文档，统计真实的 `html`/`head`/`title` 元素与带 `canonical` 的 `link`；另外补了一条「内联脚本里的标签样例不误报」的用例。
+- **为什么**：真实设备构建上传后被服务端判成 `THEME_OUTPUT_HEAD`，但客户端自验通过——字符串计数会把内联脚本/JSON/代码片段里的 `<html` 当第二个标签，属于假阳性。
+- **怎么验证的**：WSL 中 `go test -count=1 -race ./internal/build/...` 通过（含新用例）；随后在真实链路上重跑：Windows 构建器上传 106 个文件 / 1,797,909 字节 → 任务 `verified` → 发布 `built`，`builtBy` 记录「书房台式机 / win32 / x64 / Node 24.20.0」。
+- **边界**：只影响设备产物复验；执行器产物路径不变。
+
 ## Windows 站点构建：无符号链接权限也能跑（2026-11-29）
 
 - **做了什么**：`apps/site/scripts/build.mjs` 在 Windows 创建 `node_modules` 符号链接遇到 `EPERM` 时改用 **junction**（目录联接，不需要管理员权限）；临时目录清理改成最多 5 次退避重试，最终仍被占用时只告警、不把已产出静态站的构建判为失败。

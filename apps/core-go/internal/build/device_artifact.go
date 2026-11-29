@@ -1,6 +1,7 @@
 package build
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/contracts"
+	"golang.org/x/net/html"
 )
 
 // BuilderRequest is the frozen input a paired device needs. The device never
@@ -129,8 +131,8 @@ func pageFile(route string) string {
 }
 
 // checkHTMLHeads rejects pages that emit duplicate html/head/title/canonical
-// tags. It is a structural check, not an HTML parser: the build already passed
-// the client-side parse, and this catches the regression that matters here.
+// tags. It parses the document: substring counting false-positives on inline
+// scripts, JSON payloads and code samples that merely mention a tag.
 func checkHTMLHeads(directory string, files []File) error {
 	for _, file := range files {
 		if !strings.HasSuffix(file.Path, ".html") || file.Bytes > 8<<20 {
@@ -145,13 +147,32 @@ func checkHTMLHeads(directory string, files []File) error {
 		if e != nil {
 			return e
 		}
-		lower := strings.ToLower(string(body))
-		for _, tag := range []string{"<html", "<head", "<title"} {
-			if strings.Count(lower, tag) > 1 {
-				return failed("THEME_OUTPUT_HEAD", "主题不得重复生成 html、head、标题或 canonical")
+		document, e := html.Parse(bytes.NewReader(body))
+		if e != nil {
+			return failed("THEME_OUTPUT_HEAD", "主题产物的 HTML 无法解析")
+		}
+		counts := map[string]int{}
+		canonical := 0
+		var walk func(*html.Node)
+		walk = func(node *html.Node) {
+			if node.Type == html.ElementNode {
+				switch node.Data {
+				case "html", "head", "title":
+					counts[node.Data]++
+				case "link":
+					for _, attribute := range node.Attr {
+						if attribute.Key == "rel" && strings.Contains(strings.ToLower(attribute.Val), "canonical") {
+							canonical++
+						}
+					}
+				}
+			}
+			for child := node.FirstChild; child != nil; child = child.NextSibling {
+				walk(child)
 			}
 		}
-		if strings.Count(lower, `rel="canonical"`) > 1 || strings.Count(lower, "rel='canonical'") > 1 {
+		walk(document)
+		if counts["html"] != 1 || counts["head"] != 1 || counts["title"] != 1 || canonical > 1 {
 			return failed("THEME_OUTPUT_HEAD", "主题不得重复生成 html、head、标题或 canonical")
 		}
 	}

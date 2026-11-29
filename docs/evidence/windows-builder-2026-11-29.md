@@ -253,3 +253,28 @@ $ node --import tsx tools/migration/export-go-contracts.ts
     $ check:private    -> 1099 文件，0 违规
 
 改动：`apps/site/scripts/build.mjs` 在 win32+EPERM 时回退 junction；清理临时目录最多重试 5 次，最终失败只告警。Linux 路径不变。
+
+## 追加 · 真实设备端到端构建（首次失败 → 修复后通过）
+
+第一次发布（release `2e990b22`，generation 1）：
+
+    builder_tasks: failed  BUILDER_OUTPUT_INVALID
+    releases: failed  "产物未通过服务端校验：主题不得重复生成 html、head、标题或 canonical"
+
+客户端自验通过、服务端拒绝，定位为 `checkHTMLHeads` 的字符串计数假阳性（页面内联脚本里出现 `<html` 字样）。改为 `golang.org/x/net/html` 解析后：
+
+    $ go test -count=1 -race ./internal/build/...
+    ok  .../internal/build  3.010s
+
+修复后重新发布（release `d2acf631`，generation 2）：
+
+    publish            202 resolved
+    builder_tasks      verified  attempt 1
+    releases           built
+    jobs               succeeded
+    客户端日志          领取任务 a5c07a7d → 已上传（106 个文件，1797909 字节）
+    go_artifact_builds {"arch":"x64","deviceId":"c16aa7be-…","name":"书房台式机","nodeVersion":"24.20.0","platform":"win32","type":"builder"}
+    manifest builtBy   同上
+    产物目录           /opt/sedgeblog/data/releases/d2acf631-…/（含 release.json 与 manifest）
+
+服务器运行时：executor `--describe` 为 commit `d14c5d3c…`、runtimeDigest `4110b8a0…`，与 Windows 客户端 `doctor` 的 digest-match / commit-match 一致。

@@ -98,11 +98,22 @@ func TestValidateDeviceArtifactRejectsReservedAndPrivateFiles(t *testing.T) {
 
 func TestValidateDeviceArtifactRejectsDuplicateHead(t *testing.T) {
 	dir := artifactFixture(t)
-	if e := os.WriteFile(filepath.Join(dir, "index.html"), []byte(`<html><head><title>a</title></head><head></head></html>`), 0600); e != nil {
+	if e := os.WriteFile(filepath.Join(dir, "index.html"), []byte(`<html><head><title>a</title><title>b</title></head></html>`), 0600); e != nil {
 		t.Fatal(e)
 	}
 	if e := ValidateDeviceArtifact("rel-1", bundleFor("rel-1"), dir); artifactCode(e) != "THEME_OUTPUT_HEAD" {
-		t.Fatalf("duplicate head accepted: %v", e)
+		t.Fatalf("duplicate title accepted: %v", e)
+	}
+}
+
+func TestValidateDeviceArtifactIgnoresTagsInsideScripts(t *testing.T) {
+	dir := artifactFixture(t)
+	page := `<html><head><title>a</title></head><body><script>const sample = "<html><head><title>";</script></body></html>`
+	if e := os.WriteFile(filepath.Join(dir, "index.html"), []byte(page), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e := ValidateDeviceArtifact("rel-1", bundleFor("rel-1"), dir); e != nil {
+		t.Fatalf("inline script sample rejected: %v", e)
 	}
 }
 

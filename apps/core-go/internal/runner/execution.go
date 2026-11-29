@@ -9,6 +9,7 @@ import (
 	"errors"
 	"hash"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -355,14 +356,18 @@ func (c *Controller) uncertain(r Record, code string) {
 	current.State = Unknown
 	current.ErrorCode = code
 	current.NextCheckAt = time.Now().UTC().Add(5 * time.Second)
-	_ = c.saveLocked(current)
+	if err := c.saveLocked(current); err != nil {
+		slog.Error("runner: failed to persist uncertain job state", "key", r.Key, "code", code, "error", err)
+	}
 }
 func (c *Controller) finishSuccess(ctx context.Context, r Record, h OutputHeader) {
 	c.mu.Lock()
 	current := c.records[r.Key]
 	if current.CancelRequested {
 		c.mu.Unlock()
-		os.Remove(c.outputPath(r.Key))
+		if err := os.Remove(c.outputPath(r.Key)); err != nil && !os.IsNotExist(err) {
+			slog.Warn("runner: failed to remove cancelled output", "key", r.Key, "error", err)
+		}
 		c.finishRemoved(ctx, r, Cancelled, "CANCELLED")
 		return
 	}
@@ -405,7 +410,9 @@ func (c *Controller) cleanupTerminal(ctx context.Context, r Record) {
 	} else {
 		current.NextCheckAt = time.Now().UTC().Add(5 * time.Second)
 	}
-	_ = c.saveLocked(current)
+	if err := c.saveLocked(current); err != nil {
+		slog.Error("runner: failed to persist terminal cleanup state", "key", r.Key, "error", err)
+	}
 }
 func (c *Controller) removeOwned(parent context.Context, r Record) error {
 	if r.WarmSlot != "" {
@@ -454,7 +461,9 @@ func (c *Controller) finishRemoved(ctx context.Context, r Record, state State, c
 	current.ErrorCode = code
 	now := time.Now().UTC()
 	current.FinishedAt = &now
-	_ = c.saveLocked(current)
+	if err := c.saveLocked(current); err != nil {
+		slog.Error("runner: failed to persist terminal cleanup state", "key", r.Key, "error", err)
+	}
 }
 func (c *Controller) Cancel(ctx context.Context, instance, key, epoch string, fence uint64) (Record, error) {
 	c.mu.Lock()

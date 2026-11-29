@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -509,7 +510,9 @@ func (c *Controller) cleanupWarmJob(ctx context.Context, r Record) {
 		c.mu.Lock()
 		current := c.records[r.Key]
 		current.ContainerRemoved = true
-		_ = c.saveLocked(current)
+		if err := c.saveLocked(current); err != nil {
+			slog.Error("runner: failed to persist missing-warm-slot cleanup", "key", r.Key, "error", err)
+		}
 		c.mu.Unlock()
 		return
 	}
@@ -535,11 +538,14 @@ func (c *Controller) cleanupWarmJob(ctx context.Context, r Record) {
 	current := c.records[r.Key]
 	if err != nil {
 		current.NextCheckAt = time.Now().UTC().Add(5 * time.Second)
-		_ = c.saveLocked(current)
+		if saveErr := c.saveLocked(current); saveErr != nil {
+			slog.Error("runner: failed to persist warm cleanup retry", "key", r.Key, "error", saveErr)
+		}
 		return
 	}
 	current.ContainerRemoved = true
-	if c.saveLocked(current) != nil {
+	if saveErr := c.saveLocked(current); saveErr != nil {
+		slog.Error("runner: failed to persist warm job removal", "key", r.Key, "error", saveErr)
 		return
 	}
 	w = c.warm[r.WarmSlot]
@@ -548,6 +554,10 @@ func (c *Controller) cleanupWarmJob(ctx context.Context, r Record) {
 		w.State = "idle"
 		w.LastUsed = time.Now().UTC()
 		w.CompletedJobs++
-		_ = c.saveWarmLocked(w)
+		if saveErr := c.saveWarmLocked(w); saveErr != nil {
+			slog.Error("runner: failed to persist idle warm slot, marking stopping for recycle", "slot", w.ID, "error", saveErr)
+			w.State = "stopping"
+			c.warm[w.ID] = w
+		}
 	}
 }

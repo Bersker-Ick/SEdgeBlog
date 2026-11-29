@@ -688,7 +688,8 @@ func (s *Service) restoreState(ctx context.Context, db *database.Store, stage, d
 		if e != nil {
 			return e
 		}
-		if _, e = db.Exec(ctx, "DELETE FROM theme_preview_sessions; DELETE FROM theme_preview_tickets; UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'; DELETE FROM worker_lock; UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE state='running'; UPDATE deployments SET state='unknown',error='恢复后需要核对远端结果' WHERE state IN ('uploading','verifying'); DELETE FROM backups; DELETE FROM scan_policy_operations; UPDATE asset_rescan_jobs SET state='cancelled',lease_owner=NULL,lease_until=NULL,execution_job_id=NULL,error='恢复后请重新创建补扫任务' WHERE state IN ('queued','scanning'); DELETE FROM asset_executor_jobs; DELETE FROM go_artifact_builds; DELETE FROM go_upload_tasks; DELETE FROM go_render_cache; DELETE FROM go_executor_disposals; UPDATE go_executor_tasks SET state='released',acknowledged=1,error_code='RESTORE_EPOCH_CHANGED',updated_at=?; UPDATE go_execution_state SET epoch=? WHERE id=1;", database.Now(), epoch); e != nil {
+		now := database.Now()
+		if _, e = db.Exec(ctx, "DELETE FROM theme_preview_sessions; DELETE FROM theme_preview_tickets; UPDATE theme_previews SET state='expired',artifact_dir=NULL,error='恢复后请重新生成预览'; DELETE FROM worker_lock; UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE state='running'; UPDATE deployments SET state='unknown',error='恢复后需要核对远端结果' WHERE state IN ('uploading','verifying'); UPDATE search_submissions SET state='queued',updated_at=? WHERE state='sending'; DELETE FROM backups; DELETE FROM scan_policy_operations; UPDATE asset_rescan_jobs SET state='cancelled',lease_owner=NULL,lease_until=NULL,execution_job_id=NULL,error='恢复后请重新创建补扫任务' WHERE state IN ('queued','scanning'); DELETE FROM asset_executor_jobs; DELETE FROM go_artifact_builds; DELETE FROM go_upload_tasks; DELETE FROM go_render_cache; DELETE FROM go_executor_disposals; UPDATE go_executor_tasks SET state='released',acknowledged=1,error_code='RESTORE_EPOCH_CHANGED',updated_at=?; UPDATE go_execution_state SET epoch=? WHERE id=1;", now, now, epoch); e != nil {
 			return e
 		}
 		rows, e := db.Query(ctx, "SELECT id FROM releases WHERE artifact_dir IS NOT NULL")
@@ -696,19 +697,37 @@ func (s *Service) restoreState(ctx context.Context, db *database.Store, stage, d
 			return e
 		}
 		for _, r := range rows {
+			releaseID := r.String("id")
 			present := false
 			for _, file := range manifest.Files {
-				if strings.HasPrefix(file.Path, "releases/"+r.String("id")+"/") {
+				if strings.HasPrefix(file.Path, "releases/"+releaseID+"/") {
 					present = true
 					break
 				}
 			}
 			var path any
 			if present {
-				path = filepath.Join(destination, "releases", r.String("id"))
+				path = filepath.Join(destination, "releases", releaseID)
 			}
-			if _, e = db.Exec(ctx, "UPDATE releases SET artifact_dir=? WHERE id=?", path, r.String("id")); e != nil {
+			if _, e = db.Exec(ctx, "UPDATE releases SET artifact_dir=? WHERE id=?", path, releaseID); e != nil {
 				return e
+			}
+			if !present {
+				// Mirror Node archive.ts: if a release lost its artifact_dir on restore
+				// and still has queued deployments, reset release/job to queued so the
+				// worker rebuilds the artifact instead of failing on a missing directory.
+				queued, qErr := db.One(ctx, "SELECT 1 FROM deployments WHERE release_id=? AND state='queued' LIMIT 1", releaseID)
+				if qErr != nil {
+					return qErr
+				}
+				if queued != nil {
+					if _, e = db.Exec(ctx, "UPDATE releases SET state='queued' WHERE id=? AND state='built'", releaseID); e != nil {
+						return e
+					}
+					if _, e = db.Exec(ctx, "UPDATE jobs SET state='queued',lease_owner=NULL,lease_until=NULL WHERE release_id=? AND kind='build' AND state='succeeded'", releaseID); e != nil {
+						return e
+					}
+				}
 			}
 		}
 		if s.Options.RestoreExtra != nil {

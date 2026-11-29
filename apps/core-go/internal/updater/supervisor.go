@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updatefeed"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -192,13 +193,21 @@ func SuperviseWithRegistry(ctx context.Context, store *Store, instance, registry
 			return err
 		}
 		path, _ := store.path("updater-pending.json")
-		os.Remove(path)
+		if rmErr := os.Remove(path); rmErr != nil && !os.IsNotExist(rmErr) {
+			slog.Warn("updater: failed to remove updater-pending.json", "error", rmErr)
+		}
 		done := make(chan error, 1)
 		go func() { done <- cmd.Wait() }()
 		select {
 		case <-ctx.Done():
-			cmd.Process.Signal(syscall.SIGTERM)
-			<-done
+			_ = cmd.Process.Signal(syscall.SIGTERM)
+			select {
+			case <-done:
+			case <-time.After(35 * time.Second):
+				slog.Warn("updater: supervised child did not exit within grace period, sending SIGKILL")
+				_ = cmd.Process.Kill()
+				<-done
+			}
 			return ctx.Err()
 		case err = <-done:
 			if err != nil {

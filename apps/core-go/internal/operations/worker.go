@@ -3,6 +3,7 @@ package operations
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -37,14 +38,16 @@ func (s *Service) RunOne(ctx context.Context, owner string, external func() bool
 	if e != nil || n == 0 {
 		return false, e
 	}
+	runCtx, cancelRun := context.WithCancel(ctx)
+	defer cancelRun()
 	owns := func() bool {
-		if !external() || ctx.Err() != nil {
+		if !external() || runCtx.Err() != nil {
 			return false
 		}
-		r, e := s.DB.One(ctx, "SELECT 1 FROM ops_lock WHERE id=1 AND owner=? AND expires_at>?", owner, time.Now().UnixMilli())
+		r, e := s.DB.One(runCtx, "SELECT 1 FROM ops_lock WHERE id=1 AND owner=? AND expires_at>?", owner, time.Now().UnixMilli())
 		return e == nil && r != nil
 	}
-	heartbeat, stop := context.WithCancel(ctx)
+	heartbeat, stop := context.WithCancel(runCtx)
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
@@ -56,8 +59,20 @@ func (s *Service) RunOne(ctx context.Context, owner string, external func() bool
 			case <-heartbeat.Done():
 				return
 			case <-timer.C:
-				if owns() {
-					_, _ = s.DB.Exec(heartbeat, "UPDATE ops_lock SET expires_at=? WHERE id=1 AND owner=?", time.Now().UnixMilli()+900000, owner)
+				if !owns() {
+					cancelRun()
+					return
+				}
+				res, hbErr := s.DB.Exec(heartbeat, "UPDATE ops_lock SET expires_at=? WHERE id=1 AND owner=?", time.Now().UnixMilli()+900000, owner)
+				if hbErr != nil {
+					slog.Error("operations: ops_lock heartbeat failed, cancelling run", "owner", owner, "error", hbErr)
+					cancelRun()
+					return
+				}
+				if n, _ := res.RowsAffected(); n != 1 {
+					slog.Warn("operations: ops_lock lease lost, cancelling run", "owner", owner)
+					cancelRun()
+					return
 				}
 			}
 		}
@@ -72,10 +87,10 @@ func (s *Service) RunOne(ctx context.Context, owner string, external func() bool
 	if !owns() {
 		return false, nil
 	}
-	if _, e = s.DB.Exec(ctx, "UPDATE ops_backups SET state=CASE WHEN state IN ('uploading','checking') OR action='check' THEN 'unknown' ELSE 'queued' END,error='上次运行已中断，请核对状态' WHERE state IN ('running','uploading','checking')"); e != nil {
+	if _, e = s.DB.Exec(runCtx, "UPDATE ops_backups SET state=CASE WHEN state IN ('uploading','checking') OR action='check' THEN 'unknown' ELSE 'queued' END,error='上次运行已中断，请核对状态' WHERE state IN ('running','uploading','checking')"); e != nil {
 		return false, e
 	}
-	worked, e = s.runSchedules(ctx, owns)
+	worked, e = s.runSchedules(runCtx, owns)
 	if e != nil {
 		return worked, e
 	}

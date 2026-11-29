@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-29
+
+### P2 七项：安全修复、两个大版本与 TypeScript 7 并存
+
+七项一次性做完，四个提交。前置复核时发现原方案有两处理由是错的，先把事实纠正再做（见 `docs/toolchain-upgrade-plan.md` 的 P2 段）。
+
+**安全（`5794711`）**：`@simplewebauthn/server` 14.0.1 → 14.1.0。我们一直缺 14.0.2 的修复——原 CRL 验证会对任何证书链上的 CRL 做密码学验证，包括不是由 RP 选定信任锚签发的（`GHSA-2g3p-m8c9-hhwh`，CVSS 5.4）。14.1.0 另让无效 `expectedRPID`/`expectedOrigin` 直接抛错，我们的配置校验更早拦截，不会走到。
+
+**三项次版本（`d41f167`）**：`@aws-sdk/client-s3` 3.1179.0、`@milkdown/kit` 7.23.1、`wrangler` 4.169.1。`wrangler` 是通过 `require.resolve('wrangler/package.json')` 拼 `bin/wrangler.js` 调用的，升级后确认文件仍在且实跑 `--version` 返回 4.169.1。milkdown 连带把 prosemirror 家族升了 minor，VisualEditor chunk 765.6 → 751.9 KiB。
+
+**`prettier-plugin-astro` 0.14.1 → 1.1.2（`e5db91b`）**：解析器换成 Rust 版 `@astrojs/compiler-rs`，与 astro 共用同一实现，JS 版 `@astrojs/compiler` 从依赖树移除。48 个 astro 文件里 29 个需要重排，差异只有换行与缩进。验证方式：8 个 HTML 归一化 CSS 文件名后逐字节相同；`page-model.css` 字节数完全相同（52987），归一化 `data-astro-cid-*` 后逐字符相同——26 处差异全是 scope 哈希 token。`format:audit` 数字 162 → 162，净变化为零（它本来就不是门禁）。
+
+**`vue-router` 4.6.4 → 5.5.3（`ad3d609`）**：原方案写「路由守卫与滚动行为变化」是错的。官方原文：5.x 只是把 `unplugin-vue-router` 并进核心，不用它的项目无破坏性变更。我们只有 `createRouter` + `createWebHistory` + `scrollBehavior`，代码零改动。e2e 8 项全过（7 通过 + 1 个既有 flaky），首屏 **142.6 → 141.5 KiB**。代价是依赖树 +33 个包（unplugin 全家桶，纯构建期，不进 bundle）。
+
+**TypeScript 7 并存**：`typescript` 锁 6.0.3，另装 `@typescript/native`（别名到 `typescript@7.0.2`）。7.0 不提供编程 API，直接升会让 `vue-tsc`（`ERR_PACKAGE_PATH_NOT_EXPORTED: './lib/tsc'`）、`typescript-eslint`（peer `<6.1.0`）与仓库内 18 个 `import ts from 'typescript'` 的文件同时断（33 个类型错误）。并存后 `check:ts` **2.19s → 0.41s（5.3x）**，`npm run check` 整体 0.83s，其余链条不变。`check:ts` 用显式路径而非 `tsc`——两个包都声明 `bin.tsc`，虽然实测稳定指向 7，但那是 npm 链接顺序，不该当契约。
+
 ## 2026-11-28
 
 ### CI：检查项按改动范围执行，依赖下载走同区域镜像

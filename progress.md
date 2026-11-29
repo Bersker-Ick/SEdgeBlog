@@ -1,5 +1,23 @@
 # SEdgeBlog 执行进度
 
+## P2 七项（2026-11-29）
+
+方案见[工具链升级方案](docs/toolchain-upgrade-plan.md) P2 段与批次 F–I。四项、四个提交，全部 523 项单测与 e2e 通过。
+
+| 批次 | 内容 | 关键事实 |
+| --- | --- | --- |
+| F1 | `@simplewebauthn/server` 14.0.1 → 14.1.0 | 补齐 14.0.2 的 CRL 验证漏洞（`GHSA-2g3p-m8c9-hhwh`，CVSS 5.4）；实体设备验收仍未做 |
+| F2 | `@aws-sdk/client-s3` 3.1179.0、`@milkdown/kit` 7.23.1、`wrangler` 4.169.1 | wrangler 的内部路径 `bin/wrangler.js` 实跑验证；VisualEditor 765.6 → 751.9 KiB |
+| G | `prettier-plugin-astro` 1.1.2 + 29 文件重排 | 产物：HTML 逐字节相同、CSS 长度不变且仅 scope 哈希变；`format:audit` 162 → 162 |
+| H | `vue-router` 4.6.4 → 5.5.3 | **零代码改动**（原方案判断有误）；首屏 142.6 → 141.5 KiB；依赖树 +33 |
+| I | TypeScript 7 并存 | `typescript` 6.0.3 + `@typescript/native` 7.0.2；`check:ts` 2.19s → **0.41s** |
+
+**两处原判断经实测是错的**：vue-router 5「有破坏性变更」（官方称无，实测零改动）、prettier-plugin-astro「format:audit 会红一片」（它不是门禁，本批净变化为零）。**一个安全缺口**：simplewebauthn 停在 14.0.1 缺 14.0.2 的修复。
+
+TypeScript 7 的关键事实：7.0 不提供编程 API，`vue-tsc` / `typescript-eslint` / 18 个 `import ts` 的文件同时失效。官方并存方案可行且不必改那 18 个文件。`check:ts` 用显式路径避开 `bin.tsc` 冲突。
+
+未验证：milkdown 正常编辑流程的人工回归（e2e 只覆盖 chunk 失效降级）、实体安全密钥、CI 上 `npm ci` 后 `.bin/tsc` 的实际指向（本地只能间接确认）。
+
 ## CI 效率优化（2026-11-28）
 
 按 stage 耗时实测定位瓶颈后分三轮改，检查项一条没减：

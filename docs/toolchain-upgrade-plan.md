@@ -11,10 +11,10 @@
 | C npm 低风险补丁 | ✅ 2026-11-28 | 直接依赖 23 项（比方案多出 hono 4.13.23 及若干前进的补丁号）；`vite` 8.4.0 属 minor 行为变化，留批次 D |
 | D npm 行为变化项 | ✅ 2026-11-28 | `better-sqlite3` 13.2.0（改 prebuilds）、`pagefind` 1.6.0（ICU4X，行为实测不变）、`@playwright/test` 1.65.1（chromium 改 Chrome for Testing）、`vite` 8.4.0（worker chunk 进 manifest） |
 | E 文档与环境 | ✅ 2026-11-28 | 本机 Node 24.22.3 + libvips 8.18.7 已补；`CONTRIBUTING.md` 写清 Node 切换、libvips 的 keg-only 坑与「缺组件时以 go-core 为准」；parity 状态与 go-jose 论证已复核 |
-| F 安全与低风险四项 | 待做 | `@simplewebauthn/server` 14.1.0（含 14.0.2 的 CRL 漏洞修复）单独提交；`@aws-sdk/client-s3`、`@milkdown/kit`、`wrangler` 合并一个提交 |
-| G prettier-plugin-astro 1.1.2 | 待做 | 升级 + 29 个 astro 文件重排同一提交；产物无差异已实测 |
-| H vue-router 5.5.3 | 待做 | 零代码改动，e2e 与预算已实测通过；唯一代价是依赖树 +54 包 |
-| I TypeScript 7 并存 | 待做 | `typescript` 留 6.0.3 + `@typescript/native` 装 7.0.2；根 tsc 4.2x；需先解决 bin 冲突与 `npm ci` 稳定性 |
+| F 安全与低风险四项 | ✅ 2026-11-29 | `@simplewebauthn/server` 14.1.0（含 14.0.2 的 CRL 漏洞修复 `5794711`）；`@aws-sdk/client-s3` 3.1179.0、`@milkdown/kit` 7.23.1、`wrangler` 4.169.1（`d41f167`） |
+| G prettier-plugin-astro 1.1.2 | ✅ 2026-11-29 | 升级 + 29 个 astro 文件重排（`e5db91b`）；产物验证：HTML 归一化后逐字节相同，CSS 长度不变且归一化 scope 哈希后逐字符相同 |
+| H vue-router 5.5.3 | ✅ 2026-11-29 | 零代码改动（`ad3d609`）；e2e 8 项全过、首屏 142.6 → 141.5 KiB；依赖树 +33（unplugin 全家桶，不进 bundle） |
+| I TypeScript 7 并存 | ✅ 2026-11-29 | `typescript` 锁 6.0.3 + `@typescript/native` 装 7.0.2；`check:ts` 2.19s → **0.41s（5.3x）**；`vue-tsc`/`eslint`/523 项测试全过 |
 
 ## 0. 先回答「Go 升到最新」
 
@@ -294,6 +294,14 @@ node tools/generate-dependency-licenses.mjs
 **收益要说清楚**：这 4.2x 主要体现在本地开发（`npm run check` 从 2.6s 到 0.6s），对 CI 端到端的帮助很小——`validate` 不是关键路径，它的时间大头是 `npm ci` 与 lint，`tsc` 只占其中几秒。
 
 **不建议做的事**：不要试图把 18 个文件改写成 `typescript/unstable/*` 的新 API。那套 API 标着 `unstable`，7.1 会再变一次，等于白改两遍。等 7.1 的稳定 API 出来再评估。
+
+**执行结果（2026-11-29）**。三个待解问题的处理方式：
+
+1. **bin 冲突用显式路径**。`check` 拆成 `check:ts` + theme-sdk 两段，前者写 `node node_modules/@typescript/native/bin/tsc --noEmit`。另外在干净的临时项目里验证过 npm 的解析规则：`.bin/tsc` → `@typescript/native/bin/tsc`、`.bin/tsserver` → `typescript/bin/tsserver`，与仓库内一致，说明不是偶然状态；但不把它当契约。
+2. **`npm ci` 后的行为已间接确认**。本机仍跑不了 `npm ci`（批量删除保护），但干净目录的 `npm i` 复现了同样的 bin 指向，而 CI 用的也是同一份 lock。首次推送后仍需在 `validate` 里看一眼 `tsc` 的实际版本。
+3. **版本锁精确**：`typescript: "6.0.3"`（6.x 终点）、`@typescript/native: "npm:typescript@7.0.2"`。
+
+实测：`check:ts` **2.19s → 0.41s（5.3x）**，整个 `npm run check` 0.83s；`vue-tsc` 3.15s、`eslint` 3.72s、523 项测试全过。磁盘多占约 29.5M（wrapper 3.5M + 当前平台二进制 26M，其余 16 个平台包不下载）。许可清单 990 → 1011，两份 `typescript` 按路径分别记录。
 
 ## 3. 不做的事
 

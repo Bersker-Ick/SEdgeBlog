@@ -7,6 +7,7 @@ import (
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updatefeed"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/updateprotocol"
 	"github.com/google/uuid"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -240,7 +241,9 @@ func (e *Engine) ExecuteAction(ctx context.Context, id, planID, hash string, a u
 		if o.Phase == "validating" {
 			o.Phase = "failed"
 			o.Error = &updateprotocol.Error{Code: "UPDATE_FAILED", Message: "维护操作未完成，请重新诊断"}
-			_ = e.save(&o)
+			if saveErr := e.save(&o); saveErr != nil {
+				slog.Error("updater: failed to persist failed action state", "operationId", o.OperationID, "error", saveErr)
+			}
 		}
 	}()
 	var recoveryMode, oldID, evidence, checkpointHash string
@@ -294,29 +297,41 @@ func (e *Engine) ExecuteAction(ctx context.Context, id, planID, hash string, a u
 		e.active = id
 		handedOff = true
 		accepted := o
+		e.wg.Add(1)
 		go func() {
+			defer e.wg.Done()
 			defer lock.Close()
+			defer func() {
+				e.mu.Lock()
+				e.active = ""
+				e.mu.Unlock()
+			}()
 			er := e.runRecovery(context.Background(), &accepted, old, recoveryMode, checkpointHash)
 			if er != nil {
 				if accepted.Committed {
 					accepted.Phase = "recovery_required"
 					accepted.Error = &updateprotocol.Error{Code: "RECOVERY_REQUIRED", Message: "请在服务器核对恢复结果"}
-					_ = e.save(&accepted)
+					if saveErr := e.save(&accepted); saveErr != nil {
+						slog.Error("updater: failed to persist recovery_required state", "operationId", accepted.OperationID, "error", saveErr)
+					}
 				} else if accepted.Previous.Generation != "" {
 					if accepted.Phase == "draining" {
-						_ = e.restoreUnstopped(context.Background(), &accepted)
+						if rErr := e.restoreUnstopped(context.Background(), &accepted); rErr != nil {
+							slog.Error("updater: restoreUnstopped failed during recovery", "operationId", accepted.OperationID, "error", rErr)
+						}
 					} else {
-						_ = e.rollback(context.Background(), &accepted)
+						if rErr := e.rollback(context.Background(), &accepted); rErr != nil {
+							slog.Error("updater: rollback failed during recovery", "operationId", accepted.OperationID, "error", rErr)
+						}
 					}
 				} else {
 					accepted.Phase = "failed"
 					accepted.Error = &updateprotocol.Error{Code: "RECOVERY_REQUIRED", Message: "恢复前置检查未通过"}
-					_ = e.save(&accepted)
+					if saveErr := e.save(&accepted); saveErr != nil {
+						slog.Error("updater: failed to persist failed recovery state", "operationId", accepted.OperationID, "error", saveErr)
+					}
 				}
 			}
-			e.mu.Lock()
-			e.active = ""
-			e.mu.Unlock()
 		}()
 		return o, nil
 	}

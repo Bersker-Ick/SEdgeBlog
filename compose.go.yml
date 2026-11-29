@@ -28,6 +28,7 @@ services:
       SEDGE_TARGETS_FILE: /run/config/targets.json
       SEDGE_SECURITY_KEYRING_FILE: /run/config/security-keyring.json
       SEDGE_STORAGE_SECRETS_FILE: /storage-secrets/credentials.json
+      SEDGE_SEARCH_CREDENTIALS_DIR: /storage-secrets/search
       SEDGE_AUTH_ORIGINS: ${SEDGE_AUTH_ORIGINS:?set the HTTPS admin origin}
       ALLOWED_ORIGINS: ${SEDGE_AUTH_ORIGINS:?set the HTTPS admin origin}
       SEDGE_AUTH_RP_ID: ${SEDGE_AUTH_RP_ID:?set the admin hostname}

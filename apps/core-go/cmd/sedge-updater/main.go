@@ -91,7 +91,27 @@ func run() error {
 			IdleTimeout:       60 * time.Second,
 			MaxHeaderBytes:    16 << 10,
 		}
-		return server.ListenAndServe()
+		sigCtx, stopSig := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		defer stopSig()
+		errCh := make(chan error, 1)
+		go func() {
+			errCh <- server.ListenAndServe()
+		}()
+		select {
+		case err := <-errCh:
+			if errors.Is(err, http.ErrServerClosed) {
+				return nil
+			}
+			return err
+		case <-sigCtx.Done():
+			shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			if err := server.Shutdown(shutdown); err != nil {
+				_ = server.Close()
+				return err
+			}
+			return nil
+		}
 	}
 	cfg.Feed.Root, err = os.ReadFile(cfg.RootFile)
 	if err != nil {
@@ -234,29 +254,68 @@ func run() error {
 		}
 		defer readonly.Close()
 		readonlyServer := &updater.Server{Engine: engine, InstanceID: cfg.Registration.InstanceID, Epoch: cfg.Registration.Epoch, CredentialFile: cfg.ReadOnlyCredentialFile, Progress: progress, ReadOnly: true}
-		one := &http.Server{Handler: server, ReadHeaderTimeout: 10 * time.Second}
-		two := &http.Server{Handler: readonlyServer, ReadHeaderTimeout: 10 * time.Second}
+		one := &http.Server{
+			Handler:           server,
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       60 * time.Second,
+			WriteTimeout:      120 * time.Second,
+			IdleTimeout:       60 * time.Second,
+			MaxHeaderBytes:    16 << 10,
+		}
+		two := &http.Server{
+			Handler:           readonlyServer,
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       30 * time.Second,
+			WriteTimeout:      30 * time.Second,
+			IdleTimeout:       60 * time.Second,
+			MaxHeaderBytes:    16 << 10,
+		}
 		workerContext, stopWorkers := context.WithCancel(context.Background())
 		defer stopWorkers()
-		go engine.Scheduler(workerContext)
-		go one.Serve(control)
-		go two.Serve(readonly)
+		schedulerDone := make(chan struct{})
+		go func() {
+			defer close(schedulerDone)
+			engine.Scheduler(workerContext)
+		}()
+		serveErr := make(chan error, 2)
+		go func() {
+			if err := one.Serve(control); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				serveErr <- err
+			}
+		}()
+		go func() {
+			if err := two.Serve(readonly); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				serveErr <- err
+			}
+		}()
 		if *readyFD > 2 {
 			f := os.NewFile(uintptr(*readyFD), "ready")
 			if f == nil {
 				return errors.New("invalid readiness pipe")
 			}
-			fmt.Fprintln(f, updater.Version)
-			f.Close()
+			_, _ = fmt.Fprintln(f, updater.Version)
+			_ = f.Close()
 		}
 		signals := make(chan os.Signal, 1)
 		signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
-		<-signals
+		defer signal.Stop(signals)
+		var runErr error
+		select {
+		case <-signals:
+		case runErr = <-serveErr:
+		}
+		stopWorkers()
 		shutdown, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		one.Shutdown(shutdown)
-		two.Shutdown(shutdown)
-		return nil
+		if err := one.Shutdown(shutdown); err != nil {
+			_ = one.Close()
+		}
+		if err := two.Shutdown(shutdown); err != nil {
+			_ = two.Close()
+		}
+		<-schedulerDone
+		_ = engine.Shutdown(shutdown)
+		return runErr
 	}
 	var payload any = map[string]any{}
 	if *input != "" {

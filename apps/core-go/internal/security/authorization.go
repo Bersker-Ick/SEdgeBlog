@@ -327,7 +327,7 @@ var capabilityRoutes = []capabilityRoute{
 	cr("GET", `writing/(plugins|settings)`, "content.read"), cr("GET", `contents(?:/[^/]+(?:/revisions)?)?`, "content.read"), cr("POST", `contents`, "content.write"), cr("PUT", `contents/[^/]+`, "content.write"), cr("POST", `contents/[^/]+/summarize`, "settings.manage"), cr("GET", `metrics`, "settings.manage"), cr("GET", `preview-context`, "content.write"), cr("POST", `preview`, "content.write"),
 	cr("POST", `writing/(save|batch)`, "content.write"), cr("GET", `writing/operations/[^/]+`, "content.read"), cr("GET|POST", `writing/templates`, "template.read"), cr("PATCH|DELETE", `writing/templates/[^/]+`, "template.write"),
 	cr("POST", `contents/[^/]+/reviews`, "content.write"), cr("PATCH", `contents/[^/]+/owner`, "team.manage"), cr("GET", `reviews(?:/[^/]+)?`, "content.read"), cr("POST", `reviews/[^/]+/(comments|cancel)`, "content.write"), cr("POST", `reviews/[^/]+/decision`, "content.review"),
-	cr("GET|PUT", `settings`, "settings.manage"), cr("POST", `publish`, "content.publish"), cr("POST", `contents/[^/]+/withdraw`, "content.override"), cr("GET", `releases`, "content.publish"), cr("GET|POST", `releases/[^/]+/capacity(?:/acknowledge)?`, "content.publish"),
+	cr("GET|PUT", `settings`, "settings.manage"), cr("GET|PUT", `search-push`, "settings.manage"), cr("POST", `publish`, "content.publish"), cr("POST", `contents/[^/]+/withdraw`, "content.override"), cr("GET", `releases`, "content.publish"), cr("GET|POST", `releases/[^/]+/capacity(?:/acknowledge)?`, "content.publish"), cr("GET|POST", `releases/[^/]+/search-push(?:/retry)?`, "content.publish"),
 	cr("GET", `storage-policies`, "media.read"), cr("POST|PATCH", `storage-policies(?:/[^/]+(?:/(?:default|probe))?)?`, "storage.manage"), cr("POST", `assets/[^/]+/versions/[^/]+/transfer`, "media.write"), cr("POST", `releases/[^/]+/(rollback|retry)`, "content.override"),
 	cr("GET|POST|PUT|PATCH|DELETE", `themes(?:/[^/]+(?:/(config|copy-config|screenshot))?)?`, "settings.manage"), cr("GET|POST", `theme-previews(?:/[^/]+(?:/(access|publish))?)?`, "settings.manage"),
 	cr("GET|POST|PATCH", `media(?:/(query|groups|batch|uploads/[^/]+|[^/]+(?:/references)?))?`, "media.read"),
@@ -369,6 +369,7 @@ func isStepUpRoute(method, requestPath string) bool {
 	path := strings.TrimRight(requestPath, "/")
 	prefixes := []string{
 		"/api/admin/settings",
+		"/api/admin/search-push",
 		"/api/admin/plugins",
 		"/api/admin/feeds",
 		"/api/admin/extension-jobs",

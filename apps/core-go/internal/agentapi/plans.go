@@ -49,13 +49,16 @@ func (s *Service) CreatePlan(ctx context.Context, p *security.Principal, op cont
 	return plan, e
 }
 func planView(row database.Row) map[string]any {
-	var out map[string]any
-	_ = json.Unmarshal([]byte(row.String("plan_json")), &out)
+	out := map[string]any{}
+	if err := json.Unmarshal([]byte(row.String("plan_json")), &out); err != nil || out == nil {
+		out = map[string]any{}
+	}
 	out["state"] = row["state"]
 	if row.String("result_json") != "" {
 		var v any
-		_ = json.Unmarshal([]byte(row.String("result_json")), &v)
-		out["result"] = v
+		if err := json.Unmarshal([]byte(row.String("result_json")), &v); err == nil {
+			out["result"] = v
+		}
 	}
 	return out
 }

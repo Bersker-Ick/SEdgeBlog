@@ -9,6 +9,7 @@ import (
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/apierr"
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/searchsubmit"
+	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/security"
 )
 
 // registerSearchPush wires the queue, the release hook and the admin routes.
@@ -32,11 +33,18 @@ func (a *App) registerSearchPush(dataDir string) {
 				"maxAttempts":   searchsubmit.MaxAttempts,
 				"googleBatch":   5,
 				"googleNote":    "Google Indexing API 只保证招聘与直播类页面，普通文章提交后不保证收录，配额约 200 条/天。",
-				"credentialDir": searchsubmit.CredentialDir(dataDir),
+				"credentialDir": "$SEDGE_ROOT/credentials/search",
 			},
 		}}, nil
 	})
 	a.route("PUT /api/admin/search-push", true, func(r *http.Request) (response, error) {
+		p := security.FromContext(r.Context())
+		if _, e := a.Security.Authorize(r.Context(), p, "settings.manage", security.Resource{}); e != nil {
+			return response{}, e
+		}
+		if e := a.Security.RequireStepUp(r.Context(), p); e != nil {
+			return response{}, e
+		}
 		raw, e := body(r)
 		if e != nil {
 			return response{}, e
@@ -45,12 +53,15 @@ func (a *App) registerSearchPush(dataDir string) {
 		if e != nil {
 			return response{}, e
 		}
+		if e := input.Settings.Validate(); e != nil {
+			return response{}, apierr.New(400, "INVALID_SETTINGS", e.Error())
+		}
 		settings, revision, e := a.SearchPush.SaveSettings(r.Context(), input.Settings, input.Revision)
 		if errors.Is(e, searchsubmit.ErrRevisionConflict) {
 			return response{}, apierr.New(409, "SEARCH_PUSH_CONFLICT", "推送设置已在别处修改，请刷新后重试")
 		}
 		if e != nil {
-			return response{}, apierr.New(400, "INVALID_SETTINGS", e.Error())
+			return response{}, apierr.New(500, "SEARCH_PUSH_SAVE_FAILED", "保存推送设置失败，请稍后重试")
 		}
 		return response{Data: map[string]any{
 			"settings":    settings,
@@ -75,7 +86,10 @@ func (a *App) registerSearchPush(dataDir string) {
 			}
 		}
 		if e := a.SearchPush.Retry(r.Context(), r.PathValue("id"), engine); e != nil {
-			return response{}, apierr.New(409, "SEARCH_PUSH_RETRY", e.Error())
+			if errors.Is(e, searchsubmit.ErrRetryUnavailable) {
+				return response{}, apierr.New(409, "SEARCH_PUSH_RETRY", e.Error())
+			}
+			return response{}, apierr.New(500, "SEARCH_PUSH_RETRY_FAILED", "重新入队失败，请稍后重试")
 		}
 		items, e := a.SearchPush.Detail(r.Context(), r.PathValue("id"))
 		if e != nil {

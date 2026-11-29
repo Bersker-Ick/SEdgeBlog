@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"sync"
@@ -11,6 +13,11 @@ import (
 
 	"github.com/Sorkai/SEdgeBlog/apps/core-go/internal/database"
 )
+
+// ErrRetryUnavailable marks user-facing retry preconditions (unknown engine or
+// no eligible failed/skipped rows) so HTTP handlers can distinguish them from
+// internal database errors.
+var ErrRetryUnavailable = errors.New("retry unavailable")
 
 // nowFunc is a seam for tests that assert on backoff windows.
 var nowFunc = time.Now
@@ -284,8 +291,10 @@ func (s *Service) send(ctx context.Context, row database.Row) {
 			state = "queued"
 			next = now.Add(backoff(attempts)).UnixMilli()
 		}
-		_, _ = s.DB.Exec(ctx, `UPDATE search_submissions SET state=?,attempts=?,next_attempt=?,status_code=?,message=?,updated_at=? WHERE id=?`,
-			state, attempts, next, failure.Status, failure.Message, now.Format(time.RFC3339), id)
+		if _, dbErr := s.DB.Exec(ctx, `UPDATE search_submissions SET state=?,attempts=?,next_attempt=?,status_code=?,message=?,updated_at=? WHERE id=?`,
+			state, attempts, next, failure.Status, failure.Message, now.Format(time.RFC3339), id); dbErr != nil {
+			slog.Error("searchsubmit: failed to persist failure state", "id", id, "engine", engine, "error", dbErr)
+		}
 	}
 
 	settings, _, err := s.LoadSettings(ctx)
@@ -294,7 +303,9 @@ func (s *Service) send(ctx context.Context, row database.Row) {
 		return
 	}
 	if !settings.Enabled || !settings.Engines[engine] {
-		_, _ = s.DB.Exec(ctx, "UPDATE search_submissions SET state='skipped',attempts=?,message='通道已关闭',updated_at=? WHERE id=?", attempts, now.Format(time.RFC3339), id)
+		if _, dbErr := s.DB.Exec(ctx, "UPDATE search_submissions SET state='skipped',attempts=?,message='通道已关闭',updated_at=? WHERE id=?", attempts, now.Format(time.RFC3339), id); dbErr != nil {
+			slog.Error("searchsubmit: failed to persist skipped state", "id", id, "engine", engine, "error", dbErr)
+		}
 		return
 	}
 	siteURL, err := s.releaseSiteURL(ctx, row.String("release_id"))
@@ -305,17 +316,21 @@ func (s *Service) send(ctx context.Context, row database.Row) {
 	dir := CredentialDir(s.DataDir)
 	creds, err := LoadCredentials(dir)
 	if err != nil {
-		fail(permanent(0, err.Error()))
+		slog.Error("searchsubmit: failed to load credentials", "id", id, "engine", engine, "error", err)
+		fail(permanent(0, "读取搜索推送凭据失败，请检查文件格式与权限"))
 		return
 	}
 	if !creds.Configured(engine, settings) {
-		_, _ = s.DB.Exec(ctx, "UPDATE search_submissions SET state='skipped',attempts=?,message=?,updated_at=? WHERE id=?",
-			attempts, credentialHint(engine), now.Format(time.RFC3339), id)
+		if _, dbErr := s.DB.Exec(ctx, "UPDATE search_submissions SET state='skipped',attempts=?,message=?,updated_at=? WHERE id=?",
+			attempts, credentialHint(engine), now.Format(time.RFC3339), id); dbErr != nil {
+			slog.Error("searchsubmit: failed to persist missing-credential state", "id", id, "engine", engine, "error", dbErr)
+		}
 		return
 	}
 	client, err := s.client(engine, settings)
 	if err != nil {
-		fail(permanent(0, err.Error()))
+		slog.Error("searchsubmit: failed to initialize client", "id", id, "engine", engine, "error", err)
+		fail(permanent(0, "推送客户端配置无效，请检查代理设置"))
 		return
 	}
 	endpoint, hosts := s.endpoint(engine)
@@ -336,8 +351,10 @@ func (s *Service) send(ctx context.Context, row database.Row) {
 	if row.Int("truncated") == 1 {
 		message += "（本次变更超过上限，只推送了最新的一批）"
 	}
-	_, _ = s.DB.Exec(ctx, `UPDATE search_submissions SET state='succeeded',attempts=?,status_code=?,submitted=?,message=?,next_attempt=0,updated_at=? WHERE id=?`,
-		attempts, result.StatusCode, result.Submitted, message, s.now().Format(time.RFC3339), id)
+	if _, dbErr := s.DB.Exec(ctx, `UPDATE search_submissions SET state='succeeded',attempts=?,status_code=?,submitted=?,message=?,next_attempt=0,updated_at=? WHERE id=?`,
+		attempts, result.StatusCode, result.Submitted, message, s.now().Format(time.RFC3339), id); dbErr != nil {
+		slog.Error("searchsubmit: failed to persist succeeded state", "id", id, "engine", engine, "error", dbErr)
+	}
 }
 
 func credentialHint(engine Engine) string {
@@ -411,7 +428,7 @@ FROM search_submissions WHERE release_id=? ORDER BY engine`, releaseID)
 // "重试" button after an operator fixes a token or a proxy.
 func (s *Service) Retry(ctx context.Context, releaseID, engine string) error {
 	if engine != "" && !validEngine(Engine(engine)) {
-		return errors.New("未知的推送通道")
+		return fmt.Errorf("%w: 未知的推送通道", ErrRetryUnavailable)
 	}
 	query := "UPDATE search_submissions SET state='queued',attempts=0,next_attempt=0,message='已手动重试',updated_at=? WHERE release_id=? AND state IN ('failed','skipped')"
 	args := []any{s.now().Format(time.RFC3339), releaseID}
@@ -424,7 +441,7 @@ func (s *Service) Retry(ctx context.Context, releaseID, engine string) error {
 		return err
 	}
 	if n, _ := change.RowsAffected(); n == 0 {
-		return errors.New("没有可重试的推送记录")
+		return fmt.Errorf("%w: 没有可重试的推送记录", ErrRetryUnavailable)
 	}
 	return nil
 }

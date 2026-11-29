@@ -147,8 +147,18 @@ type ServiceAccount struct {
 	TokenURI    string `json:"token_uri"`
 }
 
-// CredentialDir is $SEDGE_ROOT/credentials/search, next to data/ and config/.
+// CredentialDir resolves the directory holding search engine credentials.
+// Precedence:
+//  1. SEDGE_SEARCH_CREDENTIALS_DIR (explicit override, e.g. in Docker)
+//  2. <dir of SEDGE_STORAGE_SECRETS_FILE>/search (shared credentials mount)
+//  3. <parent of dataDir>/credentials/search (default host layout)
 func CredentialDir(dataDir string) string {
+	if override := strings.TrimSpace(os.Getenv("SEDGE_SEARCH_CREDENTIALS_DIR")); override != "" {
+		return filepath.Clean(override)
+	}
+	if secretsFile := strings.TrimSpace(os.Getenv("SEDGE_STORAGE_SECRETS_FILE")); secretsFile != "" {
+		return filepath.Join(filepath.Dir(filepath.Clean(secretsFile)), "search")
+	}
 	return filepath.Join(filepath.Dir(filepath.Clean(dataDir)), "credentials", "search")
 }
 

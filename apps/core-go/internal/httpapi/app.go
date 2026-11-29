@@ -342,6 +342,10 @@ func (a *App) Handler() http.Handler {
 				w.WriteHeader(204)
 				return
 			}
+			if r.Method != "GET" && r.Method != "HEAD" && strings.EqualFold(strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")), "cross-site") {
+				writeError(w, apierr.New(403, "ORIGIN_DENIED", "当前来源不允许此操作"))
+				return
+			}
 			sameOriginSubscription := strings.HasPrefix(r.URL.Path, "/api/public/subscriptions/") && origin == requestOrigin(r)
 			if r.Method != "GET" && origin != "" && (a.Themes.IsPreviewOrigin(origin) || (!allowed[origin] && !sameOriginSubscription)) {
 				writeError(w, apierr.New(403, "ORIGIN_DENIED", "当前来源不允许此操作"))

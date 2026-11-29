@@ -386,3 +386,30 @@ func TestNewClientOnlyProxiesGoogle(t *testing.T) {
 		}
 	}
 }
+
+func TestNewClientBlocksMetadataProxyAndRedirects(t *testing.T) {
+	for _, bad := range []string{
+		"http://169.254.169.254",
+		"http://100.100.100.200:80",
+		"http://[fe80::1]:8080",
+		"http://[fd00:ec2::254]:80",
+		"http://metadata.google.internal",
+	} {
+		if err := (Settings{Proxy: bad}).Validate(); err == nil {
+			t.Fatalf("metadata proxy %q must be rejected", bad)
+		}
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://127.0.0.1/redirected", http.StatusFound)
+	}))
+	defer srv.Close()
+
+	client, err := NewClient(EngineBaidu, Settings{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Get(srv.URL); err == nil {
+		t.Fatal("expected redirect to be rejected")
+	}
+}

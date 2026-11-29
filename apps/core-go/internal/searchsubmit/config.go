@@ -6,9 +6,11 @@
 package searchsubmit
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -130,7 +132,39 @@ func validateProxy(raw string) error {
 	if u.RawQuery != "" || u.Fragment != "" {
 		return errors.New("代理地址不能带查询参数")
 	}
+	if isMetadataHost(u.Hostname()) {
+		return errors.New("代理地址不能指向云元数据或链路本地地址")
+	}
 	return nil
+}
+
+func isMetadataHost(host string) bool {
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	if ip == nil {
+		return strings.EqualFold(host, "metadata.google.internal")
+	}
+	return isBlockedMetadataIP(ip)
+}
+
+func isBlockedMetadataIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		// 169.254.0.0/16 (AWS/GCP/Azure link-local metadata) and 100.100.100.200 (Alibaba Cloud metadata).
+		if ip4[0] == 169 && ip4[1] == 254 {
+			return true
+		}
+		if ip4[0] == 100 && ip4[1] == 100 && ip4[2] == 100 && ip4[3] == 200 {
+			return true
+		}
+		return false
+	}
+	// IPv6 link-local (fe80::/10) and AWS EC2 IPv6 metadata (fd00:ec2::254).
+	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+		return true
+	}
+	return ip.Equal(net.ParseIP("fd00:ec2::254"))
 }
 
 // Credentials are read from disk on every use and never cached in the database.
@@ -240,12 +274,33 @@ func (c Credentials) Configured(engine Engine, settings Settings) bool {
 
 // NewClient builds the HTTP client for one engine. Only the Google client uses
 // a proxy; the other two are direct so a broken proxy cannot silently take down
-// channels that work.
+// channels that work. Redirects are disabled to avoid SSRF or leaking query
+// tokens, and cloud metadata/link-local IPs are rejected at dial time.
 func NewClient(engine Engine, settings Settings) (*http.Client, error) {
+	dialer := &net.Dialer{Timeout: Timeout}
 	transport := &http.Transport{
 		Proxy:                 nil,
 		ResponseHeaderTimeout: Timeout,
 		TLSHandshakeTimeout:   Timeout,
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			host, port, err := net.SplitHostPort(addr)
+			if err != nil {
+				return nil, err
+			}
+			ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+			if err != nil {
+				return nil, err
+			}
+			for _, ipAddr := range ips {
+				if isBlockedMetadataIP(ipAddr.IP) {
+					return nil, errors.New("目标地址被安全策略拒绝")
+				}
+			}
+			if len(ips) == 0 {
+				return nil, errors.New("目标地址无法解析")
+			}
+			return dialer.DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
+		},
 	}
 	if engine == EngineGoogle && settings.Proxy != "" {
 		if err := validateProxy(settings.Proxy); err != nil {
@@ -257,5 +312,11 @@ func NewClient(engine Engine, settings Settings) (*http.Client, error) {
 		}
 		transport.Proxy = http.ProxyURL(proxyURL)
 	}
-	return &http.Client{Transport: transport, Timeout: Timeout}, nil
+	return &http.Client{
+		Transport: transport,
+		Timeout:   Timeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return errors.New("禁止搜索推送请求跟随重定向")
+		},
+	}, nil
 }

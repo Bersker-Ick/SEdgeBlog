@@ -375,6 +375,7 @@ func isStepUpRoute(method, requestPath string) bool {
 		"/api/admin/extension-jobs",
 		"/api/admin/themes",
 		"/api/admin/theme-previews",
+		"/api/admin/theme-updates/install",
 		"/api/admin/analytics/settings",
 		"/api/admin/moderation",
 	}

@@ -47,6 +47,11 @@ func (a *App) runThemeUpdate(ctx context.Context, p *security.Principal, m map[s
 	if e := a.themeGuard(ctx, p); e != nil {
 		return nil, e
 	}
+	if p.AgentGrantID == "" {
+		if e := a.Security.RequireStepUp(ctx, p); e != nil {
+			return nil, e
+		}
+	}
 	fetcher, ok := a.options.Updates.Caller.(themeUpdateFetcher)
 	if !ok {
 		return nil, apierr.New(409, "UPDATE_NOT_MANAGED", "请先在服务器启用受管更新")
